@@ -231,6 +231,121 @@ void AICallback_Walk_Check(CIdealObjective* obj, int, CIdealObject* out) {
     obj->moveTo = 2;
 }
 
+#define ADD_STYLE(sentenceName, goal, weapon, weight) \
+    if (weight != -1000) { \
+        CIdealObject* sentence = obj->GetSentence(sentenceName); \
+        if (sentence) { \
+            CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry( \
+                0, sentence, obj, 2, (CEntity*)obj->enemy, 0, weapon, (int)goal, 0); \
+            if (op) { \
+                op->score = (float)weight; \
+                op->child.InsertAfter(&group->child); \
+            } \
+        } \
+    }
+
+void AICallback_Fighting_Check(CIdealObjective* obj, int, CIdealObject* out) {
+    SHINE_GUARD("AIF_OBJ_Fighting_Check") {
+        int duel, pros, evas, duelScore, prosScore, evasScore;
+        CEntity* owner = obj->world->owner;
+        if (owner->health <= 0 || !obj->enemy) {
+            ((CIdealProcedure*)out)->result = -1;
+            ((CIdealProcedure*)out)->text = "BOT_DIE_OR_NULL_ENEMY";
+            return;
+        }
+        obj->ValidateEnemy();
+        CEntity* enemy = (CEntity*)obj->enemy;
+        owner->enemy = enemy;
+        CIdealCircumstance* state = (CIdealCircumstance*)obj->GetCircumstance("C_EnemyState", enemy);
+        if (!state || !state->key) {
+            ((CIdealProcedure*)out)->result = -1;
+            ((CIdealProcedure*)out)->text = "NO_ENEMY_Circumstance!";
+            return;
+        }
+        if (state->ReadFloat(6) < 1) {
+            ((CIdealProcedure*)out)->result = -1;
+            ((CIdealProcedure*)out)->text = "ENEMY_DIE!!!";
+            return;
+        }
+        if (g_flServer_game_time > obj->time) {
+            ((CIdealProcedure*)out)->result = 5;
+            ((CIdealProcedure*)out)->text = "FIGHTING_END_TIME_OUT";
+            return;
+        }
+        if (g_serverServices.GameRulesGetCurrentType() >= 3 && owner->teamNumber == enemy->teamNumber) {
+            ((CIdealProcedure*)out)->result = 14;
+            ((CIdealProcedure*)out)->text = "FIGHTING_END_ENEMY_IS_NOT_ENEMY";
+            return;
+        }
+        if (state->ReadFloat(11) + 30 < g_flServer_game_time) {
+            ((CIdealProcedure*)out)->result = 15;
+            ((CIdealProcedure*)out)->text = "FIGHTING_END_ENEMY_LOST";
+            return;
+        }
+        bool dueling = false, evading = false, pursuing = false, firing = false;
+        CIdealObjective* main = obj->world->mainObjective;
+        if (main->parentGoal == obj) {
+            if (!_stricmp(main->name, "OB_FightingEvas")) evading = true;
+            else if (!_stricmp(main->name, "OB_FightingDuel")) dueling = true;
+            else if (!_stricmp(main->name, "OB_FightingPros")) pursuing = true;
+        }
+        ShineIntrusiveLink* head = &obj->world->buckets[3];
+        for (ShineIntrusiveLink* p = head->next; p != head; p = p->next) {
+            CIdealObjective* goal = (CIdealObjective*)((char*)p - 0x20);
+            if (goal != obj->world->mainObjective && goal->parentGoal == obj) {
+                int len = strlen(goal->name);
+                if (len > 5 && !_stricmp(goal->name + len - 5, "_Fire")) {
+                    firing = true;
+                    break;
+                }
+            }
+        }
+        int visible = (int)state->lastValue;
+        bool choose = false, shoot = false;
+        if (!dueling && !evading && !pursuing && !firing) choose = true;
+        else if (visible == 1 && (dueling || evading || pursuing) && !firing) shoot = true;
+        else {
+            double wait = (int)obj->GetStorageDword(1) * 0.1 + 2.0;
+            if (g_flServer_game_time > wait && !dueling && !evading && !pursuing)
+                choose = true;
+            else if (visible == 1 && !firing) shoot = true;
+        }
+        if (choose || shoot) {
+            EvaluateBotFightingWeaponScores(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
+            if (choose) {
+                obj->SetStorageDword(1, (int)(g_flServer_game_time * 10));
+                CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
+                if (!group) goto done;
+                group->world.InsertAfter(&obj->world->pendingOps);
+                ADD_STYLE("S_NewDuel", "OB_FightingDuel", duel, duelScore)
+                ADD_STYLE("S_NewPros", "OB_FightingPros", pros, prosScore)
+                ADD_STYLE("S_NewEvas", "OB_FightingEvas", evas, evasScore)
+                CIdealObject* sentence = obj->GetSentence("S_DuringSooting");
+                if (sentence) {
+                    CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
+                        0, sentence, obj, 2, (CEntity*)obj->enemy, 0, duel, 0, 0);
+                    if (!op) goto done;
+                    op->score = 100;
+                    op->child.InsertAfter(&group->child);
+                }
+            } else if (shoot) {
+                CIdealObject* sentence = obj->GetSentence("S_DuringSooting");
+                if (sentence) {
+                    CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
+                        0, sentence, obj, 3, (CEntity*)obj->enemy, 0, duel, 0, 0);
+                    if (!op) goto done;
+                    op->score = 100;
+                    if (evading) op->args[1] = evas;
+                    else if (pursuing) op->args[1] = pros;
+                    op->world.InsertAfter(&obj->world->pendingOps);
+                }
+            }
+        }
+    done:
+        ((CIdealProcedure*)out)->result = 0;
+    } SHINE_UNGUARD
+}
+
 void AICallback_Fighting_Control_Check(CIdealObject* obj, void*, void* out) {
     if (obj->queue.next == &obj->queue || obj->nextThink + 1 < g_flServer_game_time)
         obj->ScheduleNextThink(g_flServer_game_time);
@@ -346,19 +461,6 @@ void AICallback_EnemyTracking_Check(CIdealObject* obj, void*, void* out) {
         ((CIdealProcedure*)out)->result = 0;
     } SHINE_UNGUARD
 }
-
-#define ADD_STYLE(sentenceName, goal, weapon, weight) \
-    if (weight != -1000) { \
-        CIdealObject* sentence = obj->GetSentence(sentenceName); \
-        if (sentence) { \
-            CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry( \
-                0, sentence, obj, 2, (CEntity*)obj->enemy, 0, weapon, (int)goal, 0); \
-            if (op) { \
-                op->score = (float)weight; \
-                op->child.InsertAfter(&group->child); \
-            } \
-        } \
-    }
 
 #define QUEUE_STYLES \
     CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0); \
@@ -793,5 +895,688 @@ void AICallback_FindItem_event_entry(CIdealObject* obj, int eventId) {
             }
             op->world.InsertAfter(&obj->world->pendingOps);
         }
+    } SHINE_UNGUARD
+}
+
+static inline float StrafeInverseLength(float square) {
+    float source = square;
+    float half = square * 0.5f;
+    unsigned bits = 0x5f3759df - (*(unsigned*)&source >> 1);
+    float scale = *(float*)&bits;
+    float first = half * scale;
+    return scale * (1.5f - first * scale);
+}
+
+static inline void NormalizeStrafeDirection(float* dir) {
+    float scale = StrafeInverseLength(dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0]);
+    if (scale != 0) {
+        dir[0] = scale * dir[0];
+        dir[1] = scale * dir[1];
+        dir[2] = scale * dir[2];
+    }
+}
+
+#define THINK_STRAFE(retreatChance) \
+    obj->nextThink = g_flServer_game_time + 0.1; \
+    CEntity* owner = obj->world->owner; \
+    int active = obj->GetStorageDword(0); \
+    int side = obj->GetStorageDword(1); \
+    float last = (int)obj->GetStorageDword(2) / 20; \
+    obj->ValidateEnemy(); \
+    CIdealCircumstance* state; \
+    if (!obj->enemy) { \
+        obj->SetStorageDword(0, 0); \
+        return; \
+    } \
+    if (!(state = (CIdealCircumstance*)obj->GetCircumstance("C_EnemyState", (CEntity*)obj->enemy)) || !state->key) { \
+        obj->SetStorageDword(0, 0); \
+        return; \
+    } \
+    float point[3]; \
+    point[0] = state->points[0][0]; \
+    point[1] = state->points[0][1]; \
+    point[2] = state->points[0][2]; \
+    int visible = (int)state->lastValue; \
+    float seen = state->ReadFloat(12); \
+    if (active && !visible && seen < g_flServer_game_time + 1.5) { \
+        obj->SetStorageDword(0, 0); \
+        obj->world->path.stuck = -1; \
+        return; \
+    } \
+    float delta[3], dir[3]; \
+    delta[0] = point[0] - owner->origin[0]; \
+    delta[1] = point[1] - owner->origin[1]; \
+    delta[2] = point[2] - owner->origin[2]; \
+    float distance = ApproximateLength(delta[0], delta[1], delta[2]); \
+    float range = distance; \
+    if (active) { \
+        if (distance > 512) { \
+            obj->SetStorageDword(0, 0); \
+            obj->world->path.stuck = -1; \
+            return; \
+        } \
+        if (!(owner->flags & 0x200)) { \
+            obj->SetStorageDword(0, 0); \
+            obj->world->path.stuck = -1; \
+            return; \
+        } \
+    } else if (distance < 512) { \
+        float roll = g_aFastRandTable256[g_byFastRandIndex++]; \
+        if (roll > 0.8) { \
+            obj->SetStorageDword(0, 1); \
+            active = 1; \
+        } \
+    } \
+    if (active) { \
+        obj->world->path.stuck = 0; \
+        obj->moveTo = 4; \
+        obj->world->controlFlags |= 256; \
+        obj->world->controlFlags &= ~512; \
+    } \
+    int skill = obj->world->GetIndexedClampedDigitFromAIString(4); \
+    float forward[3], back[3], up[3] = {0, 0, 1}; \
+    forward[0] = delta[0]; \
+    forward[1] = delta[1]; \
+    forward[2] = delta[2]; \
+    NormalizeStrafeDirection(forward); \
+    back[0] = -forward[0]; back[1] = -forward[1]; back[2] = -forward[2]; \
+    float delay = 0.4 + (10 - skill) * 0.02; \
+    if (skill > 7) { \
+        double jitter = RANDOM_UNIT - 0.5; \
+        delay += (jitter + jitter) * 0.2; \
+    } \
+    if (last + delay < g_flServer_game_time && RANDOM_UNIT > 0.935) { \
+        side = !side; \
+        obj->SetStorageDword(1, side); \
+        obj->SetStorageDword(2, (int)(g_flServer_game_time * 20)); \
+    } \
+    for (int i = 0; i < 2; ++i) { \
+        float flat[3]; \
+        flat[0] = forward[0]; \
+        flat[1] = forward[1]; \
+        flat[2] = forward[2]; \
+        flat[2] = 0; \
+        NormalizeStrafeDirection(flat); \
+        dir[0] = flat[1]*up[2] - flat[2]*up[1]; \
+        dir[1] = flat[2]*up[0] - flat[0]*up[2]; \
+        dir[2] = flat[0]*up[1] - flat[1]*up[0]; \
+        if (side) { \
+            dir[0] = -dir[0]; dir[1] = -dir[1]; dir[2] = -dir[2]; \
+        } \
+        if (RANDOM_UNIT > retreatChance) { \
+            dir[0] += back[0]; dir[1] += back[1]; dir[2] += back[2]; \
+        } else if (range > 180) { \
+            dir[0] += forward[0]; dir[1] += forward[1]; dir[2] += forward[2]; \
+        } else if (range < 100) { \
+            dir[0] += back[0]; dir[1] += back[1]; dir[2] += back[2]; \
+        } \
+        if (CheckBotEvasionStrafePosClear(owner, dir)) { \
+            float* dest = obj->world->evasionTarget; \
+            dest[0] = owner->origin[0] + dir[0] * 64; \
+            dest[1] = owner->origin[1] + dir[1] * 64; \
+            dest[2] = owner->origin[2] + dir[2] * 64; \
+            return; \
+        } \
+        side = !side; \
+        obj->SetStorageDword(1, side); \
+    }
+
+void AICallback_FightingEvas_Think(CIdealObjective* obj) {
+    SHINE_GUARD("AIF_OBJ_FightingEvas_Think") {
+        THINK_STRAFE(0.5)
+    } SHINE_UNGUARD
+}
+
+void AICallback_FightingPros_Think(CIdealObjective* obj) {
+    SHINE_GUARD("AIF_OBJ_FightingPros_Think") {
+        THINK_STRAFE(0.9)
+    } SHINE_UNGUARD
+}
+
+#undef THINK_STRAFE
+
+static inline void NormalizePathDirection(float* v) {
+    float square = v[0]*v[0] + v[1]*v[1] + v[2]*v[2];
+    float half = square * 0.5f;
+    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
+    float scale = *(float*)&bits;
+    scale *= 1.5f - half * scale * scale;
+    if (scale) {
+        v[0] *= scale;
+        v[1] *= scale;
+        v[2] *= scale;
+    }
+}
+
+static inline void EnvironmentPosition(CWaypointNode* node, int index, float* out) {
+    if (node->groundObject) {
+        out[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[index][0];
+        out[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[index][1];
+        out[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[index][2];
+    } else {
+        out[0] = node->envPoints[index][0];
+        out[1] = node->envPoints[index][1];
+        out[2] = node->envPoints[index][2];
+    }
+}
+
+static inline void TargetPosition(CWaypointTargetDescriptor* target, float* out) {
+    switch (target->type) {
+    case 2:
+        out[0] = target->position[0];
+        out[1] = target->position[1];
+        out[2] = target->position[2];
+        break;
+    default:
+        EnvironmentPosition(target->node, target->subIndex, out);
+    }
+}
+
+void AICallback_Polish1A_Check(CIdealObject* obj, void*, CIdealObject* out) {
+    ((CIdealProcedure*)out)->result = 0;
+    if (!obj) return;
+    CIdealWorld* world = obj->world;
+    if (world->path.direct || world->path.stuck) return;
+    float quality = obj->GetIndexedFloat(0);
+    if (quality < 1) quality = 1;
+    else if (quality > 8) quality = 8;
+    int start = world->path.cursor + 1;
+    int end = world->path.cursor + 5;
+    if (end > world->path.count) end = world->path.count;
+    for (int i = start; i < end; ++i) {
+        if (i >= 64) return;
+        CWaypointTargetDescriptor* current = &world->path.targets[i];
+        if (world->path.targets[i].type || (world->path.targets[i].flags & 8) ||
+            !current->node || current->node->poiType == 7) continue;
+        CWaypointNode* node = world->path.targets[i].node;
+        unsigned char flags = node->envFlags[current->subIndex];
+        int index;
+        float random;
+        if (flags & 3) {
+            int tries = 0;
+            random = g_aFastRandTable256[g_byFastRandIndex++];
+            index = (int)(random * node->envPointCount);
+            if (index >= node->envPointCount) index = 0;
+            while ((flags & 3) && tries < quality) {
+                ++tries;
+                if (++index >= node->envPointCount) index = 0;
+                flags = node->envFlags[index];
+            }
+            continue;
+        }
+        if (!i || i >= world->path.count - 1) continue;
+        random = g_aFastRandTable256[g_byFastRandIndex++];
+        index = (int)(random * node->envPointCount);
+        if (index >= node->envPointCount) index = 0;
+        flags = node->envFlags[index];
+        int tries = 0;
+        while ((flags & 3) && tries < quality) {
+            ++tries;
+            if (++index >= node->envPointCount) index = 0;
+            flags = node->envFlags[index];
+        }
+        if (flags & 3) continue;
+        float prev[3], point[3], next[3], test[3];
+        TargetPosition(&world->path.targets[i-1], prev);
+        if (current->type != 0 && current->type != 8) continue;
+        EnvironmentPosition(node, current->subIndex, point);
+        EnvironmentPosition(node, index, test);
+        TargetPosition(&world->path.targets[i+1], next);
+        if (world->path.targets[i-1].node->poiType != 7 && node->poiType != 7 &&
+            world->path.targets[i+1].node->poiType != 7)
+            prev[2] = point[2] = next[2] = test[2] = 0;
+        float incoming[3], outgoing[3], altIn[3], altOut[3];
+        incoming[0] = point[0] - prev[0];
+        incoming[1] = point[1] - prev[1];
+        incoming[2] = point[2] - prev[2];
+        outgoing[0] = next[0] - point[0];
+        outgoing[1] = next[1] - point[1];
+        outgoing[2] = next[2] - point[2];
+        NormalizePathDirection(incoming);
+        NormalizePathDirection(outgoing);
+        altIn[0] = test[0] - prev[0];
+        altIn[1] = test[1] - prev[1];
+        altIn[2] = test[2] - prev[2];
+        altOut[0] = next[0] - test[0];
+        altOut[1] = next[1] - test[1];
+        altOut[2] = next[2] - test[2];
+        NormalizePathDirection(altIn);
+        NormalizePathDirection(altOut);
+        if ((altIn[0]*altOut[0] + altIn[1]*altOut[1] + altIn[2]*altOut[2]) >
+            (incoming[0]*outgoing[0] + incoming[1]*outgoing[1] + incoming[2]*outgoing[2]))
+            current->subIndex = index;
+    }
+}
+
+void AICallback_Polish1B_Check(CIdealObject* obj, void*, CIdealObject* out) {
+    ((CIdealProcedure*)out)->result = 0;
+    if (!obj) return;
+    CIdealWorld* world = obj->world;
+    if (world->path.direct || world->path.stuck) return;
+    float quality = obj->GetIndexedFloat(0);
+    if (quality < 1) quality = 1;
+    else if (quality > 8) quality = 8;
+    int start = world->path.cursor + 1;
+    int end = world->path.cursor + 5;
+    if (end > world->path.count) end = world->path.count;
+    for (int i = start; i < end; ++i) {
+        if (i == world->path.cursor) continue;
+        if (i >= 64) return;
+        CWaypointTargetDescriptor* current = &world->path.targets[i];
+        if (current->type || (world->path.targets[i].flags & 8) ||
+            !current->node || current->node->poiType == 7) continue;
+        unsigned char flags = world->path.targets[i].node->envFlags[world->path.targets[i].subIndex];
+        int index;
+        float random;
+        if (!(flags & 3)) {
+            int tries = 0;
+            random = g_aFastRandTable256[g_byFastRandIndex++];
+            index = (int)(random * current->node->envPointCount);
+            if (index >= current->node->envPointCount) index = 0;
+            while (!(flags & 3) && tries < quality) {
+                ++tries;
+                if (++index >= current->node->envPointCount) index = 0;
+                flags = current->node->envFlags[index];
+            }
+            if (flags & 1) current->subIndex = index;
+            continue;
+        }
+        if (!i || i >= world->path.count - 1) continue;
+        random = g_aFastRandTable256[g_byFastRandIndex++];
+        index = (int)(random * current->node->envPointCount);
+        if (index >= current->node->envPointCount) index = 0;
+        flags = current->node->envFlags[index];
+        int tries = 0;
+        while (!(flags & 3) && tries < quality) {
+            ++tries;
+            if (++index >= current->node->envPointCount) index = 0;
+            flags = current->node->envFlags[index];
+        }
+        if (!(flags & 3)) continue;
+        float prev[3], point[3], next[3], test[3];
+        TargetPosition(&world->path.targets[i-1], prev);
+        if (current->type != 0 && current->type != 8) continue;
+        EnvironmentPosition(current->node, current->subIndex, point);
+        EnvironmentPosition(current->node, index, test);
+        TargetPosition(&world->path.targets[i+1], next);
+        if (world->path.targets[i-1].node->poiType != 7 && current->node->poiType != 7 &&
+            world->path.targets[i+1].node->poiType != 7)
+            prev[2] = point[2] = next[2] = test[2] = 0;
+        float incoming[3], outgoing[3], altIn[3], altOut[3];
+        incoming[0] = point[0] - prev[0];
+        incoming[1] = point[1] - prev[1];
+        incoming[2] = point[2] - prev[2];
+        outgoing[0] = next[0] - point[0];
+        outgoing[1] = next[1] - point[1];
+        outgoing[2] = next[2] - point[2];
+        NormalizePathDirection(incoming);
+        NormalizePathDirection(outgoing);
+        altIn[0] = test[0] - prev[0];
+        altIn[1] = test[1] - prev[1];
+        altIn[2] = test[2] - prev[2];
+        altOut[0] = next[0] - test[0];
+        altOut[1] = next[1] - test[1];
+        altOut[2] = next[2] - test[2];
+        NormalizePathDirection(altIn);
+        NormalizePathDirection(altOut);
+        if ((altIn[0]*altOut[0] + altIn[1]*altOut[1] + altIn[2]*altOut[2]) >
+            (incoming[0]*outgoing[0] + incoming[1]*outgoing[1] + incoming[2]*outgoing[2]))
+            current->subIndex = index;
+    }
+}
+
+void AICallback_FindItem_Think(CIdealObjective* obj, int eventId, int context) {
+    SHINE_GUARD("AIF_OBJ_FindItem_Think") {
+        CIdealCircumstance* nearest = (CIdealCircumstance*)obj->GetCircumstance("C_Nearst_Items", 0);
+        CEntity* bot = obj->world->owner;
+        if (!obj->world->path.stuck && obj->world->path.creationTime - g_flServer_game_time < 0.2 &&
+            obj && obj->item) {
+            CIdealCircumstance* itemState =
+                (CIdealCircumstance*)obj->GetCircumstance("C_ItemState", (CEntity*)obj->item);
+            if (itemState && itemState->key && ((CEntity*)itemState->key)->currentWaypoint) {
+                int slot = (signed char)itemState->GetStorageByte(4, 1);
+                CWaypointNode* prev = GetBotItemSlotStorageDword(slot, itemState);
+                if (bot->currentWaypoint && bot->currentWaypoint != prev)
+                    RecordBotItemSlotStorageEntry(bot->currentWaypoint, itemState);
+            }
+        }
+        CIdealObjective* main = obj->world->mainObjective;
+        if (main && main->parentGoal == obj) {
+            ((CIdealProcedure*)context)->result = 0;
+            obj->nextThink = g_flServer_game_time + 3;
+            return;
+        }
+        float elapsed = g_flServer_game_time - obj->GetStorageFloat(0);
+        obj->SetStorageFloat(0, g_flServer_game_time);
+        if (obj->world && obj->world->mainObjective && obj->world->mainObjective->parentGoal) {
+            CIdealObject* parent = ((CIdealObjective*)obj->world->mainObjective->parentGoal)->parentGoal;
+            if (parent && parent == obj) {
+                ((CIdealProcedure*)context)->result = 0;
+                obj->nextThink = g_flServer_game_time + 3;
+                return;
+            }
+        }
+        if (obj->world->owner->health <= 0) {
+            ((CIdealProcedure*)context)->result = 0;
+            obj->nextThink = g_flServer_game_time + 0.2;
+            return;
+        }
+        if (nearest && nearest->lastValue >= 0) {
+            obj->world->RefreshBotVisibleWaypoints();
+            int count = obj->world->visibleCount;
+            float scale = count / 48.0;
+            if (scale > 1) scale = (scale - 1) * 0.4 + 1.0;
+            if (scale > 2) scale = (scale - 2) * 0.4 + 2.0;
+            CIdealObject* take = obj->GetSentence("S_TakeItem");
+            CIdealObject* walk = obj->GetSentence("S_Walk");
+            CEntity* owner = obj->world->owner;
+            float origin[3];
+            origin[0] = owner->origin[0];
+            origin[1] = owner->origin[1];
+            origin[2] = owner->origin[2];
+            CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(
+                (void*)eventId, 0, 0, 2, 0, 0, 0, 0, 0);
+            if (group) {
+                group->world.InsertAfter(&obj->world->pendingOps);
+                for (int n = 0; n < nearest->lastValue; ++n) {
+                    CEntity* item = (CEntity*)nearest->ReadDword(n);
+                    CIdealCircumstance* state =
+                        (CIdealCircumstance*)obj->GetCircumstance("C_ItemState", item);
+                    if (!item || !state || state->key != (int)item) continue;
+                    if (state->key) {
+                        CEntity* attached = g_ppServer_entities[state->entityIndex];
+                        if (!attached || attached->uniqueId != state->attachedId || attached->removedOrInvalid)
+                            state->key = 0;
+                    }
+                    if (!state->key) continue;
+                    double respawn = state->ReadFloat(1);
+                    if (respawn > g_flServer_game_time + 5) continue;
+                    if (item->currentWaypoint) {
+                        float delta[3];
+                        delta[0] = item->origin[0] - item->currentWaypoint->origin[0];
+                        delta[1] = item->origin[1] - item->currentWaypoint->origin[1];
+                        delta[2] = item->origin[2] - item->currentWaypoint->origin[2];
+                        delta[2] *= 2;
+                        if (delta[0] > 288 || delta[0] < -288 || delta[1] > 288 || delta[1] < -288 ||
+                            delta[2] > 288 || delta[2] < -288 ||
+                            delta[0]*delta[0] + delta[1]*delta[1] + delta[2]*delta[2] > 82944) continue;
+                    }
+                    bool allowed = true;
+                    for (int j = 0; j < state->pointCount; ++j) {
+                        float delta[3];
+                        delta[0] = state->points[j][0] - origin[0];
+                        delta[1] = state->points[j][1] - origin[1];
+                        delta[2] = state->points[j][2] - origin[2];
+                        double dist = ApproximateLength(delta[2], delta[1], delta[0]);
+                        if ((float)dist < 64) { allowed = false; break; }
+                    }
+                    if (!allowed) continue;
+                    CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
+                        (void*)eventId, take, obj, 2, item, 0, 0, 0, 0);
+                    if (!op) continue;
+                    op->type = 2;
+                    int attempts = (signed char)state->GetStorageByte(4, 3);
+                    (*(float*)&op->args[0]) = 0;
+                    op->score = -50 * attempts;
+                    CWaypointNode* node = op->target->currentWaypoint;
+                    if (node) {
+                        float weight = -(1.0 - scale * 0.4);
+                        if ((node->contents & 2) && node->triggerCount > 0 &&
+                            node->triggers[0]->className &&
+                            !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
+                            node->triggers[0]->touchDebounceTime > 10) {
+                            op->score = node->triggers[0]->touchDebounceTime * -800;
+                        } else {
+                            float last = state->ReadFloat(3);
+                            float age = g_flServer_game_time - last;
+                            if (age > 300) age = 300;
+                            op->score += age * 2;
+                        }
+                        if (node->searchGeneration == g_nWaypoint_search_gen) {
+                            if (node->origin[2] > owner->origin[2] + 140) {
+                                float rise = node->origin[2] - (owner->origin[2] + 140);
+                                if (rise > 512) rise = 512;
+                                else if (rise < -512) rise = -512;
+                                weight += rise * 0.005;
+                            }
+                            float hops = node->hops;
+                            if (hops > 64) hops = 64;
+                            double bonus = (10.0 - sqrt(hops)) * 6.0;
+                            weight += bonus * scale * 0.03;
+                        } else {
+                            if (owner->origin[2] - 100 > node->origin[2]) {
+                                float drop = owner->origin[2] - 100 - node->origin[2];
+                                if (drop > 512) drop = 512;
+                                else if (drop < -300) drop = -300;
+                                weight += drop * 0.006;
+                            }
+                            weight += scale * 0.7;
+                        }
+                        if ((owner->flags & 0x200) && state->lastValue > 0) {
+                            float x = item->origin[0] - owner->origin[0];
+                            if (fabs(x) <= 128) {
+                                float y = item->origin[1] - owner->origin[1];
+                                if (fabs(y) <= 128 && x*x + y*y <= 128*128 &&
+                                    fabs(item->origin[2] - owner->origin[2]) < 48) {
+                                    op->score += 100;
+                                    weight *= 5;
+                                }
+                            }
+                        }
+                        (*(float*)&op->args[0]) = weight;
+                    }
+                    op->child.InsertAfter(&group->child);
+                }
+                CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
+                    (void*)eventId, walk, obj, 2, 0, 0, 0, 0, 0);
+                if (op) {
+                    float score = 0;
+                    if (elapsed < 0.5) score = (0.55 - elapsed) * 1000.0;
+                    else if (elapsed < 6) score = (6 - elapsed) * 9;
+                    op->score = score;
+                    op->child.InsertAfter(&group->child);
+                }
+            }
+        }
+        obj->moveTo = 6;
+        ((CIdealProcedure*)context)->result = 0;
+        obj->nextThink = g_flServer_game_time + 4;
+    } SHINE_UNGUARD
+}
+
+extern "C" NetworkCvar g_cvar_w_sonic_shot_size;
+
+static inline float NormalizeFightingDirection(float* v) {
+    float square = v[0]*v[0] + v[1]*v[1] + v[2]*v[2];
+    unsigned bits = *(unsigned*)&square;
+    float length;
+    if (!bits) goto zero;
+    bits = g_aFastSqrtMantissaTable[(bits >> 8) & 0xffff] |
+           ((((bits - 0x3f800000) >> 1) + 0x3f800000) & 0x7f800000);
+    length = *(float*)&bits;
+    if (!length) {
+    zero:
+        return 0;
+    } else {
+        float scale = 1.0f / length;
+        v[0] *= scale;
+        v[1] *= scale;
+        v[2] *= scale;
+        return length;
+    }
+}
+
+void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
+                                     int* duelOut, int* duelWeight, int* prosOut, int* prosWeight,
+                                     int* evasOut, int* evasWeight) {
+    SHINE_GUARD("GetFightingWeights_AND_Weapons") {
+        obj->ValidateEnemy();
+        CEntity* enemy = (CEntity*)obj->enemy;
+        if (!enemy) return;
+        int duelBase = 0, prosBase = 0, evasBase = 0;
+        CEntity* bot = obj->world->owner;
+        float dir[3];
+        dir[0] = bot->origin[0] - enemy->origin[0];
+        dir[1] = bot->origin[1] - enemy->origin[1];
+        dir[2] = bot->origin[2] - enemy->origin[2];
+        CPlayerState* ps = bot->playerState;
+        int weapons = ps->stats[7];
+        if (!dir[0] && !dir[1] && !dir[2]) dir[2] = 256;
+        float distance = NormalizeFightingDirection(dir);
+        if (distance < 512) {
+            if (bot->health > 50) prosBase = (int)((bot->health - 50) * 10 + 70);
+            else evasBase = 20;
+        } else if (distance > 512 && distance < 1024) {
+            duelBase = 10;
+            if (bot->health < 20) evasBase = 30;
+        } else {
+            if (bot->health < 20) evasBase = 40;
+            else duelBase = 20;
+        }
+        int duelWeapon = 0, prosWeapon = 0, evasWeapon = 0;
+        float bestPros = -500, bestDuel = -300, bestEvas = -200;
+        if (dir[2] > 0) duelBase += 10;
+        if (dir[2] > 0.5) duelBase += 10;
+        if (dir[2] > 0.7) duelBase += 10;
+        float duel, pros, evas, adjusted;
+        if ((weapons & 16) && ps->ammo[5] > 0) {
+            duel = 20; pros = 15; evas = 10;
+            if (ps->ammo[5] > 5) { duel = 30; pros = 20; evas = 20; }
+            if (distance > 512) { duel += 10; pros += 5; evas += 10; }
+            if (distance > 1024) duel += 20;
+            if (distance > 2048) duel += 40;
+            duel += duelBase;
+            if (duel > bestDuel) { bestDuel = duel; duelWeapon = 4; }
+            pros += prosBase;
+            if (pros > bestPros) { bestPros = pros; prosWeapon = 4; }
+            // The original checks the duel score twice for weapon 4.
+            if (duel > bestDuel) { bestDuel = duel; duelWeapon = 4; }
+            evas += evasBase;
+            if (evas > bestEvas) { bestEvas = evas; evasWeapon = 4; }
+        }
+        if ((weapons & 4) && ps->ammo[0] > 0) {
+            float closeDuel;
+            pros = 10; evas = 2; closeDuel = 5;
+            if (distance < 1024) pros += 10;
+            if (ps->ammo[0] > 10) pros += 10;
+            if (distance < 512) { pros += 30; evas = 22; closeDuel = 20; }
+            if (distance < 200) pros += 30;
+            pros += prosBase;
+            if (pros > bestPros) { bestPros = pros; prosWeapon = 2; }
+            closeDuel += duelBase;
+            if (closeDuel > bestDuel) { bestDuel = closeDuel; duelWeapon = 2; }
+            evas += evasBase;
+            if (evas > bestEvas) { bestEvas = evas; evasWeapon = 2; }
+        }
+        if ((weapons & 256) && g_cvar_w_sonic_shot_size.numericValue < ps->ammo[2]) {
+            duel = 20;
+            if (ps->ammo[2] > 2*g_cvar_w_sonic_shot_size.numericValue) duel += 10;
+            if (distance < 512) duel -= 30;
+            if (distance > 512) duel += 30;
+            if (distance > 1024) duel += 30;
+            if (distance > 2048) duel += 30;
+            duel += duelBase;
+            if (duel > bestDuel) { bestDuel = duel; duelWeapon = 8; }
+            adjusted = 25;
+            if (ps->ammo[2] > 2*g_cvar_w_sonic_shot_size.numericValue) adjusted += 10;
+            if (ps->ammo[2] > 3*g_cvar_w_sonic_shot_size.numericValue) adjusted += 10;
+            if (distance < 256) adjusted -= 20;
+            if (distance > 256) adjusted += 30;
+            if (distance > 512) adjusted += 30;
+            if (distance > 1024) adjusted += 30;
+            adjusted += evasBase;
+            if (adjusted > bestEvas) { bestEvas = adjusted; evasWeapon = 8; }
+        }
+        if ((weapons & 32) && ps->ammo[1] > 0) {
+            float bonus = 0;
+            if (dir[2] > 0) bonus += 10;
+            if (dir[2] > 0.5) bonus += 10;
+            if (dir[2] > 0.7) bonus += 10;
+            duel = bonus + 15; pros = bonus + 20; evas = bonus + 15;
+            if (ps->ammo[1] > 5) { duel += 15; evas += 5; pros = 10; }
+            if (distance < 150) { duel -= 30; pros -= 30; }
+            else if (distance < 512) { duel += 30; pros += 30; evas += 50; }
+            else if (distance < 1024) { duel += 10; evas += 20; }
+            else duel -= 20;
+            duel += duelBase;
+            if (duel > bestDuel) { bestDuel = duel; duelWeapon = 5; }
+            pros += prosBase;
+            if (pros > bestPros) { bestPros = pros; prosWeapon = 5; }
+            evas += evasBase;
+            if (evas > bestEvas) { bestEvas = evas; evasWeapon = 5; }
+        }
+        if ((weapons & 8) && ps->ammo[4] > 0) {
+            float grenadeDuel = 0;
+            if (dir[2] < 0) {
+                grenadeDuel -= 10;
+                if (distance > 200) grenadeDuel -= 50;
+            }
+            if (dir[2] > 0) grenadeDuel += 30;
+            if (dir[2] > 0.5) grenadeDuel += 30;
+            if (dir[2] > 0.7) grenadeDuel += 30;
+            adjusted = grenadeDuel + 15; pros = grenadeDuel; evas = grenadeDuel + 35;
+            if (ps->ammo[4] > 5) { adjusted += 5; evas += 15; }
+            if (distance < 256) { adjusted += 10; evas += 15; }
+            else if (distance < 512) evas += 15;
+            else if (distance < 1024) adjusted -= 10;
+            else { adjusted -= 20; evas -= 15; }
+            grenadeDuel = adjusted + duelBase;
+            if (grenadeDuel > bestDuel) { bestDuel = grenadeDuel; duelWeapon = 3; }
+            pros += prosBase;
+            if (pros > bestPros) { bestPros = pros; prosWeapon = 3; }
+            evas += evasBase;
+            if (evas > bestEvas) { bestEvas = evas; evasWeapon = 3; }
+        }
+        if ((weapons & 2) && ps->ammo[3] > 0) {
+            duel = 15; pros = 40; evas = 5;
+            if (ps->ammo[3] > 15) { duel = 20; pros = 50; }
+            if (ps->ammo[3] > 50) { duel += 15; pros += 20; }
+            if (distance < 256) { duel += 20; pros += 20; }
+            else if (distance < 512) { duel += 10; pros += 10; }
+            duel += duelBase;
+            if (duel > bestDuel) { bestDuel = duel; duelWeapon = 1; }
+            pros += prosBase;
+            if (pros > bestPros) { bestPros = pros; prosWeapon = 1; }
+            evas += evasBase;
+            if (evas > bestEvas) { bestEvas = evas; evasWeapon = 1; }
+        }
+        if ((weapons & 64) && ps->ammo[2] > 0) {
+            duel = 15; pros = 10; evas = 5;
+            if (ps->ammo[2] > 15) { duel = 30; pros = 20; evas = 10; }
+            if (ps->ammo[2] > 50) { duel += 10; pros += 5; evas += 25; }
+            if (ps->ammo[2] > 100) { duel += 10; pros += 5; }
+            if (distance < 256) { duel += 20; pros += 20; evas += 15; }
+            else if (distance < 512) { duel += 10; pros += 10; evas += 25; }
+            duel += duelBase;
+            if (duel > bestDuel) { bestDuel = duel; duelWeapon = 6; }
+            pros += prosBase;
+            if (pros > bestPros) { bestPros = pros; prosWeapon = 6; }
+            evas += evasBase;
+            if (evas > bestEvas) { bestEvas = evas; evasWeapon = 6; }
+        }
+        // This last branch also selects weapon 6.
+        if ((weapons & 128) && ps->ammo[6] > 0) {
+            duel = 15; pros = 0; evas = 5;
+            if (ps->ammo[6] > 15) { duel = 30; pros = 15; evas = 10; }
+            if (ps->ammo[6] > 50) { duel += 10; pros += 45; evas += 25; }
+            if (ps->ammo[6] > 100) { duel += 10; pros += 25; }
+            float range = distance;
+            if (range > 2000) range = 2000;
+            float bonus = range * 0.04;
+            duel += bonus;
+            duel += duelBase;
+            if (duel > bestDuel) { bestDuel = duel; duelWeapon = 6; }
+            pros += prosBase;
+            if (pros > bestPros) { bestPros = pros; prosWeapon = 6; }
+            evas += evasBase;
+            if (evas > bestEvas) { bestEvas = evas; evasWeapon = 6; }
+        }
+        // Return the base weights alongside the weapons chosen by the adjusted scores.
+        if (duelOut) *duelOut = duelWeapon;
+        if (duelWeight) *duelWeight = duelBase;
+        if (prosOut) *prosOut = prosWeapon;
+        if (prosWeight) *prosWeight = prosBase;
+        if (evasOut) *evasOut = evasWeapon;
+        if (evasWeight) *evasWeight = evasBase;
     } SHINE_UNGUARD
 }

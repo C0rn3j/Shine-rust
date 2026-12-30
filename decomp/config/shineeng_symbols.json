@@ -78159,6 +78159,16 @@
           "symbol": "_AICallback_TakeItem_Think"
         },
         {
+          "name": "AICallback_FindItem_Think",
+          "va": "0x100b7c90",
+          "end_va": "0x100b8510",
+          "eh": {
+            "code": "0x10153ce0",
+            "data": "0x10162708"
+          },
+          "symbol": "_AICallback_FindItem_Think"
+        },
+        {
           "name": "AICallback_FindItem_GetTargetsFild",
           "va": "0x100b8560",
           "end_va": "0x100b8570",
@@ -78195,6 +78205,16 @@
           }
         },
         {
+          "name": "AICallback_Fighting_Check",
+          "va": "0x100b8f20",
+          "end_va": "0x100b9523",
+          "eh": {
+            "code": "0x10153d30",
+            "data": "0x10162910"
+          },
+          "symbol": "_AICallback_Fighting_Check"
+        },
+        {
           "name": "AICallback_Fighting_GetTargetsFild",
           "va": "0x100b9580",
           "end_va": "0x100b975d",
@@ -78203,6 +78223,16 @@
             "code": "0x10153d40",
             "data": "0x10162978"
           }
+        },
+        {
+          "name": "EvaluateBotFightingWeaponScores",
+          "va": "0x100b9760",
+          "end_va": "0x100ba370",
+          "eh": {
+            "code": "0x10153d50",
+            "data": "0x101629e0"
+          },
+          "symbol": "?EvaluateBotFightingWeaponScores@@YAXPAUCIdealObjective@@PAH11111@Z"
         },
         {
           "name": "AICallback_Fighting_CheckChild",
@@ -78293,6 +78323,16 @@
           }
         },
         {
+          "name": "AICallback_FightingEvas_Think",
+          "va": "0x100bcc60",
+          "end_va": "0x100bd1ee",
+          "eh": {
+            "code": "0x10153e00",
+            "data": "0x10162e58"
+          },
+          "symbol": "_AICallback_FightingEvas_Think"
+        },
+        {
           "name": "AICallback_FightingPros_Check",
           "va": "0x100bd240",
           "end_va": "0x100bd58a",
@@ -78307,6 +78347,16 @@
           "va": "0x100bda90",
           "end_va": "0x100bddb2",
           "symbol": "?CheckBotEvasionStrafePosClear@@YA_NPAUCEntity@@PAM@Z"
+        },
+        {
+          "name": "AICallback_FightingPros_Think",
+          "va": "0x100bde10",
+          "end_va": "0x100be39e",
+          "eh": {
+            "code": "0x10153e30",
+            "data": "0x10162f90"
+          },
+          "symbol": "_AICallback_FightingPros_Think"
         },
         {
           "name": "AICallback_FightingDuel_Check",
@@ -78359,6 +78409,18 @@
           "va": "0x100bf4f0",
           "end_va": "0x100bf503",
           "symbol": "_AICallback_Polish_Init"
+        },
+        {
+          "name": "AICallback_Polish1A_Check",
+          "va": "0x100bf560",
+          "end_va": "0x100bfcf6",
+          "symbol": "_AICallback_Polish1A_Check"
+        },
+        {
+          "name": "AICallback_Polish1B_Check",
+          "va": "0x100bfd50",
+          "end_va": "0x100c04bd",
+          "symbol": "_AICallback_Polish1B_Check"
         }
       ],
       "data": [
@@ -78916,6 +78978,231 @@
           "symbol": "__real@8@3fffe666666666666800",
           "va": "0x1015a3f0",
           "size": 8
+        },
+        {
+          "symbol": "??_C@_0N@LFG@ENEMY_DIE?$CB?$CB?$CB?$AA@",
+          "va": "0x1017a91c",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0BA@EANC@S_DuringSooting?$AA@",
+          "va": "0x1017a85c",
+          "size": 16
+        },
+        {
+          "symbol": "_?functionName@?1??AICallback_Fighting_Check@@9@4QBDB",
+          "va": "0x1015a0cc",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BG@DGJE@BOT_DIE_OR_NULL_ENEMY?$AA@",
+          "va": "0x1017a82c",
+          "size": 22
+        },
+        {
+          "symbol": "__real@4@40088000000000000000",
+          "va": "0x10156740",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ff9a3d70a3d70a3d800",
+          "va": "0x10156708",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffeef5c28f5c28f6000",
+          "va": "0x1015a3e0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4003a000000000000000",
+          "va": "0x1015646c",
+          "size": 4
+        },
+        {
+          "symbol": "_?functionName@?1??AICallback_FightingEvas_Think@@9@4QBDB",
+          "va": "0x1015a2ac",
+          "size": 27
+        },
+        {
+          "symbol": "__real@8@3ffee666666666666800",
+          "va": "0x101565a8",
+          "size": 8
+        },
+        {
+          "symbol": "_?functionName@?1??AICallback_FightingPros_Think@@9@4QBDB",
+          "va": "0x1015a300",
+          "size": 27
+        },
+        {
+          "symbol": "__real@4@40028000000000000000",
+          "va": "0x10156488",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4000c000000000000000",
+          "va": "0x101566c0",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_06EEGB@S_Walk?$AA@",
+          "va": "0x1017a958",
+          "size": 7
+        },
+        {
+          "symbol": "__real@4@40079000000000000000",
+          "va": "0x1015a3b8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c0079000000000000000",
+          "va": "0x1015a3b4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@400fa200000000000000",
+          "va": "0x1015a3b0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40068c00000000000000",
+          "va": "0x10159934",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c0088000000000000000",
+          "va": "0x101597f0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@4002a000000000000000",
+          "va": "0x10156478",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@4001c000000000000000",
+          "va": "0x10156810",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ff7c49ba5e353f7d000",
+          "va": "0x10159928",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@c0079600000000000000",
+          "va": "0x10159f40",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffeb333333333333000",
+          "va": "0x101565b0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@4004c000000000000000",
+          "va": "0x10159a08",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffe8cccccccccccd000",
+          "va": "0x101568a8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@4008fa00000000000000",
+          "va": "0x101563e8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4001c000000000000000",
+          "va": "0x1015675c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40018000000000000000",
+          "va": "0x10156484",
+          "size": 4
+        },
+        {
+          "symbol": "_?functionName@?1??AICallback_FindItem_Think@@9@4QBDB",
+          "va": "0x1015a040",
+          "size": 23
+        },
+        {
+          "symbol": "__real@4@4004c800000000000000",
+          "va": "0x1015673c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40058c00000000000000",
+          "va": "0x1015663c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40098000000000000000",
+          "va": "0x101597e4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@400a8000000000000000",
+          "va": "0x101597c8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4004a000000000000000",
+          "va": "0x101565d8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c007fa00000000000000",
+          "va": "0x1015a3c8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c006c800000000000000",
+          "va": "0x10159930",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003c800000000000000",
+          "va": "0x101563f8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40048c00000000000000",
+          "va": "0x101597c0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40078000000000000000",
+          "va": "0x101569fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4002f000000000000000",
+          "va": "0x10156638",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40069600000000000000",
+          "va": "0x10157e84",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4004b400000000000000",
+          "va": "0x10156630",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffaa3d70a3d70a3d800",
+          "va": "0x101597e8",
+          "size": 8
+        },
+        {
+          "symbol": "_?functionName@?1??EvaluateBotFightingWeaponScores@@YAXPAUCIdealObjective@@PAH11111@Z@4QBDB",
+          "va": "0x1015a104",
+          "size": 31
         }
       ]
     },
@@ -81283,6 +81570,18 @@
       ],
       "functions": [
         {
+          "name": "CSAmmoItemObject::OnSpawn",
+          "va": "0x10063920",
+          "end_va": "0x10063b68",
+          "symbol": "?OnSpawn@CSAmmoItemObject@@UAEXXZ"
+        },
+        {
+          "name": "CSArmorItemObject::OnSpawn",
+          "va": "0x10063e50",
+          "end_va": "0x10064029",
+          "symbol": "?OnSpawn@CSArmorItemObject@@UAEXXZ"
+        },
+        {
           "name": "CSBaseItemObject::OnSpawn",
           "va": "0x10064440",
           "end_va": "0x10064641",
@@ -81386,6 +81685,11 @@
           "symbol": "??_C@_0BG@EKMA@weapon_rocketlauncher?$AA@",
           "va": "0x10177c9c",
           "size": 22
+        },
+        {
+          "symbol": "??_C@_0BE@HBFA@items?1am_pickup?4wav?$AA@",
+          "va": "0x10177964",
+          "size": 20
         }
       ]
     },

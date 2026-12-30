@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "6a28b7084c3e2874baa9fdf8bf78376ccb9df23d",
+  "revision": "dd410f1173911fb5f973516414d78ba97d0e2a7c",
   "targets": [
     {
       "name": "RendOGL",
@@ -85337,6 +85337,18 @@
               "status": "match"
             },
             {
+              "name": "AICallback_FindItem_Think",
+              "va": "0x100b7c90",
+              "end_va": "0x100b8510",
+              "orig_bytes": 2176,
+              "comp_bytes": 2176,
+              "raw_matched_bytes": 1767,
+              "masked_matched_bytes": 2176,
+              "reloc_bytes": 444,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "AICallback_FindItem_GetTargetsFild",
               "va": "0x100b8560",
               "end_va": "0x100b8570",
@@ -85385,6 +85397,18 @@
               "status": "match"
             },
             {
+              "name": "AICallback_Fighting_Check",
+              "va": "0x100b8f20",
+              "end_va": "0x100b9523",
+              "orig_bytes": 1539,
+              "comp_bytes": 1539,
+              "raw_matched_bytes": 1323,
+              "masked_matched_bytes": 1539,
+              "reloc_bytes": 276,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "AICallback_Fighting_GetTargetsFild",
               "va": "0x100b9580",
               "end_va": "0x100b975d",
@@ -85393,6 +85417,18 @@
               "raw_matched_bytes": 404,
               "masked_matched_bytes": 477,
               "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EvaluateBotFightingWeaponScores",
+              "va": "0x100b9760",
+              "end_va": "0x100ba370",
+              "orig_bytes": 3088,
+              "comp_bytes": 3088,
+              "raw_matched_bytes": 2481,
+              "masked_matched_bytes": 3088,
+              "reloc_bytes": 624,
               "exact": true,
               "status": "match"
             },
@@ -85517,6 +85553,18 @@
               "status": "match"
             },
             {
+              "name": "AICallback_FightingEvas_Think",
+              "va": "0x100bcc60",
+              "end_va": "0x100bd1ee",
+              "orig_bytes": 1422,
+              "comp_bytes": 1422,
+              "raw_matched_bytes": 1187,
+              "masked_matched_bytes": 1422,
+              "reloc_bytes": 280,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "AICallback_FightingPros_Check",
               "va": "0x100bd240",
               "end_va": "0x100bd58a",
@@ -85537,6 +85585,18 @@
               "raw_matched_bytes": 701,
               "masked_matched_bytes": 802,
               "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_FightingPros_Think",
+              "va": "0x100bde10",
+              "end_va": "0x100be39e",
+              "orig_bytes": 1422,
+              "comp_bytes": 1422,
+              "raw_matched_bytes": 1185,
+              "masked_matched_bytes": 1422,
+              "reloc_bytes": 280,
               "exact": true,
               "status": "match"
             },
@@ -85609,6 +85669,30 @@
               "raw_matched_bytes": 12,
               "masked_matched_bytes": 19,
               "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Polish1A_Check",
+              "va": "0x100bf560",
+              "end_va": "0x100bfcf6",
+              "orig_bytes": 1942,
+              "comp_bytes": 1942,
+              "raw_matched_bytes": 1842,
+              "masked_matched_bytes": 1942,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Polish1B_Check",
+              "va": "0x100bfd50",
+              "end_va": "0x100c04bd",
+              "orig_bytes": 1901,
+              "comp_bytes": 1901,
+              "raw_matched_bytes": 1801,
+              "masked_matched_bytes": 1901,
+              "reloc_bytes": 104,
               "exact": true,
               "status": "match"
             }
@@ -86486,6 +86570,30 @@
             "/GX"
           ],
           "functions": [
+            {
+              "name": "CSAmmoItemObject::OnSpawn",
+              "va": "0x10063920",
+              "end_va": "0x10063b68",
+              "orig_bytes": 584,
+              "comp_bytes": 584,
+              "raw_matched_bytes": 462,
+              "masked_matched_bytes": 584,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSArmorItemObject::OnSpawn",
+              "va": "0x10063e50",
+              "end_va": "0x10064029",
+              "orig_bytes": 473,
+              "comp_bytes": 473,
+              "raw_matched_bytes": 387,
+              "masked_matched_bytes": 473,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
             {
               "name": "CSBaseItemObject::OnSpawn",
               "va": "0x10064440",

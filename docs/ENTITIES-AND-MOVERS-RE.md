@@ -32,6 +32,16 @@ bit 0. `SpawnMiscPortalEntity` (`1011e500`) schedules `portal_think` for
 0.1 seconds later. `1011e430` checks the first matching destination's
 classname, rounds its position to whole units and copies its angles.
 
+### Ammo and armor pickups
+
+The [ammo and armor spawn callbacks](../decomp/src/ShineEng/item_spawns.cpp)
+(`10063920`, `10063e50`) stop motion, set movement type 8 and register
+the pickup with the world and waypoint graph. Ammo precaches
+`items/am_pickup.wav`, sets the upper Z bound to 16 and uses a 10-second
+respawn delay. Its spawn parameter selects the count: 6 gives 10, 8 gives
+6, 7 or 10 gives 5, and 5, 9 or 11 gives 50. Other values preserve the
+existing count. Armor clears all three angles before the model lookup.
+
 ### Creation and class metadata
 
 The [factory registrations](../decomp/src/ShineEng/registration/) map names

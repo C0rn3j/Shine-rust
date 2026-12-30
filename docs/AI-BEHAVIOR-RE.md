@@ -372,7 +372,7 @@ enemy record can leave its direction uninitialized.
 
 - The [weapon selector](../decomp/src/ShineEng/ai_weapon_callbacks.cpp) returns `-2` for a missing evaluator or objective. A dead bot or another active fire or `OB_Fighting*` action on the list at world offset `0x1424` yields `-1`.
 - `C_Nearst_Enemy` (`0x1017a81c`) supplies the enemy when its value is positive. Otherwise the selector uses the bot itself. The caller supplies an evaluator such as `EvaluateBotFightingWeaponScores` (`0x100b9760`) to fill three `(weapon_id, score)` pairs. Equal scores favor the second candidate, then the first, then the third. Weapons 1–8 set bits 16–23 respectively in the existing action mask.
-- `ScoreWeaponRangeEffectiveness` (`0x100bf0a0`) has nine distance curves. Its switch, including the jump table, occupies 464 bytes up to `0x100bf270`. The evaluator at `0x100b9760` still lacks an exact C++ match.
+- `ScoreWeaponRangeEffectiveness` (`0x100bf0a0`) has nine distance curves. Its switch, including the jump table, occupies 464 bytes up to `0x100bf270`. The [fighting evaluator](../decomp/src/ShineEng/ai_weapon_helpers.cpp) (`0x100b9760`) tests the rifle's duel score twice, with the close-range comparison in between.
 - The [rocket launcher fire check](../decomp/src/ShineEng/ideal_rlauncher_fire_check_3.cpp)
   (`0x100b40c0`) predicts a visible enemy's movement and retries a blocked
   shot halfway back toward the enemy's position. It can lower the aim by

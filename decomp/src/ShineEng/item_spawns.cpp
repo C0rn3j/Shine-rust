@@ -27,8 +27,7 @@ static inline void LoadItemViewModel(CSBaseItemObject* item) {
         item->itemDef->serverViewModelIndex = g_pfnModel_load_callback(item->itemDef->firstPersonModel);
 }
 
-static __forceinline void SetupItemModel(CSBaseItemObject* item, float xy, float z) {
-    item->itemDef = FindItemDefinitionByClassName(item->className);
+static __forceinline void ApplyItemModel(CSBaseItemObject* item, float xy, float z) {
     if (item->itemDef) {
         item->renderEffects = item->itemDef->renderEffects;
         item->ServerObjectSetModelByName(item->itemDef->worldModel);
@@ -45,6 +44,11 @@ static __forceinline void SetupItemModel(CSBaseItemObject* item, float xy, float
     }
 }
 
+static __forceinline void SetupItemModel(CSBaseItemObject* item, float xy, float z) {
+    item->itemDef = FindItemDefinitionByClassName(item->className);
+    ApplyItemModel(item, xy, z);
+}
+
 static __forceinline void LinkItemWaypoint(CSBaseItemObject* item) {
     item->itemLink.InsertAfter(&g_itemList);
     float center[3];
@@ -58,6 +62,62 @@ static __forceinline void LinkItemWaypoint(CSBaseItemObject* item) {
     CEntity* parent = item->ServerObjectFindAttachmentParent();
     item->currentWaypoint = g_sBotWaypointGraph.SearchIdealWaypointGraph(
         center, item->currentWaypoint, parent, &item->waypointEnvironment, 0);
+}
+
+// Inferred spawn temporaries. VC6 schedules the call arguments before
+// the motion stores with this aggregate and the scoped armor activation.
+struct PickupSpawn {
+    CSBaseItemObject* item;
+    char* pickupSound;
+};
+
+struct ArmorSpawn : PickupSpawn {
+    explicit ArmorSpawn(CSArmorItemObject* armor) : PickupSpawn() {
+        item = armor;
+        item->mass = 0;
+        item->movementType = 8;
+        item->angles[0] = item->angles[1] = item->angles[2] = 0;
+        StopItem(item);
+    }
+
+    ~ArmorSpawn() {
+        item->flags |= 0x4000;
+        item->solidType = 1;
+    }
+};
+
+void CSAmmoItemObject::OnSpawn() {
+    ++g_nWaypoint_search_gen;
+    PickupSpawn spawn = {this, "items/am_pickup.wav"};
+    spawn.item->mass = 0;
+    spawn.item->movementType = 8;
+    StopItem(spawn.item);
+    g_serverServices.ServerPrecacheSound(spawn.pickupSound);
+    SetupItemModel(this, 10, 0);
+    flags |= 0x4000;
+    solidType = 1;
+    switch (spawnParam) {
+    case 6: itemCount = 10; break;
+    case 8: itemCount = 6; break;
+    case 7: case 10: itemCount = 5; break;
+    case 5: case 9: case 11: itemCount = 50; break;
+    }
+    maxs[2] = 16;
+    respawnDelay = 10;
+    LinkToWorld();
+    LinkItemWaypoint(this);
+}
+
+void CSArmorItemObject::OnSpawn() {
+    ++g_nWaypoint_search_gen;
+    char* name = className;
+    {
+        ArmorSpawn spawn(this);
+    }
+    itemDef = FindItemDefinitionByClassName(name);
+    ApplyItemModel(this, 16, 16);
+    LinkToWorld();
+    LinkItemWaypoint(this);
 }
 
 void CSBaseItemObject::InitializeWorldPlacement() {
