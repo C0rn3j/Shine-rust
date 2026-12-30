@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "969b49ff1d7fa57b07c52ff78ceaa5e42010b481",
+  "revision": "a2608621ca36a73a8576723e6a43392a6eb1c989",
   "targets": [
     {
       "name": "RendOGL",
@@ -92608,6 +92608,31 @@
               "raw_matched_bytes": 2584,
               "masked_matched_bytes": 2776,
               "reloc_bytes": 204,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ai_generic_fighting.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_R_Fighting",
+              "va": "0x100c26d0",
+              "end_va": "0x100c2e05",
+              "orig_bytes": 1845,
+              "comp_bytes": 1845,
+              "raw_matched_bytes": 1620,
+              "masked_matched_bytes": 1845,
+              "reloc_bytes": 232,
               "exact": true,
               "status": "match"
             }
