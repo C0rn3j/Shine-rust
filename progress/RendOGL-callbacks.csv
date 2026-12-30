@@ -1964,7 +1964,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2008fcd8,8fcd8,aligned-word,,2008fca0,56,2001cb10,RenderElementNoOp,False
 2008fcdc,8fcdc,aligned-word,,2008fca0,60,2000e2d0,RenderElementReturnOnePop8,False
 2008fd40,8fd40,aligned-word,g_sProceduralCircularMeshVtable,2008fd40,0,20021cf0,OGLStripMesh::DeleteProceduralCircularMesh,False
-2008fd44,8fd44,aligned-word,,2008fd40,4,20021f00,SubmitSurfaceBatchCounters,False
+2008fd44,8fd44,aligned-word,,2008fd40,4,20021f00,OGLStripMesh::SubmitSurfaceBatchCounters,False
 2008fd48,8fd48,aligned-word,,2008fd40,8,2006e950,SharedReturnZeroPop8,False
 2008fd4c,8fd4c,aligned-word,,2008fd40,12,2006e970,SharedReturnZeroPop4,False
 2008fd50,8fd50,aligned-word,,2008fd40,16,2000c5d0,SharedNoOpPop4,False
@@ -1980,7 +1980,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2008fd78,8fd78,aligned-word,,2008fd40,56,200768c0,CompileStripMeshDisplayList,False
 2008fd7c,8fd7c,aligned-word,,2008fd40,60,2000e2d0,RenderElementReturnOnePop8,False
 2008fd80,8fd80,aligned-word,g_sOGLProceduralBranchDetailMeshVtable,2008fd80,0,200221a0,OGLProceduralBranchDetailMesh::DeleteProceduralBranchDetailMesh,False
-2008fd84,8fd84,aligned-word,,2008fd80,4,20022620,SubmitQuadSurfaceBatchCounters,False
+2008fd84,8fd84,aligned-word,,2008fd80,4,20022620,OGLProceduralBranchDetailMesh::SubmitQuadSurfaceBatchCounters,False
 2008fd88,8fd88,aligned-word,,2008fd80,8,2006e950,SharedReturnZeroPop8,False
 2008fd8c,8fd8c,aligned-word,,2008fd80,12,2006e970,SharedReturnZeroPop4,False
 2008fd90,8fd90,aligned-word,,2008fd80,16,2000c5d0,SharedNoOpPop4,False
@@ -2002,7 +2002,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2008fdf4,8fdf4,aligned-word,,2008fde4,16,2000c5d0,SharedNoOpPop4,False
 2008fdf8,8fdf8,aligned-word,,2008fde4,20,200231c0,OGLProceduralBranch::InvokeSlot8WithOffset2c,False
 2008fdfc,8fdfc,aligned-word,,2008fde4,24,20022a70,VirtualForwardSlot14,False
-2008fe00,8fe00,aligned-word,,2008fde4,28,20023e60,AllocateRenderObjectWithEffector,False
+2008fe00,8fe00,aligned-word,,2008fde4,28,20023e60,OGLRenderElementBase::AllocateRenderObjectWithEffector,False
 2008fe04,8fe04,aligned-word,,2008fde4,32,2000e210,OGLSkyZoneRenderElement::CloneRenderElementBase,False
 2008fe08,8fe08,aligned-word,,2008fde4,36,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,False
 2008fe0c,8fe0c,aligned-word,,2008fde4,40,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,False
@@ -2011,7 +2011,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2008fe18,8fe18,aligned-word,,2008fde4,52,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,False
 2008fe1c,8fe1c,aligned-word,,2008fde4,56,20022aa0,OGLProceduralBranch::UpdateProceduralChildObjects,False
 2008fe20,8fe20,aligned-word,,2008fde4,60,200233a0,OGLProceduralBranch::ParseProceduralBranchParameters,False
-2008fe24,8fe24,aligned-word,,2008fde4,64,20022ad0,RebuildProceduralBranchGeometry,False
+2008fe24,8fe24,aligned-word,,2008fde4,64,20022ad0,OGLProceduralBranch::RebuildProceduralBranchGeometry,False
 2008fe28,8fe28,aligned-word,,2008fde4,68,20022940,OGLProceduralBranch::SetProceduralCircularParam,False
 2008fe2c,8fe2c,aligned-word,,2008fde4,72,20022960,OGLProceduralBranch::SetProceduralDetailParam,False
 2008fe30,8fe30,aligned-word,,2008fde4,76,20023040,OGLProceduralBranch::SetProceduralDetailSubdivisions,False
@@ -2031,7 +2031,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2008ff2c,8ff2c,aligned-word,,2008ff1c,16,2000c5d0,SharedNoOpPop4,False
 2008ff30,8ff30,aligned-word,,2008ff1c,20,20023f30,OGLTerrain::InvokeSlot8WithOffset2cAnd8,False
 2008ff34,8ff34,aligned-word,,2008ff1c,24,20022a70,VirtualForwardSlot14,False
-2008ff38,8ff38,aligned-word,,2008ff1c,28,20023e60,AllocateRenderObjectWithEffector,False
+2008ff38,8ff38,aligned-word,,2008ff1c,28,20023e60,OGLRenderElementBase::AllocateRenderObjectWithEffector,False
 2008ff3c,8ff3c,aligned-word,,2008ff1c,32,2000e210,OGLSkyZoneRenderElement::CloneRenderElementBase,False
 2008ff40,8ff40,aligned-word,,2008ff1c,36,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,False
 2008ff44,8ff44,aligned-word,,2008ff1c,40,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,False

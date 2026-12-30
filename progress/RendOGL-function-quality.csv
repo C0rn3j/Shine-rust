@@ -389,10 +389,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20020450,20450,OGLSmdAnimationResource::LoadSmaAnimationAction,256,__thiscall,False,True,,
 20020550,20550,OGLSmdAnimationResource::LoadSmaBoneAliasGroup,573,__thiscall,False,True,,
 20020790,20790,OGLSmdAnimationResource::LoadSmaAnimationSections,1127,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
-20020c00,20c00,OGLStripMesh::BuildProceduralBranchMeshRoot,431,__thiscall,False,True,decompiler-warning,
-20020db0,20db0,OGLStripMesh::BuildProceduralBranchMeshRecursive,2963,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_EDI unaff_FS_OFFSET
-20021950,21950,OGLMatrix4x4::QuaternionToMatrix4x4Procedural,282,__thiscall,False,True,decompiler-warning,
-20021a70,21a70,DestroyProceduralMeshBranch,73,__fastcall,False,True,,
+20020c00,20c00,OGLMeshBranch::BuildProceduralBranchMeshRoot,431,__thiscall,False,True,decompiler-warning,
+20020db0,20db0,OGLMeshBranch::BuildProceduralBranchMeshRecursive,2963,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_EDI unaff_FS_OFFSET
+20021950,21950,OGLProceduralQuaternion::QuaternionToMatrix4x4Procedural,282,__thiscall,False,True,decompiler-warning,
+20021a70,21a70,OGLMeshBranch::DestroyProceduralMeshBranch,73,__thiscall,False,True,,
 20021ac0,21ac0,Vector3LengthProcedural,33,__fastcall,False,True,,
 20021af0,21af0,OGLMatrix4x4::SetMatrix4x4Words,116,__thiscall,False,True,,
 20021b70,21b70,MultiplyMatrix4x4Procedural,126,__cdecl,False,True,,
@@ -400,7 +400,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20021cf0,21cf0,OGLStripMesh::DeleteProceduralCircularMesh,30,__thiscall,False,True,,
 20021d10,21d10,OGLStripMesh::AppendProceduralMeshVertex,387,__thiscall,False,True,,
 20021ea0,21ea0,OGLStripMesh::AppendProceduralMeshIndex,90,__thiscall,False,True,register-or-stack,unaff_EDI
-20021f00,21f00,SubmitSurfaceBatchCounters,107,__fastcall,False,True,,
+20021f00,21f00,OGLStripMesh::SubmitSurfaceBatchCounters,107,__thiscall,False,True,,
 20021f70,21f70,InitProceduralRandomTreeSeed,21,__cdecl,False,True,decompiler-warning,
 20021f90,21f90,InitializeProceduralRandomTreeNode,27,__fastcall,False,True,,
 20021fb0,21fb0,DestroyProceduralRandomTree,53,__fastcall,False,True,,
@@ -408,8 +408,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20022090,22090,GetProceduralRandomTreeChild1,152,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
 20022130,22130,OGLProceduralBranchDetailMesh::InitializeProceduralBranchDetailMesh,109,__thiscall,False,True,,
 200221a0,221a0,OGLProceduralBranchDetailMesh::DeleteProceduralBranchDetailMesh,30,__thiscall,False,True,,
-200221c0,221c0,OGLStripMesh::AppendProceduralBranchTipGeometry,1111,__thiscall,False,True,decompiler-warning,
-20022620,22620,SubmitQuadSurfaceBatchCounters,111,__fastcall,False,True,,
+200221c0,221c0,OGLProceduralBranchDetailMesh::AppendProceduralBranchTipGeometry,1111,__thiscall,False,True,decompiler-warning,
+20022620,22620,OGLProceduralBranchDetailMesh::SubmitQuadSurfaceBatchCounters,111,__thiscall,False,True,,
 20022690,22690,OGLTArrayHeader::AppendTArrayStride4Word,87,__thiscall,False,True,register-or-stack,unaff_EDI
 200226f0,226f0,OGLTArrayHeader::AppendTArrayStride12ThreeWords,95,__thiscall,False,True,,
 20022750,22750,OGLTArrayHeader::AppendTArrayStride8TwoWordsProcedural,81,__thiscall,False,True,,
@@ -421,12 +421,12 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20022900,22900,NextProceduralRandomFraction,62,__fastcall,False,True,decompiler-warning,
 20022940,22940,OGLProceduralBranch::SetProceduralCircularParam,17,__thiscall,False,True,,
 20022960,22960,OGLProceduralBranch::SetProceduralDetailParam,17,__thiscall,False,True,,
-20022980,22980,InitializeProceduralBranchObject,232,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
+20022980,22980,OGLProceduralBranch::InitializeProceduralBranchObject,232,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 20022a70,22a70,VirtualForwardSlot14,13,__thiscall,False,True,untyped-this,
 20022a80,22a80,OGLProceduralBranch::DeleteProceduralBranchObject,30,__thiscall,False,True,,
-20022aa0,22aa0,OGLProceduralBranch::UpdateProceduralChildObjects,38,__fastcall,False,True,,
-20022ad0,22ad0,RebuildProceduralBranchGeometry,1249,__fastcall,False,True,register-or-stack,extraout_EAX unaff_FS_OFFSET
-20022fc0,22fc0,DestructProceduralBranchObject,116,__fastcall,False,True,,
+20022aa0,22aa0,OGLProceduralBranch::UpdateProceduralChildObjects,38,__thiscall,False,True,,
+20022ad0,22ad0,OGLProceduralBranch::RebuildProceduralBranchGeometry,1249,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
+20022fc0,22fc0,OGLProceduralBranch::DestructProceduralBranchObject,116,__thiscall,False,True,,
 20023040,23040,OGLProceduralBranch::SetProceduralDetailSubdivisions,19,__thiscall,False,True,,
 20023060,23060,OGLProceduralBranch::SetProceduralDetailLevel,55,__thiscall,False,True,,
 200230a0,230a0,OGLProceduralBranch::SetProceduralBranchStep,19,__thiscall,False,True,,
@@ -448,7 +448,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20023ae0,23ae0,DestructTerrainObject,595,__fastcall,False,True,,
 20023d40,23d40,OGLTerrain::DeleteTerrainObject,30,__thiscall,False,True,,
 20023d60,23d60,InitializeTerrainObject,249,__fastcall,False,True,,
-20023e60,23e60,AllocateRenderObjectWithEffector,202,__thiscall,False,True,register-or-stack|untyped-this,unaff_EDI unaff_retaddr
+20023e60,23e60,OGLRenderElementBase::AllocateRenderObjectWithEffector,202,__thiscall,False,True,register-or-stack,unaff_EDI unaff_retaddr
 20023f30,23f30,OGLTerrain::InvokeSlot8WithOffset2cAnd8,22,__thiscall,False,True,,
 20023f50,23f50,OGLRenderElementBase::InvokeSlot8WithZeroFlag,15,__thiscall,False,True,,
 20023f60,23f60,OGLTerrain::CullAndQueueTerrainElement,265,__thiscall,False,True,decompiler-warning,

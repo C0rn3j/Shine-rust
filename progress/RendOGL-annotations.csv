@@ -752,7 +752,6 @@ register-or-stack,20021ff0,unaff_FS_OFFSET
 register-or-stack,20022090,unaff_FS_OFFSET
 register-or-stack,20022690,unaff_EDI
 register-or-stack,20022980,unaff_FS_OFFSET
-register-or-stack,20022ad0,extraout_EAX unaff_FS_OFFSET
 register-or-stack,200233a0,in_stack_ffffff64 unaff_EBX unaff_EDI unaff_ESI
 register-or-stack,200237c9,unaff_EBP
 register-or-stack,20023920,in_stack_00000008
@@ -1971,7 +1970,6 @@ untyped-this,2000c640,"int __thiscall ReturnNegOneEffectorSlotB(void * this, int
 untyped-this,2000e2d0,"int __thiscall RenderElementReturnOnePop8(void * this, int unused_arg1, int unused_arg2)"
 untyped-this,2001cb10,void __thiscall RenderElementNoOp(void * this)
 untyped-this,20022a70,"void __thiscall VirtualForwardSlot14(void * this, int * arg1, undefined4 arg2)"
-untyped-this,20023e60,"void * __thiscall AllocateRenderObjectWithEffector(void * this, int p1, int p2, int p3)"
 untyped-this,2006e950,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)"
 untyped-this,2006e970,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)"
 decompiler-warning,2003ca40,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
@@ -1989,3 +1987,4 @@ decompiler-warning,2008b9ae,Subroutine does not return
 decompiler-warning,2008b9ae,Treating indirect jump as call
 register-or-stack,2008b7ed,unaff_EBP
 register-or-stack,2008b80f,extraout_EAX
+register-or-stack,20022ad0,unaff_FS_OFFSET

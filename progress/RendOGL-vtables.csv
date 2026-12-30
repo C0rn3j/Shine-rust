@@ -331,7 +331,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008fca0,g_sSmdRenderElementBaseVtable_2008fca0,56,2008fcd8,8fcd8,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
 2008fca0,g_sSmdRenderElementBaseVtable_2008fca0,60,2008fcdc,8fcdc,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int unused_arg1, int unused_arg2)",False
 2008fd40,g_sProceduralCircularMeshVtable,0,2008fd40,8fd40,20021cf0,OGLStripMesh::DeleteProceduralCircularMesh,"void * __thiscall DeleteProceduralCircularMesh(OGLStripMesh * this, byte flags)",False
-2008fd40,g_sProceduralCircularMeshVtable,4,2008fd44,8fd44,20021f00,SubmitSurfaceBatchCounters,void __fastcall SubmitSurfaceBatchCounters(void * surface),False
+2008fd40,g_sProceduralCircularMeshVtable,4,2008fd44,8fd44,20021f00,OGLStripMesh::SubmitSurfaceBatchCounters,void __thiscall SubmitSurfaceBatchCounters(OGLStripMesh * this),False
 2008fd40,g_sProceduralCircularMeshVtable,8,2008fd48,8fd48,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
 2008fd40,g_sProceduralCircularMeshVtable,12,2008fd4c,8fd4c,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
 2008fd40,g_sProceduralCircularMeshVtable,16,2008fd50,8fd50,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
@@ -347,7 +347,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008fd40,g_sProceduralCircularMeshVtable,56,2008fd78,8fd78,200768c0,CompileStripMeshDisplayList,void __fastcall CompileStripMeshDisplayList(OGLStripMesh * mesh),False
 2008fd40,g_sProceduralCircularMeshVtable,60,2008fd7c,8fd7c,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int unused_arg1, int unused_arg2)",False
 2008fd80,g_sOGLProceduralBranchDetailMeshVtable,0,2008fd80,8fd80,200221a0,OGLProceduralBranchDetailMesh::DeleteProceduralBranchDetailMesh,"OGLProceduralBranchDetailMesh * __thiscall DeleteProceduralBranchDetailMesh(OGLProceduralBranchDetailMesh * this, byte flags)",False
-2008fd80,g_sOGLProceduralBranchDetailMeshVtable,4,2008fd84,8fd84,20022620,SubmitQuadSurfaceBatchCounters,void __fastcall SubmitQuadSurfaceBatchCounters(void * surface),False
+2008fd80,g_sOGLProceduralBranchDetailMeshVtable,4,2008fd84,8fd84,20022620,OGLProceduralBranchDetailMesh::SubmitQuadSurfaceBatchCounters,void __thiscall SubmitQuadSurfaceBatchCounters(OGLProceduralBranchDetailMesh * this),False
 2008fd80,g_sOGLProceduralBranchDetailMeshVtable,8,2008fd88,8fd88,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
 2008fd80,g_sOGLProceduralBranchDetailMeshVtable,12,2008fd8c,8fd8c,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
 2008fd80,g_sOGLProceduralBranchDetailMeshVtable,16,2008fd90,8fd90,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
@@ -364,33 +364,33 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008fd80,g_sOGLProceduralBranchDetailMeshVtable,60,2008fdbc,8fdbc,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int unused_arg1, int unused_arg2)",False
 2008fde4,g_sProceduralBranchObjectVtable,0,2008fde4,8fde4,20022a80,OGLProceduralBranch::DeleteProceduralBranchObject,"void * __thiscall DeleteProceduralBranchObject(OGLProceduralBranch * this, byte flags)",False
 2008fde4,g_sProceduralBranchObjectVtable,4,2008fde8,8fde8,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-2008fde4,g_sProceduralBranchObjectVtable,8,2008fdec,8fdec,200231e0,OGLProceduralBranch::RenderTreeElement,"int __thiscall RenderTreeElement(OGLProceduralBranch * this, int nMode, SmdEntityWeaponFields * pEntityFields)",False
+2008fde4,g_sProceduralBranchObjectVtable,8,2008fdec,8fdec,200231e0,OGLProceduralBranch::RenderTreeElement,"int __thiscall RenderTreeElement(OGLProceduralBranch * this, SmdEntityWeaponFields * entity, uint unused)",False
 2008fde4,g_sProceduralBranchObjectVtable,12,2008fdf0,8fdf0,20023f50,OGLRenderElementBase::InvokeSlot8WithZeroFlag,"void __thiscall InvokeSlot8WithZeroFlag(OGLRenderElementBase * this, void * pArg)",False
 2008fde4,g_sProceduralBranchObjectVtable,16,2008fdf4,8fdf4,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
-2008fde4,g_sProceduralBranchObjectVtable,20,2008fdf8,8fdf8,200231c0,OGLProceduralBranch::InvokeSlot8WithOffset2c,"void __thiscall InvokeSlot8WithOffset2c(OGLProceduralBranch * this, void * context)",False
+2008fde4,g_sProceduralBranchObjectVtable,20,2008fdf8,8fdf8,200231c0,OGLProceduralBranch::InvokeSlot8WithOffset2c,"void __thiscall InvokeSlot8WithOffset2c(OGLProceduralBranch * this, OGLBspSurfaceLightmap * surface)",False
 2008fde4,g_sProceduralBranchObjectVtable,24,2008fdfc,8fdfc,20022a70,VirtualForwardSlot14,"void __thiscall VirtualForwardSlot14(void * this, int * arg1, undefined4 arg2)",False
-2008fde4,g_sProceduralBranchObjectVtable,28,2008fe00,8fe00,20023e60,AllocateRenderObjectWithEffector,"void * __thiscall AllocateRenderObjectWithEffector(void * this, int p1, int p2, int p3)",False
+2008fde4,g_sProceduralBranchObjectVtable,28,2008fe00,8fe00,20023e60,OGLRenderElementBase::AllocateRenderObjectWithEffector,"OGLRenderElementBase * __thiscall AllocateRenderObjectWithEffector(OGLRenderElementBase * this, OGLEffector * owner, OGLBspSurfaceLightmap * surface, SlvDiskSurfaceKeyFields * source)",False
 2008fde4,g_sProceduralBranchObjectVtable,32,2008fe04,8fe04,2000e210,OGLSkyZoneRenderElement::CloneRenderElementBase,void __thiscall CloneRenderElementBase(OGLSkyZoneRenderElement * this),False
 2008fde4,g_sProceduralBranchObjectVtable,36,2008fe08,8fe08,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,"void __thiscall RenderElementWriteDefaultFiveWords(OGLRenderElementBase * this, uint * out_words)",False
 2008fde4,g_sProceduralBranchObjectVtable,40,2008fe0c,8fe0c,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,"void __thiscall RenderElementZeroThreeWords(OGLRenderElementBase * this, uint * out_words)",False
 2008fde4,g_sProceduralBranchObjectVtable,44,2008fe10,8fe10,2000e2a0,OGLSkyZoneRenderElement::RenderElementReturnZeroPop20,"int __thiscall RenderElementReturnZeroPop20(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3, uint arg4, uint arg5)",False
 2008fde4,g_sProceduralBranchObjectVtable,48,2008fe14,8fe14,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 2008fde4,g_sProceduralBranchObjectVtable,52,2008fe18,8fe18,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
-2008fde4,g_sProceduralBranchObjectVtable,56,2008fe1c,8fe1c,20022aa0,OGLProceduralBranch::UpdateProceduralChildObjects,void __fastcall UpdateProceduralChildObjects(OGLProceduralBranch * this),False
-2008fde4,g_sProceduralBranchObjectVtable,60,2008fe20,8fe20,200233a0,OGLProceduralBranch::ParseProceduralBranchParameters,"int __thiscall ParseProceduralBranchParameters(OGLProceduralBranch * this, void * pParser, char * pszLine)",False
-2008fde4,g_sProceduralBranchObjectVtable,64,2008fe24,8fe24,20022ad0,RebuildProceduralBranchGeometry,void __fastcall RebuildProceduralBranchGeometry(OGLProceduralBranch * branch_object),False
-2008fde4,g_sProceduralBranchObjectVtable,68,2008fe28,8fe28,20022940,OGLProceduralBranch::SetProceduralCircularParam,"void __thiscall SetProceduralCircularParam(OGLProceduralBranch * this, int value)",False
-2008fde4,g_sProceduralBranchObjectVtable,72,2008fe2c,8fe2c,20022960,OGLProceduralBranch::SetProceduralDetailParam,"void __thiscall SetProceduralDetailParam(OGLProceduralBranch * this, int value)",False
-2008fde4,g_sProceduralBranchObjectVtable,76,2008fe30,8fe30,20023040,OGLProceduralBranch::SetProceduralDetailSubdivisions,"void __thiscall SetProceduralDetailSubdivisions(OGLProceduralBranch * this, int * value_ptr)",False
+2008fde4,g_sProceduralBranchObjectVtable,56,2008fe1c,8fe1c,20022aa0,OGLProceduralBranch::UpdateProceduralChildObjects,void __thiscall UpdateProceduralChildObjects(OGLProceduralBranch * this),False
+2008fde4,g_sProceduralBranchObjectVtable,60,2008fe20,8fe20,200233a0,OGLProceduralBranch::ParseProceduralBranchParameters,"int __thiscall ParseProceduralBranchParameters(OGLProceduralBranch * this, OGLEffector * owner, char * text)",False
+2008fde4,g_sProceduralBranchObjectVtable,64,2008fe24,8fe24,20022ad0,OGLProceduralBranch::RebuildProceduralBranchGeometry,void __thiscall RebuildProceduralBranchGeometry(OGLProceduralBranch * this),False
+2008fde4,g_sProceduralBranchObjectVtable,68,2008fe28,8fe28,20022940,OGLProceduralBranch::SetProceduralCircularParam,"void __thiscall SetProceduralCircularParam(OGLProceduralBranch * this, OGLEffector * bark)",False
+2008fde4,g_sProceduralBranchObjectVtable,72,2008fe2c,8fe2c,20022960,OGLProceduralBranch::SetProceduralDetailParam,"void __thiscall SetProceduralDetailParam(OGLProceduralBranch * this, OGLEffector * leaves)",False
+2008fde4,g_sProceduralBranchObjectVtable,76,2008fe30,8fe30,20023040,OGLProceduralBranch::SetProceduralDetailSubdivisions,"void __thiscall SetProceduralDetailSubdivisions(OGLProceduralBranch * this, float * leaf_size)",False
 2008fde4,g_sProceduralBranchObjectVtable,80,2008fe34,8fe34,200230a0,OGLProceduralBranch::SetProceduralBranchStep,"void __thiscall SetProceduralBranchStep(OGLProceduralBranch * this, float * value_ptr)",False
 2008fde4,g_sProceduralBranchObjectVtable,84,2008fe38,8fe38,20023100,OGLProceduralBranch::SetProceduralBranchPitch,"void __thiscall SetProceduralBranchPitch(OGLProceduralBranch * this, float * value_ptr)",False
 2008fde4,g_sProceduralBranchObjectVtable,88,2008fe3c,8fe3c,200230c0,OGLProceduralBranch::SetProceduralSmoothness,"void __thiscall SetProceduralSmoothness(OGLProceduralBranch * this, float * value_ptr)",False
 2008fde4,g_sProceduralBranchObjectVtable,92,2008fe40,8fe40,20023120,OGLProceduralBranch::SetProceduralBranchScale,"void __thiscall SetProceduralBranchScale(OGLProceduralBranch * this, float * value_ptr)",False
-2008fde4,g_sProceduralBranchObjectVtable,96,2008fe44,8fe44,20023160,OGLProceduralBranch::SetProceduralBranchParam38,"void __thiscall SetProceduralBranchParam38(OGLProceduralBranch * this, int * value_ptr)",False
+2008fde4,g_sProceduralBranchObjectVtable,96,2008fe44,8fe44,20023160,OGLProceduralBranch::SetProceduralBranchParam38,"void __thiscall SetProceduralBranchParam38(OGLProceduralBranch * this, float * balance)",False
 2008fde4,g_sProceduralBranchObjectVtable,100,2008fe48,8fe48,200231a0,OGLProceduralBranch::SetProceduralBranchAngle,"void __thiscall SetProceduralBranchAngle(OGLProceduralBranch * this, float * value_ptr)",False
-2008fde4,g_sProceduralBranchObjectVtable,104,2008fe4c,8fe4c,20023180,OGLProceduralBranch::SetProceduralBranchParam48,"void __thiscall SetProceduralBranchParam48(OGLProceduralBranch * this, int * value_ptr)",False
+2008fde4,g_sProceduralBranchObjectVtable,104,2008fe4c,8fe4c,20023180,OGLProceduralBranch::SetProceduralBranchParam48,"void __thiscall SetProceduralBranchParam48(OGLProceduralBranch * this, float * tree_scale)",False
 2008fde4,g_sProceduralBranchObjectVtable,108,2008fe50,8fe50,20023060,OGLProceduralBranch::SetProceduralDetailLevel,"void __thiscall SetProceduralDetailLevel(OGLProceduralBranch * this, int * value_ptr)",False
-2008fde4,g_sProceduralBranchObjectVtable,112,2008fe54,8fe54,20023140,OGLProceduralBranch::SetProceduralBranchCharacter,"void __thiscall SetProceduralBranchCharacter(OGLProceduralBranch * this, void * pCharData)",False
+2008fde4,g_sProceduralBranchObjectVtable,112,2008fe54,8fe54,20023140,OGLProceduralBranch::SetProceduralBranchCharacter,"void __thiscall SetProceduralBranchCharacter(OGLProceduralBranch * this, int * iterations)",False
 2008ff1c,g_sTerrainObjectVtable,0,2008ff1c,8ff1c,20023d40,OGLTerrain::DeleteTerrainObject,"OGLTerrain * __thiscall DeleteTerrainObject(OGLTerrain * this, byte flags)",False
 2008ff1c,g_sTerrainObjectVtable,4,2008ff20,8ff20,20026c70,RenderVisibleTerrain,void __fastcall RenderVisibleTerrain(OGLTerrain * terrain),False
 2008ff1c,g_sTerrainObjectVtable,8,2008ff24,8ff24,20023f60,OGLTerrain::CullAndQueueTerrainElement,"int __thiscall CullAndQueueTerrainElement(OGLTerrain * this, SmdEntityWeaponFields * pEntityFields, int nMode)",False
@@ -398,7 +398,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008ff1c,g_sTerrainObjectVtable,16,2008ff2c,8ff2c,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
 2008ff1c,g_sTerrainObjectVtable,20,2008ff30,8ff30,20023f30,OGLTerrain::InvokeSlot8WithOffset2cAnd8,"void __thiscall InvokeSlot8WithOffset2cAnd8(OGLTerrain * this, void * context)",False
 2008ff1c,g_sTerrainObjectVtable,24,2008ff34,8ff34,20022a70,VirtualForwardSlot14,"void __thiscall VirtualForwardSlot14(void * this, int * arg1, undefined4 arg2)",False
-2008ff1c,g_sTerrainObjectVtable,28,2008ff38,8ff38,20023e60,AllocateRenderObjectWithEffector,"void * __thiscall AllocateRenderObjectWithEffector(void * this, int p1, int p2, int p3)",False
+2008ff1c,g_sTerrainObjectVtable,28,2008ff38,8ff38,20023e60,OGLRenderElementBase::AllocateRenderObjectWithEffector,"OGLRenderElementBase * __thiscall AllocateRenderObjectWithEffector(OGLRenderElementBase * this, OGLEffector * owner, OGLBspSurfaceLightmap * surface, SlvDiskSurfaceKeyFields * source)",False
 2008ff1c,g_sTerrainObjectVtable,32,2008ff3c,8ff3c,2000e210,OGLSkyZoneRenderElement::CloneRenderElementBase,void __thiscall CloneRenderElementBase(OGLSkyZoneRenderElement * this),False
 2008ff1c,g_sTerrainObjectVtable,36,2008ff40,8ff40,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,"void __thiscall RenderElementWriteDefaultFiveWords(OGLRenderElementBase * this, uint * out_words)",False
 2008ff1c,g_sTerrainObjectVtable,40,2008ff44,8ff44,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,"void __thiscall RenderElementZeroThreeWords(OGLRenderElementBase * this, uint * out_words)",False
