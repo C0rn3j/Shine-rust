@@ -99,7 +99,7 @@ To get the full game files, grab them off [myabandonware.com](https://www.myaban
 
 # Hidden Easter Egg
 
-If you want to look at peak 2001 humor and also where all the budget went, run this in Shine.exe:
+If you want to look at peak 2001 humor and also where all the budget went, run this in the console:
 
 ```bash
 Developer 3.1415927

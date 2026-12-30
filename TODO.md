@@ -13,11 +13,10 @@
 - [ ] 100% 1:1 decomp of ShineEng, RendOGL, RendD3D8, ShineMap v50, v51
 - [ ] UI player controls are not fully implemented
 - [ ] Optimize rendering and measure max FPS on various maps/positions? Probably wait until we decomp rendogl proper and have full demo playback parity
-- [ ] Console should give default value when querying a variable like Developer
 - [ ] ShineEd.exe - SMD/model animation editor
 - [ ] git filter out the mess out of the history when the project stabilizes
 - [ ] arm64 builds for Windows & Linux for everything
-- [ ] Test the easter egg mode implementation in shinenative
+- [ ] Test the easter egg mode implementation in shinenative - animations & (possibly)sounds are slightly off
 - [ ] Investigate and implement `savegame` / `loadgame` in ShineNative. The original `save` / `load` commands are no-ops.
   - [ ] Test a save/load round trip in a staged copy of the original game. Verify which modes support it, what state survives and whether the menus expose it.
   - [x] Document the slot format and version checks in [SAVEGAME-RE.md](docs/SAVEGAME-RE.md). Static leads in `ShineEng.dll`: `ServerWriteSaveGameFiles` (`0x10058410`), `ServerLoadSaveGameFiles` (`0x10058730`), `slot%i`, `CServer.sve`, `EventHeap.sve`, and `CSObjects.map`.
@@ -47,7 +46,6 @@
 - [ ] Re-encode the OST tracks from the original CD Audio to opus, should save a bunch of space, put a script in /scripts for it
 - [ ] Convert .wav to .flac losslessly, saves 7MiB
 - [ ] Swap Rust dep to `hasenbanck/sevenz-rust2` after a tag past v0.30.0 exists https://github.com/hasenbanck/sevenz-rust2/tags
-- [x] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch (Matched `PickupWeaponItem` `0x1011a910` -> `SelectEntityNextWeapon` `0x1011ab90`: triggers `WeaponSwitchState::Holster` animation.)
 
 ## Notes
 - [ ] Fix OG bug swith mirrors darkening - we didn't have this one but more correct rendering parity introduced it - hide it behind a legacy flag
