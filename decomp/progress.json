@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "c77ff17b928fb1e9f2abe58aeeb265d62dc31162",
+  "revision": "2c3dd3d4c90e3a01e4f8781e9645c262028070ef",
   "targets": [
     {
       "name": "RendOGL",
@@ -21327,6 +21327,184 @@
               "raw_matched_bytes": 232,
               "masked_matched_bytes": 310,
               "reloc_bytes": 92,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_array_count.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "GetTArrayCheckedCount",
+              "va": "0x200264d0",
+              "end_va": "0x2002652d",
+              "orig_bytes": 93,
+              "comp_bytes": 93,
+              "raw_matched_bytes": 61,
+              "masked_matched_bytes": 93,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_render.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "RenderVisibleTerrain",
+              "va": "0x20026c70",
+              "end_va": "0x20026cd1",
+              "orig_bytes": 97,
+              "comp_bytes": 97,
+              "raw_matched_bytes": 82,
+              "masked_matched_bytes": 97,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_tree.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "BuildTerrainSpatialTree",
+              "va": "0x20025c10",
+              "end_va": "0x20025db2",
+              "orig_bytes": 418,
+              "comp_bytes": 418,
+              "raw_matched_bytes": 333,
+              "masked_matched_bytes": 418,
+              "reloc_bytes": 100,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_build.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "BuildTerrainSectors",
+              "va": "0x200256d0",
+              "end_va": "0x20025917",
+              "orig_bytes": 583,
+              "comp_bytes": 583,
+              "raw_matched_bytes": 509,
+              "masked_matched_bytes": 583,
+              "reloc_bytes": 92,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadAndBuildTerrain",
+              "va": "0x20025dc0",
+              "end_va": "0x20025edd",
+              "orig_bytes": 285,
+              "comp_bytes": 285,
+              "raw_matched_bytes": 239,
+              "masked_matched_bytes": 285,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_collision.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ClipLineAgainstSixTerrainPlanes",
+              "va": "0x20026e10",
+              "end_va": "0x20026f73",
+              "orig_bytes": 355,
+              "comp_bytes": 355,
+              "raw_matched_bytes": 287,
+              "masked_matched_bytes": 355,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindOrAddTerrainPlaneFromTriangle",
+              "va": "0x20027530",
+              "end_va": "0x2002762a",
+              "orig_bytes": 250,
+              "comp_bytes": 250,
+              "raw_matched_bytes": 241,
+              "masked_matched_bytes": 250,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindOrAddTerrainCollisionPlane",
+              "va": "0x20027630",
+              "end_va": "0x200277f5",
+              "orig_bytes": 453,
+              "comp_bytes": 453,
+              "raw_matched_bytes": 409,
+              "masked_matched_bytes": 453,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClipTraceIntervalAgainstPlane",
+              "va": "0x20027be0",
+              "end_va": "0x20027d24",
+              "orig_bytes": 324,
+              "comp_bytes": 324,
+              "raw_matched_bytes": 288,
+              "masked_matched_bytes": 324,
+              "reloc_bytes": 36,
               "exact": true,
               "status": "match"
             }

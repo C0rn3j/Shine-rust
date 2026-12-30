@@ -1709,7 +1709,12 @@
     "??_C@_0DA@JLMD@WARNING?3?5DestroyWindow?5?9?5wglMake@": "0x200abbc4",
     "??_C@_0DC@IPE@WARNING?3?5DestroyWindow?5?9?5wglDele@": "0x200abb90",
     "??_C@_0CL@NOEF@WARNING?3?5DestroyWindow?5?9?5Release@": "0x200abb64",
-    "??_C@_0CB@OFPM@CRender3DOpenGL?3?3mfDestroyWindow@": "0x200954e8"
+    "??_C@_0CB@OFPM@CRender3DOpenGL?3?3mfDestroyWindow@": "0x200954e8",
+    "??_C@_0BL@NGIC@CRETerrain?3?3mfBuildSectors?$AA@": "0x2008feb8",
+    "??_C@_0BJ@HBEL@CRETerrain?3?3mfCreateTree?$AA@": "0x2008fed4",
+    "??_C@_0BE@FFFF@CRETerrain?3?3mfBuild?$AA@": "0x2008fef0",
+    "__real@8@bffbccccccccccccd000": "0x2008ffa0",
+    "__real@8@3ffc8000000000000000": "0x2008ffb0"
   },
   "overrides": {
     "0x2000107b": "0x2008f218",

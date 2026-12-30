@@ -12093,6 +12093,130 @@
           "end_va": "0x2007a0c6"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/terrain_array_count.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "GetTArrayCheckedCount",
+          "symbol": "?GetCheckedCount@OGLCheckedArray@@QAEHXZ",
+          "va": "0x200264d0",
+          "end_va": "0x2002652d"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/terrain_render.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "RenderVisibleTerrain",
+          "symbol": "?Slot04@OGLTerrain@@UAEXXZ",
+          "va": "0x20026c70",
+          "end_va": "0x20026cd1"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/terrain_tree.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "BuildTerrainSpatialTree",
+          "symbol": "?BuildTerrainSpatialTree@OGLTerrain@@QAEXXZ",
+          "va": "0x20025c10",
+          "end_va": "0x20025db2"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/terrain_build.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "BuildTerrainSectors",
+          "symbol": "?BuildTerrainSectors@OGLTerrain@@QAEHXZ",
+          "va": "0x200256d0",
+          "end_va": "0x20025917"
+        },
+        {
+          "name": "LoadAndBuildTerrain",
+          "symbol": "?LoadAndBuildTerrain@OGLTerrain@@UAEHXZ",
+          "va": "0x20025dc0",
+          "end_va": "0x20025edd"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/terrain_collision.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ClipLineAgainstSixTerrainPlanes",
+          "symbol": "_ClipLineAgainstSixTerrainPlanes",
+          "va": "0x20026e10",
+          "end_va": "0x20026f73"
+        },
+        {
+          "name": "FindOrAddTerrainPlaneFromTriangle",
+          "symbol": "_FindOrAddTerrainPlaneFromTriangle",
+          "va": "0x20027530",
+          "end_va": "0x2002762a"
+        },
+        {
+          "name": "FindOrAddTerrainCollisionPlane",
+          "symbol": "_FindOrAddTerrainCollisionPlane",
+          "va": "0x20027630",
+          "end_va": "0x200277f5"
+        },
+        {
+          "name": "ClipTraceIntervalAgainstPlane",
+          "symbol": "_ClipTraceIntervalAgainstPlane@24",
+          "va": "0x20027be0",
+          "end_va": "0x20027d24"
+        }
+      ]
     }
   ]
 }

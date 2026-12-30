@@ -70,6 +70,7 @@ struct OGLTerrainSector {
     void LinkTerrainSectorToSpatialNode();
     void BuildTerrainSectorTextureTile();
     void PropagateTerrainNeighborLod(uchar neighbor_lod);
+    void InitializeTerrainSectorFromHeightMap(int x, int y, OGLTerrain* terrain);
 };
 typedef char CheckTerrainSectorSize[sizeof(OGLTerrainSector) == 120 ? 1 : -1];
 
@@ -103,7 +104,7 @@ struct OGLTerrain : OGLClientEffect {
     float flView_distance;                       // +0x10b8
     float flFog_distance;                        // +0x10bc
     float flView_distance_minus_64;              // +0x10c0
-    float flCenter_x;                            // +0x10c4
+    int nCenter_x;                               // +0x10c4
     int nCenter_y;                               // +0x10c8
     int unknown_10cc[2];                         // +0x10cc
     int nVisibility_empty_flags_10d4;            // +0x10d4
@@ -139,15 +140,19 @@ struct OGLTerrain : OGLClientEffect {
     virtual int ParseTerrainParameters(void*, int);
     virtual void TraceLineAgainstTerrain(void*, float*, float*, void*, int);
     virtual int TestAgainstTerrainSectors(void*, float*, void**, float*);
-    virtual void LoadAndBuildTerrain();
+    virtual int LoadAndBuildTerrain();
 
     int LoadTerrainHeightField();
     int LoadTerrainMaterialIndexMap();
-    void LoadAndSmoothTerrainMaps();
+    int LoadAndSmoothTerrainMaps();
     void LoadTerrainAuxiliaryTextures();
+    int BuildTerrainSectors();
+    int BuildTerrainSpatialNodesRecursive(int depth, float* mins, float* maxs);
+    void BuildTerrainSpatialTree();
     void TraverseTerrainSpatialTreeVisible(OGLTerrainSpatialNode* node, uint mask);
     void AdjustVisibleTerrainNeighborLods();
     void CollectVisibleTerrainNodeSectors(OGLTerrainSpatialNode* node);
+    void RenderVisibleTerrainChunks();
 };
 typedef char CheckTerrainSize[sizeof(OGLTerrain) == 4400 ? 1 : -1];
 

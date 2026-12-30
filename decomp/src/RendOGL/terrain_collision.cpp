@@ -1,0 +1,146 @@
+#include "ogl_terrain.h"
+
+extern "C" {
+extern OGLPlane g_aTerrain_clip_planes[6];
+extern float g_aTerrain_clipped_end[3];
+extern float g_aTerrain_clipped_start[3];
+extern int g_bTerrain_clip_valid;
+int __cdecl FindBestNormalTableIndex(float*);
+double __cdecl sqrt(double);
+#pragma intrinsic(sqrt)
+}
+
+// 0x20026e10: ClipLineAgainstSixTerrainPlanes
+extern "C" void __cdecl ClipLineAgainstSixTerrainPlanes(float* start, float* end, int plane_index) {
+    if (plane_index == 6) {
+        g_aTerrain_clipped_start[0] = start[0];
+        g_aTerrain_clipped_start[1] = start[1];
+        g_aTerrain_clipped_start[2] = start[2];
+        g_aTerrain_clipped_end[0] = end[0];
+        g_aTerrain_clipped_end[1] = end[1];
+        g_aTerrain_clipped_end[2] = end[2];
+        g_bTerrain_clip_valid = 1;
+        return;
+    }
+    OGLPlane* p = &g_aTerrain_clip_planes[plane_index];
+    float d0 = p->normal[0] * start[0] + p->normal[1] * start[1] + p->normal[2] * start[2] - p->distance;
+    float d1 = p->normal[0] * end[0] + p->normal[1] * end[1] + p->normal[2] * end[2] - p->distance;
+    if (d0 <= 0.1 && d1 <= 0.1)
+        return;
+    if (d0 >= 0.0f && d1 >= 0.0f) {
+        ClipLineAgainstSixTerrainPlanes(start, end, plane_index + 1);
+        return;
+    }
+    float t = d0 / (d0 - d1);
+    float mid[3];
+    mid[0] = (end[0] - start[0]) * t + start[0];
+    mid[1] = (end[1] - start[1]) * t + start[1];
+    mid[2] = (end[2] - start[2]) * t + start[2];
+    if (d0 > 0.0f) {
+        ClipLineAgainstSixTerrainPlanes(start, mid, plane_index + 1);
+        return;
+    }
+    ClipLineAgainstSixTerrainPlanes(mid, end, plane_index + 1);
+}
+
+// 0x20027630: FindOrAddTerrainCollisionPlane
+extern "C" int __cdecl FindOrAddTerrainCollisionPlane(
+    OGLTerrainCollisionMesh* collision_mesh,
+    float* normal,
+    float distance,
+    float* edge0,
+    float* edge1,
+    float* edge2)
+{
+    for (int i = 0; i < collision_mesh->planes.count; ++i) {
+        OGLTerrainCollisionPlane* p = &collision_mesh->planes[i];
+        if (p->normal[0] * normal[0] + p->normal[1] * normal[1] + p->normal[2] * normal[2] < 0.0f)
+            continue;
+        float d = edge0[0] * p->normal[0] + edge0[1] * p->normal[1] + edge0[2] * p->normal[2] - p->distance;
+        if (d < -0.1 || d > 0.1)
+            continue;
+        d = edge1[0] * p->normal[0] + edge1[1] * p->normal[1] + edge1[2] * p->normal[2] - p->distance;
+        if (d < -0.1 || d > 0.1)
+            continue;
+        d = edge2[0] * p->normal[0] + edge2[1] * p->normal[1] + edge2[2] * p->normal[2] - p->distance;
+        if (d < -0.1 || d > 0.1)
+            continue;
+        return i;
+    }
+    OGLTerrainCollisionPlane plane;
+    plane.normal[0] = normal[0];
+    plane.normal[1] = normal[1];
+    plane.normal[2] = normal[2];
+    plane.distance = distance;
+    uint mask = 0;
+    for (int j = 0; j < 3; ++j) {
+        if (plane.normal[j] < 0.0f)
+            mask |= 1 << j;
+    }
+    plane.sign_mask = mask;
+    plane.normal_table_index = FindBestNormalTableIndex(plane.normal);
+    collision_mesh->planes.Append(plane);
+    return collision_mesh->planes.count - 1;
+}
+
+// 0x20027530: FindOrAddTerrainPlaneFromTriangle
+extern "C" int __cdecl FindOrAddTerrainPlaneFromTriangle(
+    OGLTerrainCollisionMesh* collision_mesh,
+    float* vertex0,
+    float* vertex1,
+    float* vertex2)
+{
+    float d1[3], d2[3], normal[3];
+    d1[0] = vertex1[0] - vertex0[0];
+    d1[1] = vertex1[1] - vertex0[1];
+    d1[2] = vertex1[2] - vertex0[2];
+    d2[0] = vertex2[0] - vertex0[0];
+    d2[1] = vertex2[1] - vertex0[1];
+    d2[2] = vertex2[2] - vertex0[2];
+    normal[0] = d2[1] * d1[2] - d2[2] * d1[1];
+    normal[1] = d2[2] * d1[0] - d2[0] * d1[2];
+    normal[2] = d2[0] * d1[1] - d2[1] * d1[0];
+    float len = (float)sqrt(normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]);
+    if (len != 0.0f) {
+        len = 1.0f / len;
+        normal[0] = len * normal[0];
+        normal[1] = len * normal[1];
+        normal[2] = len * normal[2];
+        float dist = normal[0] * vertex0[0] + normal[1] * vertex0[1] + normal[2] * vertex0[2];
+        return FindOrAddTerrainCollisionPlane(collision_mesh, normal, dist, vertex0, vertex1, vertex2);
+    }
+    return -1;
+}
+
+// 0x20027be0: ClipTraceIntervalAgainstPlane
+extern "C" int __stdcall ClipTraceIntervalAgainstPlane(
+    float* plane,
+    float* start,
+    float* end,
+    float* enter_fraction,
+    float* exit_fraction,
+    int* enter_updated)
+{
+    *enter_updated = 0;
+    float d1 = plane[2] * start[2] + plane[1] * start[1] + plane[0] * start[0] - plane[3];
+    float d2 = plane[2] * end[2] + plane[1] * end[1] + plane[0] * end[0] - plane[3];
+    if (d1 > 0.0f) {
+        if (d2 >= 0.125 || d2 >= d1) return 0;
+        goto enter;
+    }
+    if (d2 <= 0.0f) return 1;
+    if (d1 > d2) {
+    enter:
+        float f = (d1 - 0.125) / (d1 - d2);
+        if (f < 0.0f) f = 0.0f;
+        if (f <= *enter_fraction) return 1;
+        *enter_fraction = f;
+        *enter_updated = 1;
+        return 1;
+    }
+    float f = (d1 + 0.125) / (d1 - d2);
+    if (f > 1.0f) f = 1.0f;
+    if (f >= *exit_fraction) return 1;
+    *exit_fraction = f;
+    return 1;
+}
