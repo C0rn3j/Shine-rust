@@ -9,6 +9,7 @@
 # ShineNative
 ## Bugs/Implementation
 - [ ] Icon missing on Plasma
+- [ ] EffectLab possibly has animations spawning in the wrong bays after things were moved around
 - [ ] 100% 1:1 decomp of ShineEng, RendOGL, RendD3D8, ShineMap v50, v51
 - [ ] UI player controls are not fully implemented
 - [ ] Optimize rendering and measure max FPS on various maps/positions? Probably wait until we decomp rendogl proper and have full demo playback parity
