@@ -1986,7 +1986,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2008b826,MSVCRT.DLL::_CIpow,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008b82c,MSVCRT.DLL::free,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008b832,MSVCRT.DLL::_purecall,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2008b838,MsvcDllCrtAttachDetach,crt-helper,False,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2008b838,MsvcDllCrtAttachDetach,crt-helper,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008b8e3,entry,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008b980,MSVCRT.DLL::calloc,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008b990,MSVCRT.DLL::setjmp3,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2328,3 +2328,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2058073c,WaterPatchedOddKernelPart2,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 205909e0,SparksWritableFilterLoopVariantB,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20590ac3,SparksWritableFilterLoopVariantA,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2008b7ed,FilterArrayUnwindException,unclassified,False,unknown,high,no-references|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2008b80f,FilterArrayException,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2008b996,MSVCRT.DLL::__CxxLongjmpUnwind,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2008b9a8,MSVCRT.DLL::_except_handler3,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2008b9ae,MSVCRT.DLL::terminate,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

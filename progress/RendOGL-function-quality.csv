@@ -1986,7 +1986,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2008b826,8b826,MSVCRT.DLL::_CIpow,6,unknown,True,True,decompiler-warning,
 2008b82c,8b82c,MSVCRT.DLL::free,6,__cdecl,True,True,decompiler-warning,
 2008b832,8b832,MSVCRT.DLL::_purecall,6,unknown,True,True,decompiler-warning,
-2008b838,8b838,MsvcDllCrtAttachDetach,171,__stdcall,False,True,decompiler-warning,
+2008b838,8b838,MsvcDllCrtAttachDetach,171,__stdcall,False,True,,
 2008b8e3,8b8e3,entry,157,__stdcall,False,True,,
 2008b980,8b980,MSVCRT.DLL::calloc,6,__cdecl,True,True,decompiler-warning,
 2008b990,8b990,MSVCRT.DLL::setjmp3,6,__cdecl,True,True,decompiler-warning,
@@ -2328,3 +2328,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2058073c,58073c,WaterPatchedOddKernelPart2,620,__fastcall,False,True,register-or-stack,unaff_EBP unaff_EBX
 205909e0,5909e0,SparksWritableFilterLoopVariantB,224,__cdecl,False,True,register-or-stack,unaff_EBP
 20590ac3,590ac3,SparksWritableFilterLoopVariantA,207,__cdecl,False,True,register-or-stack,unaff_EBP
+2008b7ed,8b7ed,FilterArrayUnwindException,10,__cdecl,False,True,no-references|register-or-stack,unaff_EBP
+2008b80f,8b80f,FilterArrayException,22,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_EAX
+2008b996,8b996,MSVCRT.DLL::__CxxLongjmpUnwind,6,unknown,True,True,decompiler-warning,
+2008b9a8,8b9a8,MSVCRT.DLL::_except_handler3,6,unknown,True,True,decompiler-warning,
+2008b9ae,8b9ae,MSVCRT.DLL::terminate,6,__cdecl,True,True,decompiler-warning,

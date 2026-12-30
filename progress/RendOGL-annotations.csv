@@ -596,7 +596,6 @@ decompiler-warning,2008b82c,Could not recover jumptable at 0x2008b82c. Too many 
 decompiler-warning,2008b82c,Treating indirect jump as call
 decompiler-warning,2008b832,Could not recover jumptable at 0x2008b832. Too many branches
 decompiler-warning,2008b832,Treating indirect jump as call
-decompiler-warning,2008b838,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2008b980,Could not recover jumptable at 0x2008b980. Too many branches
 decompiler-warning,2008b980,Treating indirect jump as call
 decompiler-warning,2008b990,Could not recover jumptable at 0x2008b990. Too many branches
@@ -1978,3 +1977,15 @@ untyped-this,2006e970,"int __thiscall SharedReturnZeroPop4(void * this, uint unu
 decompiler-warning,2003ca40,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
 decompiler-warning,2003f840,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
 register-or-stack,2000e9c0,extraout_EAX extraout_EAX_00 unaff_FS_OFFSET
+decompiler-warning,2008b80f,Could not recover jumptable at 0x2008b9ae. Too many branches
+decompiler-warning,2008b80f,Subroutine does not return
+decompiler-warning,2008b80f,Treating indirect jump as call
+decompiler-warning,2008b996,Could not recover jumptable at 0x2008b996. Too many branches
+decompiler-warning,2008b996,Treating indirect jump as call
+decompiler-warning,2008b9a8,Could not recover jumptable at 0x2008b9a8. Too many branches
+decompiler-warning,2008b9a8,Treating indirect jump as call
+decompiler-warning,2008b9ae,Could not recover jumptable at 0x2008b9ae. Too many branches
+decompiler-warning,2008b9ae,Subroutine does not return
+decompiler-warning,2008b9ae,Treating indirect jump as call
+register-or-stack,2008b7ed,unaff_EBP
+register-or-stack,2008b80f,extraout_EAX

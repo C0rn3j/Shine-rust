@@ -2402,7 +2402,7 @@ va,rva,source,label,table,offset,target,function,thunk
 200957a8,957a8,pointer,vftable,200957a8,0,2008b600,type_info::DeleteMsvcTypeInfo,False
 200957b8,957b8,aligned-word,,,,2008b719,MsvcArrayConstructionUnwindHandler,False
 200957c8,957c8,aligned-word,,,,2008b799,MsvcArrayDestructionUnwindHandler,False
-200957d4,957d4,aligned-word,,,,2008b7ed,,
+200957d4,957d4,aligned-word,,,,2008b7ed,FilterArrayUnwindException,False
 200957d8,957d8,aligned-word,,,,2008b7f7,,
 200958dc,958dc,aligned-word,,,,20001061,Catch@20001061,False
 200958ec,958ec,aligned-word,,,,20001075,Catch@20001075,False

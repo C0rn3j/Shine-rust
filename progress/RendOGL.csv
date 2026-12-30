@@ -2328,3 +2328,8 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 2058073c,58073c,WaterPatchedOddKernelPart2,/void,/uint start_offset,,unknown,unknown,unknown,,,
 205909e0,5909e0,SparksWritableFilterLoopVariantB,/void,,,unknown,unknown,unknown,,,
 20590ac3,590ac3,SparksWritableFilterLoopVariantA,/void,,"Windows Task Manager dump Shine_crash_spark.DMP: RendOGL loaded at 0x20000000; 0x20590ac3 is in committed MEM_IMAGE page 0x20590000 with PAGE_READWRITE (0x04), i.e. non-executable. Reported exception was 0xc0000005 at this exact function entry. This strongly supports DEP instruction-fetch failure, but dump has no exception stream, so access type 8 is not directly confirmed. Operands containing 0x12345678 are patched at runtime by caller.",unknown,unknown,unknown,,,
+2008b7ed,8b7ed,FilterArrayUnwindException,/int,,,unknown,unknown,unknown,,,
+2008b80f,8b80f,FilterArrayException,/int,/uint * * exception_pointers,,unknown,unknown,unknown,,,
+2008b996,8b996,MSVCRT.DLL::__CxxLongjmpUnwind,/undefined,,,unknown,unknown,unknown,,,
+2008b9a8,8b9a8,MSVCRT.DLL::_except_handler3,/undefined,,,unknown,unknown,unknown,,,
+2008b9ae,8b9ae,MSVCRT.DLL::terminate,/void,,,unknown,unknown,unknown,,,
