@@ -2446,3 +2446,80 @@ fn requiem_stopped_lift_wait_aborts_after_three_seconds() {
         map.bots[0].ai.lift_wait_time
     );
 }
+
+#[test]
+fn cross_dm_stair_climb_does_not_turn_into_railing_and_fall() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+        return;
+    };
+    let data = std::path::Path::new(&data);
+    let mut map = load_slv_map("Cross", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 s=0 n=LR300").unwrap()];
+    map.spawn_bot_previews(data, &roster, false, |_| None);
+
+    let wp391 = map
+        .bot_patrol_graph
+        .iter()
+        .find(|p| p.source_id == 391)
+        .expect("Cross #391")
+        .origin;
+    let rockets_pos = map
+        .pickups
+        .iter()
+        .min_by(|a, b| {
+            let da = (a.origin[0] + 80.0).powi(2)
+                + (a.origin[1] - 272.0).powi(2)
+                + (a.origin[2] - 256.0).powi(2);
+            let db = (b.origin[0] + 80.0).powi(2)
+                + (b.origin[1] - 272.0).powi(2)
+                + (b.origin[2] - 256.0).powi(2);
+            da.total_cmp(&db)
+        })
+        .expect("Cross ammo_rockets pickup")
+        .origin;
+    let next_wp = map
+        .bot_patrol_graph
+        .iter()
+        .min_by(|a, b| {
+            let da = (a.origin[0] + 308.7).powi(2)
+                + (a.origin[1] + 164.2).powi(2)
+                + (a.origin[2] - 286.0).powi(2);
+            let db = (b.origin[0] + 308.7).powi(2)
+                + (b.origin[1] + 164.2).powi(2)
+                + (b.origin[2] - 286.0).powi(2);
+            da.total_cmp(&db)
+        })
+        .expect("Cross upper waypoint near (-308.7, -164.2, 286.0)")
+        .origin;
+
+    // Place LR300 one step below #391 on the west stairs climbing toward ammo_rockets.
+    let bot = &mut map.bots[0];
+    bot.feet = [-425.0, -97.1, 224.0];
+    bot.velocity = [0.0; 3];
+    bot.on_ground = true;
+    bot.active_nav_path = vec![wp391, next_wp, rockets_pos];
+    bot.nav_path_cursor = 0;
+    bot.nav_path_target = Some(rockets_pos);
+    bot.active_pickup_target = Some(rockets_pos);
+    bot.find_item_think_timer = 10.0;
+
+    let dt = 0.05f32;
+    let mut min_z = bot.feet[2];
+    let mut max_z = bot.feet[2];
+    for _ in 0..80 {
+        map.step_bots([9000.0, 9000.0, 9000.0], false, false, dt, None);
+        let z = map.bots[0].feet[2];
+        min_z = min_z.min(z);
+        max_z = max_z.max(z);
+    }
+    assert!(
+        min_z >= 120.0,
+        "LR300 fell off the Cross stairs (min_z={min_z:.1}, max_z={max_z:.1}, final_feet={:?})",
+        map.bots[0].feet
+    );
+    assert!(
+        max_z >= 250.0,
+        "LR300 failed to climb the Cross stairs to upper deck (min_z={min_z:.1}, max_z={max_z:.1}, final_feet={:?})",
+        map.bots[0].feet
+    );
+}

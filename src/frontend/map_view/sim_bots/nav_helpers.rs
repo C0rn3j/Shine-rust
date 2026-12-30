@@ -228,6 +228,184 @@ impl MapWorld {
         }
     }
 
+    /// Exact OG `StepBotNavigationPath` `NearDrop`/`MidpointDrop` (`ideal_bot_step_wip.cpp:395-425`)
+    /// + `CheckBotNavigationObstacleAndTrace` (`ideal_bot_obstacle.cpp:62-160`): when the direct
+    /// chord to `to` crosses a drop or hits a wall, insert adjacent `(from.envPoints[j],
+    /// to.envPoints[i])` portal points before `to`.
+    pub(in crate::frontend::map_view) fn insert_og_portal_waypoint_if_drop_or_blocked(
+        &self,
+        bot: &mut BotActor,
+    ) {
+        if !bot.on_ground
+            || bot.water_level > 0
+            || self.player_on_ladder(bot.feet)
+            || bot.active_nav_path.len() >= 60
+            || bot.nav_path_cursor >= bot.active_nav_path.len()
+        {
+            return;
+        }
+        let raw_wp = bot.active_nav_path[bot.nav_path_cursor];
+        let wp = self.live_waypoint_position(raw_wp);
+        if self.waypoint_on_lift(wp) || self.player_on_ladder(wp) {
+            return;
+        }
+        if bot.ai.nav_jump_point.is_some_and(|jp| {
+            (wp[0] - jp[0]).hypot(wp[1] - jp[1]) < 8.0 && (wp[2] - jp[2]).abs() < 8.0
+        }) {
+            return;
+        }
+        // Intentional ledge drop.
+        if wp[2] < bot.feet[2] - 64.0 {
+            return;
+        }
+        let dx = wp[0] - bot.feet[0];
+        let dy = wp[1] - bot.feet[1];
+        let d_xy = dx.hypot(dy);
+        if d_xy < 48.0 || d_xy > 400.0 {
+            return;
+        }
+        let probe_drop = |t: f32| -> bool {
+            let sx = bot.feet[0] + dx * t;
+            let sy = bot.feet[1] + dy * t;
+            let sz = bot.feet[2] + ((wp[2] - 30.0) - bot.feet[2]) * t + 18.0;
+            self.trace_world_box(
+                [sx, sy, sz],
+                [sx, sy, sz - 54.0],
+                [-15.5, -15.5, 0.5],
+                [15.5, 15.5, 63.5],
+            )
+            .is_ok_and(|h| !h.start_solid && !h.all_solid && h.fraction >= 1.0)
+        };
+        let has_drop = probe_drop((32.0 / d_xy).min(0.5)) || probe_drop(0.5);
+        let blocked_wall = self
+            .trace_world_box(
+                [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0],
+                [wp[0], wp[1], wp[2] - 12.0],
+                [-15.5, -15.5, 0.5],
+                [15.5, 15.5, 63.5],
+            )
+            .is_ok_and(|h| !h.start_solid && !h.all_solid && h.fraction < 0.95);
+        if !has_drop && !blocked_wall {
+            return;
+        }
+
+        let find_node_near = |pos: [f32; 3], max_dist: f32| -> Option<usize> {
+            let max_d2 = max_dist * max_dist;
+            self.bot_patrol_graph
+                .iter()
+                .enumerate()
+                .filter_map(|(i, n)| {
+                    let d2 = (n.origin[0] - pos[0]).powi(2)
+                        + (n.origin[1] - pos[1]).powi(2)
+                        + (n.origin[2] - pos[2]).powi(2);
+                    (d2 <= max_d2).then_some((d2, i))
+                })
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map(|(_, i)| i)
+        };
+        // If `raw_wp` is not a graph node origin (already an inserted portal or pickup target),
+        // do not re-insert (matches OG's `type == 1` guard).
+        let Some(to_idx) = find_node_near(raw_wp, 16.0) else {
+            return;
+        };
+        let from_idx = bot
+            .nav_path_cursor
+            .checked_sub(1)
+            .and_then(|prev| find_node_near(bot.active_nav_path[prev], 16.0))
+            .or_else(|| find_node_near(bot.feet, 160.0));
+        let Some(from_idx) = from_idx else {
+            return;
+        };
+        if from_idx == to_idx {
+            return;
+        }
+        let from = &self.bot_patrol_graph[from_idx];
+        let to = &self.bot_patrol_graph[to_idx];
+        if from.poi_type == 7
+            || to.poi_type == 7
+            || from.env_points.is_empty()
+            || to.env_points.is_empty()
+        {
+            return;
+        }
+
+        let mut limit = ((to.origin[0] - from.origin[0]).powi(2)
+            + (to.origin[1] - from.origin[1]).powi(2))
+        .min(192.0 * 192.0);
+        if from.radius > 0.0 {
+            limit = limit.min((from.radius + 40.0).powi(2));
+        }
+
+        let mut best_unflagged: Option<([f32; 3], [f32; 3])> = None;
+        let mut best_flagged: Option<([f32; 3], [f32; 3])> = None;
+        'outer: for &(dest, dest_flags) in &to.env_points {
+            let dest_d2 =
+                (dest[0] - from.origin[0]).powi(2) + (dest[1] - from.origin[1]).powi(2);
+            if dest_d2 > limit {
+                continue;
+            }
+            for &(src, src_flags) in &from.env_points {
+                if (dest[0] - src[0]).abs() > 35.2 || (dest[1] - src[1]).abs() > 35.2 {
+                    continue;
+                }
+                let dz = dest[2] - src[2];
+                if !(dz < 18.0 && dz > -32.0) {
+                    continue;
+                }
+                if (src[0] - bot.feet[0]).hypot(src[1] - bot.feet[1]) < 24.0
+                    && ((src[2] - 30.0) - bot.feet[2]).abs() < 16.0
+                {
+                    continue;
+                }
+                let src_end = [src[0], src[1], src[2] - 12.0];
+                let sweep = self.trace_world_box(
+                    [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0],
+                    src_end,
+                    [-15.5, -15.5, 0.5],
+                    [15.5, 15.5, 63.5],
+                );
+                let sweep = match sweep {
+                    Ok(h) if h.start_solid => self.trace_world_box(
+                        bot.feet,
+                        src_end,
+                        [-15.5, -15.5, 0.5],
+                        [15.5, 15.5, 63.5],
+                    ),
+                    other => other,
+                };
+                if !sweep.is_ok_and(|h| !h.start_solid && h.fraction >= 1.0) {
+                    continue;
+                }
+                let mid_x = (bot.feet[0] + src[0]) * 0.5;
+                let mid_y = (bot.feet[1] + src[1]) * 0.5;
+                let mid_z = (bot.feet[2] + (src[2] - 30.0)) * 0.5 + 18.0;
+                let mid_drop = self
+                    .trace_world_box(
+                        [mid_x, mid_y, mid_z],
+                        [mid_x, mid_y, mid_z - 54.0],
+                        [-15.5, -15.5, 0.5],
+                        [15.5, 15.5, 63.5],
+                    )
+                    .is_ok_and(|h| !h.start_solid && !h.all_solid && h.fraction >= 1.0);
+                if mid_drop {
+                    continue;
+                }
+                if (src_flags & 3) == 0 && (dest_flags & 3) == 0 {
+                    best_unflagged = Some((src, dest));
+                    break 'outer;
+                } else if best_flagged.is_none() {
+                    best_flagged = Some((src, dest));
+                }
+            }
+        }
+        if let Some((src, dest)) = best_unflagged.or(best_flagged) {
+            if (dest[0] - wp[0]).hypot(dest[1] - wp[1]) > 24.0 {
+                bot.active_nav_path.insert(bot.nav_path_cursor, dest);
+            }
+            bot.active_nav_path.insert(bot.nav_path_cursor, src);
+        }
+    }
+
     pub(super) fn select_bot_nav_8way_wish(
         &self,
         bot: &BotActor,

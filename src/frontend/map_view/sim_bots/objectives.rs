@@ -1259,6 +1259,7 @@ impl MapWorld {
                     if !preserved_walk_path {
                         self.advance_nav_los_lookahead(bot, true);
                         self.advance_nav_path_cursor(bot);
+                        self.insert_og_portal_waypoint_if_drop_or_blocked(bot);
                     }
                     let wp = if preserved_walk_path {
                         None

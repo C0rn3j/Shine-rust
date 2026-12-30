@@ -384,6 +384,10 @@ pub struct PatrolPoint {
     /// Edge/jump samples parsed from `environmentpoints*` / `envpoiflags*` where
     /// `(flags & 0xc3) != 0` (exact OG `FindBotJumpPathToTarget` `0x100e0661`).
     pub jump_edge_points: Vec<[f32; 3]>,
+    /// Primary walkable environment samples (`(origin, flags)`) parsed from
+    /// `environmentpoints*` / `envpoiflags*` where `(flags & 4) != 0` in file order
+    /// (exact OG `CheckBotNavigationObstacleAndTrace` `0x100f74a0` portal table).
+    pub env_points: Vec<([f32; 3], u8)>,
     /// Cached index into `refpoint_clusters` (first cluster containing this refpoint).
     pub cluster_idx: Option<usize>,
 }
@@ -570,7 +574,7 @@ fn patrol_graph_from_entities(
                 {
                     for (j, tok) in s.split_ascii_whitespace().enumerate() {
                         if let Ok(f) = tok.parse::<u32>()
-                            && (f & 0xc3) != 0
+                            && ((f & 4) != 0 || (f & 0xc3) != 0)
                         {
                             ef.push((base + j, f as u8));
                         }
@@ -578,7 +582,7 @@ fn patrol_graph_from_entities(
                 }
             }
         }
-        let (ledge_points, jump_edge_points) = if !ef.is_empty() {
+        let (ledge_points, jump_edge_points, env_points) = if !ef.is_empty() {
             let mut ep: HashMap<usize, [f32; 3]> = HashMap::new();
             for (k, v) in entity.iter() {
                 if k.len() > 17 && k[..17].eq_ignore_ascii_case(b"environmentpoints") {
@@ -595,11 +599,17 @@ fn patrol_graph_from_entities(
                 }
             }
             ef.sort_unstable_by_key(|&(idx, _)| idx);
-            let mut jump_pts = Vec::with_capacity(ef.len());
+            let mut jump_pts = Vec::new();
             let mut ledge_pts = Vec::new();
+            let mut env_pts = Vec::new();
             for (idx, flags) in ef {
                 if let Some(&origin) = ep.get(&idx) {
-                    jump_pts.push(origin);
+                    if (flags & 4) != 0 {
+                        env_pts.push((origin, flags));
+                    }
+                    if (flags & 0xc3) != 0 {
+                        jump_pts.push(origin);
+                    }
                     if has_breakaway && (flags & 3) == 3 {
                         ledge_pts.push(LedgeDropPoint {
                             origin,
@@ -608,9 +618,9 @@ fn patrol_graph_from_entities(
                     }
                 }
             }
-            (ledge_pts, jump_pts)
+            (ledge_pts, jump_pts, env_pts)
         } else {
-            (Vec::new(), Vec::new())
+            (Vec::new(), Vec::new(), Vec::new())
         };
         if ids.insert(id, pending.len()).is_some() { return None; }
         pending.push((
@@ -637,10 +647,11 @@ fn patrol_graph_from_entities(
             env_point_count,
             ledge_points,
             jump_edge_points,
+            env_points,
         ));
     }
     if pending.is_empty() { return None; }
-    let graph: Vec<PatrolPoint> = pending.into_iter().map(|(source_id, origin, neighbors, static_neighbor_count, ground_class, ground_num, ground_target_name, cargo_origin, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, water_level, poi_type, ladder_dir, env_point_count, ledge_points, jump_edge_points)| {
+    let graph: Vec<PatrolPoint> = pending.into_iter().map(|(source_id, origin, neighbors, static_neighbor_count, ground_class, ground_num, ground_target_name, cargo_origin, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, water_level, poi_type, ladder_dir, env_point_count, ledge_points, jump_edge_points, env_points)| {
         let resolved_mgm_links = moving_ground_links
             .iter()
             .filter_map(|link| ids.get(&link.target_id).copied().map(|idx| (idx, link.frame_index)))
@@ -684,6 +695,7 @@ fn patrol_graph_from_entities(
             env_point_count,
             ledge_points,
             jump_edge_points,
+            env_points,
             cluster_idx: None,
         })
     }).collect::<Option<_>>()?;

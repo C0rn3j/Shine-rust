@@ -241,6 +241,7 @@ impl MapWorld {
                     }
                     self.advance_nav_los_lookahead(bot, true);
                     self.advance_nav_path_cursor(bot);
+                    self.insert_og_portal_waypoint_if_drop_or_blocked(bot);
                     let wp = bot
                         .active_nav_path
                         .get(bot.nav_path_cursor)
@@ -654,6 +655,7 @@ impl MapWorld {
                 }
                 self.advance_nav_los_lookahead(bot, false);
                 self.advance_nav_path_cursor(bot);
+                self.insert_og_portal_waypoint_if_drop_or_blocked(bot);
                 let goal = bot
                     .active_nav_path
                     .get(bot.nav_path_cursor)

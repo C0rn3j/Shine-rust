@@ -1102,7 +1102,24 @@ impl MapWorld {
                 && !self.bot_strafe_clear(bot.feet, [-wish[1], wish[0]])
                 && !self.bot_strafe_clear(bot.feet, [wish[1], -wish[0]])
             {
-                bot_jump = true;
+                let wlen = wish[0].hypot(wish[1]).max(1e-4);
+                let probe_top = [
+                    bot.feet[0] + (wish[0] / wlen) * 48.0,
+                    bot.feet[1] + (wish[1] / wlen) * 48.0,
+                    bot.feet[2] + 40.0,
+                ];
+                let probe_bot = [probe_top[0], probe_top[1], probe_top[2] - 112.0];
+                let jump_over_drop = self
+                    .trace_world_box(
+                        probe_top,
+                        probe_bot,
+                        [-15.5, -15.5, 0.0],
+                        [15.5, 15.5, 63.5],
+                    )
+                    .is_ok_and(|hit| !hit.start_solid && !hit.all_solid && hit.fraction >= 1.0);
+                if !jump_over_drop {
+                    bot_jump = true;
+                }
             }
             // Exact OG `AICallback_OriginControl_Check` (`0x100ba8f0`), `S_Landing` (`0x100c5b50`),
             // `Landing_Check` (`0x100bafe0`), and `Landing_GetTargetsFild` (`0x100bb0f0`).
