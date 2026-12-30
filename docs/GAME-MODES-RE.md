@@ -28,6 +28,20 @@ description pointer, and announces Tactical only when the profile's
 tactical field equals 1. The custom mode reader (`1004f280`) treats any
 string except `Arcade` as tactical.
 
+### Starting a map
+
+[`CServer::ServerSpawnMap`](../decomp/src/ShineEng/server_map_lifecycle.cpp)
+(`0x10055f00`) broadcasts `reconnect` if the server is already active,
+resets gravity to 800, clamps skill to 0–3, then selects the rules and
+profile. The server enters load state 1 before precaching. If the requested
+`.slv` fails to load, it clears the BSP pointer and deactivates the server.
+
+After spawning the entities, the server copies the BSP bounds into entity
+zero and enters state 2. It sets the frame delta to 0.1 seconds and runs
+two object frames before capturing the baselines. Body queue setup and
+client initialization follow. The final step publishes the master status
+and records the simulation time.
+
 ### Flag returns
 
 The [dropped flag handlers](../decomp/src/ShineEng/game_flags.cpp) for

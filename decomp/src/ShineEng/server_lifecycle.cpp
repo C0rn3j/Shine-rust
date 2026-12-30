@@ -5,6 +5,7 @@
 #include "class_metadata.h"
 #include "network_schedule.h"
 #include "guard.h"
+#include "server_rule_set.h"
 
 extern CNet g_networkMessages;
 extern CClient* g_currentServerClient;
@@ -18,13 +19,6 @@ struct AppWaypointGraph {
 extern AppWaypointGraph g_waypointGraph;
 struct IdealServerRules;
 extern IdealServerRules* g_pServer_game_rules;
-struct ServerRuleSet {
-    ~ServerRuleSet();
-};
-struct RuleCvarPair {
-    char* name;
-    char* value;
-};
 extern float g_uiSeconds;
 extern int g_eKey_dest;
 unsigned char __fastcall HashDwordByteSum(unsigned);
@@ -657,7 +651,7 @@ void CServer::ServerCaptureObjectBaselines() {
     } SHINE_UNGUARD
 }
 
-extern "C" void __cdecl ServerBroadcastReconnectCommand() {
+void MapServer::ServerBroadcastReconnectCommand() {
     unsigned char data[128];
     ShineSizeBuffer msg;
     msg.data = data;
