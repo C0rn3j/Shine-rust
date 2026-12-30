@@ -1,9 +1,8 @@
 #include "ogl_quantize.h"
+#include "ogl_runtime.h"
 
 extern "C" {
 
-extern void* __cdecl AllocateProcedurePixelsIfNonzero(uint size);
-extern void __cdecl FreeProcedurePixelsIfNonNull(void* ptr);
 extern void __cdecl BuildPaletteByHistogramBoxSplitting(int* a, int* b, int c);
 extern void __cdecl DitherPixelsToQuantizedPalette(
     uint* pixels, int count, int colors, int w, int h, uchar* out_idx, uint* trans
@@ -25,7 +24,7 @@ void __cdecl MapPixelsToQuantizedPalette(uint* pixels, uint pixel_count, uchar**
 // 0x200869f0: InitializeColorQuantizationHistogram
 void __cdecl InitializeColorQuantizationHistogram(void) {
     FreeColorQuantizationBuffers();
-    DAT_2056f2a0 = (unsigned short*)AllocateProcedurePixelsIfNonzero(0x20000);
+    DAT_2056f2a0 = new unsigned short[65536];
     memset(DAT_2056f2a0, 0, 0x20000);
     DAT_2056f29c = 0;
     DAT_2056f2ac = 1;
@@ -33,23 +32,24 @@ void __cdecl InitializeColorQuantizationHistogram(void) {
 
 // 0x20086a30: FreeColorQuantizationBuffers
 void __cdecl FreeColorQuantizationBuffers(void) {
-    FreeProcedurePixelsIfNonNull(DAT_2056f2a8);
+    delete[] DAT_2056f2a8;
     DAT_2056f2a8 = 0;
-    FreeProcedurePixelsIfNonNull(DAT_2056f2a4);
+    delete[] DAT_2056f2a4;
     DAT_2056f2a4 = 0;
-    FreeProcedurePixelsIfNonNull(DAT_2056f2a0);
+    delete[] DAT_2056f2a0;
     DAT_2056f2a0 = 0;
 }
 
 // 0x20086a80: AccumulateRgb565ColorHistogram
-void __cdecl AccumulateRgb565ColorHistogram(uint* pPixels, int nCount, uint* pTransparentColor) {
+void __cdecl AccumulateRgb565ColorHistogram(uint* src, int nCount, uint* pTransparentColor) {
     if (nCount == 0 || DAT_2056f2ac != 1)
         return;
 
+    uint* pPixels = src;
     DAT_2056f29c += nCount;
     if (pTransparentColor != 0) {
         uint trans = *pTransparentColor & 0xffffff;
-        do {
+        while (nCount--) {
             uint px = *pPixels++;
             if (trans != (px & 0xffffff)) {
                 int idx = ((px >> 8) & 0xf800) + ((px >> 5) & 0x7e0) + ((px >> 3) & 0x1f);
@@ -58,18 +58,18 @@ void __cdecl AccumulateRgb565ColorHistogram(uint* pPixels, int nCount, uint* pTr
                 if (*entry == 0)
                     *entry = 0xffff;
             }
-        } while (--nCount);
+        }
         return;
     }
 
-    do {
+    while (nCount--) {
         uint px = *pPixels++;
         int idx = ((px >> 8) & 0xf800) + ((px >> 5) & 0x7e0) + ((px >> 3) & 0x1f);
         unsigned short* entry = &DAT_2056f2a0[idx];
         (*entry)++;
         if (*entry == 0)
             *entry = 0xffff;
-    } while (--nCount);
+    }
 }
 
 // 0x20087840: ComputeQuantizationBoxWeightedExtent
@@ -107,7 +107,7 @@ int __cdecl CompareByteEntryWeightDesc(uchar* lhs, uchar* rhs) {
 }
 
 // 0x20088080: MapPixelsToQuantizedPalette
-void __cdecl MapPixelsToQuantizedPalette(uint* pixels, uint pixel_count, uchar** indices_out, uint* transparent_color) {
+void __cdecl MapPixelsToQuantizedPalette(uint* src, uint pixel_count, uchar** indices_out, uint* transparent_color) {
     if (DAT_2056f2ac != 1 && DAT_2056f2ac != 2)
         return;
 
@@ -117,10 +117,9 @@ void __cdecl MapPixelsToQuantizedPalette(uint* pixels, uint pixel_count, uchar**
         for (int i = 0; i < DAT_2056f298; i++) {
             OGLQuantizationBox* box = &DAT_2056f2a4[DAT_2056f2a8[i + offset] - offset];
             int width = (box->red_max - box->red_min) + 1;
-            uchar palIdx = (uchar)(i + offset);
             for (int b = box->blue_min; b <= box->blue_max; b++) {
                 for (int g = box->green_min; g <= box->green_max; g++) {
-                    memset(&hist8[(b << 11) + (g << 5) + box->red_min], palIdx, width);
+                    memset(&hist8[(b << 11) + (g << 5) + box->red_min], (uchar)(i + offset), width);
                 }
             }
         }
@@ -128,22 +127,28 @@ void __cdecl MapPixelsToQuantizedPalette(uint* pixels, uint pixel_count, uchar**
     }
 
     if (*indices_out == 0)
-        *indices_out = (uchar*)AllocateProcedurePixelsIfNonzero(pixel_count);
+        *indices_out = new uchar[pixel_count];
 
+    uint* pixels = src;
     uchar* dst = *indices_out;
-    if (transparent_color == 0) {
-        for (uint i = 0; i < pixel_count; i++) {
-            uint px = *pixels++;
-            *dst++ = hist8[((px >> 8) & 0xf800) + ((px >> 5) & 0x7e0) + (px >> 3 & 0x1f)];
+    uint n = pixel_count;
+    if (transparent_color != 0) {
+        uint trans = *transparent_color & 0xffffff;
+        if (n) {
+            while (n--) {
+                uint px = *pixels++;
+                if (trans == (px & 0xffffff))
+                    *dst++ = 0;
+                else
+                    *dst++ = hist8[((px >> 8) & 0xf800) + ((px >> 5) & 0x7e0) + (px >> 3 & 0x1f)];
+            }
         }
     } else {
-        uint trans = *transparent_color & 0xffffff;
-        for (uint i = 0; i < pixel_count; i++) {
-            uint px = *pixels++;
-            if (trans == (px & 0xffffff))
-                *dst++ = 0;
-            else
+        if (n) {
+            while (n--) {
+                uint px = *pixels++;
                 *dst++ = hist8[((px >> 8) & 0xf800) + ((px >> 5) & 0x7e0) + (px >> 3 & 0x1f)];
+            }
         }
     }
 }
@@ -290,16 +295,19 @@ void OGLQuantizationBox::ComputeQuantizationBoxAverageColor(OGLByteRGBA* pOut) {
         }
     }
 
-    if (total != 0) {
-        pOut->bR = (uchar)((((sumR * 2) + (total / 2) * 2) * 4) / total);
-        pOut->bG = (uchar)((((sumR * 2) + (total / 2) * 2) * 2) / total);
-        pOut->bB = (uchar)((((sumB * 2) + (total / 2) * 2) * 4) / total);
+    if (!total) {
+        OGLByteRGBA fallback;
+        fallback.bR = 0;
+        fallback.bG = 0;
+        fallback.bB = 0;
+        fallback.bA = 255;
+        *pOut = fallback;
         return;
     }
 
-    OGLByteRGBA fallback;
-    fallback.SetRgbColorOpaque(0, 0, 0);
-    *pOut = fallback;
+    pOut->bR = (uchar)(((sumR + (total >> 1)) << 3) / total);
+    pOut->bG = (uchar)(((sumG + (total >> 1)) << 2) / total);
+    pOut->bB = (uchar)(((sumB + (total >> 1)) << 3) / total);
 }
 
 // 0x200886c0: OGLByteRGBA::SetRgbColorOpaque

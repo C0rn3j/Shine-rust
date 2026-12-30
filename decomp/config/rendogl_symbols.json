@@ -3406,8 +3406,8 @@
       "functions": [
         { "name": "RendererAllocIfNonzero", "symbol": "??2@YAPAXI@Z", "va": "0x20001000", "end_va": "0x20001096" },
         { "name": "RendererFreeIfNonNull", "symbol": "??3@YAXPAX@Z", "va": "0x200010a0", "end_va": "0x20001121" },
-        { "name": "FreeProcedurePixelsIfNonNull", "va": "0x200048c0", "end_va": "0x20004941" },
-        { "name": "AllocateProcedurePixelsIfNonzero", "va": "0x20004a90", "end_va": "0x20004b26" }
+        { "name": "FreeProcedurePixelsIfNonNull", "symbol": "??_V@YAXPAX@Z", "va": "0x200048c0", "end_va": "0x20004941" },
+        { "name": "AllocateProcedurePixelsIfNonzero", "symbol": "??_U@YAPAXI@Z", "va": "0x20004a90", "end_va": "0x20004b26" }
       ]
     },
     {
@@ -3699,6 +3699,77 @@
       "functions": [
         { "name": "InitializeDefaultOpaqueBlackImageThunk", "symbol": "_$E2", "va": "0x20088840", "end_va": "0x20088845" },
         { "name": "InitializeDefaultOpaqueBlackImageBuffer", "symbol": "_$E1", "va": "0x20088850", "end_va": "0x20088864" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/image.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "ConstructImageBase", "symbol": "??0OGLImage@@QAE@XZ", "va": "0x20086500", "end_va": "0x2008652f" },
+        { "name": "OGLImage::DeleteImageBase", "symbol": "??_GOGLImage@@UAEPAXI@Z", "va": "0x20086530", "end_va": "0x2008654e" },
+        { "name": "OGLImage::DestructImageBase", "symbol": "??1OGLImage@@UAE@XZ", "va": "0x20086550", "end_va": "0x20086592" },
+        { "name": "OGLImage::AllocateImagePixelBuffers", "symbol": "?AllocateImagePixelBuffers@OGLImage@@QAEXHH@Z", "va": "0x200865a0", "end_va": "0x20086618" },
+        { "name": "OGLImage::FreeImageColorHashTable", "symbol": "?FreeImageColorHashTable@OGLImage@@QAEXXZ", "va": "0x20086620", "end_va": "0x20086672" },
+        { "name": "SetImageLoaderStatus", "va": "0x20086680", "end_va": "0x200866c6" },
+        { "name": "LoadImageFromFilePath", "va": "0x200866d0", "end_va": "0x20086727" },
+        { "name": "LoadImageFromFileStream", "va": "0x20086730", "end_va": "0x20086784" },
+        { "name": "LoadImageFromMemoryByFormatProbe", "symbol": "?LoadImageFromMemoryByFormatProbe@@YAPAUOGLImage@@PAEH@Z", "va": "0x20086790", "end_va": "0x200869e3" },
+        { "name": "OGLImage::DeleteTiffImage", "symbol": "??_GOGLTiffImage@@UAEPAXI@Z", "va": "0x20088810", "end_va": "0x2008882e" },
+        { "name": "DestructTiffImage", "symbol": "??1OGLTiffImage@@UAE@XZ", "va": "0x20088830", "end_va": "0x2008883b" },
+        { "name": "DestructTargaImage", "symbol": "??1OGLTargaImage@@UAE@XZ", "va": "0x20088870", "end_va": "0x2008887b" },
+        { "name": "OGLImage::DeleteTargaImage", "symbol": "??_GOGLTargaImage@@UAEPAXI@Z", "va": "0x20088880", "end_va": "0x2008889e" },
+        { "name": "DestructJpegImage", "symbol": "??1OGLJpegImage@@UAE@XZ", "va": "0x20089070", "end_va": "0x2008907b" },
+        { "name": "OGLImage::DeleteJpegImage", "symbol": "??_GOGLJpegImage@@UAEPAXI@Z", "va": "0x20089080", "end_va": "0x2008909e" },
+        { "name": "DestructPcxImage", "symbol": "??1OGLPcxImage@@UAE@XZ", "va": "0x20089350", "end_va": "0x2008935b" },
+        { "name": "OGLImage::DeletePcxImage", "symbol": "??_GOGLPcxImage@@UAEPAXI@Z", "va": "0x20089360", "end_va": "0x2008937e" },
+        { "name": "OGLImage::DeleteBmpImage", "symbol": "??_GOGLBmpImage@@UAEPAXI@Z", "va": "0x20089ae0", "end_va": "0x20089afe" },
+        { "name": "DestructBmpImage", "symbol": "??1OGLBmpImage@@UAE@XZ", "va": "0x20089b00", "end_va": "0x20089b0b" },
+        { "name": "OGLImage::DeleteDdsImage", "symbol": "??_GOGLDdsImage@@UAEPAXI@Z", "va": "0x20089cd0", "end_va": "0x20089cee" },
+        { "name": "DestructDdsImage", "symbol": "??1OGLDdsImage@@UAE@XZ", "va": "0x20089cf0", "end_va": "0x20089cfb" },
+        { "name": "OGLImage::DestroyGifImage", "symbol": "??_GOGLGifImage@@UAEPAXI@Z", "va": "0x2008a8a0", "end_va": "0x2008a8be" },
+        { "name": "DestructGifImage", "symbol": "??1OGLGifImage@@UAE@XZ", "va": "0x2008a8c0", "end_va": "0x2008a8cb" },
+        { "name": "OGLPngImage::DeletePngImage", "symbol": "??_GOGLPngImage@@UAEPAXI@Z", "va": "0x2008abf0", "end_va": "0x2008ac0e" },
+        { "name": "DestructPngImage", "symbol": "??1OGLPngImage@@UAE@XZ", "va": "0x2008ac10", "end_va": "0x2008ac1b" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/targa.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "OGLImage::ConstructTargaImageFromMemory", "symbol": "??0OGLTargaImage@@QAE@PAEH@Z", "va": "0x200888a0", "end_va": "0x20088c7d" },
+        { "name": "ReadTargaHeader", "va": "0x20088c80", "end_va": "0x20088d66" },
+        { "name": "ReadTargaPaletteColor", "va": "0x20088d70", "end_va": "0x20088e65" },
+        { "name": "ReadTargaPixel", "va": "0x20088e70", "end_va": "0x2008905d" },
+        { "name": "ReadByteAdvanceCursor", "va": "0x20089060", "end_va": "0x2008906c" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/image_formats.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHsc-"],
+      "functions": [
+        { "name": "OGLImage::ConstructTiffImageFromCurrentPath", "symbol": "??0OGLTiffImage@@QAE@PAEH@Z", "va": "0x200886e0", "end_va": "0x2008880b" },
+        { "name": "OGLImage::ConstructBmpImageFromMemory", "symbol": "??0OGLBmpImage@@QAE@PAEH@Z", "va": "0x20089a40", "end_va": "0x20089adf" },
+        { "name": "OGLImage::ConstructDdsImageFromMemory", "symbol": "??0OGLDdsImage@@QAE@PAEH@Z", "va": "0x20089b10", "end_va": "0x20089ccb" },
+        { "name": "PngMemoryReadCallback", "va": "0x2008ac20", "end_va": "0x2008ac6e" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/pcx.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "OGLImage::ConstructPcxImageFromMemory", "symbol": "??0OGLPcxImage@@QAE@PAEH@Z", "va": "0x20089380", "end_va": "0x200895ed" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/jpeg.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "OGLImage::ConstructJpegImageWithIntelLibrary", "symbol": "??0OGLJpegImage@@QAE@PAEH@Z", "va": "0x200890a0", "end_va": "0x2008934f" }
       ]
     }
   ]

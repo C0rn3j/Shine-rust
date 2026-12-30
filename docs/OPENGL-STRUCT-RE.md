@@ -1012,9 +1012,26 @@ two bytes remain unresolved.
 
 ### Image and texture objects: follow-up
 
+`LoadImageFromMemoryByFormatProbe` (`0x20086790`) tries PNG, GIF, DDS,
+BMP, PCX, JPEG, Targa and TIFF, in that order. A null result or status 3
+advances the probe; another nonzero status ends the search and discards
+the image. Each base constructor resets the status. `SetImageLoaderStatus`
+(`0x20086680`) clears the first byte of the message buffer even after
+copying a message. The TIFF constructor (`0x200886e0`) reopens the path
+saved by `LoadImageFromFilePath`, ignoring the memory input.
+
+The matching C++ in `decomp/src/RendOGL/` preserves several format quirks
+seen in the instructions. The BMP probe (`0x20089a40`) checks a byte-swapped
+header size and sets status 3 even after calling the decoder. The DDS
+uncompressed path copies four bytes per pixel even for the RGB24 case.
+`ReadTargaPixel` (`0x20088e70`) resets alpha to 255 before testing for a
+repeated RLE pixel. The PNG callback (`0x2008ac20`) advances its input
+pointer and subtracts the number of bytes read from the count at `+0x30`.
+These are static findings; no image files were decoded for this comparison.
+
 Static inspection of `ConstructDdsImageFromMemory` (`0x20089b10`),
 `ConvertImageToTexturePayload` (`0x2007f510`), and
-`DestructImageBase` (`0x20086550`) shows that `OGLImagePartial` is
+`DestructImageBase` (`0x20086550`) shows that `OGLImage` is
 format-dependent:
 
 | Offset | Observed use |

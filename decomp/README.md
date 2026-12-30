@@ -112,7 +112,7 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **750 / 767** tracked functions matched | **87,747 / 96,411** bytes in matched functions (91.0%) | **91,605 / 96,411** masked bytes (95.0%).
+**RendOGL:** **787 / 803** tracked functions matched | **93,048 / 102,176** bytes in matched functions (91.1%) | **97,323 / 102,176** masked bytes (95.3%).
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
@@ -183,13 +183,21 @@ Complete contiguous OpenGL/WGL call-logging unit (`0x20060a80..0x2006bf01`):
 - 4 enum-name helpers: `GetGlCapabilityName` (`0x20061cd0`, 419 B), `FormatGlListModeName` (`0x200637c0`, 80 B), `FormatGlPixelTypeName` (`0x20063a40`, 133 B), `FormatGlFenceConditionName` (`0x20066910`, 67 B).
 - `SetOpenGLCallLoggingEnabled` (`0x20067f10`, 16,369 B) — saves, hooks, and restores all 500 OpenGL/WGL dispatch pointers.
 
-### `src/RendOGL/color_quantize.cpp` (13 / 16 matched — 1,878 / 3,024 B exact)
+### Image loading (`image.cpp`, `image_formats.cpp`, `jpeg.cpp`, `pcx.cpp`, `targa.cpp`)
+
+The base class, format probe and derived destructors match at their original addresses. The verifier checks the nine single-slot vtables at `0x20095780` using the COFF weak aliases for the deleting destructors. The probe requires C++ linkage under `/GX` to emit the eight unwind actions. The separate array allocation and release routines at `0x20004a90` and `0x200048c0` serve both the image loaders and the quantizer.
+
+The TIFF, DDS and JPEG constructors, BMP probe, PNG read callback and four Targa helpers match. `/EHsc-` keeps the TIFF raster spill separate from the constructor's saved `this` pointer. The PCX constructor differs in the order of two register reloads; the Targa constructor still differs in its loops and register allocation. The BMP pixel decoder and the GIF and PNG constructors still need reconstruction.
+
+### `src/RendOGL/color_quantize.cpp` (16 / 16 matched — 3,024 B)
+
+The average uses a separate sum for each channel. `pop edi` changes ESP between the two `[esp+0x18]` loads, so the load at `0x20088002` reads `sumG`. The histogram and palette mapping both use a local source cursor. The palette mapper also keeps a separate countdown variable.
 
 | Function | VA | Size | Result |
 |---|---:|---:|---|
 | `InitializeColorQuantizationHistogram` | `0x200869f0` | 53 B | **MATCH** (53/53 masked, 20B reloc) |
 | `FreeColorQuantizationBuffers` | `0x20086a30` | 69 B | **MATCH** (69/69 masked, 36B reloc) |
-| `AccumulateRgb565ColorHistogram` | `0x20086a80` | 213 B | 105/213 B (49.3%) — prologue register swap WIP |
+| `AccumulateRgb565ColorHistogram` | `0x20086a80` | 213 B | **MATCH** (213/213 masked, 20B reloc) |
 | `ComputeQuantizationBoxWeightedExtent` | `0x20087840` | 101 B | **MATCH** (101/101 raw!) |
 | `CountQuantizationBoxHistogram` | `0x200878b0` | 187 B | **MATCH** (187/187 masked, 4B reloc) |
 | `OGLQuantizationBox::TrimQuantizationBoxRedMinimum` | `0x20087970` | 206 B | **MATCH** (206/206 masked, 4B reloc) |
@@ -198,9 +206,9 @@ Complete contiguous OpenGL/WGL call-logging unit (`0x20060a80..0x2006bf01`):
 | `OGLQuantizationBox::TrimQuantizationBoxGreenMaximum` | `0x20087c00` | 211 B | **MATCH** (211/211 masked, 4B reloc) |
 | `OGLQuantizationBox::TrimQuantizationBoxBlueMinimum` | `0x20087ce0` | 213 B | **MATCH** (213/213 masked, 4B reloc) |
 | `OGLQuantizationBox::TrimQuantizationBoxBlueMaximum` | `0x20087dc0` | 213 B | **MATCH** (213/213 masked, 4B reloc) |
-| `OGLQuantizationBox::ComputeQuantizationBoxAverageColor` | `0x20087ea0` | 405 B | 281/405 B (69.4%) — OG bug at `0x20088002`: `bG` reads `sumR` (`[esp+0x18]`) instead of `sumG` |
+| `OGLQuantizationBox::ComputeQuantizationBoxAverageColor` | `0x20087ea0` | 405 B | **MATCH** (405/405 masked, 4B reloc) |
 | `CompareByteEntryWeightDesc` | `0x20088040` | 56 B | **MATCH** (56/56 masked, 4B reloc) |
-| `MapPixelsToQuantizedPalette` | `0x20088080` | 528 B | 59/528 B (10.9%) — WIP |
+| `MapPixelsToQuantizedPalette` | `0x20088080` | 528 B | **MATCH** (528/528 masked, 32B reloc) |
 | `QuantizeImagePixels` | `0x20088630` | 118 B | **MATCH** (118/118 masked, 28B reloc) |
 | `OGLByteRGBA::SetRgbColorOpaque` | `0x200886c0` | 29 B | **MATCH** (29/29 raw!) |
 

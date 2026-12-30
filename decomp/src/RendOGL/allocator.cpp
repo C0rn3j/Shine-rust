@@ -8,15 +8,15 @@ void* __cdecl operator new(uint size) {
     } OGL_CATCH("new")
 }
 
-// 0x200048c0 and 0x20004a90: the procedure allocator has a distinct pair
-// of EH frames, even though its allocator and tags are the same.
-extern "C" void __cdecl FreeProcedurePixelsIfNonNull(void* ptr) {
+// 0x200048c0 and 0x20004a90: the array operators have distinct EH frames
+// even though they share the scalar allocator and tags.
+void __cdecl operator delete[](void* ptr) {
     try {
         if (ptr) g_ppMemory_allocator->free_allocation(ptr);
     } OGL_CATCH("delete")
 }
 
-extern "C" void* __cdecl AllocateProcedurePixelsIfNonzero(uint size) {
+void* __cdecl operator new[](uint size) {
     try {
         if (!size) return 0;
         return g_ppMemory_allocator->allocate(size, "new");

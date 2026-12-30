@@ -12,7 +12,7 @@ from pathlib import Path
 from diff_func import CONFIG_PATH, DECOMP_ROOT, obj_path_for
 
 
-PARTIAL = {"math_util", "color_quantize", "shader_eval"}
+PARTIAL = {"math_util", "shader_eval", "targa", "pcx"}
 
 GUARDS = {
     "procedure_registry": 0x2012EC8C,
@@ -39,6 +39,14 @@ STATIC_DATA = {
     "random_fraction": {"?g_randomMultiplier@@3NB": 8, "?g_randomModulus@@3NB": 8},
 }
 
+IMAGE_CLASSES = (
+    ("OGLImage", 0x20086500), ("OGLTiffImage", 0x200886E0),
+    ("OGLTargaImage", 0x200888A0), ("OGLJpegImage", 0x200890A0),
+    ("OGLPcxImage", 0x20089380), ("OGLBmpImage", 0x20089A40),
+    ("OGLDdsImage", 0x20089B10), ("OGLGifImage", 0x20089D00),
+    ("OGLPngImage", 0x2008A8D0),
+)
+
 # VC6 .text$x section start and FuncInfo VA, keyed by the protected routine.
 # The two SMD handlers follow an eight-byte destructor cleanup in .text$x.
 HANDLERS = {
@@ -54,6 +62,13 @@ HANDLERS = {
     0x2005B4C0: (0x2008D150, 0x20099B88),
     0x2005B550: (0x2008D160, 0x20099BF0),
     0x2005B640: (0x2008D170, 0x20099C58),
+    0x20086790: (0x2008D4D0, 0x2009A718),
+    0x200886E0: (0x2008D560, 0x2009A7A0),
+    0x200888A0: (0x2008D580, 0x2009A7C8),
+    0x200890A0: (0x2008D5A0, 0x2009A7F0),
+    0x20089380: (0x2008D5C0, 0x2009A818),
+    0x20089A40: (0x2008D5E0, 0x2009A840),
+    0x20089B10: (0x2008D600, 0x2009A868),
 }
 
 
@@ -94,6 +109,34 @@ def addresses(config):
         "??_M@YGXPAXIHP6EX0@Z@Z": 0x2008B731,
         "__imp__ceil": 0x2008F0AC,
         "__imp__fclose": 0x2008F0B8,
+        "__imp__fread": 0x2008F0BC,
+        "__imp__fopen": 0x2008F0C0,
+        "_g_szImage_current_path": 0x2056F114,
+        "_TIFFOpen": 0x2008B9F8,
+        "_TIFFGetField": 0x2008B9F2,
+        "__TIFFmalloc": 0x2008B9EC,
+        "__imp__TIFFReadRGBAImage": 0x2008F204,
+        "__TIFFfree": 0x2008B9E6,
+        "_TIFFClose": 0x2008B9E0,
+        "_png_error": 0x2008BA82,
+        "_ijlInit@4": 0x2008BA0A,
+        "_ijlRead@8": 0x2008BA04,
+        "_ijlFree@4": 0x2008B9FE,
+        "?DecodeBmpImageData@OGLBmpImage@@QAEXPAEH@Z": 0x200895F0,
+        "_g_targaBlue": 0x2056F2B8,
+        "_g_targaRed": 0x2056F2BC,
+        "_g_targaIndex": 0x2056F2C0,
+        "_g_targaGreen": 0x2056F2C4,
+        "_g_targaAlpha": 0x2057F2C8,
+        "_g_targaRle": 0x2057F2D0,
+        "_g_targaMapped": 0x2057F2D4,
+        "_g_targaRemaining": 0x2057F2D8,
+        "_g_targaRepeat": 0x2057F2DC,
+        "_g_pcxPixels": 0x2057F2E0,
+        "_g_pcxPalette": 0x2057F2E4,
+        "_g_pcxIndices": 0x2057F2E8,
+        "_g_pcxUsed": 0x2057F2EC,
+        "_g_pcxColorCount": 0x2057F404,
         "_DecomposeMatrixTransform": 0x20001130,
         "_g_aNormalTable": 0x2009C0DC,
         "_BuildPaletteByHistogramBoxSplitting": 0x20086B60,
@@ -159,6 +202,10 @@ def addresses(config):
         "?g_aNamed_colors@@3PAUOGLNamedColor@@A": globals_by_name["g_aNamed_colors"],
         "_g_bHasExtGL": globals_by_name["g_bHasExtGL_CORE"],
     })
+    for i, (cls, ctor) in enumerate(IMAGE_CLASSES):
+        result[f"??_7{cls}@@6B@"] = 0x20095780 + i * 4
+        if i:
+            result[f"??0{cls}@@QAE@PAEH@Z"] = ctor
     for unit in config["units"]:
         for fn in unit["functions"]:
             symbol = fn.get("symbol", fn["name"])
@@ -184,7 +231,7 @@ def addresses(config):
     return result
 
 
-def read_coff(path):
+def read_coff(path, weak=None):
     """Keep section-relative offsets; many VC6 COMDATs share a section name."""
     data = path.read_bytes()
     machine, count, _, symtab, nsyms, optional, _ = struct.unpack_from("<HHIIIHH", data)
@@ -198,13 +245,39 @@ def read_coff(path):
     symbols = {}
     index = 0
     while index < nsyms:
-        name, value, section, _, _, aux = struct.unpack_from("<8sIhHBB", data, symtab + 18 * index)
+        pos = symtab + 18 * index
+        name, value, section, _, storage, aux = struct.unpack_from("<8sIhHBB", data, pos)
+        if weak is not None and storage == 105 and aux == 1:
+            weak[index] = struct.unpack_from("<II", data, pos + 18)
         if name[:4] == bytes(4):
             pos = symtab + 18 * nsyms + int.from_bytes(name[4:], "little")
             name = data[pos:data.index(0, pos)]
         symbols[index] = (name.rstrip(b"\0").decode("ascii"), section, value)
         index += 1 + aux
     return sections, symbols
+
+
+def image_vtables(obj, weak, known, image, base):
+    """VC6 emits one slot per image class, with a weak deleting destructor."""
+    sections, symbols = obj
+    for cls, _ in IMAGE_CLASSES:
+        table = f"??_7{cls}@@6B@"
+        (sec,) = [s for n, s, v in symbols.values() if n == table and s > 0 and not v]
+        data, records = sections[sec]
+        if data != bytes(4) or len(records) != 1:
+            raise ValueError(f"{table}: unexpected vtable layout")
+        pos, index, kind = records[0]
+        fallback, search = weak.get(index, (None, None))
+        # IMAGE_WEAK_EXTERN_SEARCH_LIBRARY: no vector implementation here.
+        if (pos or kind != 6 or search != 2 or fallback not in symbols
+                or symbols[index] != (f"??_E{cls}@@UAEPAXI@Z", 0, 0)
+                or symbols[fallback] != (f"??_G{cls}@@UAEPAXI@Z", 0, 0)):
+            raise ValueError(f"{table}: invalid destructor relocation or weak alias")
+        address = known[table] - base
+        slot = struct.pack("<I", known[symbols[fallback][0]])
+        if address < 0 or image[address:address + 4] != slot:
+            raise ValueError(f"{table}: deleting destructor mismatch")
+    return 4 * len(IMAGE_CLASSES)
 
 
 def verify_handler(obj, known, image, base, va, section, thunk):
@@ -367,12 +440,15 @@ def main():
         if stem not in units:
             parser.error(f"Unknown unit: {stem}")
         unit = units[stem]
-        obj = read_coff(obj_path_for(unit))
+        weak = {}
+        obj = read_coff(obj_path_for(unit), weak)
         local = unit_addresses(stem, unit, obj, known)
         entries = initializers(obj, local)
         if entries:
             slots[stem] = entries
         data_size += static_data(obj, STATIC_DATA.get(stem, {}), local, image, base)
+        if stem == "image":
+            data_size += image_vtables(obj, weak, local, image, base)
         for symbol, address in FOLDED.get(stem, {}).items():
             verify(dict(by_va[address], symbol=symbol), obj, local, image, base)
         count = size = relocs = 0

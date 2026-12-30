@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "a535fa329af94aa57d8c0a443358e7cc2f1890e0",
+  "revision": "a31c47f0bbee4a186a34ab644bd546fc7d6d0c7d",
   "targets": [
     {
       "name": "RendOGL",
@@ -6494,11 +6494,11 @@
               "end_va": "0x20086b55",
               "orig_bytes": 213,
               "comp_bytes": 213,
-              "raw_matched_bytes": 85,
-              "masked_matched_bytes": 105,
+              "raw_matched_bytes": 193,
+              "masked_matched_bytes": 213,
               "reloc_bytes": 20,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "ComputeQuantizationBoxWeightedExtent",
@@ -6601,12 +6601,12 @@
               "va": "0x20087ea0",
               "end_va": "0x20088035",
               "orig_bytes": 405,
-              "comp_bytes": 389,
-              "raw_matched_bytes": 273,
-              "masked_matched_bytes": 281,
-              "reloc_bytes": 8,
-              "exact": false,
-              "status": "diff"
+              "comp_bytes": 405,
+              "raw_matched_bytes": 401,
+              "masked_matched_bytes": 405,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "CompareByteEntryWeightDesc",
@@ -6625,12 +6625,12 @@
               "va": "0x20088080",
               "end_va": "0x20088290",
               "orig_bytes": 528,
-              "comp_bytes": 540,
-              "raw_matched_bytes": 31,
-              "masked_matched_bytes": 59,
+              "comp_bytes": 528,
+              "raw_matched_bytes": 496,
+              "masked_matched_bytes": 528,
               "reloc_bytes": 32,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "QuantizeImagePixels",
@@ -9690,6 +9690,504 @@
               "raw_matched_bytes": 16,
               "masked_matched_bytes": 20,
               "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/image.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "ConstructImageBase",
+              "va": "0x20086500",
+              "end_va": "0x2008652f",
+              "orig_bytes": 47,
+              "comp_bytes": 47,
+              "raw_matched_bytes": 35,
+              "masked_matched_bytes": 47,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::DeleteImageBase",
+              "va": "0x20086530",
+              "end_va": "0x2008654e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::DestructImageBase",
+              "va": "0x20086550",
+              "end_va": "0x20086592",
+              "orig_bytes": 66,
+              "comp_bytes": 66,
+              "raw_matched_bytes": 49,
+              "masked_matched_bytes": 66,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::AllocateImagePixelBuffers",
+              "va": "0x200865a0",
+              "end_va": "0x20086618",
+              "orig_bytes": 120,
+              "comp_bytes": 120,
+              "raw_matched_bytes": 105,
+              "masked_matched_bytes": 120,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::FreeImageColorHashTable",
+              "va": "0x20086620",
+              "end_va": "0x20086672",
+              "orig_bytes": 82,
+              "comp_bytes": 82,
+              "raw_matched_bytes": 74,
+              "masked_matched_bytes": 82,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetImageLoaderStatus",
+              "va": "0x20086680",
+              "end_va": "0x200866c6",
+              "orig_bytes": 70,
+              "comp_bytes": 70,
+              "raw_matched_bytes": 54,
+              "masked_matched_bytes": 70,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadImageFromFilePath",
+              "va": "0x200866d0",
+              "end_va": "0x20086727",
+              "orig_bytes": 87,
+              "comp_bytes": 87,
+              "raw_matched_bytes": 70,
+              "masked_matched_bytes": 87,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadImageFromFileStream",
+              "va": "0x20086730",
+              "end_va": "0x20086784",
+              "orig_bytes": 84,
+              "comp_bytes": 84,
+              "raw_matched_bytes": 63,
+              "masked_matched_bytes": 84,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadImageFromMemoryByFormatProbe",
+              "va": "0x20086790",
+              "end_va": "0x200869e3",
+              "orig_bytes": 595,
+              "comp_bytes": 595,
+              "raw_matched_bytes": 507,
+              "masked_matched_bytes": 595,
+              "reloc_bytes": 120,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::DeleteTiffImage",
+              "va": "0x20088810",
+              "end_va": "0x2008882e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructTiffImage",
+              "va": "0x20088830",
+              "end_va": "0x2008883b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructTargaImage",
+              "va": "0x20088870",
+              "end_va": "0x2008887b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::DeleteTargaImage",
+              "va": "0x20088880",
+              "end_va": "0x2008889e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructJpegImage",
+              "va": "0x20089070",
+              "end_va": "0x2008907b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::DeleteJpegImage",
+              "va": "0x20089080",
+              "end_va": "0x2008909e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructPcxImage",
+              "va": "0x20089350",
+              "end_va": "0x2008935b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::DeletePcxImage",
+              "va": "0x20089360",
+              "end_va": "0x2008937e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::DeleteBmpImage",
+              "va": "0x20089ae0",
+              "end_va": "0x20089afe",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructBmpImage",
+              "va": "0x20089b00",
+              "end_va": "0x20089b0b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::DeleteDdsImage",
+              "va": "0x20089cd0",
+              "end_va": "0x20089cee",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructDdsImage",
+              "va": "0x20089cf0",
+              "end_va": "0x20089cfb",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::DestroyGifImage",
+              "va": "0x2008a8a0",
+              "end_va": "0x2008a8be",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructGifImage",
+              "va": "0x2008a8c0",
+              "end_va": "0x2008a8cb",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLPngImage::DeletePngImage",
+              "va": "0x2008abf0",
+              "end_va": "0x2008ac0e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructPngImage",
+              "va": "0x2008ac10",
+              "end_va": "0x2008ac1b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/targa.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLImage::ConstructTargaImageFromMemory",
+              "va": "0x200888a0",
+              "end_va": "0x20088c7d",
+              "orig_bytes": 989,
+              "comp_bytes": 1009,
+              "raw_matched_bytes": 133,
+              "masked_matched_bytes": 245,
+              "reloc_bytes": 136,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "ReadTargaHeader",
+              "va": "0x20088c80",
+              "end_va": "0x20088d66",
+              "orig_bytes": 230,
+              "comp_bytes": 230,
+              "raw_matched_bytes": 194,
+              "masked_matched_bytes": 230,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReadTargaPaletteColor",
+              "va": "0x20088d70",
+              "end_va": "0x20088e65",
+              "orig_bytes": 245,
+              "comp_bytes": 245,
+              "raw_matched_bytes": 207,
+              "masked_matched_bytes": 245,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReadTargaPixel",
+              "va": "0x20088e70",
+              "end_va": "0x2008905d",
+              "orig_bytes": 493,
+              "comp_bytes": 493,
+              "raw_matched_bytes": 337,
+              "masked_matched_bytes": 493,
+              "reloc_bytes": 176,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReadByteAdvanceCursor",
+              "va": "0x20089060",
+              "end_va": "0x2008906c",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 12,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/image_formats.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLImage::ConstructTiffImageFromCurrentPath",
+              "va": "0x200886e0",
+              "end_va": "0x2008880b",
+              "orig_bytes": 299,
+              "comp_bytes": 299,
+              "raw_matched_bytes": 243,
+              "masked_matched_bytes": 299,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::ConstructBmpImageFromMemory",
+              "va": "0x20089a40",
+              "end_va": "0x20089adf",
+              "orig_bytes": 159,
+              "comp_bytes": 159,
+              "raw_matched_bytes": 131,
+              "masked_matched_bytes": 159,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLImage::ConstructDdsImageFromMemory",
+              "va": "0x20089b10",
+              "end_va": "0x20089ccb",
+              "orig_bytes": 443,
+              "comp_bytes": 443,
+              "raw_matched_bytes": 403,
+              "masked_matched_bytes": 443,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PngMemoryReadCallback",
+              "va": "0x2008ac20",
+              "end_va": "0x2008ac6e",
+              "orig_bytes": 78,
+              "comp_bytes": 78,
+              "raw_matched_bytes": 72,
+              "masked_matched_bytes": 78,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/pcx.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLImage::ConstructPcxImageFromMemory",
+              "va": "0x20089380",
+              "end_va": "0x200895ed",
+              "orig_bytes": 621,
+              "comp_bytes": 621,
+              "raw_matched_bytes": 513,
+              "masked_matched_bytes": 617,
+              "reloc_bytes": 116,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/jpeg.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLImage::ConstructJpegImageWithIntelLibrary",
+              "va": "0x200890a0",
+              "end_va": "0x2008934f",
+              "orig_bytes": 687,
+              "comp_bytes": 687,
+              "raw_matched_bytes": 609,
+              "masked_matched_bytes": 687,
+              "reloc_bytes": 104,
               "exact": true,
               "status": "match"
             }

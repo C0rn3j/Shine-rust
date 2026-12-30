@@ -5,7 +5,7 @@ import struct
 import unittest
 from unittest.mock import patch
 
-from verify_rendogl import HANDLERS, initializers, static_data, verify, verify_startup
+from verify_rendogl import HANDLERS, image_vtables, initializers, static_data, verify, verify_startup
 
 
 class VerifyTests(unittest.TestCase):
@@ -72,6 +72,23 @@ class VerifyTests(unittest.TestCase):
         self.sections[3] = (b"xx_GL\0", [(0, 2, 6)])
         with self.assertRaisesRegex(ValueError, "unexpected data relocation"):
             static_data(obj, *args)
+
+    @patch("verify_rendogl.IMAGE_CLASSES", (("Image", 0x1100),))
+    def test_vtable_requires_correct_weak_fallback_and_target(self):
+        obj = ({1: (bytes(4), [(0, 2, 6)])}, {
+            1: ("??_7Image@@6B@", 1, 0),
+            2: ("??_EImage@@UAEPAXI@Z", 0, 0),
+            3: ("??_GImage@@UAEPAXI@Z", 0, 0),
+        })
+        known = {"??_7Image@@6B@": 0x1000, "??_GImage@@UAEPAXI@Z": 0x1200}
+        args = (known, struct.pack("<I", 0x1200), 0x1000)
+        self.assertEqual(image_vtables(obj, {2: (3, 2)}, *args), 4)
+        for weak in ({}, {2: (1, 2)}, {2: (3, 1)}):
+            with self.assertRaisesRegex(ValueError, "weak alias"):
+                image_vtables(obj, weak, *args)
+        known["??_GImage@@UAEPAXI@Z"] += 1
+        with self.assertRaisesRegex(ValueError, "destructor mismatch"):
+            image_vtables(obj, {2: (3, 2)}, *args)
 
     def test_crt_relocations_in_slot_order(self):
         self.symbols.update({5: (".CRT$XCU", 3, 0), 6: ("_$E1", 1, 0), 7: ("_$E2", 4, 0)})
