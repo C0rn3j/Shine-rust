@@ -351,6 +351,16 @@ pub fn og_nav_turn_rate_deg(skill: u8) -> f32 {
     (s + 2.0) * (s + 2.0) * 0.5 + 8.0
 }
 
+/// Effective per-10Hz-tick yaw/pitch step after OG `Turn()` (`delta * 1600.0`) ->
+/// `ClientInputConsumeButtonFraction` (`* 0.0005 / frameDelta`) -> `UpdateBotViewAnglesAndMove`
+/// (`* frameDelta`, or `* frameDelta * cl_anglespeedkey (1.5)` when `Speed` is held):
+/// `0.8 * og_nav_turn_rate_deg(skill)` normally (`8.0 deg/0.1s` at `skill=0`),
+/// `1.2 * og_nav_turn_rate_deg(skill)` when `slow_mode` is active.
+pub fn og_nav_applied_turn_deg(skill: u8, slow_mode: bool) -> f32 {
+    let scale = if slow_mode { 0.8 * 1.5 } else { 0.8 };
+    og_nav_turn_rate_deg(skill) * scale
+}
+
 /// Exact OG `UpdateBotMovementAndAimControls` (`0x100ce580`) `SpeedButton` (`slow`)
 /// wish speed from `BuildBotUserCmd` (`cl_forwardspeed=80`, `cl_sidespeed=100`,
 /// `cl_movespeedkey=2.0`) and `PlayerCalculateCommandScale` (`max_speed * max / 127.0`):

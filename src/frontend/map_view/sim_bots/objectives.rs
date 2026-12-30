@@ -1320,7 +1320,11 @@ impl MapWorld {
                     let max_turn = if selected.is_some() {
                         (32.0 * (dt * 30.0).max(0.5)).min(180.0)
                     } else {
-                        (crate::engine::bot_logic::og_nav_turn_rate_deg(skill) * (dt * 10.0)).min(180.0)
+                        (crate::engine::bot_logic::og_nav_applied_turn_deg(
+                            skill,
+                            bot.partial_ground && bot.on_ground && bot.water_level == 0,
+                        ) * (dt * 10.0))
+                            .min(180.0)
                     };
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                     let desired = [delta[0] / distance, delta[1] / distance];
