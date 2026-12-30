@@ -2116,6 +2116,9 @@ def run_search(args: argparse.Namespace) -> int:
             if not res:
                 print(f"[gen {gen:02d}] no unseen candidates left; stopping.")
                 break
+            if errs == len(res):
+                first_err = next((rec["error"] for rec in res if rec.get("error")), "unknown error")
+                print(f"[gen {gen:02d}] ALL {len(res)} variant(s) failed to compile! First error:\n  {first_err}", flush=True)
 
             found_exact = record_if_best(res)
             beam = _update_beam(beam, res, beam_size)
