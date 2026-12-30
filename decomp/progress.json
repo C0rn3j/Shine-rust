@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "668dc02cc2c020b0fe4335e6519a92168b25effc",
+  "revision": "00d122f13678a25fbbd38e9e378f14afcbae437d",
   "targets": [
     {
       "name": "RendOGL",
@@ -21062,6 +21062,18 @@
               "raw_matched_bytes": 284,
               "masked_matched_bytes": 396,
               "reloc_bytes": 128,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::ClearRendererResources",
+              "va": "0x2007c460",
+              "end_va": "0x2007c566",
+              "orig_bytes": 262,
+              "comp_bytes": 262,
+              "raw_matched_bytes": 178,
+              "masked_matched_bytes": 262,
+              "reloc_bytes": 104,
               "exact": true,
               "status": "match"
             }

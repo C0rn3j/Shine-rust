@@ -11909,6 +11909,12 @@
           "name": "ReleaseTextureRegistryResources",
           "va": "0x2007c2d0",
           "end_va": "0x2007c45c"
+        },
+        {
+          "name": "OGLRenderer::ClearRendererResources",
+          "symbol": "?ClearRendererResources@OGLRenderer@@UAEXI@Z",
+          "va": "0x2007c460",
+          "end_va": "0x2007c566"
         }
       ]
     },

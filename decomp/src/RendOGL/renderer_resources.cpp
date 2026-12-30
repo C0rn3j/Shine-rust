@@ -5,9 +5,22 @@
 extern "C" {
 extern int g_nSaved_texture_registry_count;
 extern int g_nSpecial_non_gl_mode;
+extern uint g_adwFreeResZeroBlock[0x1c0];
+extern int g_nFreeRes_205427a8;
+extern int g_nFreeRes_2054288c;
+extern int* g_pFreeRes_20542888;
 void __cdecl FreeProcedurePixelsIfNonNull(void*);
+void __cdecl DestroyModelRegistry();
+void __cdecl DestroyGlobalProcedureRegistry();
+void __cdecl ClearVertexProgramRegistry();
+void __cdecl ClearPixelShaderRegistry();
+void __cdecl ClearEffectorRegistry();
+void __cdecl DeleteReservedTextureHandles();
+void __cdecl ClearProcedureRegistryTexturePointers();
+void __cdecl ClearResourceFileCache();
+void* __cdecl memset(void*, int, size_t);
 char* __cdecl strcpy(char*, const char*);
-#pragma intrinsic(strcpy)
+#pragma intrinsic(memset, strcpy)
 }
 
 void OGLRenderer::ReloadRegisteredTexturesAndEffectors() {
@@ -81,4 +94,36 @@ extern "C" void __cdecl ReleaseTextureRegistryResources() {
         }
         g_nTexture_registry_count = 0;
     } OGL_CATCH("CRender3DOpenGL::mfFreeTextures")
+}
+
+struct OGLRendererCR : OGLRenderer {
+    void ReleaseTextureRegistryResourcesM();
+    void CleanupRendererObjects_20044f90();
+};
+
+// 0x2007c460: OGLRenderer::ClearRendererResources
+void OGLRenderer::ClearRendererResources(uint flags) {
+    try {
+        sentinel_430c = -1;
+        sentinel_4314 = -1;
+        g_nSaved_texture_registry_count = g_nTexture_registry_count;
+        g_nFreeRes_205427a8 = 0;
+        memset(g_adwFreeResZeroBlock, 0, sizeof(g_adwFreeResZeroBlock));
+        if (flags & 1) {
+            DestroyModelRegistry();
+            DestroyGlobalProcedureRegistry();
+            ClearVertexProgramRegistry();
+            ClearPixelShaderRegistry();
+            ClearEffectorRegistry();
+            DeleteReservedTextureHandles();
+            g_nFreeRes_2054288c = 0;
+        } else {
+            ClearProcedureRegistryTexturePointers();
+        }
+        ((OGLRendererCR*)this)->ReleaseTextureRegistryResourcesM();
+        if (flags & 2) ReloadRegisteredTexturesAndEffectors();
+        if (flags & 1) ((OGLRendererCR*)this)->CleanupRendererObjects_20044f90();
+        *g_pFreeRes_20542888 = 0;
+        ClearResourceFileCache();
+    } OGL_CATCH("CRender3DOpenGL::mfFreeResources")
 }
