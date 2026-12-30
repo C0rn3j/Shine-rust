@@ -337,7 +337,15 @@ address contract and transport are not yet established.
 |---|---|
 | `10003470` | Resolve when needed; on failure clear the 16-byte address and set `this+0x92c`; otherwise call another driver's vtable `+0x2c`, setting the flag if it returns zero. |
 | `10003500` | Similar, but calls driver vtable `+0x30`. |
-| `10003590` | Resolve when needed; clear address on failure. Initializes state including a `0x3c000`-byte region as 1024 records of 240 bytes and schedules `10002db0`. Exact purpose and allocation-failure behavior require further analysis. |
+| `10003590` | Starts a master-list query when LAN is available and the local server is inactive. Clears 1024 records of 240 bytes, allocating them on first use without checking for failure. Schedules `10003690` after 0.1 seconds. |
+
+The [scheduler](../decomp/src/ShineEng/network_schedule.cpp) at `10002d20`
+removes each due callback before invoking it, then reads its next link again.
+It stops at a future deadline or a self-link. An active master-list query
+also gets a poll after this loop when the local server is inactive. The
+request callback (`10003690`) schedules another attempt after half a second
+if the query and request flags remain set at entry and the driver reports
+success. The five static callback records start at `10168720`.
 
 The launcher replaces this string in the loaded baseline DLL with `htt.rys.rs`
 by default, after hash and original-byte checks; the DLL on disk is unchanged.

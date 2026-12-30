@@ -101,6 +101,20 @@ Direct3D. A Win32 **log window** is created earlier by
 | Client/screen | When the client gate is nonzero, `10045b40` registers screen cvars and two commands, and `1001a080` initializes an 0x400 buffer, client state, cvars and demo commands. | Further receiver-state and transitive side effects remain open. |
 | Disc and startup commands | `1013d370` conditionally checks the disc; `1013cc10` enumerates `[StartUp]`, appending matching command values. | The original's check and queued commands are observable; omitting either in a standalone prototype is an intentional change. |
 
+The [configuration code](../decomp/src/ShineEng/config.cpp) at `1014de40`
+takes a comment delimiter as its second explicit argument and calls `Load`
+immediately. A key with no value starts Base64 decoding on subsequent lines.
+`1014dfe0` carries partial bytes between lines and returns to plain parsing
+on a padded line or a non-alphabet character. The default parse-error handler
+logs a line and position and returns zero, so parsing continues. A successful
+return from `Load` therefore does not guarantee a clean file.
+
+The save callback (`1014e6b0`) writes nonempty plain values directly.
+Leading or trailing whitespace, control bytes or high-bit bytes select
+Base64 output with 76-character lines and a closing comment containing
+`/` and the key name. These are static observations; the Rust subset
+parser and the save path have separate coverage below.
+
 These are subsystem boundaries and partial contracts, not a fully reversed
 implementation. The pre-existing first-use trace stops at log-window creation
 in its headless environment, well before the renderer boundary. Reaching the

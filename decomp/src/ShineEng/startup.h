@@ -99,6 +99,8 @@ struct UiOwnedList {
 struct CWorldEventHeap {
     CWorldEventHeap();
     ~CWorldEventHeap();
+    IdealEventRecord* AllocateEventHeapRecord();
+    void LinkEventHeapNodeToFreeList(int);
     unsigned char state[0x38];
 };
 
@@ -120,6 +122,7 @@ struct WorldState {
 struct CServer {
     CServer();
     virtual ~CServer();
+    CEntity* ServerAllocateIndexedObjectByType(int type, int subtype, int spawnParam);
     unsigned char state[0x95148];
 };
 

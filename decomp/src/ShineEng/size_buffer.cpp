@@ -1,4 +1,4 @@
-#include "eng_types.h"
+#include "network_schedule.h"
 
 extern "C" {
 extern ShineEngineHost* g_pEngineHost;
@@ -666,54 +666,6 @@ void NetworkDelta::NetworkReadPlayerStateDelta(ShineSizeBuffer* msg, PlayerDelta
 #undef READ_BITS
 #undef READ_POS
 
-struct SocketChannel {
-    int field00, obfuscationConfigured, peerSetting, droppedPackets, loopback;
-    int incomingSequence, incomingAcknowledged, incomingReliableAck, incomingReliableSequence;
-    int outgoingSequence, outgoingReliableSequence, lastReliableSendSequence;
-    ShineSizeBuffer outgoing;
-    unsigned char outgoingStorage[8192];
-    ShineSizeBuffer queuedReliable;
-    unsigned char queuedStorage[8192];
-    ShineSizeBuffer incoming;
-    unsigned char incomingStorage[65536];
-    int unacknowledgedSize;
-    unsigned char unacknowledgedData[8192];
-    ShineSizeBuffer fragment;
-    unsigned char fragmentStorage[65536];
-    unsigned short localPort, peerPort;
-};
-
-struct NetworkSocketAddress {
-    unsigned short family;
-    char data[14];
-};
-
-struct ShineNetworkSocket {
-    ShineNetworkSocket* next;
-    double connectTime, lastMessageTime, lastSendTime;
-    int inactive, canSend, sendNext, transportDriver, lanDriver, udpSocket;
-    int driverData, ackSequence, sendSequence, sendLength;
-    unsigned char sendMessage[8192];
-    int unreliableSendSequence, unreliableReceiveSequence, receiveLength;
-    unsigned char receiveMessage[8192];
-    NetworkSocketAddress peerAddress;
-    char peerText[128];
-    SocketChannel channel;
-};
-
-typedef char NetworkSocketSize[(sizeof(ShineNetworkSocket) == 0x2a1a0) ? 1 : -1];
-typedef char NetworkChannelSize[(sizeof(SocketChannel) == 0x260b8) ? 1 : -1];
-
-struct CNetworkSubsystem {
-    int activeClients, field04;
-    double netTime;
-    ShineSizeBuffer message;
-    ShineNetworkSocket *freeSockets, *activeSockets;
-
-    ShineNetworkSocket* NetworkAllocateSocketRecord();
-    void NetworkFreeSocketRecord(ShineNetworkSocket* socket);
-};
-
 // 0x10002890
 ShineNetworkSocket* CNetworkSubsystem::NetworkAllocateSocketRecord() {
     ShineNetworkSocket* socket = freeSockets;
@@ -787,22 +739,6 @@ void CNetworkSubsystem::NetworkFreeSocketRecord(ShineNetworkSocket* socket) {
     freeSockets = socket;
     socket->inactive = 1;
 }
-
-struct NetworkDriverView {
-    virtual int Initialize();
-    virtual void Listen(int enable);
-    int field04, initialized;
-};
-
-struct NetworkCommandView {
-    int CommandArgumentsGetCount();
-    char* CommandArgumentsGetByIndex(int);
-};
-
-struct CCommandBuffer;
-extern CCommandBuffer g_commandBuffer;
-extern "C" NetworkDriverView* g_networkDrivers[];
-extern "C" int g_networkDriverCount;
 
 // 0x10002a90
 extern "C" void __cdecl NetworkListenCommand() {

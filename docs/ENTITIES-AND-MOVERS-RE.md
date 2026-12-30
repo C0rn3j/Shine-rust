@@ -29,6 +29,20 @@ creator stores the borrowed classname pointer, type and spawn parameter.
 The [five AI creators](../decomp/src/ShineEng/factories/ideal_data.cpp)
 use a different object layout and store the first argument at +0x68.
 
+The [entity constructor](../decomp/src/ShineEng/entity.cpp) at `1005ba90`
+starts the list, child and attachment links as circular heads. It leaves
+both area links null until placement. Two bulk clears cover the 176-byte
+snapshot and the 436-byte model state. The constructor also clears the
+four damage, timer and bleeding entries individually.
+
+`GetEntityOrganStateFlags` (`1005c320`) packs each damage entry into
+three bits. Damage below 15 gives 0, from 15 to below 50 gives 1, and
+50 or more gives 2. Bleeding above the critical threshold sets the third
+bit independently. Auto-healing sets bit 14. `GetEntityJumpSpeed`
+(`1005c410`) uses damage entry 2 to interpolate from the integer jump
+speed to the configured minimum between the two leg-damage thresholds.
+See the [state methods](../decomp/src/ShineEng/entity_state.cpp).
+
 ### Trigger callbacks
 
 The [trigger code](../decomp/src/ShineEng/triggers.cpp) gives these static

@@ -1,13 +1,15 @@
 #ifndef SHINE_DECOMP_FACTORY_ENTITY_H
 #define SHINE_DECOMP_FACTORY_ENTITY_H
 
-struct _iobuf;
-struct ShineClassHierarchyNode;
+#include "../registry.h"
+#include "../shine_object.h"
+
 struct CWaypointNode;
 struct CPlayerState;
 struct CClient;
 struct CSmdActionFrameEvent;
 struct IdealEventRecord;
+struct CWorldEventHeap;
 struct ShineCollisionPlane;
 struct ShineCollisionSurface;
 
@@ -27,38 +29,34 @@ struct CSmdBoneRotationOverride {
     float angles[3];
 };
 
-// CSObject in the class registry. The factories call only the deleting
-// destructor (+0x50); the item constructors also emit complete vtables.
-// Slot names and signatures for the shared stubs remain provisional.
-struct CEntity {
+// CSObject in the class registry. New virtuals begin at +0x5c.
+struct CEntity : CShineObject {
     CEntity();
     int ServerObjectSetModelByName(char*);
+    void ServerObjectRandomizeAngularVelocity(float);
+    float GetClampedPlayerStatSum(CPlayerState*);
+    unsigned GetEntityOrganStateFlags();
+    CEntity* ServerObjectFindAttachmentParent();
+    float GetEntityJumpSpeed();
+    void ServerObjectCopyModelBounds(int);
+    void ServerObjectWriteSaveRecord(_iobuf*, int);
+    int ServerObjectResolveSavedObjectIdFields(ShineTypedFieldDescriptor*);
+
     virtual void PrintFieldDescriptors(_iobuf*);
-    virtual int Slot04();
-    virtual void Slot08(int);
-    virtual int Slot0c();
     virtual int GetClassSize();
     virtual void ApplyFields(void*);
-    virtual void Slot18(int);
-    virtual void ReadFields(void*, void*);
-    virtual unsigned char Slot20(int);
-    virtual void Slot24();
-    virtual int Slot28();
-    virtual int Slot2c();
-    virtual int Slot30();
+    virtual int ReadFields(char*, char*);
     virtual void WriteFields(void*);
     virtual int ParseKeyValue(unsigned, unsigned);
-    virtual void ReadTypedFieldFromString(int, void*, char*);
-    virtual int FindCaseInsensitiveEntry(char*, void*, void**, void*);
-    virtual void WriteNonDefaultFields(_iobuf*, void*, void**);
-    virtual void* AppendRefNode(void*, unsigned);
-    virtual void IterateRefList(void*, void**, void*);
+    virtual void ReadTypedFieldFromString(void*, ShineTypedFieldDescriptor*, char*);
+    virtual void WriteNonDefaultFields(_iobuf*, void*, ShineTypedFieldDescriptor*);
+    virtual void* GetFieldBase(ShineTypedFieldDescriptor*, void*);
     virtual ~CEntity();
     virtual ShineClassHierarchyNode* GetNode();
     virtual void PrintHierarchy(_iobuf*);
     virtual void InvokeSlot34(void*);
     virtual int Slot60(int, int, int, int, int, int);
-    virtual IdealEventRecord* QueueEvent(void*, unsigned char, unsigned char, float, float,
+    virtual IdealEventRecord* QueueEvent(CWorldEventHeap*, unsigned char, unsigned char, float, float,
                                          unsigned char, unsigned char, float, float);
     virtual void InvokeBlocked(void*);
     virtual void InvokeDie(void*, void*, void*, void*, void*);
@@ -74,7 +72,7 @@ struct CEntity {
     virtual CEntity* SpawnDebrisOrProjectile(char*, int, int, float*);
     virtual void LinkToWorld();
 
-    void *listNext, *listPrev;
+    ShineIntrusiveLink list;
     CEntity* team;
     float style;
     CEntity* enemy;
@@ -102,7 +100,9 @@ struct CEntity {
     void (__cdecl* touch)(CEntity*, CEntity*);
     void (__cdecl* use)(CEntity*, CEntity*, CEntity*);
     void (__cdecl* think)(CEntity*);
-    void *blocked, *pain, *die;
+    void (__cdecl* blocked)(CEntity*, void*);
+    void* pain;
+    void (__cdecl* die)(void*, void*, void*, void*, void*);
     float damage;
     unsigned waterContents;
     char* model;
@@ -140,12 +140,12 @@ struct CEntity {
     int teamNumber, uniqueId;
     int removedOrInvalid;                   // +0x39c
     int linkCount;
-    void *areaNext, *areaPrev;
+    ShineIntrusiveLink area;
     int clusterCount, clusters[16], headNode, areaNumber, areaNumber2;
     float freeTime;
-    void *childrenNext, *childrenPrev;
+    ShineIntrusiveLink children;
     int unknown408;
-    void *attachmentNext, *attachmentPrev;
+    ShineIntrusiveLink attachment;
     int unknown414;
     unsigned char hasAttachedChildren, deadFlag, waypointEnvironment;
     CWaypointNode* currentWaypoint;
