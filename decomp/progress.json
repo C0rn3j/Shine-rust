@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "0db8e36be074f059d85f708508eb0452a73eee6d",
+  "revision": "d6b275796c4ad7b76f84675304b4dc831bbe6dd2",
   "targets": [
     {
       "name": "RendOGL",
@@ -90423,6 +90423,154 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineEng/ideal_enemy_prediction.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_C_NearstItems",
+              "va": "0x100a57d0",
+              "end_va": "0x100a5a47",
+              "orig_bytes": 631,
+              "comp_bytes": 631,
+              "raw_matched_bytes": 536,
+              "masked_matched_bytes": 631,
+              "reloc_bytes": 100,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_C_RocketState",
+              "va": "0x100a5dc0",
+              "end_va": "0x100a623c",
+              "orig_bytes": 1148,
+              "comp_bytes": 1148,
+              "raw_matched_bytes": 1011,
+              "masked_matched_bytes": 1148,
+              "reloc_bytes": 144,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_C_EnemyPredict_Think",
+              "va": "0x100aeb20",
+              "end_va": "0x100aefbf",
+              "orig_bytes": 1183,
+              "comp_bytes": 1183,
+              "raw_matched_bytes": 1115,
+              "masked_matched_bytes": 1183,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/mover_physics.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "PhysicsMover::ServerPhysicsIntegrateVelocityAndDamping",
+              "va": "0x100680b0",
+              "end_va": "0x10068568",
+              "orig_bytes": 1208,
+              "comp_bytes": 1208,
+              "raw_matched_bytes": 1041,
+              "masked_matched_bytes": 1208,
+              "reloc_bytes": 180,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PhysicsMover::ComputeRotatedEntityVectorsAndAngles",
+              "va": "0x10068570",
+              "end_va": "0x10068880",
+              "orig_bytes": 784,
+              "comp_bytes": 784,
+              "raw_matched_bytes": 753,
+              "masked_matched_bytes": 784,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PhysicsMover::ComputeRotatedBasisAndWrapAngles",
+              "va": "0x10068880",
+              "end_va": "0x10068b19",
+              "orig_bytes": 665,
+              "comp_bytes": 665,
+              "raw_matched_bytes": 642,
+              "masked_matched_bytes": 665,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_evasion.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_GL_Deviation_Think",
+              "va": "0x100a8380",
+              "end_va": "0x100a8ed0",
+              "orig_bytes": 2896,
+              "comp_bytes": 2896,
+              "raw_matched_bytes": 2430,
+              "masked_matched_bytes": 2896,
+              "reloc_bytes": 480,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_RL_Deviation_EventEntry",
+              "va": "0x100abfd0",
+              "end_va": "0x100ac4f0",
+              "orig_bytes": 1312,
+              "comp_bytes": 1312,
+              "raw_matched_bytes": 1122,
+              "masked_matched_bytes": 1312,
+              "reloc_bytes": 228,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/guard_contexts.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": []
         }
       ]
     },

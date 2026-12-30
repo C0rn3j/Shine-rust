@@ -5,6 +5,7 @@
 #include "entity_geometry.h"
 #include "server_services.h"
 #include "player_move.h"
+#include "physics_mover.h"
 
 typedef char CheckMovementTrace[sizeof(ServerTraceResult) == 60 ? 1 : -1];
 
@@ -944,14 +945,6 @@ bool ServerMovement::EntityMoveAttachedChildren(CEntity* ent, float* move, float
     }
     return true;
 }
-
-struct PhysicsMover : CSMovedObject {
-    void ServerPhysicsIntegrateVelocityAndDamping(float);
-    void ComputeRotatedEntityVectorsAndAngles(void*, Vector3*, Vector3*, float*, float*, float);
-    void ComputeRotatedBasisAndWrapAngles(void*, float*, float*, float*, float*, float, int);
-    void ServerObjectBakeRotationIntoBaseAngles();
-    void ServerObjectUpdateAnglesFromAxisRotation();
-};
 
 void ServerMovement::EntityMovePhysicsIterative(CSMovedObject* ent) {
     PhysicsMover* mover = (PhysicsMover*)ent;

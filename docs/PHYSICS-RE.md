@@ -25,6 +25,21 @@ and sign fields at +0x10 and +0x11 but does not independently classify the
 two trailing bytes. The special +0x34 path invokes an indirect virtual method
 in `ServerClipBoxTraceToAreaObjects`.
 
+## Mover integration and rotation (static analysis)
+
+[Mover physics](../decomp/src/ShineEng/mover_physics.cpp) saves both
+velocities before applying force and torque (`100680b0`). With speed limiting
+enabled, linear acceleration scales by `4 * (maxSpeed - speed) / maxSpeed`
+above three quarters of the limit. Torque is unaffected. Linear and angular
+damping each select one of five modes: constant friction, time-dependent
+scaling, direct multiplication, or either scaling mode followed by friction.
+Friction clamps at zero when a component would change sign.
+
+The sphere sweep (`10068570`) stops at the first zero radius. The indexed
+variant (`10068880`) accepts indices 0 through 64 inclusive. Both project the
+center twice using the same base angles, advance the rotation around the
+normalized axis and add the translation only to the end position.
+
 ## Area queries and movement (static analysis)
 
 The [shared movement trace](../decomp/src/ShineEng/player_snapshot.cpp)

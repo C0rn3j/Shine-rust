@@ -92802,6 +92802,503 @@
           "size": 34
         }
       ]
+    },
+    {
+      "source": "src/ShineEng/ideal_enemy_prediction.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "AICallback_C_NearstItems",
+          "va": "0x100a57d0",
+          "end_va": "0x100a5a47",
+          "symbol": "_AICallback_C_NearstItems"
+        },
+        {
+          "name": "AICallback_C_RocketState",
+          "va": "0x100a5dc0",
+          "end_va": "0x100a623c",
+          "symbol": "_AICallback_C_RocketState"
+        },
+        {
+          "name": "AICallback_C_EnemyPredict_Think",
+          "va": "0x100aeb20",
+          "end_va": "0x100aefbf",
+          "symbol": "_AICallback_C_EnemyPredict_Think"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@4002a000000000000000",
+          "va": "0x101563f4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003f000000000000000",
+          "va": "0x10156410",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffbccccccccccccd000",
+          "va": "0x10156418",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4003a000000000000000",
+          "va": "0x1015646c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffec000000000000000",
+          "va": "0x10156658",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ff9a3d70a3d70a3d800",
+          "va": "0x10156708",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@40058000000000000000",
+          "va": "0x10156840",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3fffa000000000000000",
+          "va": "0x10157e68",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@400b8000000000000000",
+          "va": "0x1015986c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffdcccccd0000000000",
+          "va": "0x10159e98",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3ffdcccccd0000000000",
+          "va": "0x10159ea0",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0N@LFKO@C_EnemyState?$AA@",
+          "va": "0x1017a7f8",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0M@GCI@C_ItemState?$AA@",
+          "va": "0x1017a93c",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0GG@HFPL@F?3?2prejects?2shine2?2ShineDll?2Engi@",
+          "va": "0x1017bcb8",
+          "size": 102
+        },
+        {
+          "symbol": "??_C@_0BJ@JAJA@mfUnProtect?5used?5at?3?5?$CFs?6?$AA@",
+          "va": "0x1017c030",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0CD@CPGM@CIdealObject?5CallCounter?5overflo@",
+          "va": "0x1017c04c",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0CJ@HKMA@CIdealObject?5?$CFs?$CI?$CFi?$CJ?5CallCounter?5@",
+          "va": "0x1017c070",
+          "size": 41
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/mover_physics.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "PhysicsMover::ServerPhysicsIntegrateVelocityAndDamping",
+          "va": "0x100680b0",
+          "end_va": "0x10068568",
+          "symbol": "?ServerPhysicsIntegrateVelocityAndDamping@PhysicsMover@@QAEXM@Z"
+        },
+        {
+          "name": "PhysicsMover::ComputeRotatedEntityVectorsAndAngles",
+          "va": "0x10068570",
+          "end_va": "0x10068880",
+          "symbol": "?ComputeRotatedEntityVectorsAndAngles@PhysicsMover@@QAEXPAXPAY02M1PAM2M@Z"
+        },
+        {
+          "name": "PhysicsMover::ComputeRotatedBasisAndWrapAngles",
+          "va": "0x10068880",
+          "end_va": "0x10068b19",
+          "symbol": "?ComputeRotatedBasisAndWrapAngles@PhysicsMover@@QAEXPAXPAM111MH@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffec000000000000000",
+          "va": "0x10156658",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40018000000000000000",
+          "va": "0x10156484",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fff8000000000000000",
+          "va": "0x10156420",
+          "size": 8
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_evasion.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "AICallback_GL_Deviation_Think",
+          "symbol": "_AICallback_GL_Deviation_Think",
+          "va": "0x100a8380",
+          "end_va": "0x100a8ed0"
+        },
+        {
+          "name": "AICallback_RL_Deviation_EventEntry",
+          "symbol": "_AICallback_RL_Deviation_EventEntry",
+          "va": "0x100abfd0",
+          "end_va": "0x100ac4f0",
+          "eh": {
+            "code": "0x10153c60",
+            "data": "0x101623c8"
+          }
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@40058000000000000000",
+          "va": "0x10156368",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003f000000000000000",
+          "va": "0x10156410",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffbccccccccccccd000",
+          "va": "0x10156418",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006c800000000000000",
+          "va": "0x10156470",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fff8cccccccccccd000",
+          "va": "0x10156688",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40008000000000000000",
+          "va": "0x10156690",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffbcccccd0000000000",
+          "va": "0x10156694",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffaccccccccccccd000",
+          "va": "0x10156838",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40079600000000000000",
+          "va": "0x101568d8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40099600000000000000",
+          "va": "0x101568dc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fffc000000000000000",
+          "va": "0x10156a04",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4005c800000000000000",
+          "va": "0x10156a0c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffd99999a0000000000",
+          "va": "0x10156a10",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006f000000000000000",
+          "va": "0x10159824",
+          "size": 4
+        },
+        {
+          "symbol": "_?functionName@?1??AICallback_RL_Deviation_EventEntry@@9@4QBDB",
+          "va": "0x10159ecc",
+          "size": 39
+        },
+        {
+          "symbol": "__real@4@c0079600000000000000",
+          "va": "0x10159f40",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006c000000000000000",
+          "va": "0x10159f44",
+          "size": 4
+        },
+        {
+          "symbol": "__CT??_R0PAX@84",
+          "va": "0x1015cdd0",
+          "size": 28
+        },
+        {
+          "symbol": "__CT??_R0PAD@84",
+          "va": "0x1015cdf0",
+          "size": 28
+        },
+        {
+          "symbol": "__CTA2PAD",
+          "va": "0x1015ce10",
+          "size": 12
+        },
+        {
+          "symbol": "__TI2PAD",
+          "va": "0x1015ce20",
+          "size": 16
+        },
+        {
+          "symbol": "??_R0PAX@8",
+          "va": "0x10169698",
+          "size": 13
+        },
+        {
+          "symbol": "??_R0PAD@8",
+          "va": "0x101696a8",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_0N@LFKO@C_EnemyState?$AA@",
+          "va": "0x1017a7f8",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0O@KEBD@C_RocketState?$AA@",
+          "va": "0x1017bca8",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0P@OABI@C_GrenadeState?$AA@",
+          "va": "0x1017bd48",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BJ@JAJA@mfUnProtect?5used?5at?3?5?$CFs?6?$AA@",
+          "va": "0x1017c030",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0CD@CPGM@CIdealObject?5CallCounter?5overflo@",
+          "va": "0x1017c04c",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0CJ@HKMA@CIdealObject?5?$CFs?$CI?$CFi?$CJ?5CallCounter?5@",
+          "va": "0x1017c070",
+          "size": 41
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/guard_contexts.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [],
+      "data": [
+        {
+          "symbol": "_g_localPlayContext",
+          "va": "0x1015733c",
+          "size": 20
+        },
+        {
+          "symbol": "_g_localPlayContext2",
+          "va": "0x10157350",
+          "size": 20
+        },
+        {
+          "symbol": "_g_resetSoundContext",
+          "va": "0x10157394",
+          "size": 16
+        },
+        {
+          "symbol": "_g_unbindContext",
+          "va": "0x101577e8",
+          "size": 17
+        },
+        {
+          "symbol": "_g_flagStateContext",
+          "va": "0x10159b50",
+          "size": 10
+        },
+        {
+          "symbol": "_g_itemStateThinkContext",
+          "va": "0x10159e84",
+          "size": 18
+        },
+        {
+          "symbol": "_g_originControlEventContext",
+          "va": "0x1015a198",
+          "size": 34
+        },
+        {
+          "symbol": "_g_landingCheckContext",
+          "va": "0x1015a1bc",
+          "size": 22
+        },
+        {
+          "symbol": "_g_walkCheckContext",
+          "va": "0x1015a1f4",
+          "size": 19
+        },
+        {
+          "symbol": "_g_resetWorldContext",
+          "va": "0x1015a72c",
+          "size": 32
+        },
+        {
+          "symbol": "_g_clearFlagsContext",
+          "va": "0x1015a83c",
+          "size": 30
+        },
+        {
+          "symbol": "_g_pageBreakContext",
+          "va": "0x1015a95c",
+          "size": 40
+        },
+        {
+          "symbol": "_g_wallTraceContext",
+          "va": "0x1015a9b4",
+          "size": 53
+        },
+        {
+          "symbol": "_g_findTemplateContext",
+          "va": "0x1015a9ec",
+          "size": 32
+        },
+        {
+          "symbol": "_g_checkActorsContext",
+          "va": "0x1015b4a8",
+          "size": 30
+        },
+        {
+          "symbol": "_g_fastStepTraceContext",
+          "va": "0x1015b774",
+          "size": 14
+        },
+        {
+          "symbol": "_g_fastTraceContext",
+          "va": "0x1015b8c0",
+          "size": 46
+        },
+        {
+          "symbol": "_g_patchFacetsContext",
+          "va": "0x1015bc14",
+          "size": 32
+        },
+        {
+          "symbol": "_g_messagePumpContext",
+          "va": "0x1015bd88",
+          "size": 12
+        },
+        {
+          "symbol": "_g_endGameContext",
+          "va": "0x1015c7f4",
+          "size": 25
+        }
+      ]
     }
   ]
 }

@@ -4,17 +4,10 @@
 #include "network_schedule.h"
 #include "item_defs.h"
 #include "rules_profile.h"
+#include "physics_mover.h"
 
 struct AppStringPool {
     void InitializeGlobalBuffer();
-};
-
-struct PhysicsMover : CSMovedObject {
-    void ServerPhysicsIntegrateVelocityAndDamping(float);
-    void ComputeRotatedEntityVectorsAndAngles(void*, Vector3*, Vector3*, float*, float*, float);
-    void ComputeRotatedBasisAndWrapAngles(void*, float*, float*, float*, float*, float, int);
-    void ServerObjectBakeRotationIntoBaseAngles();
-    void ServerObjectUpdateAnglesFromAxisRotation();
 };
 
 static inline int IsTactical(const IdealServerRules* rules) {

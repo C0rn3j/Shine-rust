@@ -300,6 +300,21 @@ neighbor. The score adds four per environment point, 800 for a clear
 one fifth of each distance from the bot and the old destination, capped
 at 500 apiece. The first highest-scoring node wins.
 
+The [nearby-item callback](../decomp/src/ShineEng/ideal_enemy_prediction.cpp)
+(`0x100a57d0`) keeps up to 24 candidates from the distance-sorted chain.
+It skips invalid attachments, items more than 20 seconds from respawn
+and entries whose last recorded point is within 64 units of the bot.
+`C_EnemyPredict_Think` (`0x100aeb20`) schedules its next update 0.1 seconds
+ahead. With at least one predicted point, the first distance calculation
+reads the three floats immediately preceding `points[0]` as a position.
+
+The [rocket event handler](../decomp/src/ShineEng/ideal_evasion.cpp)
+(`0x100abfd0`) removes nearby rocket records on event 3/1, using a radius
+of 192 for a zero score and 64 otherwise. Event 22/5 looks for the
+shooter's projectile within 240 units. When the shot lacks a current
+score, the callback estimates velocity at 1,200 units per second; a missing
+enemy record can leave its direction uninitialized.
+
 - The [weapon selector](../decomp/src/ShineEng/ai_weapon_callbacks.cpp) returns `-2` for a missing evaluator or objective. A dead bot or another active fire or `OB_Fighting*` action on the list at world offset `0x1424` yields `-1`.
 - `C_Nearst_Enemy` (`0x1017a81c`) supplies the enemy when its value is positive. Otherwise the selector uses the bot itself. The caller supplies an evaluator such as `EvaluateBotFightingWeaponScores` (`0x100b9760`) to fill three `(weapon_id, score)` pairs. Equal scores favor the second candidate, then the first, then the third. Weapons 1–8 set bits 16–23 respectively in the existing action mask.
 - `ScoreWeaponRangeEffectiveness` (`0x100bf0a0`) has nine distance curves. Its switch, including the jump table, occupies 464 bytes up to `0x100bf270`. The rocket fire check at `0x100b40c0` and the evaluator at `0x100b9760` still lack exact C++ matches.

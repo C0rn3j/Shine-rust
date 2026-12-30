@@ -1,6 +1,7 @@
 #include "game_flags.h"
 #include "network_schedule.h"
 #include "server_trace.h"
+#include "physics_mover.h"
 
 extern CNet g_networkMessages;
 extern ShineIntrusiveLink g_botList;
@@ -277,15 +278,6 @@ retry:
     }
     return g_botNames[index];
 }
-
-// Keep this declaration identical to server_client_move.cpp.
-struct PhysicsMover : CSMovedObject {
-    void ServerPhysicsIntegrateVelocityAndDamping(float);
-    void ComputeRotatedEntityVectorsAndAngles(void*, Vector3*, Vector3*, float*, float*, float);
-    void ComputeRotatedBasisAndWrapAngles(void*, float*, float*, float*, float*, float, int);
-    void ServerObjectBakeRotationIntoBaseAngles();
-    void ServerObjectUpdateAnglesFromAxisRotation();
-};
 
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 void RotatePointAroundAxisDegrees(float*, const float*, const float*, float);
