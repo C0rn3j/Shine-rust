@@ -2,8 +2,10 @@
 """Relocation-masked byte matcher for COFF .obj vs original PE DLL."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -172,12 +174,23 @@ def diff_config(
     masked_bytes = 0
     progress_units: list[dict] = []
 
-    for unit in cfg.get("units", []):
+    units = cfg.get("units", [])
+    obj_paths: list[Path] = []
+    for unit in units:
         obj_path = obj_path_for(unit)
         if not obj_path.exists():
             print(f"MISSING OBJ: {obj_path} (run scripts/build.py first)")
             return None
-        funcs, relocs = parse_obj_functions(obj_path)
+        obj_paths.append(obj_path)
+
+    workers = min(8, os.cpu_count() or 1, max(1, len(obj_paths)))
+    if workers > 1:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            parsed_objs = list(pool.map(parse_obj_functions, obj_paths))
+    else:
+        parsed_objs = [parse_obj_functions(p) for p in obj_paths]
+
+    for unit, (funcs, relocs) in zip(units, parsed_objs):
         compiler = unit.get("compiler", "msvc6.4")
         print(f"=== {unit['source']} ({compiler}) ===")
         progress_funcs: list[dict] = []
