@@ -1,15 +1,7 @@
 #ifndef SHINE_DECOMP_OGL_RESFILE_H
 #define SHINE_DECOMP_OGL_RESFILE_H
 
-#include "ogl_types.h"
-
-struct OGLAllocatorObject {
-    virtual void* allocate(uint size);
-    virtual void* reallocate(void* ptr, uint size);
-    virtual void free_allocation(void* ptr);
-    virtual void Slot0c();
-    virtual void Slot10();
-};
+#include "ogl_array.h"
 
 struct OGLResourceEntry {
     char name[64];          // +0x00
@@ -30,14 +22,10 @@ struct OGLResourceCacheEntry {
     void* file;                 // +0x400
     uint flags;                 // +0x404
     float last_used;            // +0x408
-    OGLResourceEntry* entries;  // +0x40c
-    int entry_count;            // +0x410
-    int entry_capacity;         // +0x414
+    OGLTArray<OGLResourceEntry> entries;  // +0x40c
     uint access_mode;           // +0x418
     uint unknown41c;            // +0x41c
 
-    OGLResourceCacheEntry();
-    void DestructResourceCacheEntry();
 };
 
 typedef char OGLResourceCacheEntry_size_check[(sizeof(OGLResourceCacheEntry) == 1056) ? 1 : -1];

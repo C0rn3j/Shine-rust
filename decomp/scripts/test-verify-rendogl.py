@@ -3,8 +3,9 @@
 
 import struct
 import unittest
+from unittest.mock import patch
 
-from verify_rendogl import verify
+from verify_rendogl import HANDLERS, verify
 
 
 class VerifyTests(unittest.TestCase):
@@ -56,6 +57,26 @@ class VerifyTests(unittest.TestCase):
     def test_trailing_code(self):
         self.sections[1] = (self.sections[1][0] + b"\xc3", self.relocs)
         with self.assertRaisesRegex(ValueError, "unexpected size"):
+            self.compare()
+
+    @patch.dict(HANDLERS, {0x1000: (0x1012, 0x101A)})
+    def test_handler_offset_and_unwind_targets(self):
+        self.symbols.update({
+            5: ("$Lhandler", 3, 4),
+            6: ("$Tinfo", 4, 0),
+            7: ("$Lcleanup", 3, 0),
+        })
+        self.relocs[1] = (5, 5, 6)
+        self.sections[3] = (bytes(8), [(0, 2, 20), (4, 6, 6)])
+        self.sections[4] = (bytes(8), [(0, 3, 6), (4, 7, 6)])
+        self.image = self.image[:5] + struct.pack("<I", 0x1016) + self.image[9:]
+        self.image += struct.pack("<iIII", -38, 0x101A, 0x100D, 0x1012)
+        self.assertEqual(self.compare(), (14, 3))
+        self.symbols[3] = ("$case", 1, 12)
+        with self.assertRaisesRegex(ValueError, "EH mismatch at 0x101a"):
+            self.compare()
+        self.known["_callee"] += 1
+        with self.assertRaisesRegex(ValueError, "EH mismatch at 0x1012"):
             self.compare()
 
 

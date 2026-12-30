@@ -3255,11 +3255,15 @@
     {
       "source": "src/RendOGL/resource_file.cpp",
       "compiler": "msvc6.4",
-      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
       "functions": [
         { "name": "ResourceFileFallbackOpenStub", "va": "0x20084e10", "end_va": "0x20084e13" },
+        { "name": "InitResourceCacheEntriesAndAtExit", "symbol": "_$E4", "va": "0x20084e20", "end_va": "0x20084e2a" },
+        { "name": "InitializeResourceCacheEntryArray", "symbol": "_$E1", "va": "0x20084e30", "end_va": "0x20084e4c" },
+        { "name": "RegisterResourceCacheArrayCleanup", "symbol": "_$E3", "va": "0x20084e50", "end_va": "0x20084e5c" },
+        { "name": "DestructResourceFileCacheArray", "symbol": "_$E2", "va": "0x20084e60", "end_va": "0x20084e77" },
         { "name": "ResetResourceCacheEntryHeader", "symbol": "??0OGLResourceCacheEntry@@QAE@XZ", "va": "0x20084e80", "end_va": "0x20084e97" },
-        { "name": "OGLResourceCacheEntry::DestructResourceCacheEntry", "symbol": "?DestructResourceCacheEntry@OGLResourceCacheEntry@@QAEXXZ", "va": "0x20084ea0", "end_va": "0x20084ed1" },
+        { "name": "OGLResourceCacheEntry::DestructResourceCacheEntry", "symbol": "??1OGLResourceCacheEntry@@QAE@XZ", "va": "0x20084ea0", "end_va": "0x20084ed1" },
         { "name": "OGLResourceFileHandle::ReleaseResourceFileHandle", "symbol": "?ReleaseResourceFileHandle@OGLResourceFileHandle@@QAEXXZ", "va": "0x20085020", "end_va": "0x2008506d" },
         { "name": "ClearResourceFileCache", "va": "0x20085070", "end_va": "0x200850f1" },
         { "name": "OGLResourceFileHandle::GetResourceFileError", "symbol": "?GetResourceFileError@OGLResourceFileHandle@@QAEPBDXZ", "va": "0x20085180", "end_va": "0x2008518d" },
@@ -3325,7 +3329,7 @@
     {
       "source": "src/RendOGL/smd_util.cpp",
       "compiler": "msvc6.4",
-      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
       "functions": [
         { "name": "OGLSmdModel::ReturnOneSmdModelSlot", "symbol": "?ReturnOneSmdModelSlot@OGLSmdModel@@QAEHHHHH@Z", "va": "0x2001c320", "end_va": "0x2001c328" },
         { "name": "OGLSmdModel::GetSmdBoneGroupDamageFactor", "symbol": "?GetSmdBoneGroupDamageFactor@OGLSmdModel@@QAEMH@Z", "va": "0x2001c330", "end_va": "0x2001c380" },
@@ -3339,6 +3343,8 @@
         { "name": "TrimTArrayStride32", "symbol": "?Shrink@?$OGLTArray@UOGLStride32@@@@QAEXXZ", "va": "0x2001c630", "end_va": "0x2001c688" },
         { "name": "OGLTArrayHeader::ReallocateTArrayStride44", "symbol": "?Realloc@?$OGLTArray@UOGLStride44@@@@QAEXXZ", "va": "0x2001c7c0", "end_va": "0x2001c7e9" },
         { "name": "OGLTArrayHeader::ReallocateTArrayStride12", "symbol": "?Realloc@?$OGLTArray@UOGLStride12@@@@QAEXXZ", "va": "0x2001c7f0", "end_va": "0x2001c816" },
+        { "name": "OGLTArrayHeader::AppendTArrayStride32SevenWords", "symbol": "?Append@?$OGLTArray@UOGLSmdVertex@@@@QAEXUOGLSmdVertex@@@Z", "va": "0x2001c690", "end_va": "0x2001c734" },
+        { "name": "OGLTArrayHeader::AppendTArrayStride8TwoWords", "symbol": "?Append@?$OGLTArray@UOGLSmdTexCoord@@@@QAEXUOGLSmdTexCoord@@@Z", "va": "0x2001c740", "end_va": "0x2001c7be" },
         { "name": "InitializeSmdRenderElementBase", "symbol": "??0OGLRenderElementBase@@QAE@XZ", "va": "0x2001c820", "end_va": "0x2001c834" },
         { "name": "OGLTArrayHeader::GrowTArrayStride4Count", "symbol": "?Grow@?$OGLTArray@UOGLStride4@@@@QAEXH@Z", "va": "0x2001c840", "end_va": "0x2001c883" },
         { "name": "OGLTArrayHeader::ReallocateTArrayStride2", "symbol": "?Realloc@?$OGLTArray@UOGLStride2@@@@QAEXXZ", "va": "0x2001c890", "end_va": "0x2001c8b2" },
@@ -3356,7 +3362,25 @@
         { "name": "RenderElementNoOp", "symbol": "?RenderElementNoOp@OGLRenderElementBase@@UAEXXZ", "va": "0x2001cb10", "end_va": "0x2001cb11" },
         { "name": "QueueSmdBoneSelectedRenderEntry", "symbol": "_QueueSmdBoneSelectedRenderEntry@12", "va": "0x2001cb20", "end_va": "0x2001cbe6" },
         { "name": "OGLSmdModel::GetSmdBoneCount", "symbol": "?GetSmdBoneCount@OGLSmdModel@@QAEHXZ", "va": "0x2001cbf0", "end_va": "0x2001cbf7" },
-        { "name": "OGLSmdModel::GetSmdBoneGroupCount", "symbol": "?GetSmdBoneGroupCount@OGLSmdModel@@QAEHXZ", "va": "0x2001cc00", "end_va": "0x2001cc07" }
+        { "name": "OGLSmdModel::GetSmdBoneGroupCount", "symbol": "?GetSmdBoneGroupCount@OGLSmdModel@@QAEHXZ", "va": "0x2001cc00", "end_va": "0x2001cc07" },
+        { "name": "OGLTArrayHeader::AppendTArrayStride4Word", "symbol": "?Append@?$OGLTArray@I@@QAEXI@Z", "va": "0x20022690", "end_va": "0x200226e7" },
+        { "name": "OGLTArrayHeader::AppendTArrayStride12ThreeWords", "symbol": "?Append@?$OGLTArray@UOGLVec3@@@@QAEXUOGLVec3@@@Z", "va": "0x200226f0", "end_va": "0x2002274f" },
+        { "name": "OGLTArrayHeader::AppendTArrayStride8TwoWordsProcedural", "symbol": "?Append@?$OGLTArray@UOGLStride8@@@@QAEXUOGLStride8@@@Z", "va": "0x20022750", "end_va": "0x200227a1" },
+        { "name": "OGLTArrayHeader::GrowTArrayStride12Count", "symbol": "?Grow@?$OGLTArray@UOGLStride12@@@@QAEXH@Z", "va": "0x200227b0", "end_va": "0x200227f6" },
+        { "name": "OGLTArrayHeader::GrowTArrayStride8Count", "symbol": "?Grow@?$OGLTArray@UOGLStride8@@@@QAEXH@Z", "va": "0x20022800", "end_va": "0x20022843" },
+        { "name": "ReallocateTArrayStride24", "symbol": "?Realloc@?$OGLTArray@UOGLStride24@@@@QAEXXZ", "va": "0x20028ed0", "end_va": "0x20028ef6" },
+        { "name": "ReallocateTArrayStride56", "symbol": "?Realloc@?$OGLTArray@UOGLStride56@@@@QAEXXZ", "va": "0x20040fe0", "end_va": "0x2004100c" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/allocator.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "RendererAllocIfNonzero", "va": "0x20001000", "end_va": "0x20001096" },
+        { "name": "RendererFreeIfNonNull", "va": "0x200010a0", "end_va": "0x20001121" },
+        { "name": "FreeProcedurePixelsIfNonNull", "va": "0x200048c0", "end_va": "0x20004941" },
+        { "name": "AllocateProcedurePixelsIfNonzero", "va": "0x20004a90", "end_va": "0x20004b26" }
       ]
     },
     {
@@ -3383,6 +3407,7 @@
         { "name": "ParseScriptFloat", "va": "0x20083ab0", "end_va": "0x20083acd" },
         { "name": "ParseScriptInteger", "va": "0x20083ad0", "end_va": "0x20083aed" },
         { "name": "ParseThreeFloats", "va": "0x20083af0", "end_va": "0x20083b11" },
+        { "name": "InitializeNamedColorTableThunk", "symbol": "_$E2", "va": "0x20083b20", "end_va": "0x20083b25" },
         { "name": "InitializeNamedColorTable", "symbol": "_$E1", "va": "0x20083b30", "end_va": "0x20084abd" },
         { "name": "OGLNamedColor::InitializeNamedColorEntry", "symbol": "??0OGLNamedColor@@QAE@PADABUOGLColorRGBA@@@Z", "va": "0x20084ac0", "end_va": "0x20084ae6" },
         { "name": "ParseNamedOrNumericColor", "va": "0x20084af0", "end_va": "0x20084e0c" }

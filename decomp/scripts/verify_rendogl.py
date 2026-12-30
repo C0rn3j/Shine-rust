@@ -12,25 +12,79 @@ from pathlib import Path
 from diff_func import CONFIG_PATH, DECOMP_ROOT, obj_path_for
 
 
-UNITS = ("gl_driver", "path_util", "qgl_log", "color", "script_values")
+UNITS = ("allocator", "gl_driver", "path_util", "qgl_log", "color", "script_values",
+         "proc_base", "smd_util", "resource_file")
 
-# VC6 handler thunks in .text$x, keyed by the protected routine's entry VA.
+# VC6 .text$x section start and FuncInfo VA, keyed by the protected routine.
+# The two SMD handlers follow an eight-byte destructor cleanup in .text$x.
 HANDLERS = {
-    0x2005AC90: 0x2008D130,
-    0x2005B4C0: 0x2008D150,
-    0x2005B550: 0x2008D160,
-    0x2005B640: 0x2008D170,
+    0x20001000: (0x2008BA90, 0x20095888),
+    0x200010A0: (0x2008BAA0, 0x200958F0),
+    0x200048C0: (0x2008BBC0, 0x20095CE0),
+    0x20004A90: (0x2008BBD0, 0x20095D48),
+    0x2001C690: (0x2008C230, 0x20096DD8),
+    0x2001C740: (0x2008C250, 0x20096E00),
+    0x2005AC90: (0x2008D130, 0x20099AB8),
+    0x2005B4C0: (0x2008D150, 0x20099B88),
+    0x2005B550: (0x2008D160, 0x20099BF0),
+    0x2005B640: (0x2008D170, 0x20099C58),
 }
 
 
 def addresses(config):
     with (DECOMP_ROOT.parent / "progress/RendOGL-globals.csv").open(newline="") as stream:
-        globals_by_name = {r["name"]: int(r["address"], 16) for r in csv.DictReader(stream)}
+        globals_by_name = {}
+        duplicates = set()
+        for row in csv.DictReader(stream):
+            name = row["name"]
+            if name in globals_by_name:
+                duplicates.add(name)
+            globals_by_name[name] = int(row["address"], 16)
+        for name in duplicates:
+            del globals_by_name[name]
     result = {"_" + name: va for name, va in globals_by_name.items()}
     result.update({
         "__except_list": 0,  # FS:[0]
         "__TI2PAD": 0x20095878,
+        "___CxxFrameHandler": 0x2008B61C,
+        "??_R0PAD@8": 0x2009C098,
+        "??1OGLSmdVertex@@QAE@XZ": 0x2001CB10,
+        "??1OGLSmdTexCoord@@QAE@XZ": 0x2001CB10,
         "__CxxThrowException@8": 0x2008B630,
+        "__ftol": 0x2008B636,
+        "__CIpow": 0x2008B826,
+        "__chkstk": 0x2008B680,
+        "_atexit": 0x2008B668,
+        "??_L@YGXPAXIHP6EX0@Z1@Z": 0x2008B6AF,
+        "??_M@YGXPAXIHP6EX0@Z@Z": 0x2008B731,
+        "__imp__ceil": 0x2008F0AC,
+        "__imp__fclose": 0x2008F0B8,
+        "_DecomposeMatrixTransform": 0x20001130,
+        "_g_aNormalTable": 0x2009C0DC,
+        "_BuildPaletteByHistogramBoxSplitting": 0x20086B60,
+        "_DitherPixelsToQuantizedPalette": 0x20088290,
+        "?LoadResourceEntryToCache@OGLResourceFileHandle@@QAEIH@Z": 0x200856A0,
+        "?ReadResourceEntryIntoBuffer@OGLResourceFileHandle@@QAEIHPAX@Z": 0x20085930,
+        "?ReadResourceEntryChunkAllocated@OGLResourceFileHandle@@QAEIHI@Z": 0x20085B70,
+        "_g_aWave_sawtooth_table": 0x204B1944,
+        "_g_aWave_inv_sawtooth_table": 0x204B0944,
+        "_g_aWave_square_table": 0x204B3944,
+        "_g_aWave_triangle_table": 0x204B2944,
+        "_g_aWave_hill_table": 0x204AF944,
+        "_g_flSpecular_pow_exponent": globals_by_name["g_cvar_r_Shininess"] + 12,
+        "_g_dwRenderFrameFlags": 0x204BE374,
+        "_g_pActiveDlights": 0x204BE398,
+        "_g_aFog_table": 0x204AF044,
+        "_g_cvar_r_FogNoTess_value": globals_by_name["g_cvar_r_FogNoTess"] + 16,
+        "_g_cvar_r_WaveScale_value": globals_by_name["g_cvar_r_WaveScale"] + 12,
+        "__imp__rand": 0x2008F0A4,
+        "__imp__sprintf": 0x2008F09C,
+        "_OGLProcedureRegistry_2012ec90": 0x2012EC90,
+        "_g_sOGLTextureProcedureVtable": 0x2008F4F8,  # 13-slot base
+        "_RunPatchedWaterKernelEvenFrame": 0x2008E35F,
+        "_RunPatchedWaterKernelOddFrame": 0x2008E708,
+        "??_7OGLRenderElementBase@@6B@": 0x2008F878,
+        "?ResetSmdRenderElementBaseVtable@@YIXPAUOGLRenderElementBase@@@Z": 0x200194E0,
         "__imp__FreeLibrary@4": 0x2008F030,
         "__imp__LoadLibraryA@4": 0x2008F034,
         "__imp__GetProcAddress@8": 0x2008F038,
@@ -52,7 +106,8 @@ def addresses(config):
             symbol = fn.get("symbol", fn["name"])
             if not symbol.startswith(("?", "_", "@")):
                 symbol = "_" + symbol
-            result[symbol] = int(fn["va"], 16)
+            if not symbol.startswith("_$E"):
+                result[symbol] = int(fn["va"], 16)
 
     # The Ghidra export uses the actual GL/GDI name. The source distinguishes
     # the active and saved pointers with the corresponding logging wrapper.
@@ -94,6 +149,38 @@ def read_coff(path):
     return sections, symbols
 
 
+def verify_handler(obj, known, image, base, va, section, thunk):
+    """Relocate the two associated COMDATs, including back-references to catch blocks."""
+    sections, symbols = obj
+    thunk_va, info_va = HANDLERS[va]
+    infos = {symbols[i][1] for _, i, _ in sections[thunk][1] if symbols[i][0].startswith("$T")}
+    if len(infos) != 1:
+        raise ValueError(f"{va:#x}: missing or ambiguous FuncInfo")
+    info = infos.pop()
+    locations = {section: va, thunk: thunk_va, info: info_va}
+    for index in (thunk, info):
+        data, records = sections[index]
+        start = locations[index]
+        linked = bytearray(data)
+        for pos, ref, kind in records:
+            symbol, sec, value = symbols[ref]
+            if sec in locations:
+                target = locations[sec] + value
+            elif symbol in known:
+                target = known[symbol]
+            else:
+                raise ValueError(f"{va:#x}: unresolved EH reference {symbol}")
+            addend, = struct.unpack_from("<I", data, pos)
+            if kind == 20:
+                target -= start + pos + 4
+            elif kind != 6:
+                raise ValueError(f"{va:#x}: unsupported EH relocation {kind}")
+            struct.pack_into("<I", linked, pos, (target + addend) & 0xFFFFFFFF)
+        if not data or linked != image[start - base:start - base + len(data)]:
+            raise ValueError(f"{va:#x}: EH mismatch at {start:#x}")
+    return thunk_va
+
+
 def verify(fn, obj, known, image, base):
     sections, symbols = obj
     name = fn.get("symbol", fn["name"])
@@ -126,8 +213,10 @@ def verify(fn, obj, known, image, base):
             offset = target - base
             if not literal or offset < 0 or image[offset:offset + len(literal)] != literal:
                 raise ValueError(f"{name}+{pos:#x}: literal mismatch at {target:#x}: {literal!r}")
-        elif pos == 6 and sym.startswith("$L") and va in HANDLERS and sections[sec][0][:1] == b"\xb8":
-            target = HANDLERS[va]
+        elif sym.startswith("$L") and va in HANDLERS and kind == 6:
+            target = verify_handler(obj, known, image, base, va, section, sec) + value
+        elif re.fullmatch(r"_DAT_20[0-9a-fA-F]{6}", sym):
+            target = int(sym[5:], 16)
         elif sym in known:
             target = known[sym]
         else:
@@ -143,7 +232,9 @@ def verify(fn, obj, known, image, base):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--unit", action="append", help="Unit stem; repeat for multiple units")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--unit", action="append", help="Unit stem; repeat for multiple units")
+    selection.add_argument("--all", action="store_true", help="Include partially matched units")
     args = parser.parse_args()
     config = json.loads(CONFIG_PATH.read_text())
     image = (DECOMP_ROOT / config["binary"]).read_bytes()
@@ -152,15 +243,21 @@ def main():
     known = addresses(config)
     units = {Path(u["source"]).stem: u for u in config["units"]}
     failures = 0
-    for stem in args.unit or UNITS:
+    for stem in (units if args.all else args.unit or UNITS):
         if stem not in units:
             parser.error(f"Unknown unit: {stem}")
         unit = units[stem]
         obj = read_coff(obj_path_for(unit))
+        # VC6 recycles the same internal names for each unit's CRT helpers.
+        local = known.copy()
+        for fn in unit["functions"]:
+            symbol = fn.get("symbol", "")
+            if symbol.startswith("_$E"):
+                local[symbol] = int(fn["va"], 16)
         count = size = relocs = 0
         for fn in unit["functions"]:
             try:
-                length, fixes = verify(fn, obj, known, image, int(config["image_base"], 16))
+                length, fixes = verify(fn, obj, local, image, int(config["image_base"], 16))
             except ValueError as error:
                 print(f"FAIL {error}")
                 failures += 1

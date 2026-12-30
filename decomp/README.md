@@ -26,16 +26,19 @@ decomp/
 ├── config/
 │   └── rendogl_symbols.json    # target binary, units, compiler flags, VA ranges
 ├── include/
+│   ├── ogl_array.h             # shared TArray storage and lifetime
 │   ├── ogl_color.h             # four-channel float colors and named entries
 │   ├── ogl_driver.inc          # ordered GL/WGL groups, exports and logging slots
 │   ├── ogl_named_colors.inc    # script color dictionary and sentinel
 │   ├── ogl_proc.h              # texture procedure structs & vtable (VC6 size checks)
 │   ├── ogl_quantize.h          # color quantization structs (VC6 size checks)
 │   ├── ogl_resfile.h           # resource file cache/handle structs (VC6 size checks)
+│   ├── ogl_runtime.h           # allocator, engine callbacks and exception frames
 │   ├── ogl_shader_eval.h       # shader/deform/fog batch structs (VC6 size checks)
 │   ├── ogl_smd.h               # SMD model, bone, alias group, and TArray structs
 │   └── ogl_types.h             # typedefs, OGLPlane, OGLVec3, OGLTransformDecomposition
 ├── src/RendOGL/
+│   ├── allocator.cpp           # renderer and procedure allocation (4 functions)
 │   ├── color.cpp               # color arithmetic and clamping (6 functions)
 │   ├── color_quantize.cpp      # median-cut color quantization unit (16 functions)
 │   ├── gl_driver.cpp           # driver loading, logging, lookup and errors (9 functions)
@@ -43,10 +46,10 @@ decomp/
 │   ├── path_util.cpp           # path, formatting and file-length helpers (7 functions)
 │   ├── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
 │   ├── qgl_log.cpp             # OpenGL/WGL call-logging wrappers & toggle (502 functions)
-│   ├── resource_file.cpp       # resource file cache/lookup/LZSS helpers (19 functions)
-│   ├── script_values.cpp       # script scalars, vectors and named colors (9 functions)
+│   ├── resource_file.cpp       # resource file cache/lookup/LZSS helpers (23 functions)
+│   ├── script_values.cpp       # script scalars, vectors and named colors (10 functions)
 │   ├── shader_eval.cpp         # shader waveform/lighting/deform/fog batch eval (37 functions)
-│   └── smd_util.cpp            # SMD model bone/group & TArray helpers (30 functions)
+│   └── smd_util.cpp            # SMD model bone/group & TArray helpers (39 functions)
 ├── progress.json               # versioned match snapshot (feeds decomp/progress.html)
 ├── scripts/
 │   ├── build.py                # compiles units with MSVC 6.0 SP4/SP5 under Wine
@@ -99,13 +102,13 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **640 / 667** tracked functions matched | **80,520 / 90,615** bytes in matched functions (88.9%) | **85,121 / 90,615** masked bytes (93.9%).
+**RendOGL:** **668 / 685** tracked functions matched | **83,359 / 92,023** bytes in matched functions (90.6%) | **87,217 / 92,023** masked bytes (94.8%).
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
-After rebuilding, run `python3 scripts/verify_rendogl.py` to check the driver, logging, path, color and script value units at the original addresses. It resolves COFF calls, local labels, jump tables, imports and globals, and checks literal contents at the addresses used in the DLL. It relies on the selected image's layout and does not reconstruct the linker layout, exception metadata or PE headers. `--unit qgl_log` limits it to a single unit. Run `python3 scripts/test-verify-rendogl.py` for negative and positive tests.
+After rebuilding, run `python3 scripts/verify_rendogl.py` to check the fully matched units at the original addresses. `--all` includes unfinished units and exits nonzero while any comparison fails. `--unit qgl_log` checks a single unit. The verifier resolves COFF calls, local labels, jump tables, imports and globals, checks literal contents at the addresses used in the DLL, and compares mapped VC6 handler thunks and FuncInfo records separately. It relies on the selected image's layout. The linker layout, global data, shared RTTI and PE headers still need independent reconstruction. Run `python3 scripts/test-verify-rendogl.py` for positive and negative tests.
 
-### `src/RendOGL/color.cpp` and `script_values.cpp` (15 / 15 matched — 5,592 B)
+### `src/RendOGL/color.cpp` and `script_values.cpp` (16 / 16 matched — 5,597 B)
 
 VC6 emits the named color initializer (`0x20083b30`) as `_$E1`. It inlines the first 37 entries and calls constructors for the rest. The `char*` label type affects that cutoff. `ParseNamedOrNumericColor` (`0x20084af0`) scales only RGB for a named color and clamps only numeric inputs. Its comparison includes the four switch targets after the return.
 
@@ -183,18 +186,21 @@ Complete contiguous OpenGL/WGL call-logging unit (`0x20060a80..0x2006bf01`):
 | `QuantizeImagePixels` | `0x20088630` | 118 B | **MATCH** (118/118 masked, 28B reloc) |
 | `OGLByteRGBA::SetRgbColorOpaque` | `0x200886c0` | 29 B | **MATCH** (29/29 raw!) |
 
-### `src/RendOGL/resource_file.cpp` (15 / 19 matched — 681 / 1,419 B exact)
+### `src/RendOGL/resource_file.cpp` (23 / 23 matched — 1,492 B)
+
+The eight cache slots contain a `TArray` at `+0x40c`. Its inline `Count` and `Free` calls reproduce the load and store order. Defining the global array with `/GX` emits the four CRT helpers at `0x20084e20..0x20084e77`. LZSS tests the old input count and increments it even when a read fails.
 
 | Function | VA | Size | Result |
 |---|---:|---:|---|
 | `ResourceFileFallbackOpenStub` | `0x20084e10` | 3 B | **MATCH** (3/3 raw!) |
+| Cache initialization, array construction, registration and destruction | `0x20084e20`, `0x20084e30`, `0x20084e50`, `0x20084e60` | 73 B | **MATCH** |
 | `ResetResourceCacheEntryHeader` | `0x20084e80` | 23 B | **MATCH** (23/23 raw!) |
 | `OGLResourceCacheEntry::DestructResourceCacheEntry` | `0x20084ea0` | 49 B | **MATCH** (49/49 masked, 4B reloc) |
-| `OGLResourceFileHandle::ReleaseResourceFileHandle` | `0x20085020` | 77 B | 60/77 B (77.9%) — `slot->flags &= ~1` scheduling WIP |
-| `ClearResourceFileCache` | `0x20085070` | 129 B | 120/129 B (93.0%) — `entry_capacity`/`entry_count` vs `file` scheduling WIP |
+| `OGLResourceFileHandle::ReleaseResourceFileHandle` | `0x20085020` | 77 B | **MATCH** |
+| `ClearResourceFileCache` | `0x20085070` | 129 B | **MATCH** |
 | `OGLResourceFileHandle::GetResourceFileError` | `0x20085180` | 13 B | **MATCH** (13/13 raw!) |
 | `OGLResourceFileHandle::GetResourceFileCacheEntry` | `0x20085190` | 18 B | **MATCH** (18/18 masked, 4B reloc) |
-| `CloseResourceFileCacheEntry` | `0x20085510` | 160 B | 148/160 B (92.5%) — `entry_capacity`/`entry_count` vs `file` scheduling WIP |
+| `CloseResourceFileCacheEntry` | `0x20085510` | 160 B | **MATCH** |
 | `OGLResourceFileHandle::FindResourceEntryOrSetError` | `0x200855b0` | 125 B | **MATCH** (125/125 masked, 16B reloc) |
 | `OGLResourceFileHandle::FindResourceEntry` | `0x20085630` | 98 B | **MATCH** (98/98 masked, 8B reloc) |
 | `OGLResourceFileHandle::LoadResourceEntryByName` | `0x20085910` | 25 B | **MATCH** (25/25 masked, 8B reloc) |
@@ -204,7 +210,7 @@ Complete contiguous OpenGL/WGL call-logging unit (`0x20060a80..0x2006bf01`):
 | `OGLResourceFileHandle::GetCachedResourceEntryBufferByName` | `0x20085d50` | 25 B | **MATCH** (25/25 masked, 8B reloc) |
 | `OGLResourceFileHandle::GetResourceEntryLength` | `0x20085d70` | 89 B | **MATCH** (89/89 masked, 12B reloc) |
 | `OGLResourceFileHandle::GetResourceEntryLengthByName` | `0x20085dd0` | 25 B | **MATCH** (25/25 masked, 8B reloc) |
-| `DecompressResourceLzssSharedState` | `0x20085df0` | 372 B | 64/372 B (17.2%) — WIP |
+| `DecompressResourceLzssSharedState` | `0x20085df0` | 372 B | **MATCH** (372/372 masked, 88B reloc) |
 | `DecompressResourceLzss` | `0x20085f70` | 44 B | **MATCH** (44/44 masked, 20B reloc) |
 
 ### `src/RendOGL/shader_eval.cpp` (26 / 37 matched — 6,006 / 11,009 B exact)
@@ -251,22 +257,23 @@ Covers the contiguous waveform, specular/directional lighting, vertex color, def
 | `AttenuateVertexAlphaByFog` | `0x20044bb0` | 388 B | **MATCH** (388/388 masked, 120B reloc) |
 | `AttenuateVertexRgbaByFog` | `0x20044d40` | 587 B | **MATCH** (587/587 masked, 144B reloc) |
 
-### `src/RendOGL/smd_util.cpp` (24 / 30 matched — 1,000 / 1,693 B exact)
+### `src/RendOGL/smd_util.cpp` (39 / 39 matched — 2,465 B)
 
-Covers the contiguous non-EH SMD model, bone/alias-group, render-entry, and `OGLTArray<T>` helper cluster at `0x2001c320..0x2001cc07` (skipping the 2 EH `AppendTArray*` functions at `0x2001c690` and `0x2001c740`). Routing allocator calls through `static inline ReallocateMemory(...)` matches all 13/13 `OGLTArray` methods.
+The SMD vertex and texcoord arguments have empty destructors. `/GX` still emits their unwind handlers. The 32-byte vertex assignment copies only seven words, leaving the final word untouched. The queue helper inlines separately for the primary and fallback geometry entries.
 
 | Function | VA | Size | Result |
 |---|---:|---:|---|
 | `OGLSmdModel::ReturnOneSmdModelSlot` | `0x2001c320` | 8 B | **MATCH** (8/8 raw!) |
-| `OGLSmdModel::GetSmdBoneGroupDamageFactor` | `0x2001c330` | 80 B | 70/80 B (87.5%) — WIP |
+| `OGLSmdModel::GetSmdBoneGroupDamageFactor` | `0x2001c330` | 80 B | **MATCH** |
 | `OGLSmdModel::GetSmdBoneGroupIndex` | `0x2001c380` | 41 B | **MATCH** (41/41 raw!) |
-| `OGLSmdModel::AddSmdBoneGroupValue` | `0x2001c3b0` | 185 B | 51/185 B (27.6%) — WIP |
-| `OGLSmdModel::AddAllSmdBoneGroupValues` | `0x2001c470` | 144 B | 85/144 B (59.0%) — WIP |
-| `OGLSmdModel::GetSmdBoneGroupFlags` | `0x2001c500` | 61 B | 49/61 B (80.3%) — WIP |
+| `OGLSmdModel::AddSmdBoneGroupValue` | `0x2001c3b0` | 185 B | **MATCH** |
+| `OGLSmdModel::AddAllSmdBoneGroupValues` | `0x2001c470` | 144 B | **MATCH** |
+| `OGLSmdModel::GetSmdBoneGroupFlags` | `0x2001c500` | 61 B | **MATCH** |
 | `OGLSmdModel::GetSmdBoneMaterialCount` | `0x2001c540` | 39 B | **MATCH** (39/39 raw!) |
 | `TrimTArrayStride4` | `0x2001c570` | 88 B | **MATCH** (88/88 masked, 24B reloc) |
 | `TrimTArrayStride16` | `0x2001c5d0` | 88 B | **MATCH** (88/88 masked, 24B reloc) |
 | `TrimTArrayStride32` | `0x2001c630` | 88 B | **MATCH** (88/88 masked, 24B reloc) |
+| SMD vertex and texcoord append | `0x2001c690`, `0x2001c740` | 290 B | **MATCH** |
 | `OGLTArrayHeader::ReallocateTArrayStride44` | `0x2001c7c0` | 41 B | **MATCH** (41/41 masked, 8B reloc) |
 | `OGLTArrayHeader::ReallocateTArrayStride12` | `0x2001c7f0` | 38 B | **MATCH** (38/38 masked, 8B reloc) |
 | `InitializeSmdRenderElementBase` | `0x2001c820` | 20 B | **MATCH** (20/20 masked, 4B reloc) |
@@ -281,11 +288,13 @@ Covers the contiguous non-EH SMD model, bone/alias-group, render-entry, and `OGL
 | `OGLTArrayHeader::ReallocateTArrayStride68` | `0x2001ca20` | 42 B | **MATCH** (42/42 masked, 8B reloc) |
 | `OGLRenderElementBase::DeleteSmdRenderElementBase` | `0x2001ca50` | 30 B | **MATCH** (30/30 masked, 8B reloc) |
 | `ConvertSmdVectorCoordinates` | `0x2001caa0` | 27 B | **MATCH** (27/27 raw!) |
-| `NegateVector3XZ` | `0x2001cac0` | 25 B | 21/25 B (84.0%) — WIP |
+| `NegateVector3XZ` | `0x2001cac0` | 25 B | **MATCH** |
 | `OrderVector3Bounds` | `0x2001cae0` | 46 B | **MATCH** (46/46 raw!) |
 | `RenderElementNoOp` | `0x2001cb10` | 1 B | **MATCH** (1/1 raw!) |
-| `QueueSmdBoneSelectedRenderEntry` | `0x2001cb20` | 198 B | 75/198 B (37.9%) — WIP |
+| `QueueSmdBoneSelectedRenderEntry` | `0x2001cb20` | 198 B | **MATCH** |
 | `OGLSmdModel::GetSmdBoneCount` | `0x2001cbf0` | 7 B | **MATCH** (7/7 raw!) |
 | `OGLSmdModel::GetSmdBoneGroupCount` | `0x2001cc00` | 7 B | **MATCH** (7/7 raw!) |
+| Procedural array append (4, 12, 8 bytes) and growth (12, 8 bytes) | `0x20022690..0x20022843` | 400 B | **MATCH** |
+| Array reallocation (24, 56 bytes) | `0x20028ed0`, `0x20040fe0` | 82 B | **MATCH** |
 
 See [progress.html](https://c0rn3j.github.io/Shine-rust/decomp/progress.html) for the full per-function table.

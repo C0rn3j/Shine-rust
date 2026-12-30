@@ -10,8 +10,9 @@ __declspec(dllimport) int __cdecl _stricmp(const char* a, const char* b);
 extern void* __cdecl memset(void* dst, int val, unsigned int count);
 #pragma intrinsic(memset)
 
-extern OGLAllocatorObject* g_ppMemory_allocator;
-extern OGLResourceCacheEntry g_aResource_file_cache[8];
+// 0x20084e20..0x20084e77: VC6 emits the array initializer, atexit
+// registration, and shutdown helper for these eight cache entries.
+OGLResourceCacheEntry g_aResource_file_cache[8];
 
 extern int DAT_20561cb0;
 extern int DAT_20561cb4;
@@ -24,27 +25,15 @@ int __cdecl ResourceFileFallbackOpenStub(void) {
     return 0;
 }
 
-// 0x20084e80: ResetResourceCacheEntryHeader (OGLResourceCacheEntry ctor)
-OGLResourceCacheEntry::OGLResourceCacheEntry() {
-    entries = 0;
-    entry_capacity = 0;
-    entry_count = 0;
-}
-
 // 0x20085070: ClearResourceFileCache
 void __cdecl ClearResourceFileCache(void) {
     for (int i = 0; i < 8; i++) {
         OGLResourceCacheEntry* slot = &g_aResource_file_cache[i];
-        for (int j = 0; j < slot->entry_count; j++) {
+        for (int j = 0; j < slot->entries.Count(); j++) {
             if (slot->entries[j].cached_data != 0)
                 g_ppMemory_allocator->free_allocation(slot->entries[j].cached_data);
         }
-        if (slot->entries != 0) {
-            g_ppMemory_allocator->free_allocation(slot->entries);
-            slot->entries = 0;
-        }
-        slot->entry_capacity = 0;
-        slot->entry_count = 0;
+        slot->entries.Free();
         if (slot->file != 0) {
             fclose(slot->file);
             slot->file = 0;
@@ -57,16 +46,11 @@ void __cdecl ClearResourceFileCache(void) {
 // 0x20085510: CloseResourceFileCacheEntry
 int __fastcall CloseResourceFileCacheEntry(int* pEntry) {
     OGLResourceCacheEntry* slot = &g_aResource_file_cache[*pEntry];
-    for (int i = 0; i < slot->entry_count; i++) {
+    for (int i = 0; i < slot->entries.Count(); i++) {
         if (slot->entries[i].cached_data != 0)
             g_ppMemory_allocator->free_allocation(slot->entries[i].cached_data);
     }
-    if (slot->entries != 0) {
-        g_ppMemory_allocator->free_allocation(slot->entries);
-        slot->entries = 0;
-    }
-    slot->entry_capacity = 0;
-    slot->entry_count = 0;
+    slot->entries.Free();
     if (slot->file != 0) {
         fclose(slot->file);
         slot->file = 0;
@@ -76,9 +60,8 @@ int __fastcall CloseResourceFileCacheEntry(int* pEntry) {
     return 1;
 }
 
-static int LzssGetByte(void) {
-    DAT_20561cb0++;
-    if (DAT_20561cb0 > DAT_20561cb4)
+static inline int LzssGetByte(void) {
+    if (DAT_20561cb0++ >= DAT_20561cb4)
         return -1;
     return *DAT_20561cb8++;
 }
@@ -132,21 +115,11 @@ void __cdecl DecompressResourceLzss(uchar* pCompressed, uchar* pDestination, int
 
 } // extern "C"
 
-// 0x20084ea0: OGLResourceCacheEntry::DestructResourceCacheEntry
-void OGLResourceCacheEntry::DestructResourceCacheEntry() {
-    if (entries != 0) {
-        g_ppMemory_allocator->free_allocation(entries);
-        entries = 0;
-    }
-    entry_capacity = 0;
-    entry_count = 0;
-}
-
 // 0x20085020: OGLResourceFileHandle::ReleaseResourceFileHandle
 void OGLResourceFileHandle::ReleaseResourceFileHandle() {
     OGLResourceCacheEntry* slot = &g_aResource_file_cache[cache_index];
     slot->flags &= ~1;
-    for (int i = 0; i < slot->entry_count; i++)
+    for (int i = 0; i < slot->entries.Count(); i++)
         slot->entries[i].read_cursor = 0;
 }
 
@@ -165,7 +138,7 @@ OGLResourceCacheEntry* OGLResourceFileHandle::GetResourceFileCacheEntry() {
 // 0x200855b0: OGLResourceFileHandle::FindResourceEntryOrSetError
 int OGLResourceFileHandle::FindResourceEntryOrSetError(const char* entry_name) {
     OGLResourceCacheEntry* slot = &g_aResource_file_cache[cache_index];
-    for (int i = 0; i < slot->entry_count; i++) {
+    for (int i = 0; i < slot->entries.Count(); i++) {
         if (_stricmp(slot->entries[i].name, entry_name) == 0)
             return i;
     }
@@ -176,7 +149,7 @@ int OGLResourceFileHandle::FindResourceEntryOrSetError(const char* entry_name) {
 // 0x20085630: OGLResourceFileHandle::FindResourceEntry
 int OGLResourceFileHandle::FindResourceEntry(const char* entry_name) {
     OGLResourceCacheEntry* slot = &g_aResource_file_cache[cache_index];
-    for (int i = 0; i < slot->entry_count; i++) {
+    for (int i = 0; i < slot->entries.Count(); i++) {
         if (_stricmp(slot->entries[i].name, entry_name) == 0)
             return i;
     }
@@ -202,7 +175,7 @@ uint OGLResourceFileHandle::ReadResourceEntryChunkByName(const char* pszEntryNam
 // 0x20085d00: OGLResourceFileHandle::GetCachedResourceEntryBuffer
 void* OGLResourceFileHandle::GetCachedResourceEntryBuffer(int entry_index) {
     OGLResourceCacheEntry* slot = &g_aResource_file_cache[cache_index];
-    if (entry_index < 0 || entry_index >= slot->entry_count) {
+    if (entry_index < 0 || entry_index >= slot->entries.Count()) {
         sprintf(error, "CResFile::mfFileGetBuf - error file number in resource file <%s>", slot->path);
         return 0;
     }
@@ -218,7 +191,7 @@ void* OGLResourceFileHandle::GetCachedResourceEntryBufferByName(const char* entr
 // 0x20085d70: OGLResourceFileHandle::GetResourceEntryLength
 uint OGLResourceFileHandle::GetResourceEntryLength(int nEntryIndex) {
     OGLResourceCacheEntry* slot = &g_aResource_file_cache[cache_index];
-    if (nEntryIndex < 0 || nEntryIndex >= slot->entry_count) {
+    if (nEntryIndex < 0 || nEntryIndex >= slot->entries.Count()) {
         sprintf(error, "CResFile::mfFileLength - error file number in resource file <%s>", slot->path);
         return 0xffffffff;
     }

@@ -1,44 +1,7 @@
 #ifndef SHINE_DECOMP_OGL_SMD_H
 #define SHINE_DECOMP_OGL_SMD_H
 
-#include "ogl_types.h"
-
-struct OGLSmdAllocator {
-    virtual void* allocate(uint size, const char* tag);
-    virtual void* reallocate(void* ptr, int size, const char* tag);
-    virtual void free_allocation(void* ptr);
-};
-
-struct OGLSmdEngineImport {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void v14();
-    virtual void v15();
-    virtual void __cdecl Printf(const char* fmt, ...);
-};
-
-template <class T>
-struct OGLTArray {
-    T* data;        // +0x00
-    int count;      // +0x04
-    int capacity;   // +0x08
-
-    void Shrink();
-    void Realloc();
-    void Grow(int additional_count);
-};
+#include "ogl_array.h"
 
 struct OGLStride2  { uchar b[2];  };
 struct OGLStride4  { uchar b[4];  };
@@ -46,8 +9,10 @@ struct OGLStride8  { uchar b[8];  };
 struct OGLStride12 { uchar b[12]; };
 struct OGLStride14 { uchar b[14]; };
 struct OGLStride16 { uchar b[16]; };
+struct OGLStride24 { uchar b[24]; };
 struct OGLStride32 { uchar b[32]; };
 struct OGLStride44 { uchar b[44]; };
+struct OGLStride56 { uchar b[56]; };
 struct OGLStride68 { uchar b[68]; };
 
 typedef char OGLStride2_check [(sizeof(OGLStride2)  ==  2) ? 1 : -1];
@@ -73,8 +38,44 @@ struct OGLSmdAliasGroup {
     int type;                   // +0x50
 };
 
+struct OGLSmdVertex {
+    OGLVec3 position;
+    OGLVec3 normal;
+    uint flags;
+    uint field_1c;
+
+    ~OGLSmdVertex() {}
+    OGLSmdVertex& operator=(const OGLSmdVertex& src) {
+        position.flX = src.position.flX;
+        position.flY = src.position.flY;
+        position.flZ = src.position.flZ;
+        normal.flX = src.normal.flX;
+        normal.flY = src.normal.flY;
+        normal.flZ = src.normal.flZ;
+        flags = src.flags;
+        // Append leaves the last word of the destination untouched.
+        return *this;
+    }
+};
+
+struct OGLSmdTexCoord {
+    float u, v;
+
+    ~OGLSmdTexCoord() {}
+    OGLSmdTexCoord& operator=(const OGLSmdTexCoord& src) {
+        u = src.u;
+        v = src.v;
+        return *this;
+    }
+};
+
+typedef char OGLSmdVertex_size_check[(sizeof(OGLSmdVertex) == 32) ? 1 : -1];
+typedef char OGLSmdTexCoord_size_check[(sizeof(OGLSmdTexCoord) == 8) ? 1 : -1];
+
 struct OGLSmdModel {
-    uchar pad_000[0x14c];
+    uchar pad_000[0x134];
+    OGLTArray<OGLSmdVertex> vertices;           // +0x134
+    OGLTArray<OGLSmdTexCoord> texcoords;        // +0x140
     OGLTArray<OGLSmdBone*> bones;               // +0x14c
     uchar pad_158[0x040];
     OGLTArray<OGLSmdAliasGroup*> alias_groups;  // +0x198

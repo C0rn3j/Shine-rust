@@ -114,11 +114,11 @@ void OGLTextureProcedure::FormatTextureProcedureLabel(char* out_buf) {
     case TEXPROC_WATER:
         label = "Water";
         break;
-    case TEXPROC_WATER_PHONG:
-        label = "WaterPhong";
-        break;
     case TEXPROC_SPARKS:
         label = "Sparks";
+        break;
+    case TEXPROC_WATER_PHONG:
+        label = "WaterPhong";
         break;
     case TEXPROC_GLASS:
         label = "Glass";

@@ -1,15 +1,4 @@
-#include "ogl_types.h"
-
-struct OGLDriverImports {
-    void* reserved[15];
-    void (__cdecl *log)(void*, int, const char*, ...);
-    void (__cdecl *fatal)(void*, const char*, ...);
-    void (__cdecl *unwind)(void*, const char*, ...);
-};
-
-struct OGLDriverEngine {
-    OGLDriverImports* methods;
-};
+#include "ogl_runtime.h"
 
 struct OGLRenderer {
     uchar before_log[0x4354];
@@ -38,7 +27,6 @@ __declspec(dllimport) char* __cdecl strstr(const char*, const char*);
 __declspec(dllimport) int __cdecl vfprintf(struct _iobuf*, const char*, char*);
 char* __cdecl strcpy(char*, const char*);
 extern char* g_nRenderer_selection;
-extern OGLDriverEngine* g_pEngine_import;
 extern void (__cdecl *g_pfnSet_cvar_string)(const char*, const char*);
 
 #define OGL_GROUP(group) uchar g_bHasExt##group;
@@ -98,14 +86,7 @@ void OGLRenderer::CopyRendererSelectionString(const char* src) {
     strcpy(g_nRenderer_selection, src);
 }
 
-// VC6 emits two catch handlers after each protected routine. The first
-// throws a char* by value; the second logs the frame and rethrows.
-#define DRIVER_CATCH(frame) \
-    catch (char* message) { throw message; } \
-    catch (...) { \
-        g_pEngine_import->methods->unwind(g_pEngine_import, "%s", "CRender3DOpenGL::" frame); \
-        throw; \
-    }
+#define DRIVER_CATCH(frame) OGL_CATCH("CRender3DOpenGL::" frame)
 
 // 0x2005ac90
 int OGLRenderer::LoadOpenGLDriverLibraries() {

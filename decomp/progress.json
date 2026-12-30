@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "113071e3c97666ceff8a5bb433fff90efdb36b3b",
+  "revision": "e38a7644fa34c477e4f6a403388535e56416b3d5",
   "targets": [
     {
       "name": "RendOGL",
@@ -6665,7 +6665,8 @@
             "/nologo",
             "/c",
             "/O2",
-            "/G5"
+            "/G5",
+            "/GX"
           ],
           "functions": [
             {
@@ -6677,6 +6678,54 @@
               "raw_matched_bytes": 3,
               "masked_matched_bytes": 3,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitResourceCacheEntriesAndAtExit",
+              "va": "0x20084e20",
+              "end_va": "0x20084e2a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeResourceCacheEntryArray",
+              "va": "0x20084e30",
+              "end_va": "0x20084e4c",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 14,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterResourceCacheArrayCleanup",
+              "va": "0x20084e50",
+              "end_va": "0x20084e5c",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructResourceFileCacheArray",
+              "va": "0x20084e60",
+              "end_va": "0x20084e77",
+              "orig_bytes": 23,
+              "comp_bytes": 23,
+              "raw_matched_bytes": 13,
+              "masked_matched_bytes": 23,
+              "reloc_bytes": 12,
               "exact": true,
               "status": "match"
             },
@@ -6710,11 +6759,11 @@
               "end_va": "0x2008506d",
               "orig_bytes": 77,
               "comp_bytes": 77,
-              "raw_matched_bytes": 56,
-              "masked_matched_bytes": 60,
+              "raw_matched_bytes": 73,
+              "masked_matched_bytes": 77,
               "reloc_bytes": 4,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "ClearResourceFileCache",
@@ -6722,11 +6771,11 @@
               "end_va": "0x200850f1",
               "orig_bytes": 129,
               "comp_bytes": 129,
-              "raw_matched_bytes": 100,
-              "masked_matched_bytes": 120,
+              "raw_matched_bytes": 109,
+              "masked_matched_bytes": 129,
               "reloc_bytes": 20,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLResourceFileHandle::GetResourceFileError",
@@ -6758,11 +6807,11 @@
               "end_va": "0x200855b0",
               "orig_bytes": 160,
               "comp_bytes": 160,
-              "raw_matched_bytes": 132,
-              "masked_matched_bytes": 148,
+              "raw_matched_bytes": 144,
+              "masked_matched_bytes": 160,
               "reloc_bytes": 16,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLResourceFileHandle::FindResourceEntryOrSetError",
@@ -6877,12 +6926,12 @@
               "va": "0x20085df0",
               "end_va": "0x20085f64",
               "orig_bytes": 372,
-              "comp_bytes": 232,
-              "raw_matched_bytes": 12,
-              "masked_matched_bytes": 64,
-              "reloc_bytes": 56,
-              "exact": false,
-              "status": "diff"
+              "comp_bytes": 372,
+              "raw_matched_bytes": 284,
+              "masked_matched_bytes": 372,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "DecompressResourceLzss",
@@ -7361,7 +7410,8 @@
             "/nologo",
             "/c",
             "/O2",
-            "/G5"
+            "/G5",
+            "/GX"
           ],
           "functions": [
             {
@@ -7382,11 +7432,11 @@
               "end_va": "0x2001c380",
               "orig_bytes": 80,
               "comp_bytes": 80,
-              "raw_matched_bytes": 62,
-              "masked_matched_bytes": 70,
+              "raw_matched_bytes": 72,
+              "masked_matched_bytes": 80,
               "reloc_bytes": 8,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLSmdModel::GetSmdBoneGroupIndex",
@@ -7405,24 +7455,24 @@
               "va": "0x2001c3b0",
               "end_va": "0x2001c469",
               "orig_bytes": 185,
-              "comp_bytes": 175,
-              "raw_matched_bytes": 43,
-              "masked_matched_bytes": 51,
+              "comp_bytes": 185,
+              "raw_matched_bytes": 177,
+              "masked_matched_bytes": 185,
               "reloc_bytes": 8,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLSmdModel::AddAllSmdBoneGroupValues",
               "va": "0x2001c470",
               "end_va": "0x2001c500",
               "orig_bytes": 144,
-              "comp_bytes": 137,
-              "raw_matched_bytes": 77,
-              "masked_matched_bytes": 85,
+              "comp_bytes": 144,
+              "raw_matched_bytes": 136,
+              "masked_matched_bytes": 144,
               "reloc_bytes": 8,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLSmdModel::GetSmdBoneGroupFlags",
@@ -7430,11 +7480,11 @@
               "end_va": "0x2001c53d",
               "orig_bytes": 61,
               "comp_bytes": 61,
-              "raw_matched_bytes": 49,
-              "masked_matched_bytes": 49,
+              "raw_matched_bytes": 61,
+              "masked_matched_bytes": 61,
               "reloc_bytes": 0,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLSmdModel::GetSmdBoneMaterialCount",
@@ -7505,6 +7555,30 @@
               "raw_matched_bytes": 30,
               "masked_matched_bytes": 38,
               "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::AppendTArrayStride32SevenWords",
+              "va": "0x2001c690",
+              "end_va": "0x2001c734",
+              "orig_bytes": 164,
+              "comp_bytes": 164,
+              "raw_matched_bytes": 152,
+              "masked_matched_bytes": 164,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::AppendTArrayStride8TwoWords",
+              "va": "0x2001c740",
+              "end_va": "0x2001c7be",
+              "orig_bytes": 126,
+              "comp_bytes": 126,
+              "raw_matched_bytes": 114,
+              "masked_matched_bytes": 126,
+              "reloc_bytes": 24,
               "exact": true,
               "status": "match"
             },
@@ -7658,11 +7732,11 @@
               "end_va": "0x2001cad9",
               "orig_bytes": 25,
               "comp_bytes": 25,
-              "raw_matched_bytes": 21,
-              "masked_matched_bytes": 21,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 25,
               "reloc_bytes": 0,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OrderVector3Bounds",
@@ -7693,12 +7767,12 @@
               "va": "0x2001cb20",
               "end_va": "0x2001cbe6",
               "orig_bytes": 198,
-              "comp_bytes": 196,
-              "raw_matched_bytes": 47,
-              "masked_matched_bytes": 75,
+              "comp_bytes": 198,
+              "raw_matched_bytes": 166,
+              "masked_matched_bytes": 198,
               "reloc_bytes": 32,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLSmdModel::GetSmdBoneCount",
@@ -7721,6 +7795,151 @@
               "raw_matched_bytes": 7,
               "masked_matched_bytes": 7,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::AppendTArrayStride4Word",
+              "va": "0x20022690",
+              "end_va": "0x200226e7",
+              "orig_bytes": 87,
+              "comp_bytes": 87,
+              "raw_matched_bytes": 79,
+              "masked_matched_bytes": 87,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::AppendTArrayStride12ThreeWords",
+              "va": "0x200226f0",
+              "end_va": "0x2002274f",
+              "orig_bytes": 95,
+              "comp_bytes": 95,
+              "raw_matched_bytes": 87,
+              "masked_matched_bytes": 95,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::AppendTArrayStride8TwoWordsProcedural",
+              "va": "0x20022750",
+              "end_va": "0x200227a1",
+              "orig_bytes": 81,
+              "comp_bytes": 81,
+              "raw_matched_bytes": 73,
+              "masked_matched_bytes": 81,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::GrowTArrayStride12Count",
+              "va": "0x200227b0",
+              "end_va": "0x200227f6",
+              "orig_bytes": 70,
+              "comp_bytes": 70,
+              "raw_matched_bytes": 62,
+              "masked_matched_bytes": 70,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::GrowTArrayStride8Count",
+              "va": "0x20022800",
+              "end_va": "0x20022843",
+              "orig_bytes": 67,
+              "comp_bytes": 67,
+              "raw_matched_bytes": 59,
+              "masked_matched_bytes": 67,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReallocateTArrayStride24",
+              "va": "0x20028ed0",
+              "end_va": "0x20028ef6",
+              "orig_bytes": 38,
+              "comp_bytes": 38,
+              "raw_matched_bytes": 30,
+              "masked_matched_bytes": 38,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReallocateTArrayStride56",
+              "va": "0x20040fe0",
+              "end_va": "0x2004100c",
+              "orig_bytes": 44,
+              "comp_bytes": 44,
+              "raw_matched_bytes": 36,
+              "masked_matched_bytes": 44,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/allocator.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "RendererAllocIfNonzero",
+              "va": "0x20001000",
+              "end_va": "0x20001096",
+              "orig_bytes": 150,
+              "comp_bytes": 150,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 150,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RendererFreeIfNonNull",
+              "va": "0x200010a0",
+              "end_va": "0x20001121",
+              "orig_bytes": 129,
+              "comp_bytes": 129,
+              "raw_matched_bytes": 99,
+              "masked_matched_bytes": 129,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeProcedurePixelsIfNonNull",
+              "va": "0x200048c0",
+              "end_va": "0x20004941",
+              "orig_bytes": 129,
+              "comp_bytes": 129,
+              "raw_matched_bytes": 99,
+              "masked_matched_bytes": 129,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocateProcedurePixelsIfNonzero",
+              "va": "0x20004a90",
+              "end_va": "0x20004b26",
+              "orig_bytes": 150,
+              "comp_bytes": 150,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 150,
+              "reloc_bytes": 52,
               "exact": true,
               "status": "match"
             }
@@ -7889,6 +8108,18 @@
               "raw_matched_bytes": 25,
               "masked_matched_bytes": 33,
               "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeNamedColorTableThunk",
+              "va": "0x20083b20",
+              "end_va": "0x20083b25",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
               "exact": true,
               "status": "match"
             },
