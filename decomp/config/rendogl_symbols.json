@@ -3251,6 +3251,32 @@
         { "name": "QuantizeImagePixels", "va": "0x20088630", "end_va": "0x200886a6" },
         { "name": "OGLByteRGBA::SetRgbColorOpaque", "symbol": "?SetRgbColorOpaque@OGLByteRGBA@@QAEAAU1@EEE@Z", "va": "0x200886c0", "end_va": "0x200886dd" }
       ]
+    },
+    {
+      "source": "src/RendOGL/resource_file.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "ResourceFileFallbackOpenStub", "va": "0x20084e10", "end_va": "0x20084e13" },
+        { "name": "ResetResourceCacheEntryHeader", "symbol": "??0OGLResourceCacheEntry@@QAE@XZ", "va": "0x20084e80", "end_va": "0x20084e97" },
+        { "name": "OGLResourceCacheEntry::DestructResourceCacheEntry", "symbol": "?DestructResourceCacheEntry@OGLResourceCacheEntry@@QAEXXZ", "va": "0x20084ea0", "end_va": "0x20084ed1" },
+        { "name": "OGLResourceFileHandle::ReleaseResourceFileHandle", "symbol": "?ReleaseResourceFileHandle@OGLResourceFileHandle@@QAEXXZ", "va": "0x20085020", "end_va": "0x2008506d" },
+        { "name": "ClearResourceFileCache", "va": "0x20085070", "end_va": "0x200850f1" },
+        { "name": "OGLResourceFileHandle::GetResourceFileError", "symbol": "?GetResourceFileError@OGLResourceFileHandle@@QAEPBDXZ", "va": "0x20085180", "end_va": "0x2008518d" },
+        { "name": "OGLResourceFileHandle::GetResourceFileCacheEntry", "symbol": "?GetResourceFileCacheEntry@OGLResourceFileHandle@@QAEPAUOGLResourceCacheEntry@@XZ", "va": "0x20085190", "end_va": "0x200851a2" },
+        { "name": "CloseResourceFileCacheEntry", "symbol": "@CloseResourceFileCacheEntry@4", "va": "0x20085510", "end_va": "0x200855b0" },
+        { "name": "OGLResourceFileHandle::FindResourceEntryOrSetError", "symbol": "?FindResourceEntryOrSetError@OGLResourceFileHandle@@QAEHPBD@Z", "va": "0x200855b0", "end_va": "0x2008562d" },
+        { "name": "OGLResourceFileHandle::FindResourceEntry", "symbol": "?FindResourceEntry@OGLResourceFileHandle@@QAEHPBD@Z", "va": "0x20085630", "end_va": "0x20085692" },
+        { "name": "OGLResourceFileHandle::LoadResourceEntryByName", "symbol": "?LoadResourceEntryByName@OGLResourceFileHandle@@QAEIPBD@Z", "va": "0x20085910", "end_va": "0x20085929" },
+        { "name": "OGLResourceFileHandle::ReadResourceEntryByNameIntoBuffer", "symbol": "?ReadResourceEntryByNameIntoBuffer@OGLResourceFileHandle@@QAEIPBDPAX@Z", "va": "0x20085b50", "end_va": "0x20085b70" },
+        { "name": "OGLResourceFileHandle::ReadResourceEntryChunkByName", "symbol": "?ReadResourceEntryChunkByName@OGLResourceFileHandle@@QAEIPBDI@Z", "va": "0x20085ce0", "end_va": "0x20085d00" },
+        { "name": "OGLResourceFileHandle::GetCachedResourceEntryBuffer", "symbol": "?GetCachedResourceEntryBuffer@OGLResourceFileHandle@@QAEPAXH@Z", "va": "0x20085d00", "end_va": "0x20085d50" },
+        { "name": "OGLResourceFileHandle::GetCachedResourceEntryBufferByName", "symbol": "?GetCachedResourceEntryBufferByName@OGLResourceFileHandle@@QAEPAXPBD@Z", "va": "0x20085d50", "end_va": "0x20085d69" },
+        { "name": "OGLResourceFileHandle::GetResourceEntryLength", "symbol": "?GetResourceEntryLength@OGLResourceFileHandle@@QAEIH@Z", "va": "0x20085d70", "end_va": "0x20085dc9" },
+        { "name": "OGLResourceFileHandle::GetResourceEntryLengthByName", "symbol": "?GetResourceEntryLengthByName@OGLResourceFileHandle@@QAEIPBD@Z", "va": "0x20085dd0", "end_va": "0x20085de9" },
+        { "name": "DecompressResourceLzssSharedState", "va": "0x20085df0", "end_va": "0x20085f64" },
+        { "name": "DecompressResourceLzss", "va": "0x20085f70", "end_va": "0x20085f9c" }
+      ]
     }
   ]
 }
