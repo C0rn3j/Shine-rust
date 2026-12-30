@@ -28,6 +28,7 @@ import diff_func
 DECOMP_ROOT = build.DECOMP_ROOT
 DEFAULT_FLAGS = ["/nologo", "/c", "/O2", "/G5", "/GX"]
 DEFAULT_COMPILER = "msvc6.4"
+DEFAULT_JOBS = os.cpu_count() or 1
 
 _REG_NAMES = {
     "eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp",
@@ -774,7 +775,7 @@ def eval_variants(
     use_flags = list(flags) if flags is not None else list(DEFAULT_FLAGS)
     extra_incs = list(include_dirs or [])
     orig = load_target_bytes(spec)
-    n_jobs = jobs if jobs is not None else min(4, os.cpu_count() or 1)
+    n_jobs = jobs if jobs is not None else DEFAULT_JOBS
     env = build.wine_env()
     _warm_wine(env, no_warm)
 
@@ -1227,7 +1228,7 @@ def run_wip_manifest(
     if not selected:
         raise ValueError(f"No manifest entries matched filters={filters!r} in {manifest_path}")
 
-    n_jobs = jobs if jobs is not None else min(4, os.cpu_count() or 1)
+    n_jobs = jobs if jobs is not None else DEFAULT_JOBS
     env = build.wine_env()
     _warm_wine(env, no_warm)
 
@@ -1537,7 +1538,7 @@ def main() -> int:
     parser.add_argument("--compiler", default=DEFAULT_COMPILER, help=f"VC6 compiler dir (default: {DEFAULT_COMPILER})")
     parser.add_argument("--flags", action="append", default=None, help="Compiler flags (repeatable or space-separated)")
     parser.add_argument("-I", "--include", dest="includes", action="append", type=Path, default=[], help="Extra include dir")
-    parser.add_argument("-j", "--jobs", type=int, default=min(4, os.cpu_count() or 1), help="Parallel CL.EXE batches")
+    parser.add_argument("-j", "--jobs", type=int, default=DEFAULT_JOBS, help="Parallel CL.EXE batches")
     parser.add_argument("--batch-size", type=int, default=build.DEFAULT_BATCH_SIZE, help="Max files per batch")
     parser.add_argument("--top", type=int, default=15, help="Rows to show in ranked table")
     parser.add_argument("--no-warm", action="store_true", help="Do not pre-warm wineserver")
