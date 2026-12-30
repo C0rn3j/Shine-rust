@@ -170,9 +170,7 @@ impl Sdl3Window {
             if let Some(target) = target {
                 let ft = self.active_map.as_ref()
                     .map_or(0.033, |map| map.view_weapon_frame_time(p.active_weapon));
-                if request_weapon_switch(p, target, ft) {
-                    sess.presentation.weapon_bar_highlight_timer = 1.5;
-                }
+                let _ = request_weapon_switch(p, target, ft);
             }
         } else if lower == "clear" {
             self.console_lines.clear();
@@ -636,7 +634,6 @@ impl Sdl3Window {
                 let on = v != 0;
                 match cvar {
                     "scr_drawfps" => {
-                        self.scr_drawfps = on;
                         self.game_options.show_fps = on;
                         let _ = self.persist_config();
                     }

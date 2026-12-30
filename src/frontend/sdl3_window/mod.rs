@@ -181,7 +181,6 @@ pub struct Sdl3Window {
     taunt_menu_open: bool,
     radio_menu_stage: Option<u8>,
     radio_target_name: String,
-    scr_drawfps: bool,
     cartridge_case_time: f32,
     brass_trail: bool,
     cvar_store: std::collections::BTreeMap<String, String>,
@@ -209,7 +208,9 @@ pub struct Sdl3Window {
     start_time: Instant,
     menu_pulses: render::MenuPulses,
     last_frame_time: Instant,
-    fps_smoothed: f32,
+    hud_fps: f32,
+    fps_frames: i32,
+    fps_last_time: Option<f64>,
     show_map_info: bool,
     music: MenuMusicPlayer,
     sfx: SfxPlayer,
@@ -465,6 +466,11 @@ impl Sdl3Window {
             }
             let tex_dir = find_data_subdir("Textures");
             let iface_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"Interface/iface", false));
+            if let Some(tex) = iface_tex {
+                glBindTexture(GL_TEXTURE_2D, tex.id);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            }
             let console_logo_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"Interface/logo", false));
             let crosshair_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"crosshairs/cross.tga", false));
             let crosshair_ring_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"crosshairs/outer_ring32_1.tga", false));
@@ -643,7 +649,6 @@ impl Sdl3Window {
                 taunt_menu_open: false,
                 radio_menu_stage: None,
                 radio_target_name: String::new(),
-                scr_drawfps: false,
                 cartridge_case_time: 3.5,
                 brass_trail: true,
                 cvar_store: std::collections::BTreeMap::new(),
@@ -674,7 +679,9 @@ impl Sdl3Window {
                 start_time: Instant::now(),
                 menu_pulses: Default::default(),
                 last_frame_time: Instant::now(),
-                fps_smoothed: 0.0,
+                hud_fps: 0.0,
+                fps_frames: 1,
+                fps_last_time: None,
                 show_map_info: false,
                 music,
                 sfx: {

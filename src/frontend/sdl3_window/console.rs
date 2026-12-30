@@ -530,7 +530,7 @@ impl Sdl3Window {
             "cl_autoswitch" => ("cl_AutoSwitch", b(self.game_options.auto_switch_weapon)),
             "cl_identitytarget" => ("cl_IdentityTarget", b(self.game_options.target_id)),
             "fov" => ("fov", self.display_settings.fov.to_string()),
-            "scr_drawfps" => ("scr_drawfps", b(self.scr_drawfps)),
+            "scr_drawfps" => ("scr_drawfps", b(self.game_options.show_fps)),
             "v_drawgun" => ("v_DrawGun", b(self.game_options.show_weapon)),
             "v_fov" => ("v_fov", self.display_settings.fov.to_string()),
             _ => return None,
@@ -557,7 +557,6 @@ impl Sdl3Window {
             }
             "scr_drawfps" => {
                 if let Some(on) = as_bool() {
-                    self.scr_drawfps = on;
                     self.game_options.show_fps = on;
                 }
             }
@@ -617,7 +616,7 @@ impl Sdl3Window {
         for (name, val) in [
             ("fov", self.display_settings.fov.to_string()),
             ("viewsize", self.view_size.to_string()),
-            ("scr_drawfps", b(self.scr_drawfps)),
+            ("scr_drawfps", b(self.game_options.show_fps)),
             ("cg_BrassTrail", b(self.brass_trail)),
             ("cg_cartridgeCaseTime", self.cartridge_case_time.to_string()),
             ("cg_IconItems", b(self.game_options.simple_items)),
@@ -946,7 +945,6 @@ impl Sdl3Window {
             p.weapon_fire_animation = None;
             p.pending_weapon_switch = None;
             p.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
-            sess.presentation.weapon_bar_highlight_timer = 1.5;
         }
         format!("Dropped {}", crate::frontend::map_view::WEAPONS[idx].name)
     }

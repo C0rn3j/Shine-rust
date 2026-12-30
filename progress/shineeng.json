@@ -978,13 +978,19 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
+        "src/frontend/sdl3_window/render.rs::draw_status_hud",
+        "src/frontend/sdl3_window/render.rs::status_hud_score_slots",
+        "src/frontend/sdl3_window/render.rs::step_hud_fps",
+        "src/frontend/sdl3_window/render.rs::format_hud_fps",
         "src/frontend/sdl3_window/render.rs::clear_and_swap",
         "src/frontend/sdl3_window/session/gameplay.rs::hud_clock"
       ],
       "evidence": [
+        "src/frontend/sdl3_window/render.rs::status_hud_score_slots_match_og_mode_order_and_colors",
+        "src/frontend/sdl3_window/render.rs::hud_fps_uses_ten_frame_average_and_og_formatting",
         "src/frontend/sdl3_window/tests/staged.rs::staged_domination_campaign"
       ],
-      "notes": "Live Domination team scores, profile target, reverse ownership indicators and countdown. Demo status atlas uses additive blending, snapshot frags, team scores and limits. Sampled enter-sp-2bots frames; other game types and wall-clock blink phase remain unverified."
+      "notes": "Unified live and demo status HUD using GL_NEAREST Interface/iface and additive GL_ONE/GL_ONE blending for background, weapon numbers 1..9, health/ammo/armor, top-right LargeNumber scores with team-ordered DrawTeamTotals, single 10-frame FPS readout, and DrawBody. Top-center TimeLimit countdown uses font 1 at y=23. Visual OG capture parity remains unverified."
     },
     "0x239d0": {
       "implementation": "candidate",
@@ -1012,7 +1018,7 @@
         "src/frontend/sdl3_window/view_motion.rs::demo_pickup_hud_consumes_wrapped_events_once",
         "docs/DEMOS.md"
       ],
-      "notes": "Demo portrait selected by player-state model index with team-colored atlas frame. Gameplay and demo pickups share a two-second icon slot with one pending replacement. Localized names stack independently. Power-of-two mipmapped ammo icon: Medium Enter frame 168 crop MAE 0.00014; dark midpoint at 169 and wrapped additive brightness at 170. Other timed indicators remain partial."
+      "notes": "Unified live and demo opaque portrait (GL_ONE/GL_ZERO at width/2-98, height-70) with additive 68x68 team frame (0x22), additive CTF flag and Domination point icons at y=48, and additive 64x64 powerup icons (si_fatality/si_boomerang/si_protector) with white LargeNumber countdowns. Gameplay and demo pickups share a two-second icon slot with one pending replacement. Localized names stack independently."
     },
     "0x24de0": {
       "implementation": "candidate",

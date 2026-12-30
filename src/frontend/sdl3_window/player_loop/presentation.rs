@@ -199,9 +199,6 @@ pub(super) fn apply_presentation_timers(
     if let Some((_, age)) = &mut pres.last_hud_shot {
         *age += frame_dt;
     }
-    if pres.weapon_bar_highlight_timer > 0.0 {
-        pres.weapon_bar_highlight_timer = (pres.weapon_bar_highlight_timer - frame_dt).max(0.0);
-    }
     if let Some((_, _, ref mut rem)) = pres.damage_indicator {
         *rem = (*rem - frame_dt).max(0.0);
         if *rem <= 0.0 {
@@ -451,15 +448,10 @@ pub(super) fn consume_presentation_events(
                     audio.play_at("misc/jumppad_1.wav", *pos, 0.8);
                 }
             }
-            GameplayEvent::WeaponSwitchStarted { player_id, .. } => {
-                if is_local(*player_id) {
-                    pres.weapon_bar_highlight_timer = 1.5;
-                }
-            }
+            GameplayEvent::WeaponSwitchStarted { .. } => {}
             GameplayEvent::WeaponSwitched { player_id, .. } => {
                 if is_local(*player_id) {
                     audio.play("weapon/change.wav");
-                    pres.weapon_bar_highlight_timer = 1.5;
                 }
             }
             GameplayEvent::WeaponEmpty { player_id, .. } => {

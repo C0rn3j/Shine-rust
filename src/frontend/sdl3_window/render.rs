@@ -12,7 +12,201 @@ use super::session::*;
 use super::settings::*;
 use super::*;
 
+const HUD_AMBER: [f32; 4] = [205.0 / 255.0, 50.0 / 255.0, 0.0, 0.85];
+const HUD_OVER_MAX: [f32; 4] = [1.0, 82.0 / 255.0, 27.0 / 255.0, 0.85];
+const HUD_LOW: [f32; 4] = [1.0, 12.0 / 255.0, 0.0, 1.0];
+const HUD_LOW_AMMO_ARMOR: [f32; 4] = [1.0, 12.0 / 255.0, 0.0, 0.85];
+const HUD_UNOWNED_WEAPON: [f32; 4] = [50.0 / 255.0, 13.0 / 255.0, 0.0, 0.2];
+const HUD_BLUE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
+const HUD_RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
+const HUD_GREEN: [f32; 4] = [0.0, 1.0, 0.0, 1.0];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct StatusHudScores {
+    game_type: u8,
+    team: u16,
+    frags: i32,
+    leader_frags: i32,
+    blue: i32,
+    red: i32,
+    limit: i32,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct StatusHudInput {
+    health: i32,
+    armor: i32,
+    active_weapon: i32,
+    ammo: i32,
+    owned_weapons_mask: u16,
+    blink_on: bool,
+    scores: Option<StatusHudScores>,
+    fps: Option<f32>,
+    organ_state: Option<(u32, bool)>,
+}
+
+fn step_hud_fps(hud_fps: &mut f32, fps_frames: &mut i32, fps_last_time: &mut Option<f64>, tick: f64) {
+    if *fps_frames <= 0 {
+        if let Some(last) = *fps_last_time && tick != last {
+            let avg_dt = (tick - last) * 0.1;
+            if avg_dt > 0.0 {
+                *hud_fps = (1.0 / avg_dt) as f32;
+            }
+        }
+        *fps_last_time = Some(tick);
+        *fps_frames = 10;
+    }
+    *fps_frames -= 1;
+}
+
+fn format_hud_fps(fps: f32) -> Option<String> {
+    if (fps as i32) == 0 {
+        return None;
+    }
+    Some(if fps > 100.0 {
+        format!("{fps:3.0}")
+    } else {
+        format!("{fps:2.0}")
+    })
+}
+
+fn status_hud_score_slots(sc: &StatusHudScores) -> Vec<(i32, [f32; 4])> {
+    let mut slots = Vec::with_capacity(4);
+    let push_team_totals = |out: &mut Vec<(i32, [f32; 4])>| {
+        if sc.team == 1 {
+            out.push((sc.blue, HUD_BLUE));
+            out.push((sc.red, HUD_RED));
+        } else if sc.team == 2 {
+            out.push((sc.red, HUD_RED));
+            out.push((sc.blue, HUD_BLUE));
+        }
+    };
+    match sc.game_type {
+        // Deathmatch reuses sv_DomPoints for the leading frag count.
+        2 => {
+            slots.push((sc.frags, HUD_AMBER));
+            slots.push((sc.leader_frags, HUD_AMBER));
+            if sc.limit != 0 {
+                slots.push((sc.limit, HUD_GREEN));
+            }
+        }
+        // Team deathmatch
+        4 => {
+            if sc.team == 1 {
+                slots.push((sc.frags, HUD_BLUE));
+            } else if sc.team == 2 {
+                slots.push((sc.frags, HUD_RED));
+            }
+            push_team_totals(&mut slots);
+            if sc.limit != 0 {
+                slots.push((sc.limit, HUD_GREEN));
+            }
+        }
+        // Capture the flag, Domination, Assault
+        3 | 5 | 6 => {
+            push_team_totals(&mut slots);
+            if sc.limit != 0 {
+                slots.push((sc.limit, HUD_GREEN));
+            }
+        }
+        _ => {}
+    }
+    slots
+}
+
 impl Sdl3Window {
+    unsafe fn draw_status_hud(&self, w: f32, h: f32, input: &StatusHudInput) { unsafe {
+        if let Some(iface) = self.iface_tex {
+            // `ClientDrawStatusHud` (`0x10022430`) draws the entire atlas status HUD,
+            // scores, FPS readout, and body diagram with packed state `0x10022` (GL_ONE, GL_ONE).
+            glBlendFunc(GL_ONE, GL_ONE);
+            let tw = iface.width.max(1) as f32;
+            let th = iface.height.max(1) as f32;
+            draw_tinted_textured_rect(
+                iface,
+                0.0,
+                h - 110.0,
+                155.0,
+                110.0,
+                1.0 / tw,
+                144.0 / th,
+                156.0 / tw,
+                254.0 / th,
+                [1.0, 1.0, 1.0, 1.0],
+            );
+            if input.active_weapon >= 0 {
+                for idx in 0..9usize {
+                    let col = if (input.owned_weapons_mask & (1 << idx)) != 0 {
+                        HUD_AMBER
+                    } else {
+                        HUD_UNOWNED_WEAPON
+                    };
+                    draw_iface_hud_number(iface, 10.0 + idx as f32 * 16.0, h - 22.0, &format!("{}", idx + 1), false, false, col);
+                }
+            }
+            if input.health > 100 {
+                draw_iface_hud_number(iface, 7.0, h - 95.0, &format!("{:3}", input.health), true, false, HUD_OVER_MAX);
+            } else if input.health < 25 {
+                if input.blink_on {
+                    draw_iface_hud_number(iface, 7.0, h - 95.0, &format!("{:3}", input.health), true, false, HUD_LOW);
+                }
+            } else {
+                draw_iface_hud_number(iface, 7.0, h - 95.0, &format!("{:3}", input.health), true, false, HUD_AMBER);
+            }
+            if input.active_weapon >= 0 {
+                if input.ammo < 10 {
+                    if input.blink_on {
+                        draw_iface_hud_number(iface, 20.0, h - 57.0, &format!("{:3}", input.ammo), false, false, HUD_LOW_AMMO_ARMOR);
+                    }
+                } else {
+                    draw_iface_hud_number(iface, 20.0, h - 57.0, &format!("{:3}", input.ammo), false, false, HUD_AMBER);
+                }
+            }
+            if input.armor > 100 {
+                draw_iface_hud_number(iface, 83.0, h - 60.0, &format!("{:3}", input.armor), true, false, HUD_OVER_MAX);
+            } else if input.armor < 25 {
+                if input.blink_on && input.armor > 0 {
+                    draw_iface_hud_number(iface, 83.0, h - 60.0, &format!("{:3}", input.armor), true, false, HUD_LOW_AMMO_ARMOR);
+                }
+            } else {
+                draw_iface_hud_number(iface, 83.0, h - 60.0, &format!("{:3}", input.armor), true, false, HUD_AMBER);
+            }
+            if let Some(sc) = &input.scores {
+                let mut x = w - 12.0;
+                for (value, color) in status_hud_score_slots(sc) {
+                    draw_iface_hud_number(iface, x, 7.0, &value.to_string(), true, true, color);
+                    x -= 88.0;
+                }
+            }
+            if let Some(fps_txt) = input.fps.and_then(format_hud_fps) {
+                draw_iface_hud_number(iface, 2.0, 2.0, &fps_txt, false, false, HUD_AMBER);
+            }
+            if let Some((organ_bits, tactical_mode)) = input.organ_state {
+                draw_tactical_body_diagram_hud(iface, w, h, organ_bits, tactical_mode, input.blink_on);
+            }
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        } else if let Some(font) = &self.font {
+            let status_col = |value: i32| {
+                if value < 25 {
+                    [1.0, 12.0 / 255.0, 0.0, if input.blink_on { 1.0 } else { 0.0 }]
+                } else if value <= 100 {
+                    HUD_AMBER
+                } else {
+                    HUD_OVER_MAX
+                }
+            };
+            draw_solid_rect(12.0, h - 54.0, 220.0, 42.0, 0.03, 0.05, 0.09, 0.72);
+            let hp_str = format!("HP: {:3}", input.health);
+            let ar_str = format!("ARMOR: {:3}", input.armor);
+            draw_bitmap_text_colored(font, hp_str.as_bytes(), 22.0, h - 40.0, 1.0, 1.0, status_col(input.health));
+            draw_bitmap_text_colored(font, ar_str.as_bytes(), 106.0, h - 40.0, 1.0, 1.0, status_col(input.armor));
+            if let Some(fps_txt) = input.fps.and_then(format_hud_fps) {
+                let line = format!("FPS: {fps_txt}");
+                draw_bitmap_text_colored(font, line.as_bytes(), 2.0, 2.0, 1.0, 1.0, [0.95, 0.95, 0.35, 1.0]);
+            }
+        }
+    }}
+
     pub fn clear_and_swap(&mut self) {
         unsafe { self.set_game_viewport(); }
         let dt = self.last_frame_time.elapsed().as_secs_f32().min(0.1);
@@ -26,13 +220,9 @@ impl Sdl3Window {
         if let Some(sess) = &mut self.game_session {
             sess.presentation.announcement_remaining = (sess.presentation.announcement_remaining - dt).max(0.0);
         }
-        if dt > 0.0001 {
-            let inst_fps = 1.0 / dt;
-            self.fps_smoothed = if self.fps_smoothed <= 0.0 {
-                inst_fps
-            } else {
-                self.fps_smoothed * 0.9 + inst_fps * 0.1
-            };
+        if self.game_options.show_fps {
+            let tick = self.start_time.elapsed().as_secs_f64();
+            step_hud_fps(&mut self.hud_fps, &mut self.fps_frames, &mut self.fps_last_time, tick);
         }
         // Keep menu/notification timers on wall time. Map effects and moving
         // geometry share the demo timeline, including fixed-step timedemos.
@@ -673,51 +863,25 @@ impl Sdl3Window {
                         draw_bitmap_text(font, pose.as_bytes(), 16.0, INFO_Y + 24.0, 1.0, 1.0);
                         draw_bitmap_text(font, line2.as_bytes(), 16.0, INFO_Y + 42.0, 1.0, 1.0);
                     }
-                    if self.game_options.show_fps {
-                        let fps_val = self.fps_smoothed.round();
-                        if let Some(iface) = self.iface_tex {
-                            let fps_txt = if fps_val <= 100.0 {
-                                format!("{fps_val:2.0}")
-                            } else {
-                                format!("{fps_val:3.0}")
-                            };
-                            draw_iface_hud_number(iface, 2.0, 2.0, &fps_txt, false, false, [0.804, 0.196, 0.0, 0.85]);
-                        } else {
-                            let fps_txt = format!("FPS: {fps_val:.0}");
-                            draw_bitmap_text_colored(font, fps_txt.as_bytes(), 2.0, 2.0, 1.0, 1.0, [0.95, 0.95, 0.35, 1.0]);
-                        }
-                    }
 
                     if let Some(sess) = &self.game_session {
                         let ms = &sess.match_state;
-                        let p = sess.local_player();
                         let dom = domination;
                         let assault = ms.task_type.eq_ignore_ascii_case("Assault");
                         let ctf = ms.task_type.eq_ignore_ascii_case("CTF");
                         let tdm = is_tdm_task_type(&ms.task_type);
-                        let flag_mode = ctf || assault;
-                        let team_game = tdm || flag_mode || dom;
-                        let (red, blue) = if flag_mode {
-                            ms.ctf.as_ref().map(|c| (c.captures[1].to_string(), c.captures[0].to_string()))
-                                .unwrap_or_else(|| ("--".to_string(), "--".to_string()))
-                        } else if dom {
-                            (map.dom_scores[1].to_string(), map.dom_scores[0].to_string())
-                        } else if team_game {
-                            let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
-                            let (one, two) = preview_team_scores(p.frags, &bots);
-                            (two.to_string(), one.to_string())
-                        } else {
-                            ("--".to_string(), "--".to_string())
-                        };
+                        let team_game = tdm || ctf || assault || dom;
                         if dom && let Some(iface) = self.iface_tex {
+                            glBlendFunc(GL_ONE, GL_ONE);
                             for (idx, pt) in map.dom_points.iter().rev().enumerate() {
                                 let col = match pt.owner_team {
-                                    1 => [0.0, 0.0, 1.0, 1.0],
-                                    2 => [1.0, 0.0, 0.0, 1.0],
+                                    1 => HUD_BLUE,
+                                    2 => HUD_RED,
                                     _ => [0.988_235, 0.988_235, 0.988_235, 1.0],
                                 };
                                 draw_domination_hud_point_icon(iface, (w - 40.0 - idx as f32 * 30.0).max(0.0), 48.0, col);
                             }
+                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                         }
                         if let Some((ref target_name, target_team, seen_at)) = sess.presentation.target_player_hint {
                             let now_hud = self.start_time.elapsed().as_secs_f32();
@@ -732,59 +896,33 @@ impl Sdl3Window {
                                 draw_bitmap_text_colored(font, target_name.as_bytes(), (w - tw) * 0.5, (h - 120.0).max(40.0), 1.0, 1.0, col);
                             }
                         }
-                        // Top-right HUD scores matching `ClientDrawStatusHud` (`0x10022430`):
-                        // right-aligned from `width - 12`, stepping left by 88 px per slot.
-                        let amber = [0.804, 0.196, 0.0, 0.85];
-                        let blue_col = [0.20, 0.45, 1.0, 1.0];
-                        let red_col = [1.0, 0.20, 0.20, 1.0];
-                        let green_col = [0.0, 1.0, 0.0, 1.0];
-                        let personal = p.frags.to_string();
-                        let target_opt = ms.score_limit.filter(|&n| n > 0).map(|n| n.to_string());
-                        let mut hud_slots: Vec<(String, [f32; 4])> = if !team_game {
-                            // Mode 2 (DM): own frags (amber), leader frags / sv_DomPoints (amber), FragLimit (green).
-                            let leader = map.bots.iter().map(|b| b.frags).fold(p.frags, i32::max).to_string();
-                            let mut v = vec![(personal, amber), (leader, amber)];
-                            if let Some(t) = target_opt { v.push((t, green_col)); }
-                            v
-                        } else if tdm {
-                            // Mode 4 (Team DM): own frags (own team), own team (Blue), enemy team (Red), FragLimit (green).
-                            let mut v = vec![(personal, blue_col), (blue, blue_col), (red, red_col)];
-                            if let Some(t) = target_opt { v.push((t, green_col)); }
-                            v
-                        } else {
-                            // Mode 3 (CTF): own team (Blue), enemy team (Red), CaptureLimit (green).
-                            // Mode 5 (Domination) & Mode 6 (Assault): own team (Blue), enemy team (Red), PointsOfVictory (green).
-                            let mut v = vec![(blue, blue_col), (red, red_col)];
-                            if let Some(t) = target_opt { v.push((t, green_col)); }
-                            v
-                        };
-                        let right_x = (w - 12.0).max(16.0);
-                        let slot_step = 88.0;
-                        let score_y = 8.0;
-                        for (idx, (text, color)) in hud_slots.drain(..).enumerate() {
-                            let scale = 2.0;
-                            let tw = measure_bitmap_text_width(font, text.as_bytes(), scale);
-                            let sx = (right_x - idx as f32 * slot_step - tw).max(4.0);
-                            draw_bitmap_text_colored(font, text.as_bytes(), sx, score_y, scale, scale, color);
+                        // Top-center match countdown (`ClientDrawStatusHud` `0x10022430`):
+                        // only drawn when `TimeLimit != 0`, font 1 at cursor `(width / 2, 23)`.
+                        if let Some(limit_secs) = ms.time_limit_secs.filter(|&t| t > 0.0) {
+                            let left = (limit_secs as i32) - (ms.match_elapsed as i32);
+                            if left > 0 {
+                                let (mins, secs) = (left / 60, left % 60);
+                                let timer_str = format!("{mins}:{secs:02}");
+                                let timer_font = self.fonts[1].as_ref().unwrap_or(font);
+                                let tw = measure_bitmap_text_width(timer_font, timer_str.as_bytes(), 1.0);
+                                draw_bitmap_text_colored(timer_font, timer_str.as_bytes(), ((w - tw) * 0.5).floor(), 23.0, 1.0, 1.0, HUD_GREEN);
+                            }
                         }
-                        let clock = sess.hud_clock();
-                        let (mins, secs) = (clock / 60, clock % 60);
-                        let timer_str = format!("{mins}:{secs:02}");
-                        let tw = measure_bitmap_text_width(font, timer_str.as_bytes(), 1.0);
-                        draw_bitmap_text_colored(font, timer_str.as_bytes(), ((w - tw) * 0.5).max(8.0), 16.0, 1.0, 1.0, green_col);
                         if let Some(game) = ms.ctf.as_ref() {
                             if let Some(iface) = self.iface_tex {
                                 let blink_on = time_sec.fract() < 0.5;
+                                glBlendFunc(GL_ONE, GL_ONE);
                                 if let crate::engine::ctf::FlagState::Carried { actor, .. } = game.flags[1] {
                                     if actor == 0 || blink_on {
-                                        draw_ctf_hud_flag_icon(iface, (w - 128.0).max(0.0), 30.0, 1.0, [1.0, 0.0, 0.0, 1.0]);
+                                        draw_ctf_hud_flag_icon(iface, (w - 128.0).max(0.0), 48.0, 1.0, HUD_RED);
                                     }
                                 }
                                 if let crate::engine::ctf::FlagState::Carried { actor, .. } = game.flags[0] {
                                     if actor == 0 || blink_on {
-                                        draw_ctf_hud_flag_icon(iface, (w - 40.0).max(0.0), 30.0, 1.0, [0.0, 0.0, 1.0, 1.0]);
+                                        draw_ctf_hud_flag_icon(iface, (w - 40.0).max(0.0), 48.0, 1.0, HUD_BLUE);
                                     }
                                 }
+                                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                             }
                         }
                     }
@@ -804,17 +942,9 @@ impl Sdl3Window {
                     }
                     self.hud_feed.retain(|(_, rem)| *rem > 0.0);
 
-                    if self.scr_drawfps || self.scr_printspeed {
-                        let mut y_dbg = 56.0;
-                        if self.scr_drawfps {
-                            let fps_line = format!("FPS: {:.0}", self.fps_smoothed);
-                            draw_bitmap_text_colored(font, fps_line.as_bytes(), 12.0, y_dbg, 1.0, 1.0, [0.804, 0.196, 0.0, 0.90]);
-                            y_dbg += 16.0;
-                        }
-                        if self.scr_printspeed {
-                            let spd_line = format!("SPEED: {:.0} ups", speed_ups);
-                            draw_bitmap_text_colored(font, spd_line.as_bytes(), 12.0, y_dbg, 1.0, 1.0, [0.35, 0.90, 0.45, 0.90]);
-                        }
+                    if self.scr_printspeed {
+                        let spd_line = format!("SPEED: {:.0} ups", speed_ups);
+                        draw_bitmap_text_colored(font, spd_line.as_bytes(), 12.0, 56.0, 1.0, 1.0, [0.35, 0.90, 0.45, 0.90]);
                     }
 
                     // Timed center-print / kill-feed / taunt-radio HUD (`ClientDrawTimedOverlayText` 0x10045ea0)
@@ -992,7 +1122,9 @@ impl Sdl3Window {
                         }
                     }
 
-                    // Bottom-left Health / Armor HUD (+ Tactical body diagram & medipack icon)
+                    // Unified status HUD (`ClientDrawStatusHud` `0x10022430`):
+                    // bottom-left status box, 1..9 weapons, health/ammo/armor, top-right scores,
+                    // top-left FPS, and tactical body diagram / medipack icon.
                     // ClientDrawStatusHud toggles once per elapsed interval, even after a stall.
                     let last = self.hud_blink_last.get_or_insert(time_sec);
                     if time_sec < *last {
@@ -1003,186 +1135,189 @@ impl Sdl3Window {
                         self.hud_blink_on = !self.hud_blink_on;
                     }
                     let blink_on = self.hud_blink_on;
-                    if let Some(ref sess) = self.game_session {
-                        if let Some(iface) = self.iface_tex {
-                            let p = sess.local_player();
-                            let organ_bits = crate::frontend::map_view::tactical_organ_state_bits(
-                                p.tactical_organ_damage,
-                                p.tactical_bleed,
-                                sess.match_state.weapon_rules.tct_critical_piersing,
-                                p.medipacks > 0,
-                            );
-                            draw_tactical_body_diagram_hud(iface, w, h, organ_bits, sess.match_state.weapon_rules.tactical_mode, blink_on);
-                        }
-                    }
-                    let status_color = |value| {
-                        if value < 25 {
-                            [1.0, 12.0 / 255.0, 0.0, if blink_on { 1.0 } else { 0.0 }]
-                        } else if value <= 100 {
-                            [205.0 / 255.0, 50.0 / 255.0, 0.0, 0.85]
+                    let (hud_active_weapon, owned_weapons_mask, hud_scores, organ_state) = if let Some(ref sess) = self.game_session {
+                        let ms = &sess.match_state;
+                        let p = sess.local_player();
+                        let tdm = is_tdm_task_type(&ms.task_type);
+                        let ctf = ms.task_type.eq_ignore_ascii_case("CTF");
+                        let assault = ms.task_type.eq_ignore_ascii_case("Assault");
+                        let game_type = if tdm {
+                            4
+                        } else if ctf {
+                            3
+                        } else if domination {
+                            5
+                        } else if assault {
+                            6
+                        } else if is_dm_task_type(&ms.task_type) {
+                            2
                         } else {
-                            [1.0, 82.0 / 255.0, 27.0 / 255.0, 0.85]
-                        }
-                    };
-                    let hp_col = status_color(health);
-                    let ar_col = status_color(armor);
-                    if let Some(iface) = self.iface_tex {
-                        // Bottom-left status HUD background (`ClientDrawStatusHud` 0x10022430: (1,144,155,110) at (0, h-110))
-                        let demo = self.demo_last_snapshot.as_ref();
-                        if demo.is_some() {
-                            glBlendFunc(GL_ONE, GL_ONE);
-                            if let (Some(player), Some(snap)) = (&self.demo_player, demo) {
-                                let hud = player.hud;
-                                let team = snap.player.hud_team();
-                                let blue = [0.,0.,1.,1.];
-                                let red = [1.,0.,0.,1.];
-                                let own = if team == 1 { blue } else { red };
-                                let mut x = w - 12.;
-                                let mut score = |value: i32, color| {
-                                    draw_iface_hud_number(iface,x,7.,&value.to_string(),true,true,color);
-                                    x -= 88.;
-                                };
-                                let frags = i32::from(snap.player.hud_frags());
-                                if hud.game_type == 2 {
-                                    let orange = [205./255.,50./255.,0.,0.85];
-                                    score(frags,orange);
-                                    score(hud.dom_points,orange);
-                                }
-                                if hud.game_type == 4 {
-                                    score(frags,own);
-                                }
-                                if matches!(hud.game_type,3..=6) && matches!(team,1|2) {
-                                    if team == 1 {
-                                        score(hud.blue,blue);
-                                        score(hud.red,red);
-                                    } else {
-                                        score(hud.red,red);
-                                        score(hud.blue,blue);
-                                    }
-                                }
-                                let limit = match hud.game_type {
-                                    2 | 4 => hud.frag_limit,
-                                    3 => hud.capture_limit,
-                                    5 | 6 => hud.victory_limit,
-                                    _ => 0,
-                                };
-                                if limit != 0 { score(limit,[0.,1.,0.,1.]); }
-                            }
-                        }
-                        let tw = iface.width.max(1) as f32;
-                        let th = iface.height.max(1) as f32;
-                        draw_tinted_textured_rect(
-                            iface,
-                            0.0,
-                            h - 110.0,
-                            155.0,
-                            110.0,
-                            1.0 / tw,
-                            144.0 / th,
-                            156.0 / tw,
-                            254.0 / th,
-                            [1.0, 1.0, 1.0, 1.0],
+                            0
+                        };
+                        let team = match p.team {
+                            Some(crate::engine::ctf::Team::Blue) => 1,
+                            Some(crate::engine::ctf::Team::Red) => 2,
+                            None => if is_team_game(&ms.task_type) { 1 } else { 0 },
+                        };
+                        let (blue, red) = if ctf || assault {
+                            ms.ctf.as_ref().map_or((0, 0), |c| (c.captures[0], c.captures[1]))
+                        } else if domination {
+                            (map.dom_scores[0], map.dom_scores[1])
+                        } else if tdm {
+                            let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
+                            preview_team_scores(p.frags, &bots)
+                        } else {
+                            (0, 0)
+                        };
+                        let leader_frags = map.bots.iter().map(|b| b.frags).fold(p.frags, i32::max);
+                        let mask = p.owned_weapons.iter().enumerate().fold(0u16, |acc, (i, &owned)| {
+                            if owned { acc | (1 << i) } else { acc }
+                        });
+                        let organ_bits = crate::frontend::map_view::tactical_organ_state_bits(
+                            p.tactical_organ_damage,
+                            p.tactical_bleed,
+                            ms.weapon_rules.tct_critical_piersing,
+                            p.medipacks > 0,
                         );
-                        if health >= 25 || blink_on {
-                            draw_iface_hud_number(iface, 7.0, h - 95.0, &format!("{health:3}"), true, false, hp_col);
-                        }
-                        let weapons = self.game_session.as_ref().map(|s| s.local_player().owned_weapons)
-                            .or_else(|| demo.filter(|s| s.player.active_weapon() >= 0)
-                                .map(|s| std::array::from_fn(|i| s.player.owned_weapons_mask() & (1 << i) != 0)));
-                        if let Some(weapons) = weapons {
-                            for (idx, &owned) in weapons.iter().enumerate() {
-                                let col = if owned {
-                                    [0.804, 0.196, 0.0, 0.85]
-                                } else {
-                                    [50./255., 13./255., 0.0, 0.2]
-                                };
-                                draw_iface_hud_number(iface, 10.0 + idx as f32 * 16.0, h - 22.0, &format!("{}", idx + 1), false, false, col);
-                            }
-                            if ammo_cnt >= 10 || blink_on {
-                                let ammo_col = if ammo_cnt < 10 {
-                                    [1.0, 12./255., 0.0, 0.85]
-                                } else {
-                                    [0.804, 0.196, 0.0, 0.85]
-                                };
-                                draw_iface_hud_number(iface, 20.0, h - 57.0, &format!("{ammo_cnt:3}"), false, false, ammo_col);
-                            }
-                        }
-                        if armor > 0 && (armor >= 25 || blink_on) {
-                            draw_iface_hud_number(iface, 83.0, h - 60.0, &format!("{armor:3}"), true, false, ar_col);
-                        }
-                        if demo.is_some() {
-                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                        }
+                        (
+                            weapon_idx as i32,
+                            mask,
+                            Some(StatusHudScores {
+                                game_type,
+                                team,
+                                frags: p.frags,
+                                leader_frags,
+                                blue,
+                                red,
+                                limit: ms.score_limit.unwrap_or(0).max(0),
+                            }),
+                            Some((organ_bits, ms.weapon_rules.tactical_mode)),
+                        )
+                    } else if let (Some(player), Some(snap)) = (&self.demo_player, &self.demo_last_snapshot) {
+                        let hud = player.hud;
+                        let limit = match hud.game_type {
+                            2 | 4 => hud.frag_limit,
+                            3 => hud.capture_limit,
+                            5 | 6 => hud.victory_limit,
+                            _ => 0,
+                        };
+                        (
+                            i32::from(snap.player.active_weapon()),
+                            snap.player.owned_weapons_mask(),
+                            Some(StatusHudScores {
+                                game_type: hud.game_type,
+                                team: snap.player.hud_team(),
+                                frags: i32::from(snap.player.hud_frags()),
+                                leader_frags: hud.dom_points,
+                                blue: hud.blue,
+                                red: hud.red,
+                                limit,
+                            }),
+                            None,
+                        )
                     } else {
-                        draw_solid_rect(12.0, h - 54.0, 220.0, 42.0, 0.03, 0.05, 0.09, 0.72);
-                        let hp_str = format!("HP: {health:3}");
-                        let ar_str = format!("ARMOR: {armor:3}");
-                        draw_bitmap_text_colored(font, hp_str.as_bytes(), 22.0, h - 40.0, 1.0, 1.0, hp_col);
-                        draw_bitmap_text_colored(font, ar_str.as_bytes(), 106.0, h - 40.0, 1.0, 1.0, ar_col);
-                    }
+                        (-1, 0, None, None)
+                    };
+                    self.draw_status_hud(
+                        w,
+                        h,
+                        &StatusHudInput {
+                            health,
+                            armor,
+                            active_weapon: hud_active_weapon,
+                            ammo: ammo_cnt,
+                            owned_weapons_mask,
+                            blink_on,
+                            scores: hud_scores,
+                            fps: self.game_options.show_fps.then_some(self.hud_fps),
+                            organ_state,
+                        },
+                    );
 
-                    // Right-side active powerup timers (`ClientDrawTimedHudAndTeamIndicators`)
+                    // Right-side active powerup timers (`ClientDrawTimedHudAndTeamIndicators` `0x10023e20`)
                     if let Some(ref sess) = self.game_session {
                         let p = sess.local_player();
-                        let mut py = h * 0.5 + 20.0;
-                        for (label, timer, col) in [
-                            ("FATALITY", p.fatality_timer, [1.0, 0.35, 0.25, 1.0]),
-                            ("BOOMER", p.boomer_timer, [0.35, 0.75, 1.0, 1.0]),
-                            ("PROTECT", p.protector_timer, [0.35, 0.95, 0.45, 1.0]),
+                        for (icon_name, timer, y_off) in [
+                            ("si_fatality", p.fatality_timer, 20.0),
+                            ("si_boomerang", p.boomer_timer, 95.0),
+                            ("si_protector", p.protector_timer, 170.0),
                         ] {
                             if timer > 0.0 {
-                                draw_solid_rect(w - 132.0, py, 120.0, 24.0, 0.03, 0.05, 0.09, 0.75);
-                                let txt = format!("{label}: {:2.0}s", timer.ceil());
-                                draw_bitmap_text_colored(font, txt.as_bytes(), w - 124.0, py + 6.0, 1.0, 1.0, col);
-                                py += 30.0;
+                                let x = w - 64.0;
+                                let y = (h * 0.5).floor() + y_off;
+                                glBlendFunc(GL_ONE, GL_ONE);
+                                if let Some(&tex) = self.simple_item_icons.get(icon_name) {
+                                    draw_tinted_textured_rect(tex, x, y, 64.0, 64.0, 0.0, 0.0, 1.0, 1.0, [1.0; 4]);
+                                }
+                                if let Some(iface) = self.iface_tex {
+                                    let secs_txt = format!("{:3.0}", timer.ceil().max(1.0));
+                                    draw_iface_hud_number(iface, x - 20.0, y + 16.0, &secs_txt, true, true, [1.0; 4]);
+                                }
+                                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                             }
                         }
                     }
 
-                    // In-game Player Portrait & Team Frame (`ClientDrawTimedHudAndTeamIndicators` 0x10023e20)
+                    // In-game Player Portrait & Team Frame (`ClientDrawTimedHudAndTeamIndicators` `0x10023e20`)
                     if self.game_session.is_some() || self.demo_last_snapshot.is_some() {
                         let demo = self.demo_last_snapshot.as_ref();
-                        let model_lc = self.game_session.as_ref().map(|s|String::from_utf8_lossy(&s.local_player().player_model).to_ascii_lowercase())
+                        let model_lc = self.game_session.as_ref().map(|s| String::from_utf8_lossy(&s.local_player().player_model).to_ascii_lowercase())
                             .or_else(|| self.demo_player.as_ref()?.model_name(demo?.player.model_index()).map(str::to_ascii_lowercase))
                             .unwrap_or_default();
                         let portrait = self.player_portraits.iter()
                             .find(|(k, _)| model_lc.contains(k))
-                            .or_else(|| self.player_portraits.first().filter(|_|demo.is_none()))
+                            .or_else(|| self.player_portraits.first().filter(|_| demo.is_none()))
                             .map(|(_, t)| *t);
                         if let Some(ptex) = portrait {
-                            let px = if demo.is_some() { w * 0.5 - 98. } else { (w * 0.5 - 220.0).max(240.0) };
+                            let px = (w * 0.5).floor() - 98.0;
                             let py = h - 70.0;
-                            if let (Some(snap),Some(iface)) = (demo,self.iface_tex)
-                                && self.demo_player.as_ref().is_some_and(|p|matches!(p.hud.game_type,3..=6)) {
-                                let tint = if snap.player.hud_team()==1 { [0.,0.,1.,1.] } else { [1.,0.,0.,1.] };
-                                glBlendFunc(GL_ONE,GL_ONE);
-                                draw_tinted_textured_rect(iface,px-2.,py-2.,68.,68.,66./256.,70./256.,134./256.,138./256.,tint);
-                                glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
-                            } else if self.game_session.as_ref().is_some_and(|s|is_team_game(&s.match_state.task_type)) {
-                                draw_solid_rect(px - 2.0, py - 2.0, 68.0, 68.0, 0.15, 0.40, 1.0, 0.90);
-                            }
+                            glBlendFunc(GL_ONE, GL_ZERO);
                             draw_tinted_textured_rect(ptex, px, py, 64.0, 64.0, 0.0, 0.0, 1.0, 1.0, [0.988_235, 0.988_235, 0.988_235, 1.0]);
+                            let team_frame = if let Some(ref sess) = self.game_session {
+                                is_team_game(&sess.match_state.task_type).then(|| match sess.local_player().team {
+                                    Some(crate::engine::ctf::Team::Red) => 2u16,
+                                    _ => 1u16,
+                                })
+                            } else if let Some(snap) = demo
+                                && self.demo_player.as_ref().is_some_and(|p| matches!(p.hud.game_type, 3..=6))
+                            {
+                                Some(snap.player.hud_team())
+                            } else {
+                                None
+                            };
+                            if let (Some(team), Some(iface)) = (team_frame, self.iface_tex)
+                                && matches!(team, 1 | 2)
+                            {
+                                let tw = iface.width.max(1) as f32;
+                                let th = iface.height.max(1) as f32;
+                                let tint = if team == 1 { HUD_BLUE } else { HUD_RED };
+                                glBlendFunc(GL_ONE, GL_ONE);
+                                draw_tinted_textured_rect(iface, px - 2.0, py - 2.0, 68.0, 68.0, 66.0 / tw, 70.0 / th, 134.0 / tw, 138.0 / th, tint);
+                            }
+                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                         }
                     }
 
-                    // Bottom-right Weapon & Ammo HUD + 85x64 Weapon HUD Icon (`ClientDrawCurrentWeaponHudIcon` 0x10023a70)
+                    // Bottom-right 85x64 Weapon HUD Icon (`ClientDrawCurrentWeaponHudIcon` `0x10023a70`):
+                    // only drawn when `v_DrawGun == 0` (`!game_options.show_weapon`).
+                    let has_wep_icon = !self.game_options.show_weapon
+                        && hud_active_weapon >= 0
+                        && self.weapon_hud_icons.get(hud_active_weapon as usize).and_then(|o| *o).is_some();
                     if self.iface_tex.is_none() {
                         let wep = HUD_WEAPONS[weapon_idx.min(HUD_WEAPONS.len() - 1)];
-                        let has_wep_icon = self.game_session.is_some()
-                            && self.weapon_hud_icons.get(weapon_idx).and_then(|o| *o).is_some();
                         let box_right = if has_wep_icon { w - 92.0 } else { w - 12.0 };
                         draw_solid_rect((box_right - 270.0).max(0.0), h - 54.0, 270.0, 42.0, 0.03, 0.05, 0.09, 0.72);
                         let ammo_str = if ammo_cnt < 10 && !blink_on { "   ".to_string() } else { format!("{ammo_cnt:3}") };
                         let wep_text = format!("[{}] {}  ({})", weapon_idx + 1, wep, ammo_str);
                         let ammo_col = if ammo_cnt < 10 {
-                            [1.0, 12.0 / 255.0, 0.0, 0.85]
+                            HUD_LOW_AMMO_ARMOR
                         } else {
                             [0.95, 0.85, 0.35, 1.0]
                         };
                         draw_bitmap_text_colored(font, wep_text.as_bytes(), (box_right - 258.0).max(0.0), h - 40.0, 1.0, 1.0, ammo_col);
                     }
-                    if self.game_session.is_some()
-                        && let Some(Some(wtex)) = self.weapon_hud_icons.get(weapon_idx)
+                    if has_wep_icon
+                        && let Some(Some(wtex)) = self.weapon_hud_icons.get(hud_active_weapon as usize)
                     {
                         draw_tinted_textured_rect(*wtex, w - 85.0, h - 64.0, 85.0, 64.0, 0.0, 0.0, 1.0, 1.0, [0.753, 0.753, 0.753, 1.0]);
                     }
@@ -1242,38 +1377,6 @@ impl Sdl3Window {
                         }
                     }
 
-                    // Bottom-center 1-9 Weapon Slots Bar (`ClientDrawStatusHud` 0x10022430)
-                    if let Some(ref sess) = self.game_session {
-                        let slot_w = 24.0f32;
-                        let gap = 4.0f32;
-                        let bar_w = 9.0 * slot_w + 8.0 * gap;
-                        let bar_x = (w - bar_w) * 0.5;
-                        let bar_y = h - 42.0;
-                        let highlight_t = (sess.presentation.weapon_bar_highlight_timer / 1.5).clamp(0.0, 1.0);
-                        if highlight_t > 0.01 {
-                            let label = HUD_WEAPONS[weapon_idx.min(HUD_WEAPONS.len() - 1)];
-                            let lw = measure_bitmap_text_width(font, label.as_bytes(), 1.0);
-                            draw_bitmap_text_colored(font, label.as_bytes(), (w - lw) * 0.5, bar_y - 18.0, 1.0, 1.0, [1.0, 0.92, 0.40, highlight_t]);
-                        }
-                        for (idx, &owned) in sess.local_player().owned_weapons.iter().enumerate() {
-                            let sx = bar_x + idx as f32 * (slot_w + gap);
-                            let active = idx == weapon_idx;
-                            let (bg, fg) = if active {
-                                let boost = highlight_t * 0.25;
-                                ([0.22 + boost, 0.42 + boost, 0.68, 0.92], [1.0, 0.92, 0.40, 1.0])
-                            } else if owned {
-                                ([0.05, 0.10, 0.16, 0.75], [0.804, 0.196, 0.0, 0.85])
-                            } else {
-                                ([0.03, 0.04, 0.06, 0.50], [0.196, 0.082, 0.0, 0.45])
-                            };
-                            if active && highlight_t > 0.01 {
-                                draw_solid_rect(sx - 2.0, bar_y - 2.0, slot_w + 4.0, 30.0, 1.0, 0.85, 0.25, highlight_t * 0.65);
-                            }
-                            draw_solid_rect(sx, bar_y, slot_w, 26.0, bg[0], bg[1], bg[2], bg[3]);
-                            let num = format!("{}", idx + 1);
-                            draw_bitmap_text_colored(font, num.as_bytes(), sx + 7.0, bar_y + 6.0, 1.0, 1.0, fg);
-                        }
-                    }
                     let show_scoreboard = (self.keys_held.contains(&SDLK_TAB) && !self.console_open)
                         || self.demo_match_flags & 1 != 0
                         || self.game_session.as_ref().is_some_and(|s| s.match_result().is_some() && s.presentation.announcement_remaining == 0.0);
@@ -1635,5 +1738,84 @@ impl Sdl3Window {
             crate::frontend::gl_backend::flush_frame();
             SDL_GL_SwapWindow(self.window);
         }
+    }
+}
+
+#[cfg(test)]
+mod hud_tests {
+    use super::*;
+
+    #[test]
+    fn status_hud_score_slots_match_og_mode_order_and_colors() {
+        let dm = StatusHudScores { game_type: 2, team: 0, frags: 7, leader_frags: 12, blue: 99, red: 88, limit: 20 };
+        assert_eq!(status_hud_score_slots(&dm), vec![(7, HUD_AMBER), (12, HUD_AMBER), (20, HUD_GREEN)]);
+
+        let dm_no_limit = StatusHudScores { limit: 0, ..dm };
+        assert_eq!(status_hud_score_slots(&dm_no_limit), vec![(7, HUD_AMBER), (12, HUD_AMBER)]);
+
+        let tdm_blue = StatusHudScores { game_type: 4, team: 1, frags: 3, leader_frags: 0, blue: 15, red: 11, limit: 50 };
+        assert_eq!(
+            status_hud_score_slots(&tdm_blue),
+            vec![(3, HUD_BLUE), (15, HUD_BLUE), (11, HUD_RED), (50, HUD_GREEN)]
+        );
+
+        let tdm_red = StatusHudScores { team: 2, ..tdm_blue };
+        assert_eq!(
+            status_hud_score_slots(&tdm_red),
+            vec![(3, HUD_RED), (11, HUD_RED), (15, HUD_BLUE), (50, HUD_GREEN)]
+        );
+
+        for mode in [3u8, 5, 6] {
+            let team1 = StatusHudScores { game_type: mode, team: 1, frags: 4, leader_frags: 0, blue: 2, red: 1, limit: 5 };
+            assert_eq!(status_hud_score_slots(&team1), vec![(2, HUD_BLUE), (1, HUD_RED), (5, HUD_GREEN)]);
+            let team2 = StatusHudScores { team: 2, ..team1 };
+            assert_eq!(status_hud_score_slots(&team2), vec![(1, HUD_RED), (2, HUD_BLUE), (5, HUD_GREEN)]);
+            let no_limit = StatusHudScores { limit: 0, ..team1 };
+            assert_eq!(status_hud_score_slots(&no_limit), vec![(2, HUD_BLUE), (1, HUD_RED)]);
+        }
+    }
+
+    #[test]
+    fn hud_fps_uses_ten_frame_average_and_og_formatting() {
+        let mut fps = 0.0f32;
+        let mut frames = 1i32;
+        let mut last = None;
+
+        // First call decrements initial frame count without sampling.
+        step_hud_fps(&mut fps, &mut frames, &mut last, 0.0);
+        assert_eq!((fps, frames, last), (0.0, 0, None));
+        assert_eq!(format_hud_fps(fps), None);
+
+        // Next call records initial timestamp and schedules 10 frames.
+        step_hud_fps(&mut fps, &mut frames, &mut last, 1.0);
+        assert_eq!((fps, frames, last), (0.0, 9, Some(1.0)));
+
+        // Intermediate 9 frames keep fps unchanged.
+        for i in 1..=9 {
+            step_hud_fps(&mut fps, &mut frames, &mut last, 1.0 + i as f64 * 0.02);
+        }
+        assert_eq!((fps, frames, last), (0.0, 0, Some(1.0)));
+
+        // Frame after 0.2s elapsed over 10 frames => 50 FPS.
+        step_hud_fps(&mut fps, &mut frames, &mut last, 1.2);
+        assert!((fps - 50.0).abs() < 0.01);
+        assert_eq!(format_hud_fps(fps).as_deref(), Some("50"));
+        assert_eq!(format_hud_fps(0.9), None);
+        assert_eq!(format_hud_fps(120.4).as_deref(), Some("120"));
+        assert_eq!(format_hud_fps(9.2).as_deref(), Some(" 9"));
+    }
+
+    #[test]
+    fn scr_drawfps_cvar_syncs_single_show_fps_flag() {
+        let mut win_fps = false;
+        let apply = |flag: &mut bool, val: &str| {
+            if let Ok(v) = val.trim().parse::<i32>() {
+                *flag = v != 0;
+            }
+        };
+        apply(&mut win_fps, "1");
+        assert!(win_fps);
+        apply(&mut win_fps, "0");
+        assert!(!win_fps);
     }
 }

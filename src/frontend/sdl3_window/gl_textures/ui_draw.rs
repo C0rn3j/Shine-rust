@@ -142,7 +142,8 @@ pub(in crate::frontend::sdl3_window) unsafe fn draw_iface_hud_number(
         .bytes()
         .map(|b| glyph_rect(b).map(|(_, _, w, _)| w).unwrap_or(default_w) + 2.0)
         .sum();
-    let mut cx = if right_align { x - total_w } else { x };
+    let mut cx = (if right_align { x - total_w } else { x }).trunc();
+    let y = y.trunc();
     let tw = iface.width.max(1) as f32;
     let th = iface.height.max(1) as f32;
     for b in text.bytes() {
