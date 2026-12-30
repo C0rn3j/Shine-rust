@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "65ac9820b112142c694b4b4694608943de5c6e06",
+  "revision": "636c2a4aa6667b5011d447ceafb2e907a84cdfc5",
   "targets": [
     {
       "name": "RendOGL",
@@ -92352,6 +92352,32 @@
               "raw_matched_bytes": 1560,
               "masked_matched_bytes": 1802,
               "reloc_bytes": 264,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_rlauncher_fire_check_3.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_RLAUNCHER_Fire_Check_3",
+              "va": "0x100b40c0",
+              "end_va": "0x100b57e4",
+              "orig_bytes": 5924,
+              "comp_bytes": 5924,
+              "raw_matched_bytes": 5085,
+              "masked_matched_bytes": 5924,
+              "reloc_bytes": 924,
               "exact": true,
               "status": "match"
             }

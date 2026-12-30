@@ -2988,7 +2988,8 @@
     "?Clear@RulePointers@@QAEXXZ": "0x10052c90",
     "??1LoadVariables@@QAE@XZ": "0x1004edd0",
     "_g_nNext_mark_group_id": "0x101a53c8",
-    "__real@4@4009a280000000000000": "0x1015a3cc"
+    "__real@4@4009a280000000000000": "0x1015a3cc",
+    "_g_nAiRLauncherFireCheck3Line": "0x103421d8"
   },
   "destructor_guards": {
     "src/ShineEng/registration/CServer.cpp": "0x102a7b30",
