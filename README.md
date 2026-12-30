@@ -46,7 +46,6 @@ Liberties taken:
 * `give all` command sets 200/200 not 100/100 for health/armor
 * Fix World Detail having inverted rule on long-range rendering, making Low render better than High at a distance (but not at short range)
 
-
 ## Modified Shine.exe
  * [Modified Shine.exe](https://github.com/C0rn3j/Shine-rust/releases) for the latest 2.20 patched copy of the game, which hooks into the C++ DLLs, and rewrites/patches portions of them in Rust, to implement various fixes
    * There's also debug modes for replacing `RendOGL.dll` and optionally even `ShineEng.dll` fully in Rust, which is only useful for development
@@ -87,6 +86,9 @@ The modified `Shine.exe`
 * Fixes the `status` command - correctly shows active-player count and player-row output
 * Overrides some functions to use our reimplemented Rust ones - this is an artefact of early RE and isn't really needed
 
+## C++ decomp
+
+1:1 C++ decomp of the original game - currently WIP and including ShineEng.dll, RendOGL.dll and RendD3D8.dll (TODO see what RendD3D.dll is about and maybe include the VR tracker for fun or figure out the light gun)
 
 # Game files
 
