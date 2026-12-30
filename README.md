@@ -24,11 +24,31 @@
 
 Hired Team: Trial Gold (2001) is a game from my childhood - I didn't want it to be lost to the ether.
 
+The game can be compared to Quake III Arena, mostly because NMG stole Q3 GPL'd [source code](https://github.com/id-Software/Quake-III-Arena) and based their Shine engine off that.
 
-This repo [provides](https://github.com/C0rn3j/Shine-rust/releases) multiple things:
- * Completely rebuilt game in 64-bit via SDL3, OpenGL 1.1 and OpenGL 3.3 Core (shim) in Rust, for Windows, Linux and macOS
-   * This is WIP, not yet an authentic experience
- * Modified `Shine.exe` for the latest 2.20 patched copy of the game, which hooks into the C++ DLLs, and rewrites/patches portions of them in Rust to implement various fixes
+The engine was only ever used for Hired Team - even though it was attempted to be licensed for Painkiller, though unsurprisingly they noticed that it's ["suspiciously similar to Quake 3 engine"](https://www.theastronauts.com/2014/08/ten-things-didnt-know-painkiller/) when they tried working with it.
+
+This repo contains many things related to Shine/Hired Team, namely:
+
+## ShineNative/ShineWeb
+ * Completely [rebuilt game](https://github.com/C0rn3j/Shine-rust/releases) in 64-bit via SDL3, OpenGL 1.1 and OpenGL 3.3 Core (shim) in Rust, for Windows, Linux and macOS
+   * This is WIP, not yet an authentic experience - see [TODO](./TODO.md)
+
+The new `ShineNative`:
+* Adds support for .webm Videos instead of .avi - the `convert-avi-to-webm.py` script saves 88MiB(36% of OG file size) total while visuals are practically the same
+* Adds support for .7z(with .png inside) over the custom proprietary .stx format - the `convert-stx-to-7z.py` script saves 125MiB(26.5% of OG file size) losslessly
+* Adds support for .7z over the .map files, - the `convert-map-to-7z.py` script saves 55MiB(9.3% of OG file size) losslessly
+
+Liberties taken:
+* Press `F3` in any game mode to toggle the map information and WASD controls panel. It starts hidden.
+* Main menu background and fog were made more high res
+* Main menu spinning logo was fixed to render the fire correctly on all of its edges
+* `give all` command sets 200/200 not 100/100 for health/armor
+* Fix World Detail having inverted rule on long-range rendering, making Low render better than High at a distance (but not at short range)
+
+
+## Modified Shine.exe
+ * [Modified Shine.exe](https://github.com/C0rn3j/Shine-rust/releases) for the latest 2.20 patched copy of the game, which hooks into the C++ DLLs, and rewrites/patches portions of them in Rust, to implement various fixes
    * There's also debug modes for replacing `RendOGL.dll` and optionally even `ShineEng.dll` fully in Rust, which is only useful for development
    * This is highly inadvisable to use for multiplayer due to severe security issues(*some* of which are patched out by this project), but it *does* work with it
    * Since we hook the DLL and replace functions in-memory, this will likely trigger WDA should you play on a default Windows setup - add an exception for Shine.exe in the security settings, or make WDA and associates inert via defendnot
@@ -67,19 +87,6 @@ The modified `Shine.exe`
 * Fixes the `status` command - correctly shows active-player count and player-row output
 * Overrides some functions to use our reimplemented Rust ones - this is an artefact of early RE and isn't really needed
 
-The new `ShineNative`:
-* Adds support for .webm Videos instead of .avi - the `convert-avi-to-webm.py` script saves 88MiB(36% of OG file size) total while visuals are practically the same
-* Adds support for .7z(with .png inside) over the custom proprietary .stx format - the `convert-stx-to-7z.py` script saves 125MiB(26.5% of OG file size) losslessly
-* Adds support for .7z over the .map files, - the `convert-map-to-7z.py` script saves 55MiB(9.3% of OG file size) losslessly
-
-Liberties taken:
-* Press `F3` in any game mode to toggle the map information and WASD controls panel. It starts hidden.
-* Main menu background and fog were made more high res
-* Main menu spinning logo was fixed to render the fire correctly on all of its edges
-* `give all` command sets 200/200 not 100/100 for health/armor
-* Fix World Detail having inverted rule on long-range rendering, making Low render better than High at a distance (but not at short range)
-
-TODO: [here](./TODO.md)
 
 # Game files
 
