@@ -640,11 +640,19 @@ sorting and culling semantics.
 | 0x120–0x12b | Pointer/count/capacity for owned hardware pass-group pointers. |
 | 0x12c | Optional pointer to 0x114-byte surface/light settings, freed in destructor. |
 
-`ParseEffectorSurfaceAndLightSettings` (`0x2003ee00`) supplies field names for
-the pointed-to `OGLEffectorSurfaceSettingsPartial`, including flags, sun
-parameters, surface light/color, texture name, LF settings and bounds. String
-array extents are inferred from adjacent fields; source-string limits and
-allocation failures have not been verified.
+`ParseEffectorSurfaceAndLightSettings` (`0x2003ee00`) reads the `ShineMap`
+block. Its keyword IDs and switch targets identify `MapTexture` (30) as the
+64-byte field at `OGLEffectorSurfaceSettings` +0x0c and `SunParms` (24) as
+the 128-byte field at +0x68. The copy sites have no local length check.
+Source-string limits and allocation failures remain untested.
+
+`EffectorCompileScript` passes the parsed integer after `Orient` and the
+block text to `EffectorCompileOrient` (`0x2003ebe0`). The index selects one
+of 64 bases. `ParseSkyLightningSettings` (`0x2003a820`) also takes block
+text. It sets defaults for distance, delay, sound delay and volume, then
+duplicates a single parsed value across both ends of a range. When the
+lightmap build array exists, it copies the lightning settings to the entry
+selected by the effector index.
 
 ### View and light
 
