@@ -1427,22 +1427,6 @@ def _render_brush(base_src: str, g: dict[str, str]) -> str:
 # ---------------------------------------------------------------------------
 
 PROFILES: dict[str, TargetProfile] = {
-    "volume_sub10": TargetProfile(
-        key="volume_sub10",
-        manifest_source="server_volume_damage_sub10_wip.cpp",
-        pch_stop="entity_geometry.h",
-        description="VolumeBuhhApplyDamageToObjects (sub esp, 0x10, no volatile, 43 diffs)",
-        axes=_volume_axes(primary_default=False),
-        render_fn=_make_volume_renderer(is_sub10=True),
-    ),
-    "volume": TargetProfile(
-        key="volume",
-        manifest_source="server_volume_damage_wip.cpp",
-        pch_stop="entity_geometry.h",
-        description="VolumeBuhhApplyDamageToObjects (primary, 6 diffs)",
-        axes=_volume_axes(primary_default=True),
-        render_fn=_make_volume_renderer(is_sub10=False),
-    ),
     "walk": TargetProfile(
         key="walk",
         manifest_source="ai_walk_targets_wip.cpp",

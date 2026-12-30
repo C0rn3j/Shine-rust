@@ -88106,6 +88106,12 @@
           "symbol": "?VolumeBuhhApplyNearbyImpulse@CSVolumeBuhhObject@@QAEXXZ"
         },
         {
+          "name": "CSVolumeBuhhObject::VolumeBuhhApplyDamageToObjects",
+          "va": "0x10061ee0",
+          "end_va": "0x1006208e",
+          "symbol": "?VolumeBuhhApplyDamageToObjects@CSVolumeBuhhObject@@QAEXXZ"
+        },
+        {
           "name": "CSVolumeBuhhObject::VolumeBuhhUpdateObjectForces",
           "va": "0x10062090",
           "end_va": "0x10062584",
@@ -88434,6 +88440,11 @@
           "symbol": "__real@4@4003f000000000000000",
           "va": "0x10156410",
           "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffaccccccccccccd000",
+          "va": "0x10156838",
+          "size": 8
         }
       ]
     },

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "a2608621ca36a73a8576723e6a43392a6eb1c989",
+  "revision": "e61f74883169643ddc948cd3d1a5164ae0e893b8",
   "targets": [
     {
       "name": "RendOGL",
@@ -89165,6 +89165,18 @@
               "raw_matched_bytes": 492,
               "masked_matched_bytes": 539,
               "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSVolumeBuhhObject::VolumeBuhhApplyDamageToObjects",
+              "va": "0x10061ee0",
+              "end_va": "0x1006208e",
+              "orig_bytes": 430,
+              "comp_bytes": 430,
+              "raw_matched_bytes": 352,
+              "masked_matched_bytes": 430,
+              "reloc_bytes": 80,
               "exact": true,
               "status": "match"
             },

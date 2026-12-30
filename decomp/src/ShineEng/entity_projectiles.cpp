@@ -30,7 +30,7 @@ extern NetworkCvar g_cvar_w_missile_speed, g_cvar_w_ssonic_speed;
 extern NetworkCvar g_cvar_w_sonicmaxquakeamplitude, g_cvar_w_sonicquakewavelength;
 extern NetworkCvar g_cvar_w_sonicquake_h_waveamplitude, g_cvar_w_sonic_gamma_of_wind;
 extern NetworkCvar g_cvar_w_sonic_life_time, g_cvar_w_sonicmaxwindspeed;
-extern NetworkCvar g_cvar_w_sonicdamagecloudradius;
+extern NetworkCvar g_cvar_w_sonicdamagecloudradius, g_cvar_w_sonicmaxshockwavedamage;
 extern NetworkCvar g_cvar_w_soniccloudmaxdamage, g_cvar_w_volume_buhh_write_debud_tga;
 extern int g_volumeImageNumber;
 void __cdecl VectorToEulerAngles(float*, float*);
@@ -783,6 +783,37 @@ float CSVolumeBuhhObject::VolumeBuhhEvaluateEffectAtPoint(float* point, VolumeBu
 static inline float Cube(float t) {
     float square = t * t;
     return square * t;
+}
+void CSVolumeBuhhObject::VolumeBuhhApplyDamageToObjects() {
+    ValidateOwner(this);
+    g_nMeans_of_death = 11;
+    for (int i = 1; i < g_nNum_server_entities; ++i) {
+        CEntity* e = g_ppServer_entities[i];
+        if (e && !e->removedOrInvalid) {
+            if (e->takeDamage && e->health > 0) {
+                float center[3];
+                center[0] = e->mins[0];
+                center[1] = e->mins[1];
+                center[2] = e->mins[2];
+                center[0] += e->maxs[0];
+                center[1] += e->maxs[1];
+                center[2] += e->maxs[2];
+                center[0] = center[0] * 0.5f;
+                center[1] = center[1] * 0.5f;
+                center[2] = center[2] * 0.5f;
+                center[0] = center[0] + e->origin[0];
+                center[1] = center[1] + e->origin[1];
+                center[2] = center[2] + e->origin[2];
+                float amount = VolumeBuhhEvaluateEffectAtPoint(center, reflections) * 0.05;
+                float maxDamage = g_cvar_w_sonicmaxshockwavedamage.GetInteger();
+                if (amount > maxDamage)
+                    amount = maxDamage;
+                g_nMeans_of_death = 11;
+                ApplyEntityDamageAndKnockback(e, this, owner, g_vectorOrigin, origin, g_vectorOrigin,
+                                             amount, (int)amount, 1, 0, 0, -2);
+            }
+        }
+    }
 }
 void CSVolumeBuhhObject::VolumeBuhhUpdateObjectForces() {
     ValidateOwner(this);

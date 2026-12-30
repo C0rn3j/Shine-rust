@@ -2,32 +2,16 @@
   "target": "ShineEng",
   "entries": [
     {
-      "source": "server_volume_damage_wip.cpp",
-      "name": "CSVolumeBuhhObject::VolumeBuhhApplyDamageToObjects",
-      "va": "0x10061ee0",
-      "end_va": "0x1006208e",
-      "flags": ["/nologo", "/c", "/O2", "/G5"],
-      "symbol": "?VolumeBuhhApplyDamageToObjects@CSVolumeBuhhObject@@QAEXXZ",
-      "primary": true,
-      "baseline_diffs": 6
-    },
-    {
-      "source": "server_volume_damage_sub10_wip.cpp",
-      "name": "CSVolumeBuhhObject::VolumeBuhhApplyDamageToObjects",
-      "va": "0x10061ee0",
-      "end_va": "0x1006208e",
-      "flags": ["/nologo", "/c", "/O2", "/G5"],
-      "symbol": "?VolumeBuhhApplyDamageToObjects@CSVolumeBuhhObject@@QAEXXZ",
-      "primary": false,
-      "baseline_diffs": 43,
-      "notes": "sub esp, 0x10 variant, no volatile (+00f1..+01ae exact)"
-    },
-    {
       "source": "world_trace_brush_wip.cpp",
       "name": "CWorldCollision::WorldClipBoxTraceToBrush",
       "va": "0x10129c00",
       "end_va": "0x1012a179",
-      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
       "symbol": "?WorldClipBoxTraceToBrush@CWorldCollision@@QAEXPBM0PAUServerTraceResult@@PAUShineBspBrush@@@Z",
       "primary": true,
       "baseline_diffs": 10
@@ -37,7 +21,14 @@
       "name": "AICallback_RL_Deviation_Think",
       "va": "0x100ab380",
       "end_va": "0x100abf7c",
-      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHc-"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
       "symbol": "_AICallback_RL_Deviation_Think",
       "primary": true,
       "baseline_diffs": 10
@@ -47,7 +38,13 @@
       "name": "CIdealWorld::FindBotPathToTargetList",
       "va": "0x100dbe50",
       "end_va": "0x100dc4a8",
-      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
       "symbol": "?FindBotPathToTargetList@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
       "primary": true,
       "baseline_diffs": 13
@@ -57,7 +54,13 @@
       "name": "ServerExtractMapNameAndIntermissionSpawn",
       "va": "0x10055b10",
       "end_va": "0x10055ef7",
-      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
       "symbol": "?ServerExtractMapNameAndIntermissionSpawn@@YAXPAD@Z",
       "primary": true,
       "baseline_diffs": 19
@@ -67,7 +70,13 @@
       "name": "AICallback_Walk_GetTargetsFild",
       "va": "0x100bb610",
       "end_va": "0x100bbcc8",
-      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
       "symbol": "_AICallback_Walk_GetTargetsFild",
       "primary": true,
       "baseline_diffs": 33,
@@ -78,8 +87,16 @@
       "name": "CIdealWorld::StepBotNavigationPath",
       "va": "0x100d2a20",
       "end_va": "0x100d6774",
-      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
-      "include_dirs": ["include"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "include_dirs": [
+        "include"
+      ],
       "symbol": "?StepBotNavigationPath@CIdealWorld@@QAEHXZ",
       "primary": true,
       "baseline_diffs": 44,
@@ -90,8 +107,16 @@
       "name": "CIdealWorld::AdvanceBotWaypointIndex",
       "va": "0x100de9f0",
       "end_va": "0x100dff55",
-      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
-      "include_dirs": ["include"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "include_dirs": [
+        "include"
+      ],
       "symbol": "?AdvanceBotWaypointIndex@CIdealWorld@@QAE_NXZ",
       "primary": true,
       "baseline_diffs": 121,
@@ -102,7 +127,13 @@
       "name": "CIdealWorld::FindBotLedgeDropPath",
       "va": "0x100daad0",
       "end_va": "0x100dbe41",
-      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
       "symbol": "?FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
       "primary": true,
       "baseline_diffs": 3109
@@ -112,7 +143,14 @@
       "name": "CServer::GameRulesUpdateMatchStateAndLimits",
       "va": "0x100516a0",
       "end_va": "0x10052c2f",
-      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHc-"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
       "symbol": "?GameRulesUpdateMatchStateAndLimits@CServer@@QAEXXZ",
       "primary": true,
       "baseline_diffs": 3222,
@@ -123,7 +161,14 @@
       "name": "AICallback_OTHER_Deviation_Think",
       "va": "0x100ac8a0",
       "end_va": "0x100add34",
-      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHc-"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
       "symbol": "_AICallback_OTHER_Deviation_Think",
       "primary": true,
       "baseline_diffs": 116,
@@ -134,7 +179,13 @@
       "name": "CIdealWorld::UpdateBotMovementAndAimControls",
       "va": "0x100ce580",
       "end_va": "0x100d1b20",
-      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
       "symbol": "?UpdateBotMovementAndAimControls@CIdealWorld@@UAEXXZ",
       "primary": true,
       "baseline_diffs": 10398,
@@ -145,7 +196,13 @@
       "name": "CIdealWorld::UpdateBotMovementAndAimControls",
       "va": "0x100ce580",
       "end_va": "0x100d1b20",
-      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
       "symbol": "?UpdateBotMovementAndAimControls@CIdealWorld@@UAEXXZ",
       "primary": false,
       "baseline_diffs": 11683,
