@@ -619,7 +619,7 @@ UIFrameWindow::UIFrameWindow(int x, int y, int width, int height, const char* ti
     if (button) {
         void* memory = g_pMemoryAllocator->Allocate(sizeof(UITextImageControl), (unsigned)"new CMessageReceiver");
         memset(memory, 0, sizeof(UITextImageControl));
-        closeButton = new (memory) UITextImageControl(3);
+        closeButton = ::new (memory) UITextImageControl(3);
         AddChild(closeButton);
     }
     hasCloseButton = button;

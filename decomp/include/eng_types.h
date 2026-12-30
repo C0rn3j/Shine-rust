@@ -17,17 +17,17 @@ typedef char ShineSizeBuffer_size_check[(sizeof(ShineSizeBuffer) == 32) ? 1 : -1
 
 // The variadic members use the VC6 stack-based member calling convention.
 // Signatures preceding PrintFormatted remain provisional.
-struct ShineEngineHost {
-    virtual ~ShineEngineHost();
+struct __declspec(novtable) ShineEngineHost {
+    virtual ~ShineEngineHost() {}
     virtual void InitDevices(int, char**);
-    virtual void Slot08();
-    virtual void ConstructInput();
-    virtual void LoadInputConfig();
+    virtual int Slot08(int, char**);
+    virtual int ConstructInput();
+    virtual int LoadInputConfig();
     virtual void Slot14();
-    virtual void CopyOrFormatString();
+    virtual void CopyOrFormatString(const char* filename, const char* dir, char* out);
     virtual int Slot1c(int, int, int);
     virtual void Slot20();
-    virtual void PumpFrame();
+    virtual void PumpFrame() = 0;
     virtual void RunEngineMainFrame(double);
     virtual void StartupConfig();
     virtual void LogMessage();

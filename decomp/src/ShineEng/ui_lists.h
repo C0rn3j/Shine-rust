@@ -41,8 +41,7 @@ struct UIFramedTextEdit : UITextEdit {
     virtual void Update();
     virtual void Draw();
     virtual void Attached();
-    UIFramePart outer, inner;
-    UIImageDescriptor decoration;
+    UIFramePart outer, inner, decoration;
 };
 
 struct UITextList;
@@ -286,7 +285,7 @@ struct UIMultiColumnList : UIChild {
 };
 
 typedef char CheckUIFramedButton[sizeof(UIFramedButton) == 0x688 ? 1 : -1];
-typedef char CheckUIFramedTextEdit[sizeof(UIFramedTextEdit) == 0x668 ? 1 : -1];
+typedef char CheckUIFramedTextEdit[sizeof(UIFramedTextEdit) == 0x684 ? 1 : -1];
 typedef char CheckUIChoiceItem[sizeof(UIChoiceItem) == 0x28 ? 1 : -1];
 typedef char CheckUIChoiceControl[sizeof(UIChoiceControl) == 0x65c ? 1 : -1];
 typedef char CheckUIKeyBindingControl[sizeof(UIKeyBindingControl) == 0x664 ? 1 : -1];

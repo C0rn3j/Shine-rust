@@ -121,7 +121,7 @@ extern "C" long __stdcall ConsoleKeyboardHook(int code, unsigned key, long flags
 }
 
 // 0x1012e120
-void CreateShineLogWindow() {
+void CreateShineLogWindow() throw() {
     void* instance = g_hInstance;
     InitCommonControls();
     ConsoleWindowClass wc;

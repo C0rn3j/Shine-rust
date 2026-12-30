@@ -493,6 +493,18 @@ by LAN vtable slot `+0x24`. Its receive loop uses slot `+0x1c`, accepts
 The branch controlling request transmission and exact packet layout need
 verification; Ghidra's decompiled stack arguments are unreliable here.
 
+### Server precache and reliable updates (static analysis)
+
+The [server precache routines](../decomp/src/ShineEng/server_precache.cpp)
+look up names case-insensitively. Model registration (`10057150`) keeps
+both the loader index and its reverse mapping to a server slot. In state 2
+the server queues a reliable multicast with opcode `0x1c` and the model
+name. Sound registration (`10057290`) reports an error outside state 1,
+but still has a state-2 path for opcode `0x1d` if execution continues.
+Sound and effector lookup return zero during client prediction. Outside
+prediction a missing effector (`10057460`) raises an error, while a missing
+sound triggers registration and another lookup.
+
 ### Driver and socket lifecycle
 
 Static constructors at `10004432` and `1012d0f0`, currently outside

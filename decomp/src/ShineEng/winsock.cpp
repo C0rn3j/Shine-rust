@@ -1,4 +1,5 @@
 #include "network_schedule.h"
+#include "server_services.h"
 #include "console_variables.h"
 
 // Winsock 1.1 functions are resolved individually in WinsockLoadFunctions.
@@ -81,31 +82,12 @@ extern "C" int __cdecl WinsockLoadFunctions() {
     return 1;
 }
 
-struct IdealRuleSettings {
-    char field00[0x50];
-    int tactical;
-};
-struct IdealServerRules {
-    char field00[0x48];
-    IdealRuleSettings* settings;
-};
-struct ServerGameServices {
-    char* ResolveEntityModelOrInlineName(char*);
-    int ServerFindOrPrecacheSoundIndex(char*);
-    int ServerAllocateObjectIndex();
-    struct CEntity* ServerCreateAndLinkObjectByClassName(char*);
-    int GameRulesGetCurrentType();
-    void PlaySound(CEntity*, int, const char*, int, float);
-};
-
-extern IdealServerRules* g_pServer_game_rules;
 extern int g_lanSocketActive;
 extern CNet g_networkMessages;
 #define NET_STATE (*reinterpret_cast<CNetworkSubsystem*>(&g_networkMessages))
 
 extern "C" {
 extern ShineEngineHost* g_pEngineHost;
-extern ServerGameServices g_serverServices;
 extern NetworkCvar g_cvar_hostname;
 extern int g_nServer_max_clients, g_nArgc;
 extern char** g_ppArgv;

@@ -43,6 +43,25 @@ bit independently. Auto-healing sets bit 14. `GetEntityJumpSpeed`
 speed to the configured minimum between the two leg-damage thresholds.
 See the [state methods](../decomp/src/ShineEng/entity_state.cpp).
 
+### Spawn dispatch, targets and removal
+
+[Spawn dispatch](../decomp/src/ShineEng/entity_spawn.cpp) at `1005aee0`
+checks the counted item definitions before the null-terminated spawn table.
+Both searches ignore case and stop at the first match. `ServerDestroyIndexedObject`
+(`1005ad50`) detaches links and clears both client pointers that alias the
+player state before deleting it. Only indices above the reserved client
+range go back on the free list.
+
+[Target dispatch](../decomp/src/ShineEng/entity_targets.cpp) at `10112500`
+searches for the source's `+0x38` string in other entities' `+0x90` field.
+It skips removed entries, warns on self-use, and stops if a callback removes
+the source. `PickRandomEntityByTargetName` samples from the first eight
+matches; `BuildTargetNameEntityChain` links all matches in index order.
+The [death callback](../decomp/src/ShineEng/entity_damage.cpp) at `101130a0`
+stores the attacker before dispatch. Movement types 0, 7 and 12 go straight
+to the death handler after the kill-counter check, bypassing touch removal
+and target activation.
+
 ### Map fields and movement dispatch
 
 `ServerParseObjectKeyAndRecordMapCvar` (`0x1005b210`) tries the entity's

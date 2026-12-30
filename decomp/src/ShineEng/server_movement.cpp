@@ -16,22 +16,6 @@ struct LinkedClientEntity : CEntity {
     virtual void UpdateLinkedClient();
 };
 
-// CSObjectParser layout with the virtual destructor used by the map loader.
-struct ServerMapParser {
-    ServerMapParser();
-    virtual ~ServerMapParser();
-    void Reset();
-    char* ParseBlock(char*);
-    int count;
-    char className[256];
-    struct { char key[256], value[256]; } pairs[128];
-};
-typedef char CheckMapParser[sizeof(ServerMapParser) == sizeof(CSObjectParser) ? 1 : -1];
-
-struct MapEntity : CEntity {
-    void ApplyMapKeyValuePairs(ServerMapParser*);
-};
-
 struct PushedState {
     CEntity* entity;
     float origin[3], angles[3], yaw;
@@ -474,11 +458,11 @@ int IdealStringPool::ServerQueueClientOpcode13String(CClient* client, char* text
 int IdealStringPool::EntityLoadAndSpawnMapEntities(char* cursor) {
     g_nMax_server_entities = 1024;
     g_nNum_server_entities = g_nServer_max_clients + 1;
-    ServerMapParser* parser = new ServerMapParser;
+    CSObjectParser* parser = new CSObjectParser;
     CEntity* ent = 0;
     while (cursor) {
         parser->Reset();
-        cursor = parser->ParseBlock(cursor);
+        cursor = parser->Parse(cursor);
         if (!parser->className[0])
             continue;
         int index = !ent ? 0 : g_serverServices.ServerAllocateObjectIndex();
@@ -492,7 +476,7 @@ int IdealStringPool::EntityLoadAndSpawnMapEntities(char* cursor) {
         ent->uniqueId = g_nextUniqueId;
         ++g_nextUniqueId;
         ent->number = index;
-        ((MapEntity*)g_ppServer_entities[index])->ApplyMapKeyValuePairs(parser);
+        g_ppServer_entities[index]->ApplyMapKeyValuePairs(parser);
         if (g_nMax_server_entities <= 0)
             g_pEngineHost->ErrorFormatted("OBJ_NUM: bad number %i", 0);
         if (ent != g_ppServer_entities[0] && g_serverServices.GameRulesGetCurrentType() == 2 &&

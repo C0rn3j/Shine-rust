@@ -32,16 +32,6 @@ __declspec(dllimport) double __cdecl floor(double);
 extern float g_vectorOrigin[3];
 extern CServer g_server;
 
-struct IdealRuleSettings {
-    char field00[0x50];
-    int tactical;
-};
-struct IdealServerRules {
-    char field00[0x48];
-    IdealRuleSettings* settings;
-};
-extern IdealServerRules* g_pServer_game_rules;
-
 CSMovedObject::CSMovedObject() {
     collisionSpheres = 0;
     previousVelocity[0] = previousVelocity[1] = previousVelocity[2] = 0;

@@ -1,4 +1,5 @@
 #include "server_trace.h"
+#include "server_services.h"
 #include "factories/entity.h"
 #include "guard.h"
 
@@ -10,16 +11,6 @@ void* __cdecl memset(void*, int, unsigned);
 }
 extern Vector3 g_vectorOrigin;
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
-
-struct IdealRuleSettings {
-    char field00[0x50];
-    int tactical;
-};
-struct IdealServerRules {
-    char field00[0x48];
-    IdealRuleSettings* settings;
-};
-extern IdealServerRules* g_pServer_game_rules;
 
 struct ServerTraceModel {
     typedef void (ServerTraceModel::*Link)(CEntity*);
@@ -444,13 +435,13 @@ void CWorld::ServerWorldUnlinkObject(CEntity* obj) {
 }
 
 void CWorld::InitializeSevenListSentinels() {
-    lists[0].Reset();
-    lists[1].Reset();
-    lists[2].Reset();
-    lists[3].Reset();
-    lists[4].Reset();
-    lists[5].Reset();
-    lists[6].Reset();
+    list0.Reset();
+    list1.Reset();
+    list2.Reset();
+    list3.Reset();
+    list4.Reset();
+    list5.Reset();
+    list6.Reset();
 }
 
 ServerTraceResult CWorld::ServerTraceSphereWorldAndObjects(float* from, float radius, float* to,

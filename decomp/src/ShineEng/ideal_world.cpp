@@ -4,6 +4,8 @@
 #include "entity_client.h"
 #include "path_host.h"
 #include "server_waypoints.h"
+#include "bot_input.h"
+#include "server_services.h"
 
 extern "C" {
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
@@ -30,16 +32,6 @@ extern NetworkCvar g_cvar_ai_trace_stats, g_cvar_ai_write_bot_log, g_cvar_ai_wri
 extern NetworkCvar g_cvar_ai_ophistory, g_cvar_sv_gravity, g_cvar_w_missile_damage;
 extern NetworkCvar g_cvar_tct_self_radius_damage_factor, g_cvar_tct_buhhh_kick_factor, g_cvar_pl_maxspeed;
 }
-
-struct IdealRuleSettings {
-    char field00[0x50];
-    int tactical;
-};
-struct IdealServerRules {
-    char field00[0x48];
-    IdealRuleSettings* settings;
-};
-extern IdealServerRules* g_pServer_game_rules;
 
 bool CIdealWorld::CheckBotCanRocketJump() {
     if (!(owner->playerState->stats[7] & 0x20))
@@ -435,10 +427,6 @@ void CIdealWorld::StampMarkedWaypointGeneration() {
         if (markedNodes[i])
             markedNodes[i]->markedGeneration = g_nMarkedWaypointGeneration;
 }
-
-struct CBotInputController {
-    void SendBotDebugPrintToClients(char*, int);
-};
 
 void CIdealWorld::ForwardToFunc100f8020(char* message, int flags) {
     ((CBotInputController*)((char*)this + 0x588))->SendBotDebugPrintToClients(message, flags);

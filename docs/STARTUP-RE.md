@@ -707,6 +707,14 @@ are not established.
 
 ## System diagnostics and timing (static)
 
+[RunShineEngine](../decomp/src/ShineEng/app_startup.cpp) (`1013df70`)
+seeds `rand` from `timeGetTime` before initializing the devices. The
+system report prints memory in KiB but compares the original byte count
+against 16,384 for the low-memory warning. The
+[CPU probes](../decomp/src/ShineEng/cpu_detect.cpp) use exception handlers
+around `CPUID`. The MMX probe also attempts `EMMS`; the SSE probe checks
+the feature bit alone.
+
 `SystemPrintFormatted` (`10148640`, host slot `+0x3c`) routes the result of
 `vsprintf` by print level. The edit control, in-game console and file are
 separate destinations. Level 5 falls back to the edit control on a dedicated

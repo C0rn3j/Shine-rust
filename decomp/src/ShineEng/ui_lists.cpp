@@ -389,7 +389,7 @@ void UIFramedTextEdit::Attached() {
     SetBackground(&blank);
     strcpy(outer.image.name, "White");
     strcpy(inner.image.name, "White");
-    strcpy(decoration.name, "Window");
+    strcpy(decoration.image.name, "Window");
     SetSource(outer.image, 0, 0, 16, 16);
     SetGray(outer.image.color, 0);
     SetSource(inner.image, 0, 0, 16, 16);
@@ -398,7 +398,7 @@ void UIFramedTextEdit::Attached() {
     SetRect(inner.rect, 1, 1, bounds.width - 2, bounds.height - 2);
     ResolveImage(&outer.image);
     ResolveImage(&inner.image);
-    ResolveImage(&decoration);
+    ResolveImage(&decoration.image);
 }
 
 void UIFramedTextEdit::SetSize(int w, int h) {

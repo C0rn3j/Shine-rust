@@ -49,6 +49,7 @@ struct CSystemInterface : ShineEngineHost {
     virtual int Slot4c(int, int);
     virtual void HandleHelpCommandLineArg(int argc, char** argv, int* index);
     virtual void SystemMessageCandidate(const char* message);
+    void DispatchCommandLineArguments(int argc, char** argv);
 
     CInputObject* keyboard;
     CSystemServiceBase* mouse;

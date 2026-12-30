@@ -66,7 +66,9 @@ struct IdealEventSlot {
 
 struct CIdealWorld {
     struct Methods {
-        void (*slots00[23])();
+        void (*slots00[4])();
+        int (CIdealWorld::*getMemorySize)();
+        void (*slots14[18])();
         void (CIdealWorld::*updateMovementAndAim)();
     }* methods;
     char prefix[0x84];
@@ -84,7 +86,9 @@ struct CIdealWorld {
     OperationTrace* operationTraces;
     int operationTraceSlots, operationTraceCapacity;
     unsigned eventChannel;
-    char field588[0xe95 - 0x588];
+    char field588[0xe88 - 0x588];
+    CEntity* inputOwner;
+    char fieldE8C[0xe95 - 0xe8c];
     unsigned char directPath;
     short traceValid;
     char fieldE98[0x13b4 - 0xe98];
@@ -142,6 +146,10 @@ struct CIdealWorld {
     void InitializeBotIdealWorldSession();
     void LoadBotIdealScriptFile(char*);
     void ParseIdealScriptBlock(char*, bool);
+    CIdealWorld();
+    ~CIdealWorld();
+    void SaveIdealObjectsMapFile(char*);
+    void LoadIdealObjectsMapFile(char*);
     void InsertIdealObjectThinkNodeSorted(CIdealObject*);
     bool IsIdealObjectActiveInBucket(CIdealObject*, int);
     char* InternIdealStringWithEscapes(char*);

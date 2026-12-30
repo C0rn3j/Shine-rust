@@ -23,6 +23,7 @@ struct UIImageDescriptor {
 
 // Shared prefix of child controls and windows. Their fields diverge at +130.
 struct UIControl {
+    static void* operator new(unsigned size);
     UIControl() throw();
 #ifdef SHINE_UI_NOTHROW_CONTROL_DTOR
     // The list and binding destructors assume that the base vtable reset

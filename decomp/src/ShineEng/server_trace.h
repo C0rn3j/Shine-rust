@@ -13,16 +13,15 @@ struct ServerAreaNode {
 };
 
 struct CWorld {
+    CWorld();
     int state, field04;
     int queryCount, queryLimit, queryType;
     const float *queryMins, *queryMaxs;
     CEntity** queryList;
     ServerAreaNode nodes[32];
     int nodeCount;
-    // The constructor at 0x10058fa0 initializes the waypoint graph at
-    // +0x424 and the seven list heads at +0xb570.
     CReferenceMap waypointGraph;
-    ShineIntrusiveLink lists[7];
+    ShineIntrusiveLink list0, list1, list2, list3, list4, list5, list6;
 
     ServerAreaNode* ServerWorldBuildAreaTreeNode(int, const float*, const float*);
     void ServerWorldInitializeAreaTree();

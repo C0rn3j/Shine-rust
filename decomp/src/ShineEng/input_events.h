@@ -11,12 +11,6 @@ struct InputBinding {
     InputBinding* next;
 };
 
-struct InputButton {
-    unsigned short field00;
-    unsigned char flags, field03;
-    float value;
-};
-
 typedef char CheckInputBinding[sizeof(InputBinding) == 28 ? 1 : -1];
 typedef char CheckInputButton[sizeof(InputButton) == 8 ? 1 : -1];
 

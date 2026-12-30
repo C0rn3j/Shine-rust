@@ -3,6 +3,7 @@
 
 #include "entity.h"
 #include "../world_collision.h"
+#include "../ideal_object.h"
 
 // Class parents follow the hierarchy nodes. The allocation size at each
 // creator constrains the complete object, including embedded state whose
@@ -240,13 +241,29 @@ struct CUserCmd {
 };
 struct CSVPIdealBotObject : CSBotObject {
     CSVPIdealBotObject();
+    virtual ~CSVPIdealBotObject();
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
+    virtual void Slot18(int);
+    virtual int ReadFields(char*, char*);
+    virtual unsigned char Slot20(int);
+    virtual void WriteFields(void*);
+    virtual int ParseKeyValue(char*, char*);
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual int Slot60(int, int, int, int, int, int);
+    virtual void ResolveSavedFields();
+    virtual void OnSpawn();
+    virtual void OnThink();
+    virtual void SlotAc();
+    virtual void UpdateEntityTimedThink();
     int hullRadius, hullMinZ;
     char* skillDigits;
     CUserCmd command;
-    // Embedded CIdealWorld at +0x524; its implementation is outside the factory.
-    struct { unsigned state[0x2a8c / sizeof(unsigned)]; } world;
+    CIdealWorld world;
     char* aiFile;
 };
+typedef char CheckIdealBotSize[sizeof(CSVPIdealBotObject) == 0x2fb4 ? 1 : -1];
 
 struct CSServiceObject : CEntity {
     CSServiceObject();

@@ -201,6 +201,20 @@ procedure searches the registry, then the built-in cache and table. The
 last scan recomputes name hashes. A failed lookup logs the name and destroys
 the new object.
 
+### Bot input (static analysis)
+
+[ThinkBotObject](../decomp/src/ShineEng/bot_object.cpp) (`100f6850`) runs
+the ideal world when an AI script is present. It always processes damage
+and physics and schedules the next think for server time plus 0.1 seconds.
+The movement callback temporarily installs the bot's hull overrides while
+processing its command, then clears both overrides.
+
+[BuildBotUserCmd](../decomp/src/ShineEng/bot_input.cpp) (`100f7d50`)
+redirects turn buttons to lateral movement while strafing and uses
+forward/back for pitch while mouse-look is held. It applies `cl_movespeedkey`
+when the speed button is **released**, clamps all three movement axes to
+signed bytes, and consumes the press edges for attack and jump.
+
 ### Movement call order (static analysis)
 
 1. `CSVPIdealBotObject::ThinkBotObject` (`0x100f6850`) checks `pszAiFile` and calls `ThinkIdealWorldFrame` (`0x100cd300`) on the embedded world at bot `+0x524`. The next think is scheduled 0.1 seconds later. The frame clears 32 marked-node slots and budgets `nLastThinkPass / 3 + 1` navigation passes for nonnegative limits.

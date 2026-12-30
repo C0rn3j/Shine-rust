@@ -35,6 +35,8 @@ struct CEntity : CShineObject {
     void ServerDestroyIndexedObject();
     void ServerObjectDispatchSpawnByClassName();
     int ServerObjectSetModelByName(char*);
+    void ServerObjectSetBoundsAndRadius(float*, float*);
+    void ApplyMapKeyValuePairs(CSObjectParser*);
     void ServerObjectRandomizeAngularVelocity(float);
     float GetClampedPlayerStatSum(CPlayerState*);
     unsigned GetEntityOrganStateFlags();

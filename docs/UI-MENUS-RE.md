@@ -29,6 +29,21 @@ isn't in state 2 when the in-game menu is requested. The first visit to the
 main menu checks `Player/WelcomeWin` and queues `cd play 2`. Drawing
 (`0x10039600`) requires key destination 3 and guards against reentry.
 
+### Screen layers and client assets
+
+[ClientRenderFrameLayers](../decomp/src/ShineEng/screen_updates.cpp)
+(`100466a0`) draws the world, interface, console and menu in that order
+when their layer bits are enabled. A loading screen suppresses passes
+without the world bit. After drawing the world, AVI capture takes precedence
+over the three precache steps: show a message, precache, clear the message.
+The final overlay selects timed text or the pause indicator.
+
+[MaterialFindOrCreateByName](../decomp/src/ShineEng/client_assets.cpp)
+(`10025e60`) compares names case-insensitively. A miss with fallback
+enabled returns entry zero. Otherwise the new material starts with
+friction 1 and several zero sound indices; the constructor leaves the
+right-foot sound index untouched.
+
 ### Child ownership and input
 
 `UpdateUIElementPulseSine` (`0x10039b50`) takes the sine of elapsed

@@ -48,7 +48,8 @@ struct CClient {
     int state, active;
     unsigned char fields08[0x20 - 8];
     ShineNetworkSocket* connection;
-    unsigned char fields24[0x2048 - 0x24];
+    unsigned char fields24[0x2044 - 0x24];
+    CPlayerState* allocatedPlayerState;
     CPlayerState* playerState;
     unsigned char fields204c[0xf6f8 - 0x204c];
 };

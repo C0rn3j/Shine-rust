@@ -8,6 +8,7 @@
 #include "pointer_array.h"
 #include "factories/entity.h"
 #include "world_events.h"
+#include "server_trace.h"
 
 struct ClientSpriteObject : ShineIntrusiveLink {
     unsigned char state[0x12c];
@@ -22,6 +23,8 @@ struct ClientMarkObject : ShineIntrusiveLink {
 struct CClientGame {
     CClientGame();
     ~CClientGame();
+    void ParsePipeDelimitedFloatVectors(CLightStyle*, char*);
+    void CopyFloatVectorArray(CLightStyle*, CLightStyle*);
     int latestSnapshot;
     void* mediaGroups[101];
     ShineArray lightStyles;
@@ -54,8 +57,20 @@ struct RenderEffectParams {
     float v38[3], v44[3], v50[3], v5c[3];
 };
 
+struct InputButton {
+    unsigned char down[2], flags, field03;
+    float value;
+};
+
 struct ClientEffectGroup {
-    unsigned char fields00[0x7c4];
+    float ClientInputConsumeButtonFraction(InputButton*);
+    float viewDelta[3];
+    unsigned char commandHistory[0x400], outgoingPackets[0x300];
+    unsigned commandNumber;
+    float lastInputTime, frameDelta, previousYaw, previousPitch;
+    float viewAngles[3], savedViewAngles[3];
+    InputButton extraButton, buttons[16];
+    int field7c0;
     RenderEffectParams first, second, third;
 };
 
@@ -128,10 +143,20 @@ struct WorldState {
     CWorldEventHeap events;
 };
 
+struct ServerEffector;
+struct ServerFreeIndices {
+    int* data;
+    int count, capacity;
+    int& operator[](int i) { return data[i]; }
+};
+
 struct CServer {
     CServer();
     virtual ~CServer();
     CEntity* ServerAllocateIndexedObjectByType(int type, int subtype, int spawnParam);
+    CEntity* ServerAllocateIndexedObjectByClassName(char*);
+    int ServerLoadSerializedObjects(char*, int);
+    void ServerRebuildFreeObjectIndexList();
     CEntity* ServerFindLiveObjectById(int);
     void ServerRunFrame();
     void InitializeGameProtocolAndRuleState();
@@ -140,13 +165,31 @@ struct CServer {
     void ServerFreeGameRulesAndObjectTables();
     void ClearObjectPointerTable();
     void ResetGameStateTables();
-    unsigned char state[0x24];
+    int nextUniqueId, maxClients;
+    unsigned char fields0c[0x10];
+    ServerFreeIndices freeIndices;
     ShineIntrusiveLink objectBuckets[256];
-    unsigned char field828[0x10];
+    unsigned char field828[0xc];
+    int freeCursor;
     CEntity** objectTable;
-    unsigned char field83c[0x902e8 - 0x83c];
-    int edictCount;
-    unsigned char field902ec[0x9514c - 0x902ec];
+    int objectCount, objectCapacity;
+    unsigned char fields844[0x87c - 0x844];
+    int snapshotCount, nextSnapshotEntity;
+    unsigned char snapshotEntities[2048][0xb0], baselineEntities[1024][0xb0];
+    CWorldEventHeap events;
+    unsigned char fields848bc[8];
+    CWorld world;
+    unsigned char fields8fe6c[0x902e8 - 0x8fe6c];
+    int edictCount, maxEdicts;
+    unsigned char fields902f0[0x92314 - 0x902f0];
+    ShineSizeBuffer reliableMulticast;
+    unsigned char reliableStorage[8192];
+    int scoreLimitHit, timeLimitHit, announcementFlags;
+    int effectorCount;
+    ServerEffector* effectors[256];
+    int modelCount, modelIndices[256];
+    unsigned char modelSlots[512];
+    int soundCount, soundIndices[256];
 };
 typedef char CheckServerSize[sizeof(CServer) == 0x9514c ? 1 : -1];
 
@@ -156,7 +199,6 @@ struct RuleCvarList : ShineArray {
 };
 
 struct InputBinding;
-struct InputButton;
 struct InputEvent {
     int x, y, button, modifiers; // Key events use the first two words for key and modifiers.
 };
@@ -201,14 +243,20 @@ struct CConsole {
     void UpdateConsoleActiveVisibility();
     void FreeConsoleHistoryBuffers();
     void ConsoleLoadInterfaceLogo();
+    void TrimConsoleInputBackspaceMarker();
+    void ConsoleParseInputPrefix();
+    void UpdateConsolePopupVisibility();
 
     int fields04[10];
     int active, font, initialized, drawBackground;
-    unsigned char fields3c[0x74];
+    unsigned char fields3c[0x3c];
+    char* input;
+    int cursor, fields80[8], predict, fielda4, fielda8, matchCount;
 };
 
 struct ShineCpuInfo {
     ShineCpuInfo();
+    void DetectCpuAndCalibrateTimer();
     int vendor, family;
     unsigned int features;
     const char* name;
