@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "4c0279168b3316f5de7758b26bd1e784e93da0ab",
+  "revision": "06b0295f4c9c39bb403754068db7f7274eb75072",
   "targets": [
     {
       "name": "RendOGL",
@@ -92016,6 +92016,93 @@
               "raw_matched_bytes": 1052,
               "masked_matched_bytes": 1231,
               "reloc_bytes": 204,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/waypoint_graph_extra.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CWaypointNode::ReconstructReachableWaypointPath",
+              "va": "0x1010e1a0",
+              "end_va": "0x1010e2dc",
+              "orig_bytes": 316,
+              "comp_bytes": 316,
+              "raw_matched_bytes": 286,
+              "masked_matched_bytes": 316,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/waypoint_bounds.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CWaypointNode::ComputeWaypointEnvironmentBounds",
+              "va": "0x1010c250",
+              "end_va": "0x1010ca76",
+              "orig_bytes": 2086,
+              "comp_bytes": 2086,
+              "raw_matched_bytes": 2002,
+              "masked_matched_bytes": 2086,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ai_enemy_and_detour.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_SlimPolish_Check",
+              "va": "0x100c0710",
+              "end_va": "0x100c09cc",
+              "orig_bytes": 700,
+              "comp_bytes": 700,
+              "raw_matched_bytes": 664,
+              "masked_matched_bytes": 700,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_S_UpdateEnemy",
+              "va": "0x100c4c40",
+              "end_va": "0x100c55e8",
+              "orig_bytes": 2472,
+              "comp_bytes": 2472,
+              "raw_matched_bytes": 1928,
+              "masked_matched_bytes": 2472,
+              "reloc_bytes": 616,
               "exact": true,
               "status": "match"
             }

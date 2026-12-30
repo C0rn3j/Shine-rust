@@ -315,6 +315,20 @@ previous visibility state. The wrappers at `100e85b0` and `100e85d0`
 pass a full stack word to `100efbb0`, which stores the low 16 bits. Both
 wrappers return true in AL regardless of the storage outcome.
 
+[`S_UpdateEnemy`](../decomp/src/ShineEng/ai_enemy_and_detour.cpp)
+(`100c4c40`) tracks health, ammo and position from events. For pickups
+(event 29) it looks up the enemy by the event source and the item by the
+target. The weapon pickup path ORs the weapon bit into the float bits of
+the latest health or event-time sample. Unknown ammo types reuse a stack
+slot without assigning an index. The initial event filter excludes case
+32, so the final switch cannot reach its deletion arm.
+
+[`SlimPolish_Check`](../decomp/src/ShineEng/ai_enemy_and_detour.cpp)
+(`100c0710`) looks up to four descriptors ahead for `trigger_hurt` in
+the first trigger slot. It checks for a safe neighbor common to the
+preceding and following nodes, then inserts the following node itself
+with a random environment index.
+
 The [nearby-item callback](../decomp/src/ShineEng/ideal_enemy_prediction.cpp)
 (`0x100a57d0`) keeps up to 24 candidates from the distance-sorted chain.
 It skips invalid attachments, items more than 20 seconds from respawn
@@ -666,6 +680,21 @@ The [reference map](../decomp/src/ShineEng/server_waypoints.cpp) occupies
 side. Moving nodes have their own list. The fallback in `FindNearestWaypointInGrid`
 keeps the last node below the fixed distance limit; it never lowers the limit
 when it finds a closer node.
+
+[`ReconstructReachableWaypointPath`](../decomp/src/ShineEng/waypoint_graph_extra.cpp)
+(`1010e1a0`) handles zero hops by setting the count to one and populating
+all 64 target slots with the same node. Each slot consumes a separate
+random draw for its environment index. Longer paths follow predecessor
+links in decreasing hop order and use the hop count as the slot index.
+The method clears both wait timers on success.
+
+[`ComputeWaypointEnvironmentBounds`](../decomp/src/ShineEng/waypoint_bounds.cpp)
+(`1010c250`) takes half the largest projected pair distance as the radius.
+Ordinary nodes project onto XY; ladders use Z and one horizontal axis.
+Even for ladders the center correction moves X and Y. An empty set keeps
+the node origin and zero radius. A nonempty set with no distinct projected
+pair leaves the two indices at `-1`, which the original then uses to read
+the midpoint.
 
 `IsWaypointLinkAvailableAtTime` (`1010e510`, [node helpers](../decomp/src/ShineEng/waypoint_helpers.cpp))
 accepts ordinary neighbors immediately. For a moving-ground link it clamps
