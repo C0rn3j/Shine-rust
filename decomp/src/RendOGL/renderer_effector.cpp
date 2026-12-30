@@ -57,9 +57,9 @@ uint OGLRendererBase::LoadModelByNameWithInvertedFlag(char* name, int flags) {
     } OGL_CATCH("CRender3D::mfLoadModel")
 }
 
-int OGLRendererBase::LoadWildcardTextureSequenceVirtual(int max_frames, uint flags,
+int OGLRendererBase::LoadWildcardTextureSequenceVirtual(OGLEffector* effect, OGLTextureLayer* layer,
                                                        OGLTextureInfo** head, char* pattern) {
-    return g_Effector_manager.LoadWildcardTextureSequence(max_frames, flags, head, pattern);
+    return g_Effector_manager.LoadWildcardTextureSequence(effect, layer, head, pattern);
 }
 
 OGLEffector* OGLRendererBase::FindOrCreateEffectorVirtual(char* name, int lightmap, int type,

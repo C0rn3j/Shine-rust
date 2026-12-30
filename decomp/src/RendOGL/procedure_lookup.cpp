@@ -30,15 +30,7 @@ OGLTextureProcedure* FindOrCreateNamedTextureProcedure(char* name, OGLTexturePro
 OGLTextureProcedure* FindOrCreateTextureProcedureByTypeName(char* type_name, char* name) {
     try {
         for (int i = 0; DAT_2009cdb8[i]; ++i) {
-            const char* label;
-            switch (DAT_2009cdb8[i]) {
-            case TEXPROC_WATER_BASE: label = "WaterBase"; break;
-            case TEXPROC_WATER: label = "Water"; break;
-            case TEXPROC_SPARKS: label = "Sparks"; break;
-            case TEXPROC_WATER_PHONG: label = "WaterPhong"; break;
-            case TEXPROC_GLASS: label = "Glass"; break;
-            default: label = "Unknown"; break;
-            }
+            const char* label = ProcedureTypeLabel(DAT_2009cdb8[i]);
             if (!_stricmp(type_name, label))
                 return FindOrCreateNamedTextureProcedure(name, DAT_2009cdb8[i]);
         }

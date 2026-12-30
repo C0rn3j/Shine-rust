@@ -12,8 +12,6 @@ extern double __cdecl cos(double);
 #pragma intrinsic(sin, cos)
 
 // External RendOGL globals & helpers.
-extern void* g_sOGLTextureProcedureVtable;
-
 extern int g_nProcedureTablesInitialized;
 extern uchar g_abSparkSinTable[256];
 extern uchar g_abSparkCosTable[256];
@@ -41,15 +39,10 @@ void __cdecl ClearProcedureRegistryTexturePointers(void) {
     }
 }
 
-// 0x20002f20: UnregisterAndDeleteTextureProcedure
-void __fastcall UnregisterAndDeleteTextureProcedure(OGLTextureProcedure* self) {
-    OGLProcedureRegistry::procedures.data[self->registry_index] = 0;
-    if (self != 0)
-        delete self;
-}
+} // extern "C"
 
-// 0x200037b0: InitProcedureSharedLookupTables
-void __cdecl InitProcedureSharedLookupTables(void) {
+// 0x200037b0: the inlined glass constructor passes this in ECX.
+void OGLAnimatedProcedure::InitProcedureSharedLookupTables() {
     if (g_nProcedureTablesInitialized != 0)
         return;
 
@@ -77,14 +70,14 @@ void __cdecl InitProcedureSharedLookupTables(void) {
 }
 
 // 0x20005990: DispatchWaterSimulationKernel
-void __cdecl DispatchWaterSimulationKernel(
+extern "C" void __cdecl DispatchWaterSimulationKernel(
     void* pixel_data,
     void* sim_buffer,
     uchar* wave_lookup,
     uchar* color_lookup,
     int width,
     int height,
-    uchar sim_frame
+    int sim_frame
 ) {
     g_pWaterKernelPixelData = pixel_data;
     g_pWaterKernelSimBuffer = sim_buffer;
@@ -100,54 +93,15 @@ void __cdecl DispatchWaterSimulationKernel(
         RunPatchedWaterKernelEvenFrame();
 }
 
-} // extern "C"
-
 // 0x20002b10: OGLTextureProcedure::FormatTextureProcedureLabel
 void OGLTextureProcedure::FormatTextureProcedureLabel(char* out_buf) {
-    const char* label;
-    switch (type) {
-    case TEXPROC_WATER_BASE:
-        label = "WaterBase";
-        break;
-    case TEXPROC_WATER:
-        label = "Water";
-        break;
-    case TEXPROC_SPARKS:
-        label = "Sparks";
-        break;
-    case TEXPROC_WATER_PHONG:
-        label = "WaterPhong";
-        break;
-    case TEXPROC_GLASS:
-        label = "Glass";
-        break;
-    default:
-        label = "Unknown";
-        break;
-    }
-    sprintf(out_buf, "%s::%s", label, name);
+    sprintf(out_buf, "%s::%s", ProcedureTypeLabel(type), name);
 }
 
-// 0x20003170: OGLTextureProcedure::DestroyTextureProcedureBase
-OGLTextureProcedure* OGLTextureProcedure::DestroyTextureProcedureBase(uchar flags) {
-    *(void**)this = &g_sOGLTextureProcedureVtable;
-    if ((flags & 1) != 0)
-        operator delete(this);
-    return this;
-}
-
-// 0x20003190: OGLTextureProcedure::InitTextureProcedureBase (constructor)
-OGLTextureProcedure::OGLTextureProcedure() {
-    *(void**)this = &g_sOGLTextureProcedureVtable;
-    rate_b = 0.0f;
-    rate_a = 0.0f;
-    texture = 0;
-    direct_bind = 0;
-    flags |= 8;
-    warmup_target = 0;
-    warmup_done = 0;
-    accumulated_time = 0.0f;
-    last_time = 0.0f;
+// 0x20002f20: UnregisterAndDeleteTextureProcedure
+void OGLTextureProcedure::UnregisterSlot() {
+    OGLProcedureRegistry::procedures.data[registry_index] = 0;
+    if (this) delete this;
 }
 
 // 0x20003400: OGLTextureProcedure::InitTextureProcedureDimensions
@@ -225,42 +179,25 @@ void OGLTextureProcedure::StepTextureProcedureOnSchedule(float delta_time) {
     }
 }
 
-// 0x200036d0: IgnoreTextureProcedureCallbackStub
-struct OGLStubHelper {
-    void IgnoreCallbackStub(int arg1);
-    void IgnoreUpdateStub(int arg1, int arg2, int arg3);
-    void IgnoreResetStub(int arg1, int arg2);
-};
-
-void OGLStubHelper::IgnoreCallbackStub(int) {
-}
-
-// 0x20003760: OGLTextureProcedure::DeleteTextureProcedureBase
-void* OGLTextureProcedure::DeleteTextureProcedureBase(uchar flags) {
-    DestructTextureProcedureBase();
-    if ((flags & 1) != 0)
-        operator delete(this);
-    return this;
-}
-
-// 0x20003780: OGLTextureProcedure::DestructTextureProcedureBase
-void OGLTextureProcedure::DestructTextureProcedureBase() {
-    *(void**)this = &g_sOGLTextureProcedureVtable;
-}
-
-// 0x20003790: IgnoreTextureProcedureUpdateStub
-void OGLStubHelper::IgnoreUpdateStub(int, int, int) {
-}
+void OGLTextureProcedure::ParseSettings(const char*) {}
+void OGLTextureProcedure::Reset(uchar) {}
+void OGLTextureProcedure::Slot18(int, int) {}
+void OGLTextureProcedure::StepFixedTimestep(int) {}
+void OGLTextureProcedure::Drag(uint, float, float) {}
+void OGLTextureProcedure::Click(uint, float, float) {}
+void OGLAnimatedProcedure::WritePixel(int, int, float) {}
+void OGLGlassProcedure::Slot38(uint, float, float) {}
+void OGLWaterProcedure::UnregisterSlot() {}
 
 // 0x200039c0: OGLWaterProcedure::WriteWaterProcedureHeightSample
-void OGLWaterProcedure::WriteWaterProcedureHeightSample(int x, int y, float value) {
-    ((uchar*)pSimulation_buffer)[y + (y << base.width_shift)] = (uchar)(int)value;
+void OGLWaterProcedure::WritePixel(int x, int y, float value) {
+    pSimulation_buffer[y + (y << width_shift)] = (uchar)(int)value;
 }
 
 // 0x20003c70: OGLWaterProcedure::ResetWaterSimulationState
-void OGLWaterProcedure::ResetWaterSimulationState(uchar flags) {
+void OGLWaterProcedure::Reset(uchar flags) {
     if ((flags & 2) != 0) {
-        for (int i = 0; i < (base.width * base.height) / 2; i++) {
+        for (int i = 0; i < (width * height) / 2; i++) {
             ((uchar*)pSimulation_buffer)[i] = 0x80;
         }
     }
@@ -269,17 +206,13 @@ void OGLWaterProcedure::ResetWaterSimulationState(uchar flags) {
     }
 }
 
-// 0x20005aa0: IgnoreTextureProcedureResetStub
-void OGLStubHelper::IgnoreResetStub(int, int) {
-}
-
 // 0x20007190: OGLSparksProcedure::WriteSparkProcedurePixel
-void OGLSparksProcedure::WriteSparkProcedurePixel(int x, int y, float value) {
-    ((uchar*)base.pixel_data)[x + (y << base.width_shift)] = (uchar)(int)value;
+void OGLSparksProcedure::WritePixel(int x, int y, float value) {
+    pixel_data[x + (y << width_shift)] = (uchar)(int)value;
 }
 
 // 0x200071c0: OGLSparksProcedure::ResetSparkProcedureFlag
-void OGLSparksProcedure::ResetSparkProcedureFlag(uchar flags) {
+void OGLSparksProcedure::Reset(uchar flags) {
     if ((flags & 1) != 0) {
         active_count = 0;
         bFirst_frame_flag = 0;

@@ -16,7 +16,8 @@ from pe_relocations import check_section_sites, check_sites, highlow_sites
 # Keep the regression check active for matched siblings in unfinished units.
 # --all and explicit --unit selections always check every requested function.
 PENDING = {
-    0x20001A80, 0x20002230, 0x20002F40, 0x20003060, 0x200139F0, 0x20013FA0,
+    0x20001A80, 0x20002230, 0x20002F40, 0x20003060,
+    0x20006E80, 0x2000AE30, 0x2000BFF0, 0x200139F0, 0x20013FA0,
     0x2001CC80, 0x2001D420, 0x2001D800, 0x2001DB40, 0x2001F4D0,
     0x20020260, 0x20020790, 0x20023920, 0x2002C180, 0x2002C9C0, 0x200305C0,
     0x200369C0, 0x20038780, 0x200389D0, 0x20038D40, 0x20039570, 0x2003A3A0,
@@ -46,6 +47,15 @@ GUARDS = {
 # Verify folded COMDATs against the same code as the primary function,
 # without counting those bytes a second time.
 FOLDED = {
+    "proc_base": {
+        "?Reset@OGLTextureProcedure@@UAEXE@Z": 0x200036D0,
+        "?StepFixedTimestep@OGLTextureProcedure@@UAEXH@Z": 0x200036D0,
+        "?Drag@OGLTextureProcedure@@UAEXIMM@Z": 0x2000C090,
+        "?Click@OGLTextureProcedure@@UAEXIMM@Z": 0x2000C090,
+        "?Slot38@OGLGlassProcedure@@UAEXIMM@Z": 0x20003790,
+        "?UnregisterSlot@OGLWaterProcedure@@UAEXXZ": 0x20004950,
+    },
+    "procedure_lifetime": {"??1OGLAnimatedProcedure@@UAE@XZ": 0x20003780},
     "build_entry": {"??1?$OGLTArray@PAUOGLTexCoordModifier@@@@QAE@XZ": 0x20013200},
     "smd_cleanup": {
         "??1?$OGLTArray@PAUOGLSmdAction@@@@QAE@XZ": 0x20013200,
@@ -106,6 +116,16 @@ FOLDED = {
         "??1?$OGLTArray@PAUOGLTexCoordModifier@@@@QAE@XZ": 0x20013200,
         "??1?$OGLTArray@UOGLEffectorHardwarePassEntry@@@@QAE@XZ": 0x20013200,
     },
+}
+
+PROCEDURE_TABLES = {
+    "OGLTextureProcedure": (0x2008F4F8, 13),
+    "OGLGlassProcedure": (0x2008F52C, 15),
+    "OGLAnimatedProcedure": (0x2008F568, 14),
+    "OGLWaterPhongProcedure": (0x2008F5A0, 15),
+    "OGLWaterWarpProcedure": (0x2008F5DC, 15),
+    "OGLWaterProcedure": (0x2008F618, 15),
+    "OGLSparksProcedure": (0x2008F6B8, 14),
 }
 
 PROGRAM_TABLES = {
@@ -181,10 +201,25 @@ IMAGE_CLASSES = (
 HANDLERS = {
     0x20001000: (0x2008BA90, 0x20095888),
     0x200010A0: (0x2008BAA0, 0x200958F0),
+    0x200029B0: (0x2008BAB0, 0x20095958),
+    0x20002A60: (0x2008BAC0, 0x200959C0),
+    0x20002B80: (0x2008BAD0, 0x20095A28),
     0x20002F40: (0x2008BB20, 0x20095AC0),
     0x20003060: (0x2008BB30, 0x20095B28),
+    0x200032F0: (0x2008BB40, 0x20095B90),
+    0x200034A0: (0x2008BB50, 0x20095BF8),
+    0x200036E0: (0x2008BB60, 0x20095C60),
+    0x20003960: (0x2008BB80, 0x20095C88),
+    0x20004830: (0x2008BBA0, 0x20095CB0),
     0x200048C0: (0x2008BBC0, 0x20095CE0),
     0x20004A90: (0x2008BBD0, 0x20095D48),
+    0x200058B0: (0x2008BC10, 0x20095EE8),
+    0x20005A10: (0x2008BC20, 0x20095F50),
+    0x20006490: (0x2008BC60, 0x20096050),
+    0x200071E0: (0x2008BC70, 0x200960B8),
+    0x20007D30: (0x2008BCB0, 0x200961B0),
+    0x2000AE30: (0x2008BCC0, 0x20096218),
+    0x2000AF80: (0x2008BCD0, 0x20096280),
     0x2002C180: (0x2008C6D0, 0x20097750),
     0x2000EF40: (0x2008BEB0, 0x20096560),
     0x2000EFF0: (0x2008BEC0, 0x200965C8),
@@ -301,6 +336,9 @@ def addresses(config):
             del globals_by_name[name]
     result = {"_" + name: va for name, va in globals_by_name.items()}
     result.update({f"??_7{cls}@@6B@": va for cls, va in PROGRAM_TABLES.items()})
+    result.update({f"??_7{cls}@@6B@": va for cls, (va, _) in PROCEDURE_TABLES.items()})
+    result.update(FOLDED["proc_base"])
+    result.update(FOLDED["procedure_lifetime"])
     result.update({name: va for name, (va, _) in SCANNER_TABLES.items()})
     result.update({
         "__except_list": 0,  # FS:[0]
@@ -310,9 +348,33 @@ def addresses(config):
         "??1OGLSmdVertex@@QAE@XZ": 0x2001CB10,
         "?BlendSmdBoneKeyFrames@OGLSmdAnimationResource@@QAEXPAUOGLSmdBoneTrack@@MHH@Z": 0x2001DDF0,
         "?UpdateSmdBoneHierarchyTransforms@OGLSmdModel@@QAEXPAUOGLSmdBoneLink@@PAM@Z": 0x200186E0,
-        "?HandleWaterDropInput@OGLWaterProcedure@@QAEXHHI@Z": 0x20003B30,
-        "?HandleSparkInput@OGLSparksProcedure@@QAEXHHI@Z": 0x20006E80,
-        "?UpdateGlassPanningAndWarp@OGLGlassProcedure@@QAEXM@Z": 0x2000B040,
+        "_DAT_200ee778": 0x200EE778,
+        "_DAT_200ee77c": 0x200EE77C,
+        "_DAT_200ee780": 0x200EE780,
+        "_g_pSparkFilterPixels": 0x205809B0,
+        "_g_pSparkFilterHeat": 0x205809B4,
+        "_g_nSparkFilterWidth": 0x205809B8,
+        "_g_nSparkFilterHeight": 0x205809BC,
+        "_SparksRunPatchedFilterVariantB": 0x2008E780,
+        "_SparksRunPatchedFilterVariantA": 0x2008E8E0,
+        "?UploadOrBind@OGLTextureProcedure@@UAEXH@Z": 0x200031C0,
+        "?ApplyWaterDropsToSimulationBuffers@OGLWaterProcedure@@QAEXXZ": 0x20003F70,
+        "?ParseSettings@OGLWaterWarpProcedure@@UAEXPBD@Z": 0x20005370,
+        "?WarpWaterSourceTexture@OGLWaterWarpProcedure@@QAEXXZ": 0x20005730,
+        "?BuildWaterPhongLookupTable@OGLWaterPhongProcedure@@QAEXXZ": 0x20005B60,
+        "?ParseSettings@OGLWaterPhongProcedure@@UAEXPBD@Z": 0x20005CD0,
+        "?WarpWaterPhongSourceTexture@OGLWaterPhongProcedure@@QAEXXZ": 0x20006310,
+        "?UploadOrBind@OGLWaterPhongProcedure@@UAEXH@Z": 0x20006580,
+        "?ParseSettings@OGLSparksProcedure@@UAEXPBD@Z": 0x200078A0,
+        "?UpdateSparkRecordsAndPixels@OGLSparksProcedure@@QAEXXZ": 0x20008290,
+        "?ParseSettings@OGLGlassProcedure@@UAEXPBD@Z": 0x2000B750,
+        "?AppendSparkAtPosition@OGLSparksProcedure@@QAEXHH@Z": 0x200066F0,
+        "_g_nSparkPreviousX": 0x200EE774,
+        "_g_nSparkPreviousY": 0x200EE770,
+        "_g_dwSparkPreviousLeft": 0x200EE76C,
+        "_g_dwSparkPreviousRight": 0x200EE768,
+        "?WarpGlassTextureStaticOffsets@OGLGlassProcedure@@QAEXXZ": 0x2000B380,
+        "?WarpGlassTextureMovingOffsets@OGLGlassProcedure@@QAEXXZ": 0x2000B4F0,
         "_DAT_200ee75c": 0x200EE75C,
         "_DAT_200ee758": 0x200EE758,
         "??1OGLSmdTexCoord@@QAE@XZ": 0x2001CB10,
@@ -393,7 +455,6 @@ def addresses(config):
         "_calloc": 0x2008B980,
         "_FindOrCreateModelByName": 0x2000E9C0,
         "?LoadModelAndRelatedLods@OGLModelBase@@QAEPAU1@H@Z": 0x2000F0D0,
-        "_AllocTextureProcedureByType": 0x20002B80,
         "_DAT_2009cdb8": 0x2009CDB8,
         "??1OGLEffector@@QAE@XZ": 0x20036090,
         "?CopyEffectorDeep@OGLEffector@@QAEPAU1@PAU1@@Z": 0x200362B0,
@@ -443,7 +504,6 @@ def addresses(config):
         "_LoadIndexedTextureFromArchive": 0x2007EE90,
         "_UploadGeneratedRgbaTextureWithMipmaps": 0x2006C470,
         "_g_textureFilters": 0x200AC868,
-        "?UpdateAndApplyTextureProcedure@OGLTextureProcedure@@QAEXNPAUOGLTextureLayer@@H@Z": 0x200032F0,
         "?UpdateLightmapTextureStyles@CLightOGL@@UAEHPAUOGLTextureInfo@@@Z": 0x2005FBE0,
         "__imp__timeGetTime@0": 0x2008F190,
         "__imp__srand": 0x2008F108,
@@ -492,7 +552,6 @@ def addresses(config):
         "__imp__malloc": 0x2008F118,
         "__imp__free": 0x2008F048,
         "__imp___strdup": 0x2008F058,
-        "_g_sOGLTextureProcedureVtable": 0x2008F4F8,  # 13-slot base
         "_RunPatchedWaterKernelEvenFrame": 0x2008E35F,
         "_RunPatchedWaterKernelOddFrame": 0x2008E708,
         "??_7OGLRenderElementBase@@6B@": 0x2008F878,
@@ -936,6 +995,11 @@ def main():
             data_size += image_vtables(obj, weak, local, image, base)
         if stem == "renderer_core":
             data_size += renderer_vtables(obj, weak, local, image, base)
+        if stem == "procedure_lifetime":
+            for cls, (va, count) in PROCEDURE_TABLES.items():
+                table = f"??_7{cls}@@6B@"
+                data_size += verify_vtable(obj, table, count, local, image, base, weak)
+                check_sites(sites, va, count * 4, range(0, count * 4, 4))
         if stem == "effector_allocate":
             data_size += verify_vtable(obj, "??_7OGLEffector@@6B@", 1, local, image, base)
         if stem == "model_base":

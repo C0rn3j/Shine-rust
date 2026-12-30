@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "9f74ddc5ace7799fd35ab9340247c0a991de5c89",
+  "revision": "268781b145fba97d5d856cb171a7aaae6f929043",
   "targets": [
     {
       "name": "RendOGL",
@@ -237,30 +237,6 @@
               "status": "match"
             },
             {
-              "name": "OGLTextureProcedure::DestroyTextureProcedureBase",
-              "va": "0x20003170",
-              "end_va": "0x20003190",
-              "orig_bytes": 32,
-              "comp_bytes": 32,
-              "raw_matched_bytes": 24,
-              "masked_matched_bytes": 32,
-              "reloc_bytes": 8,
-              "exact": true,
-              "status": "match"
-            },
-            {
-              "name": "OGLTextureProcedure::InitTextureProcedureBase",
-              "va": "0x20003190",
-              "end_va": "0x200031bc",
-              "orig_bytes": 44,
-              "comp_bytes": 44,
-              "raw_matched_bytes": 40,
-              "masked_matched_bytes": 44,
-              "reloc_bytes": 4,
-              "exact": true,
-              "status": "match"
-            },
-            {
               "name": "OGLTextureProcedure::InitTextureProcedureDimensions",
               "va": "0x20003400",
               "end_va": "0x2000349e",
@@ -293,30 +269,6 @@
               "raw_matched_bytes": 3,
               "masked_matched_bytes": 3,
               "reloc_bytes": 0,
-              "exact": true,
-              "status": "match"
-            },
-            {
-              "name": "OGLTextureProcedure::DeleteTextureProcedureBase",
-              "va": "0x20003760",
-              "end_va": "0x2000377e",
-              "orig_bytes": 30,
-              "comp_bytes": 30,
-              "raw_matched_bytes": 25,
-              "masked_matched_bytes": 30,
-              "reloc_bytes": 8,
-              "exact": true,
-              "status": "match"
-            },
-            {
-              "name": "OGLTextureProcedure::DestructTextureProcedureBase",
-              "va": "0x20003780",
-              "end_va": "0x20003787",
-              "orig_bytes": 7,
-              "comp_bytes": 7,
-              "raw_matched_bytes": 3,
-              "masked_matched_bytes": 7,
-              "reloc_bytes": 4,
               "exact": true,
               "status": "match"
             },
@@ -16429,6 +16381,30 @@
               "status": "match"
             },
             {
+              "name": "OGLWaterProcedure::ApplyWaterProcedureDropInput",
+              "va": "0x20003a70",
+              "end_va": "0x20003b2c",
+              "orig_bytes": 188,
+              "comp_bytes": 188,
+              "raw_matched_bytes": 180,
+              "masked_matched_bytes": 188,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWaterProcedure::HandleWaterDropInput",
+              "va": "0x20003b30",
+              "end_va": "0x20003c34",
+              "orig_bytes": 260,
+              "comp_bytes": 260,
+              "raw_matched_bytes": 246,
+              "masked_matched_bytes": 260,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "OGLWaterProcedure::HandleWaterDropInputFloat",
               "va": "0x20003c40",
               "end_va": "0x20003c67",
@@ -16448,6 +16424,18 @@
               "comp_bytes": 64,
               "raw_matched_bytes": 54,
               "masked_matched_bytes": 64,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSparksProcedure::ApplySparkProcedureThreePixelInput",
+              "va": "0x200070f0",
+              "end_va": "0x20007186",
+              "orig_bytes": 150,
+              "comp_bytes": 150,
+              "raw_matched_bytes": 140,
+              "masked_matched_bytes": 150,
               "reloc_bytes": 12,
               "exact": true,
               "status": "match"
@@ -16487,6 +16475,32 @@
               "reloc_bytes": 16,
               "exact": true,
               "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_drop.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLWaterProcedure::AppendWaterDropAtPosition",
+              "va": "0x20003cc0",
+              "end_va": "0x20003f67",
+              "orig_bytes": 679,
+              "comp_bytes": 679,
+              "raw_matched_bytes": 623,
+              "masked_matched_bytes": 679,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "NextProcedureRandomWord",
@@ -16497,6 +16511,555 @@
               "raw_matched_bytes": 30,
               "masked_matched_bytes": 50,
               "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_factory.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "AllocTextureProcedureByType",
+              "va": "0x20002b80",
+              "end_va": "0x20002f14",
+              "orig_bytes": 916,
+              "comp_bytes": 916,
+              "raw_matched_bytes": 713,
+              "masked_matched_bytes": 916,
+              "reloc_bytes": 248,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_frame.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLWaterProcedure::StepAndWarpWaterProcedure",
+              "va": "0x200058b0",
+              "end_va": "0x2000598a",
+              "orig_bytes": 218,
+              "comp_bytes": 218,
+              "raw_matched_bytes": 183,
+              "masked_matched_bytes": 218,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWaterPhongProcedure::StepAndMaybeWarpWaterPhong",
+              "va": "0x20006490",
+              "end_va": "0x20006574",
+              "orig_bytes": 228,
+              "comp_bytes": 228,
+              "raw_matched_bytes": 190,
+              "masked_matched_bytes": 228,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSparksProcedure::SparksProcedureUpdateFrame",
+              "va": "0x2000ae30",
+              "end_va": "0x2000af76",
+              "orig_bytes": 326,
+              "comp_bytes": 326,
+              "raw_matched_bytes": 209,
+              "masked_matched_bytes": 294,
+              "reloc_bytes": 104,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_spark_input.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLSparksProcedure::AppendSparksAlongLine",
+              "va": "0x20006d70",
+              "end_va": "0x20006e7d",
+              "orig_bytes": 269,
+              "comp_bytes": 269,
+              "raw_matched_bytes": 261,
+              "masked_matched_bytes": 269,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSparksProcedure::HandleSparkInput",
+              "va": "0x20006e80",
+              "end_va": "0x200070ae",
+              "orig_bytes": 558,
+              "comp_bytes": 585,
+              "raw_matched_bytes": 43,
+              "masked_matched_bytes": 73,
+              "reloc_bytes": 48,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_sparks.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "InitSparkLimitsAndHeatLookup",
+              "va": "0x20007d30",
+              "end_va": "0x20007fa3",
+              "orig_bytes": 627,
+              "comp_bytes": 627,
+              "raw_matched_bytes": 563,
+              "masked_matched_bytes": 627,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UpdateSparkType22PixelOverrides",
+              "va": "0x2000adb0",
+              "end_va": "0x2000ae2a",
+              "orig_bytes": 122,
+              "comp_bytes": 122,
+              "raw_matched_bytes": 122,
+              "masked_matched_bytes": 122,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_glass.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLGlassProcedure::UpdateGlassPanningAndWarp",
+              "va": "0x2000b040",
+              "end_va": "0x2000b120",
+              "orig_bytes": 224,
+              "comp_bytes": 224,
+              "raw_matched_bytes": 213,
+              "masked_matched_bytes": 224,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLGlassProcedure::AdvanceGlassPanning",
+              "va": "0x2000b120",
+              "end_va": "0x2000b37c",
+              "orig_bytes": 604,
+              "comp_bytes": 604,
+              "raw_matched_bytes": 536,
+              "masked_matched_bytes": 604,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_lifetime.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLTextureProcedure::DestroyTextureProcedureBase",
+              "va": "0x20003170",
+              "end_va": "0x20003190",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureProcedure::InitTextureProcedureBase",
+              "va": "0x20003190",
+              "end_va": "0x200031bc",
+              "orig_bytes": 44,
+              "comp_bytes": 44,
+              "raw_matched_bytes": 40,
+              "masked_matched_bytes": 44,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConstructWaterProcedureBase",
+              "va": "0x200036e0",
+              "end_va": "0x20003754",
+              "orig_bytes": 116,
+              "comp_bytes": 116,
+              "raw_matched_bytes": 107,
+              "masked_matched_bytes": 116,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureProcedure::DeleteTextureProcedureBase",
+              "va": "0x20003760",
+              "end_va": "0x2000377e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureProcedure::DestructTextureProcedureBase",
+              "va": "0x20003780",
+              "end_va": "0x20003787",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureProcedure::DeleteWaterBaseProcedure",
+              "va": "0x20003940",
+              "end_va": "0x2000395e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructWaterBaseProcedure",
+              "va": "0x20003960",
+              "end_va": "0x200039b7",
+              "orig_bytes": 87,
+              "comp_bytes": 87,
+              "raw_matched_bytes": 71,
+              "masked_matched_bytes": 87,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureProcedure::DeleteWaterProcedure",
+              "va": "0x20004810",
+              "end_va": "0x2000482e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructWaterProcedure",
+              "va": "0x20004830",
+              "end_va": "0x200048b2",
+              "orig_bytes": 130,
+              "comp_bytes": 130,
+              "raw_matched_bytes": 109,
+              "masked_matched_bytes": 130,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureProcedure::DeleteWaterPhongProcedure",
+              "va": "0x200059f0",
+              "end_va": "0x20005a0e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructWaterPhongProcedure",
+              "va": "0x20005a10",
+              "end_va": "0x20005a92",
+              "orig_bytes": 130,
+              "comp_bytes": 130,
+              "raw_matched_bytes": 106,
+              "masked_matched_bytes": 130,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructSparksProcedure",
+              "va": "0x200071e0",
+              "end_va": "0x20007249",
+              "orig_bytes": 105,
+              "comp_bytes": 105,
+              "raw_matched_bytes": 89,
+              "masked_matched_bytes": 105,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureProcedure::DeleteSparksProcedure",
+              "va": "0x20007250",
+              "end_va": "0x2000726e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructGlassProcedure",
+              "va": "0x2000af80",
+              "end_va": "0x2000afde",
+              "orig_bytes": 94,
+              "comp_bytes": 94,
+              "raw_matched_bytes": 78,
+              "masked_matched_bytes": 94,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLGlassProcedure::DeleteGlassProcedure",
+              "va": "0x2000afe0",
+              "end_va": "0x2000affe",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_init.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ConstructWaterBaseProcedure",
+              "va": "0x20003880",
+              "end_va": "0x20003935",
+              "orig_bytes": 181,
+              "comp_bytes": 181,
+              "raw_matched_bytes": 169,
+              "masked_matched_bytes": 181,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConstructSparksProcedure",
+              "va": "0x20007270",
+              "end_va": "0x20007341",
+              "orig_bytes": 209,
+              "comp_bytes": 209,
+              "raw_matched_bytes": 197,
+              "masked_matched_bytes": 209,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_buffers.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitWaterProcedureBuffer",
+              "va": "0x200039f0",
+              "end_va": "0x20003a65",
+              "orig_bytes": 117,
+              "comp_bytes": 117,
+              "raw_matched_bytes": 105,
+              "masked_matched_bytes": 117,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitWaterProcedureBuffers",
+              "va": "0x20004960",
+              "end_va": "0x20004a84",
+              "orig_bytes": 292,
+              "comp_bytes": 292,
+              "raw_matched_bytes": 272,
+              "masked_matched_bytes": 292,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitWaterPhongBuffers",
+              "va": "0x20005ab0",
+              "end_va": "0x20005b58",
+              "orig_bytes": 168,
+              "comp_bytes": 168,
+              "raw_matched_bytes": 151,
+              "masked_matched_bytes": 168,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLGlassProcedure::InitializeGlassProcedureBuffers",
+              "va": "0x2000bff0",
+              "end_va": "0x2000c088",
+              "orig_bytes": 152,
+              "comp_bytes": 152,
+              "raw_matched_bytes": 139,
+              "masked_matched_bytes": 147,
+              "reloc_bytes": 8,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_update.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "DestroyProcedurePointerArray",
+              "va": "0x200029b0",
+              "end_va": "0x20002a5a",
+              "orig_bytes": 170,
+              "comp_bytes": 170,
+              "raw_matched_bytes": 140,
+              "masked_matched_bytes": 170,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyGlobalProcedureRegistry",
+              "va": "0x20002a60",
+              "end_va": "0x20002adb",
+              "orig_bytes": 123,
+              "comp_bytes": 123,
+              "raw_matched_bytes": 89,
+              "masked_matched_bytes": 123,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureProcedure::UpdateAndApplyTextureProcedure",
+              "va": "0x200032f0",
+              "end_va": "0x200033fc",
+              "orig_bytes": 268,
+              "comp_bytes": 268,
+              "raw_matched_bytes": 230,
+              "masked_matched_bytes": 268,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureProcedure::UpdateTextureProcedureTime",
+              "va": "0x200034a0",
+              "end_va": "0x2000357a",
+              "orig_bytes": 218,
+              "comp_bytes": 218,
+              "raw_matched_bytes": 188,
+              "masked_matched_bytes": 218,
+              "reloc_bytes": 48,
               "exact": true,
               "status": "match"
             }

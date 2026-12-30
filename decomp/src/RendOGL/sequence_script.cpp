@@ -73,7 +73,7 @@ int OGLEffectorManager::ParseEffectorTextureSequence(
         seq->map_name = maps;
         int count;
         if (strstr(maps, "*.*"))
-            count = LoadWildcardTextureSequence((int)effect, (uint)layer->texture_layers[0],
+            count = LoadWildcardTextureSequence(effect, layer->texture_layers[0],
                                                 &seq->first_texture, maps);
         else if (strchr(maps, '#'))
             count = LoadNumberedTextureSequence(effect, layer, maps);

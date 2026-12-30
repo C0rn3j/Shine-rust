@@ -9,6 +9,32 @@ Static findings from `Bin/RendOGL.dll` (SHA-256
 
 ## 1. Original `RendOGL.dll` Findings
 
+`UpdateAndApplyTextureProcedure` (`0x200032f0`) installs the current layer and
+procedure, then replaces the source texture. Sparks skip the time update when
+the timestamp is unchanged and a different non-null previous source was bound.
+Otherwise `UpdateTextureProcedureTime` (`0x200034a0`) clears flag `4` for a
+repeat timestamp and unchanged source, or clamps negative elapsed time to zero
+and dispatches the schedule. The input time is a double; the stored time is a float.
+
+The glass table at `0x2008f52c` selects `InitializeGlassProcedureBuffers`
+(`0x2000bff0`) at slot `+0x2c`. It discards the glass texture for dimensions
+below 8 or a mismatched size, then allocates and clears the output pixels.
+`AdvanceGlassPanning` (`0x2000b120`) adds `1200 * dt` to elapsed time. The
+horizontal and vertical speeds are **unsigned** bytes biased by `+128`, scaled
+by `2 * dt` and subtracted from X or added to Y. The circular mode uses
+`(frequency + 1) * elapsed * 0.0012` for both axes; gestation uses `0.0011`
+for Y. Single-axis waves halve the amplitude before integer truncation.
+`UpdateGlassPanningAndWarp` (`0x2000b040`) skips the warp until a truncated
+coordinate changes or `force_update` is set.
+
+The sparks table at `0x2008f6b8` uses `InitSparkLimitsAndHeatLookup`
+(`0x20007d30`) in the same slot. Heat changes rebuild the 1,024 entries from
+`clamp(i / 4.0 + 1 - (255 - heat) / 16.0, 0, 255)`. On shrink, the backward
+scan copies records with type ≥31 **into** the decremented active tail.
+`AppendSparksAlongLine` (`0x20006d70`) omits the endpoint. Its shallow branch
+subtracts twice the initial error from the straight step for the diagonal
+increment; the steep branch subtracts twice the major-axis length.
+
 ### 1.1 `OGLWaterProcedure` (`TexProcedure 'Water::*'`)
 - **Simulation buffers (`ConstructWaterBaseProcedure` `0x20003880`, `InitWaterProcedureBuffers` `0x20004960`):**
   - Two row-interleaved half-resolution (`width/2 x height/2`) `u8` height
@@ -25,11 +51,16 @@ Static findings from `Bin/RendOGL.dll` (SHA-256
   - `WarpWaterSourceTexture` warps `source` horizontally by `pixel_data[y, x]`
     as `i8`, wrapping with `width - 1`.
 - **Drops (`InitProcedureSharedLookupTables` `0x200037b0`, `ParseWaterDropDefinition` `0x20004b30`, `ApplyWaterDropsToSimulationBuffers` `0x20003f70`):**
-  - `g_abSparkSinTable` / `g_abSparkCosTable`: `trunc(128.0 * sin/cos(i / 256.0 * TAU) + 127.4) as u8`.
+  - `g_abSparkSinTable` / `g_abSparkCosTable`: `trunc(127.5 * sin/cos(i / 256.0 * TAU) + 127.45) as u8`.
   - `g_abProcedureRandomTable`: 512 bytes seeded with MSVCRT `rand()`
     (`seed = seed * 214013 + 2531011`).
   - `Phase` and `Speed` are parsed as 8.8 fixed-point `u16`; `X` and `Y` are
     halved (`v / 2` as `u8`); default `Depth` is `0`.
+  - `AppendWaterDropAtPosition` (`0x20003cc0`) accepts at most 256 records.
+    Speeds above 127 change Whirly from kind 6 to internal kind 19 and use
+    `255 - speed` in the phase-step calculation. Right-button removal in
+    `HandleWaterDropInput` (`0x20003b30`) replaces a drop within Manhattan
+    distance 12 with the last record and advances past the replacement.
   - 19 drop types: `FixedDepth`, `PhaseSpot`, `ShallowSpot`, `HalfAmpl`,
     `RandomMover` (uses high byte of `phase_step` as `i8` speed),
     `FixedRandomSpot`, `Whirly` (`ox = trunc(cos_u8 * size_x * (-1/255))`,

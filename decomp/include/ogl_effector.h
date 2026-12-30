@@ -48,7 +48,7 @@ struct OGLEffectorManager {
     OGLEffectorManager();
     int LoadNumberedTextureSequence(OGLEffector*, struct OGLEffectorLayer*, char*);
     int ParseEffectorTextureSequence(OGLEffector*, struct OGLEffectorLayer*, char*);
-    int LoadWildcardTextureSequence(int, uint, OGLTextureInfo**, char*);
+    int LoadWildcardTextureSequence(OGLEffector*, struct OGLTextureLayer*, OGLTextureInfo**, char*);
     OGLEffector* EffectorFindOrCreate(char*, int, int, uint);
     OGLEffector* CloneEffectorPreservingRegistryIndex(OGLEffector*);
     OGLEffector* EffectorAllocate(int media_type, int slot);

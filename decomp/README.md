@@ -53,7 +53,8 @@ decomp/
 │   ├── math_util.cpp           # math/matrix/plane helper unit (14 functions)
 │   ├── names.cpp               # interned name table (12 functions)
 │   ├── path_util.cpp           # path, formatting and file-length helpers (7 functions)
-│   ├── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
+│   ├── proc_base.cpp           # texture procedure & water/spark helpers
+│   ├── procedure_*.cpp         # registry, constructors, buffers, scheduling and input
 │   ├── qgl_log.cpp             # OpenGL/WGL call-logging wrappers & toggle (502 functions)
 │   ├── random_*.cpp            # procedural generator and random tree
 │   ├── resource_file.cpp       # resource file cache/lookup/LZSS helpers (23 functions)
@@ -138,7 +139,7 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **1,198 / 1,272** tracked functions matched | **169,578 / 211,511** bytes in matched functions (80.2%) | **190,230 / 211,511** masked bytes (89.9%).
+**RendOGL:** **1,230 / 1,307** tracked functions matched | **176,621 / 219,590** bytes in matched functions (80.4%) | **197,787 / 219,590** masked bytes (90.1%).
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
@@ -201,7 +202,11 @@ VC6 emits the named color initializer (`0x20083b30`) as `_$E1`. It inlines the f
 | `OGLVec3::SetThreeWordComponents` | `0x20002830` | 25 B | **MATCH** (25/25 raw!) |
 | `AnglesToDirectionVectors` | `0x20002850` | 237 B | **MATCH** (237/237 masked, 20B reloc) |
 
-### `src/RendOGL/proc_base.cpp` (18 / 18 matched — 1,253 / 1,253 B exact)
+### Texture procedures (`proc_base.cpp` and `procedure_*.cpp`)
+
+`ogl_proc.h` models the base, animated, water, water warp, WaterPhong, glass and sparks classes. `procedure_lifetime.cpp` emits the seven virtual tables (101 slots, 404 bytes), ordinary destructors and deleting destructors. The verifier resolves each slot and checks its HIGHLOW entry. The shared constructor definitions are compiled with exceptions for lifetime handling and without `/GX` in `procedure_init.cpp` for the derived water and sparks constructors. The table below covers the base helpers and associated lifetime routines.
+
+`AllocTextureProcedureByType` (`0x20002b80`) matches across 916 bytes, including both switches and the catch blocks. Limiting VC6 inlining depth at the water constructor preserves the call to `0x200036e0` in the water-base case. The glass case inlines that constructor and passes the object in ECX to `InitProcedureSharedLookupTables`. The shared label switch is also used for lookup and formatting. See [water and glass behavior](../docs/WATER-AND-PARTICLES-RE.md) for the input, schedule and lookup-table details.
 
 | Function | VA | Size | Result |
 |---|---:|---:|---|

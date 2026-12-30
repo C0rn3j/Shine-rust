@@ -70,7 +70,7 @@ int OGLEffectorManager::LoadNumberedTextureSequence(OGLEffector*, OGLEffectorLay
     } OGL_CATCH("CEffector::mfReadTexSequence")
 }
 
-int OGLEffectorManager::LoadWildcardTextureSequence(int owner, uint, OGLTextureInfo** head,
+int OGLEffectorManager::LoadWildcardTextureSequence(OGLEffector* owner, OGLTextureLayer*, OGLTextureInfo** head,
                                                    char* pattern) {
     try {
         int count = 0;
@@ -86,7 +86,7 @@ int OGLEffectorManager::LoadWildcardTextureSequence(int owner, uint, OGLTextureI
             if (!_stricmp(token, "ModelsPath")) root = g_szTextures_resource_path;
             else if (!_stricmp(token, "TexturesPath")) root = g_szAlt_textures_resource_path;
             else if (!_stricmp(token, "SystemPath")) root = g_szSystem_resource_path;
-            if (root) g_pEngine_filesystem->ResolvePath(((OGLEffector*)owner)->name, root, source);
+            if (root) g_pEngine_filesystem->ResolvePath(owner->name, root, source);
             else strcpy(source, token);
         } else {
             strcpy(source, pattern);
