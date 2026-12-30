@@ -20,7 +20,7 @@ struct CPlayerState {
     int groundObject;
     unsigned char onLadder, autoHealActive, deathType;
     int moveDirection, renderFlags, eventSequence, events[2], eventParams[2];
-    int externalEvent, externalEventParam, field114;
+    int externalEvent, externalEventParam, externalEventTime;
     unsigned char modelGroupEffects[8], modelIndex, modelIndex2, effectCount, boneEffectCount;
     float viewAngles[3];
     int viewHeight, damageEvent, damageYaw, damagePitch, damageCount;

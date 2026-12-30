@@ -422,6 +422,12 @@ generalized byte-order claim follows without further tests.
 
 ### Internet listing and UDP sockets
 
+The [Winsock driver](../decomp/src/ShineEng/winsock.cpp) includes socket
+setup, polling, address conversion, resolution and master status messages.
+`OpenClientPort` calls the [network subsystem](../decomp/src/ShineEng/network_schedule.cpp)
+at `100041e0` for its starting port. The driver tries up to 256 consecutive
+ports, so a busy port 29200 can change the observed source port.
+
 The vtable-only code beginning `100054b0` supplies the observed `0x5e`
 request. Its function was recovered in the annotated project. Assembly shows it opens a
 LAN socket through slot `+0x48` if no list socket exists, allocates a socket

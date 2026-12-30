@@ -31,6 +31,22 @@ All sound-related structs and globals in `/ShineEng.dll` are documented under
   - `SoundEmitterInitOnSpawn` (`0x1014b500`), `SoundEmitterThink` (`0x1014b6b0`), `SoundEmitterSelectWeightedSound` (`0x1014b720`)
   - `UpdateSoundChannelVolume` (`0x1012e720`) — linear distance attenuation (`1.0 - dist / 1000.0`, `g_flSound_nominal_clip_dist`)
 
+### Server sound events (static analysis)
+
+[Network events](../decomp/src/ShineEng/snapshot_events.cpp) use event ID
+62 for a positional sound and 63 for a global one. Both store the precached
+sample index at `+0x34c` and truncate `volume * 255` into the byte at
+`+0x344`. Temporary events round position components to the nearest integer,
+with half units rounded away from zero. Client prediction suppresses these
+events.
+
+The [target speaker](../decomp/src/ShineEng/map_effects.cpp) takes up to
+eight consecutive sample names. Selection gives the previous index a weight
+of 0.25 and the rest 1.0. The loop retains the last index whose cumulative
+weight was below the draw, starting at index zero. With two samples this
+always selects the first. The descriptor for `randomwait` uses type 3
+even though the scheduling arithmetic reads the field as a float.
+
 ### DirectSound3D backend (static analysis)
 
 The [3D backend](../decomp/src/ShineEng/sound_direct3d.cpp) at `0x10135010`

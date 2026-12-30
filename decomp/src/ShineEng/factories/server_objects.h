@@ -143,6 +143,8 @@ struct CSVPIdealBotObject : CSBotObject {
 };
 
 struct CSServiceObject : CEntity {
+    CSServiceObject();
+    virtual ~CSServiceObject();
     float serviceSpeed;
     unsigned unknown46c;
 };
@@ -180,6 +182,16 @@ struct CSCranPathCornerObject : CSPathCornerObject {
 struct CSTeleporterDestObject : CSServiceObject { CSTeleporterDestObject(); };
 struct CSSoundEmitter : CSServiceObject {
     CSSoundEmitter();
+    virtual ~CSSoundEmitter();
+    virtual int GetClassSize();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual int ParseKeyValue(char*, char*);
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual void OnUse(CEntity*, CEntity*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+    char* SelectWeightedSound();
     int lastSelected, soundCount;
     float randomWait, volume, attenuation;
     char* soundNames[8];
@@ -193,11 +205,32 @@ struct CWorldspawn : CEntity {
 };
 struct CSLightObject : CEntity {
     CSLightObject();
+    virtual ~CSLightObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual int ParseKeyValue(char*, char*);
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int ReadFields(char*, char*);
+    virtual void WriteFields(void*);
+    virtual void ResolveSavedFields();
+    virtual void ResolveTarget();
+    virtual void OnUse(CEntity*, CEntity*);
+    virtual void OnSpawn();
     char* lightStyleName;
 };
 struct CSViewVoiceObject : CEntity {
     CSViewVoiceObject();
-    int soundIndex;
+    virtual ~CSViewVoiceObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual int ParseKeyValue(char*, char*);
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int ReadFields(char*, char*);
+    virtual void WriteFields(void*);
+    virtual void ResolveSavedFields();
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
+    char* voice;
 };
 
 struct CWaypointClusterEntry {
@@ -210,6 +243,26 @@ struct CWaypointClusterList {
     CWaypointClusterEntry entries[20];
 };
 struct CSMovedGeomModelObject : CEntity {
+    virtual int ReadFields(char*, char*);
+    virtual void WriteFields(void*);
+    virtual void ResolveSavedFields();
+    virtual void InvokeBlocked(void*);
+    virtual void ResolveTarget();
+    virtual void PrecacheMovedGeomModelSounds();
+    virtual void DispatchMoverPendingState();
+    virtual void ComputeMoverTravelDuration();
+    virtual void StopMoverAndResetVelocity(float*, int);
+    virtual void StartLinearOrAngularMoverToTarget(float*, int);
+    virtual void StartMoverToSelectedEndpoint();
+    virtual void UpdateAngularMoverVelocityPhase();
+    virtual void RotateMoverAndAttachedChildren();
+    virtual void UpdateMoverStepThresholdState();
+    virtual void StepMoverTowardTarget();
+    virtual void ComputeMoverMotionSchedule();
+    virtual void MoveLinearMoverAndAttachedChildren();
+    virtual void UpdateMoverTargetAndVelocity();
+    virtual void UpdateMoverDecelerationPhase();
+    virtual void UpdateMoverAccelerationPhase();
     unsigned unknown468;
     float moveDirection[3], pos1[3], angles1[3], pos2[3], angles2[3], finalPosition[3];
     float speedUp, acceleration, deceleration, distance, wait;
@@ -227,6 +280,9 @@ struct CSMovedGeomModelObject : CEntity {
 };
 struct CSTriggerObject : CSMovedGeomModelObject {
     CSTriggerObject();
+    virtual ~CSTriggerObject();
+    virtual int GetClassSize();
+    virtual void OnThink();
     char* triggerName;
 };
 struct CSJumpPadTriggerObject : CSTriggerObject {
@@ -240,7 +296,18 @@ struct CSTriggerPushObject : CSTriggerObject {
 };
 struct CSTriggerGravityObject : CSTriggerObject {
     CSTriggerGravityObject();
-    unsigned unknown7a4;
+    virtual ~CSTriggerGravityObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual int ParseKeyValue(char*, char*);
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int ReadFields(char*, char*);
+    virtual void WriteFields(void*);
+    virtual void ResolveSavedFields();
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnUse(CEntity*, CEntity*);
+    virtual void OnSpawn();
+    int enabled;
     float gravity;
 };
 struct CSMGMWallObject : CSMovedGeomModelObject { CSMGMWallObject(); };

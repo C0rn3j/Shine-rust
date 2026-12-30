@@ -3,6 +3,7 @@
 #include "class_metadata.h"
 #include "entity_client.h"
 #include "path_host.h"
+#include "server_waypoints.h"
 
 extern "C" {
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
@@ -395,15 +396,6 @@ int CIdealWorld::GetIdealWorldMemorySize() {
     return total;
 }
 
-struct CWaypointNode {
-    void* vtable;
-    int markedGeneration;
-    char field08[0xe4 - 8];
-    int searchGeneration;
-    char fieldE8[0xff - 0xe8];
-    unsigned char hops;
-    int CollectWaypointsBfs(CWaypointNode**, int, int);
-};
 extern int g_nWaypoint_search_gen, g_nMarkedWaypointGeneration;
 
 void CIdealWorld::RefreshBotVisibleWaypoints() {

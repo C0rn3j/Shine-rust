@@ -67,6 +67,13 @@ struct Localization {
     static ShineArray overrides;
 };
 
+struct AppLocalization {
+    void LocalizationStoreStringById(NameHandle, const char*);
+    void LocalizationLoadFile(const char*);
+    void LocalizationLoadDefaultFile();
+};
+extern AppLocalization g_localization;
+
 typedef char CheckArray[sizeof(ShineArray) == 12 ? 1 : -1];
 typedef char CheckLightStyle[sizeof(CLightStyle) == 32 ? 1 : -1];
 typedef char CheckResourceSlot[sizeof(ResourceCacheSlot) == 0x420 ? 1 : -1];

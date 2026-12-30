@@ -98,6 +98,7 @@ struct CNetworkSubsystem {
     ShineSizeBuffer serverMessage;
     unsigned char serverMessageData[8192];
 
+    int NetworkGetClientPortBase();
     double NetworkStoreCurrentTimestamp();
     ShineNetworkSocket* NetworkAllocateSocketRecord();
     void NetworkFreeSocketRecord(ShineNetworkSocket* socket);
@@ -175,8 +176,12 @@ struct WinsockLanDriver {
     int field04, initialized, controlSocket;
     unsigned char startupData[400];
     int listenPort, localAddress, controlSocketCopy;
-    unsigned char broadcastAddress[16];
+    SocketAddress broadcastAddress;
     int broadcastSocket, listenSocket;
+
+    void PrintLastError();
+    void DrainListenSocket();
+    int EnableBroadcast(int);
 
     WinsockLanDriver() {
         listenSocket = -1;

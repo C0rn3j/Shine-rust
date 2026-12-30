@@ -3,6 +3,8 @@
 #include "static_arrays.h"
 #include "cycle_timer.h"
 
+int CNetworkSubsystem::NetworkGetClientPortBase() { return 29200; }
+
 struct ShineScheduledNetworkCallback {
     ShineScheduledNetworkCallback* next;
     double dueTime;

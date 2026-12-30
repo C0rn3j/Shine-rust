@@ -3,6 +3,7 @@
 
 #include "world_collision.h"
 #include "registry.h"
+#include "server_waypoints.h"
 
 struct ServerAreaNode {
     int axis;
@@ -20,7 +21,7 @@ struct CWorld {
     int nodeCount;
     // The constructor at 0x10058fa0 initializes the waypoint graph at
     // +0x424 and the seven list heads at +0xb570.
-    unsigned char waypointGraph[0xb14c];
+    CReferenceMap waypointGraph;
     ShineIntrusiveLink lists[7];
 
     ServerAreaNode* ServerWorldBuildAreaTreeNode(int, const float*, const float*);

@@ -410,24 +410,14 @@ void __cdecl WriteIdealDebugLogFileFormatted(CIdealWorld*, const char*, ...);
 
 void CIdealObject::AttachEntity(CEntity* entity) {
     key = (int)entity;
-    if (!entity) return;
-    ShineIntrusiveLink* head = &g_server.objectBuckets[HashDwordByteSum((unsigned)entity)];
-    ShineIntrusiveLink* link = head->next;
-    if (link == head) goto invalid;
-    do {
-        if (entity == (CEntity*)((char*)link - 4)) goto found;
-        link = link->next;
-    } while (link != head);
-    key = 0;
-    return;
-found:
-    if (entity->number == -1) {
-    invalid:
+    if (entity && (!InServerBucket(entity) || entity->number == -1)) {
         key = 0;
         return;
     }
-    attachedId = entity->uniqueId;
-    entityIndex = entity->number;
+    if (entity) {
+        attachedId = entity->uniqueId;
+        entityIndex = entity->number;
+    }
 }
 
 CIdealObject* CIdealObject::BuildCircumstanceChain(char* name) {

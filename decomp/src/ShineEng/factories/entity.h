@@ -42,6 +42,11 @@ struct CEntity : CShineObject {
     float GetEntityJumpSpeed();
     void ServerObjectCopyModelBounds(int);
     void ServerObjectWriteSaveRecord(_iobuf*, int);
+    void RecordPlayerItemPickupEvent(int, int);
+    void ServerObjectAddNetworkEvent(int, int);
+    void ServerCreatePositionalSoundEvent(unsigned, char*, float*, float);
+    void ServerObjectAddSoundEvent(int, char*, float);
+    void SetOriginAndResetTrajectory(float*);
     int ServerObjectResolveSavedObjectIdFields(ShineTypedFieldDescriptor*);
 
     virtual void PrintFieldDescriptors(_iobuf*);

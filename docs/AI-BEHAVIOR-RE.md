@@ -47,6 +47,17 @@ the name and also indexes by the pair for `RegistryCreateByNumericPair`.
 - **AI dump/load `FILE *` globals:** `g_pFileIdealAssTeamInfo` (`0x103438fc`) / `In` (`0x10343900`), `g_pFileIdealBotSay` (`0x1034395c`) / `In` (`0x10343960`), `g_pFileIdealCtfTeamInfo` (`0x103439bc`), `g_pFileIdealEnemyPredict` (`0x10343a6c`) / `In` (`0x10343a70`), `g_pFileWorldEventHeap` (`0x10348404`), `g_pFileWorldEventHeapMap` (`0x1034840c`).
 - **Debug source-line trackers:** `g_nAiCtfMainThinkLine` (`0x10341a2c`), `g_nAiAssMainThinkLine` (`0x10341d88`), `g_nAiOtherDeviationThinkLine` (`0x10341fc0`), `g_nAiRLauncherFireCheck3Line` (`0x103421d8`).
 
+### Script loading (static analysis)
+
+[Session initialization and script loading](../decomp/src/ShineEng/ideal_script.cpp)
+allocate separate arrays for 512 objects, 512 templates and 80 operations.
+`0x100caac0` appends `.map` to the supplied name or the world's `aiFile`.
+If the file is absent or empty, it tries `baster.map` once. The first call
+to `0x100cac70` accepts templates that pass the bot skill filter. After
+removing duplicate templates, the second pass constructs instances, applies
+their template defaults and links them into type buckets. Both passes skip
+the `origin` field. Instances ignore `skill`.
+
 ### Ideal object caches (static analysis)
 
 The [cache templates](../decomp/src/ShineEng/ideal_cache_impl.h) cover 4, 8,
@@ -379,6 +390,13 @@ Returns `true` only when all conditions hold:
 - **`AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`)**: runs every `1.0s`. Maintains a 3-slot ring buffer of recently visited points (slots `0..2`, cursor slot `7`) with `-350.0` penalty, and spreads attackers across points (`+250` if 0 assigned teammates, `-200` per teammate).
 
 ## 12. Waypoint Graph & `BotMaps/*_rmp.map` Format
+
+The [reference map](../decomp/src/ShineEng/server_waypoints.cpp) occupies
+`0xb14c` bytes at collision world offset `+0x424`. The spatial grid uses
+296-unit cells and pads the bounds of stationary nodes by 96 units on each
+side. Moving nodes have their own list. The fallback in `FindNearestWaypointInGrid`
+keeps the last node below the fixed distance limit; it never lowers the limit
+when it finds a closer node.
 
 - **`LoadWaypointReferenceMap` (`0x100ffe40`)** loads `BotMaps/<level>_rmp.map`, calls `ParseWaypointReferenceMapEntities` (`0x10100050`), clears entity waypoint links, and calls `RebuildWaypointSpatialGrid` (`0x10106f50`).
 - **`ParseWaypointReferenceMapEntities` (`0x10100050`)** dispatches `refpoint`, `refpointcluster`, and `worldspawn` case-insensitively, storing up to 30 `referenceneis` per node (`nofneis` clamped at `0x10109f90`).

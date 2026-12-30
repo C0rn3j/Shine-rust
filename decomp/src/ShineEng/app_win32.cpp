@@ -414,9 +414,6 @@ struct ProfileStrings : StringTable {
     void ProfilesLoadFile(const char*);
     void ProfilesLoadDefaultFile();
 };
-struct AppLocalization {
-    void LocalizationLoadDefaultFile();
-};
 struct AppStringPool {
     void InitializeGlobalBuffer();
 };
@@ -430,7 +427,6 @@ struct AppHud {
 struct AppWorld {
     void RegisterMapNoAreasVariable();
 };
-extern AppLocalization g_localization;
 extern AppStringPool g_appStringPool;
 extern AppScreen g_appScreen;
 extern AppHud g_appHud;

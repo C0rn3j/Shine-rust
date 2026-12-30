@@ -600,6 +600,11 @@ button callbacks; document error/cleanup paths and pre-entry DLL initializers;
 and obtain a successful graphical trace through first menu. No graphical
 runtime behavior or full startup equivalence is claimed by this section.
 
+The [localization loader](../decomp/src/ShineEng/localization.cpp) reads
+`Strings.ini` using the `Engine` / `Language` setting, defaulting to
+`English`. Overrides are indexed by interned name. A replacement differing
+only in case leaves the existing text intact.
+
 ## Observed startup inventory
 
 `progress/startup-first-use.txt` preserves the first-use trace and

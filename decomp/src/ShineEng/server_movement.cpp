@@ -2,6 +2,8 @@
 #include "network_schedule.h"
 #include "world_collision.h"
 #include "server_movement.h"
+#include "server_services.h"
+#include "player_move.h"
 
 typedef char CheckMovementTrace[sizeof(ServerTraceResult) == 60 ? 1 : -1];
 
@@ -30,15 +32,6 @@ struct MapEntity : CEntity {
     void ApplyMapKeyValuePairs(ServerMapParser*);
 };
 
-struct ServerGameServices {
-    char* ResolveEntityModelOrInlineName(char*);
-    int ServerFindOrPrecacheSoundIndex(char*);
-    int ServerAllocateObjectIndex();
-    CEntity* ServerCreateAndLinkObjectByClassName(char*);
-    int GameRulesGetCurrentType();
-    void PlaySound(CEntity*, int, const char*, int, float);
-};
-
 struct SpawnEntry {
     char* name;
     void (__cdecl* spawn)(CEntity*);
@@ -56,7 +49,6 @@ float UnpackAngle16BitToDegrees(float);
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
 extern "C" {
-extern ServerGameServices g_serverServices;
 extern ShineSizeBuffer g_entityStrings;
 extern ShineEngineHost* g_pEngineHost;
 extern CClient* g_pServer_clients;
@@ -768,18 +760,11 @@ blocked:
     return 0;
 }
 
-struct MovementClipper {
-    void ClipVelocityVector(float*, float*, float*, float);
-};
-extern MovementClipper g_movementClipper;
 struct TrajectoryEvaluator {
     void Evaluate(int*, float, float*);
     void EvaluateDelta(int*, float, float*);
 };
 extern TrajectoryEvaluator g_trajectoryEvaluator;
-struct TrajectoryEntity : CEntity {
-    void SetOriginAndResetTrajectory(float*);
-};
 
 static inline float Length3(const float* v) {
     return (float)sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
@@ -826,7 +811,7 @@ void __cdecl EntityMoveTrajectoryWithCollision(CEntity* ent) {
             if (ent->flags & 0x800000) {
                 Scale3(ent->positionDelta, 0.65f, ent->positionDelta);
                 if (trace.plane.normal[2] > 0.2 && Length3(ent->positionDelta) < 40) {
-                    ((TrajectoryEntity*)ent)->SetOriginAndResetTrajectory(trace.endPosition);
+                    ent->SetOriginAndResetTrajectory(trace.endPosition);
                     ent->movementType = 0;
                     ent->rotationType = 0;
                     ent->serverFlags = 0;
@@ -883,7 +868,7 @@ void ServerMovement::EntityMoveWithGravityAndCollision(CEntity* ent) {
         bounce = 1;
     Copy3(((CEntity*)trace.hitObject)->velocity, oldVelocity);
     Sub3(ent->velocity, oldVelocity, ent->velocity);
-    g_movementClipper.ClipVelocityVector(ent->velocity, trace.plane.normal, ent->velocity, bounce);
+    g_playerMoveLocals.ClipVelocityVector(ent->velocity, trace.plane.normal, ent->velocity, bounce);
     Add3(ent->velocity, oldVelocity, ent->velocity);
     if (trace.plane.normal[2] > 0.7 && ent->movementType != 11 && ent->movementType != 25 &&
         (ent->velocity[2] < 60 || ent->movementType != 10)) {
@@ -1191,7 +1176,7 @@ float ServerMovement::EntityStepPushAndRotatePhysics(CSMovedObject* ent, float* 
                     continue;
                 NormalizeTo(offset, radial);
                 float speed = NormalizeTo(velocity, direction);
-                g_movementClipper.ClipVelocityVector(direction, traces[i].plane.normal, reflected, 2);
+                g_playerMoveLocals.ClipVelocityVector(direction, traces[i].plane.normal, reflected, 2);
                 Scale3(reflected, speed, bounce);
                 Scale3(bounce, 0.9f, bounce);
                 Sub3(bounce, velocity, impulse);

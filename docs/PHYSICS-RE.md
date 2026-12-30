@@ -83,12 +83,18 @@ The selected `Bin/ShineEng.dll` has SHA-256
 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`.
 The original executable has not been run as an oracle for these findings.
 
+* [Player movement](../decomp/src/ShineEng/player_move.cpp) at `10122960`
+  ignores commands older than the current simulation time. It limits catch-up
+  to one second and divides the interval into steps of at most 66 ms.
+  `ExecutePlayerMoveStep` then clamps the integration delta to 1–200 ms
+  and advances `commandTime` to the step timestamp.
 * `ServerSpawnMap` (`10055f00`) resets `sv_gravity` to 800 before loading
   entities. The playable maps' `SObjects` worldspawn specifies 170 for
   `leonova.slv` and 800 for `enter.SLV`.
-* A separate `trigger_gravity` has a `gravity` field, defaulting to 400
-  when zero (`1014bb10`). Its inferred touch callback (`1014bb70`) filters
-  entity types, sets a flag, and adds `(sv_gravity - trigger_gravity)` times
+* The [gravity trigger](../decomp/src/ShineEng/map_effects.cpp) has a `gravity`
+  field, defaulting to 400 when zero (`1014bb10`). Its touch callback
+  (`1014bb70`) skips movement types 0, 1, 2, 7, 9 and 11–14, sets flag
+  `0x02000000`, and adds `(sv_gravity - trigger_gravity)` times
   the server frame duration to the touched object's vertical velocity.
   `ServerProcessClientMoveCommand` (`1004d940`) copies that velocity to and
   from player state and dispatches trigger touches after movement. Its toggle
