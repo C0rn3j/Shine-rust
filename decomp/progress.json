@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "33ad956767e666881e077c3e0a07cb647bcaa605",
+  "revision": "29bbb853fa3f0389e2f6ae80db854bba5962edb0",
   "targets": [
     {
       "name": "RendOGL",
@@ -16951,6 +16951,30 @@
               "raw_matched_bytes": 345,
               "masked_matched_bytes": 365,
               "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLGlassProcedure::WarpGlassTextureStaticOffsets",
+              "va": "0x2000b380",
+              "end_va": "0x2000b4e7",
+              "orig_bytes": 359,
+              "comp_bytes": 359,
+              "raw_matched_bytes": 337,
+              "masked_matched_bytes": 359,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLGlassProcedure::WarpGlassTextureMovingOffsets",
+              "va": "0x2000b4f0",
+              "end_va": "0x2000b6e6",
+              "orig_bytes": 502,
+              "comp_bytes": 502,
+              "raw_matched_bytes": 474,
+              "masked_matched_bytes": 502,
+              "reloc_bytes": 32,
               "exact": true,
               "status": "match"
             }

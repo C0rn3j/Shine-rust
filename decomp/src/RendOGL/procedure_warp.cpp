@@ -4,6 +4,8 @@
 extern "C" {
 extern OGLRenderer* g_pRenderer;
 extern uchar g_abProcedureRgbaUploadBuffer[262144];
+extern uint g_dwGlassAsmSavedEbp;
+extern uint g_dwGlassAsmSavedEsp;
 }
 
 // 0x200031c0: OGLTextureProcedure::UploadOrBind
@@ -286,4 +288,196 @@ void OGLWaterPhongProcedure::UploadOrBind(int unit) {
         return;
     }
     g_pRenderer->BindTextureHandleCachedVirtual(texture->texture_handle, unit);
+}
+
+// 0x2000b380: OGLGlassProcedure::WarpGlassTextureStaticOffsets
+void OGLGlassProcedure::WarpGlassTextureStaticOffsets() {
+    uchar* src_pixels = texture->indexed_pixels;
+    uchar* glass_pixels = glass_texture->indexed_pixels;
+    uchar* dst_pixels = pixel_data;
+    if (software_mode) return;
+    int w = width;
+    int h = height;
+    int wmask = width_mask;
+    int off_x = (int)effective_x & wmask;
+    int off_y = (int)effective_y & height_mask;
+    for (int y = 0; y < h; ++y) {
+        int row_off = y << width_shift;
+        int src_row_off = ((y + off_y) & height_mask) << width_shift;
+        uchar* dst_row = dst_pixels + row_off;
+        uchar* glass_row = glass_pixels + row_off;
+        uchar* src_row = src_pixels + src_row_off;
+        __asm {
+            mov esi, dst_row
+            mov edi, src_row
+            mov ecx, wmask
+            mov ebx, w
+            mov edx, glass_row
+            mov eax, off_x
+            add ebx, eax
+            sub edx, eax
+            sub esi, eax
+            mov g_dwGlassAsmSavedEsp, esp
+            mov g_dwGlassAsmSavedEbp, ebp
+            sub ebx, 2
+            mov ebp, edx
+            mov esp, ebx
+            xor edx, edx
+            xor ebx, ebx
+            mov dl, byte ptr [ebp+eax]
+            ALIGN 16
+        loop_static:
+            add dl, al
+            mov bl, byte ptr [ebp+eax+1]
+            and dl, cl
+            add bl, al
+            inc bl
+            add eax, 2
+            mov dl, byte ptr [edi+edx]
+            and bl, cl
+            cmp esp, eax
+            mov byte ptr [esi+eax-2], dl
+            mov bl, byte ptr [edi+ebx]
+            mov dl, byte ptr [ebp+eax]
+            mov byte ptr [esi+eax-1], bl
+            jne loop_static
+            mov esp, g_dwGlassAsmSavedEsp
+            mov bl, byte ptr [ebp+eax+1]
+            add dl, al
+            add bl, al
+            inc bl
+            and dl, cl
+            mov ebp, g_dwGlassAsmSavedEbp
+            and bl, cl
+            mov dl, byte ptr [edi+edx]
+            mov bl, byte ptr [edi+ebx]
+            mov byte ptr [esi+eax], dl
+            mov byte ptr [esi+eax+1], bl
+        }
+    }
+}
+
+// 0x2000b4f0: OGLGlassProcedure::WarpGlassTextureMovingOffsets
+void OGLGlassProcedure::WarpGlassTextureMovingOffsets() {
+    uchar* glass_pixels = glass_texture->indexed_pixels;
+    uchar* dst_pixels = pixel_data;
+    if (software_mode) return;
+    uchar* src_pixels = texture->indexed_pixels;
+    int w = width;
+    int h = height;
+    int wmask = width_mask;
+    int off_x = (int)effective_x & wmask;
+    int off_y = (int)effective_y & height_mask;
+    for (int y = 0; y < h; ++y) {
+        int row_off = y << width_shift;
+        int src_row_off = ((y + off_y) & height_mask) << width_shift;
+        uchar* dst_row = dst_pixels + row_off;
+        uchar* src_row = src_pixels + row_off;
+        uchar* glass_row = glass_pixels + src_row_off;
+        __asm {
+            mov esi, dst_row
+            mov edi, src_row
+            mov ecx, wmask
+            mov ebx, w
+            xor eax, eax
+            sub ebx, off_x
+            test ecx, ebx
+            je fast_full
+            cmp ebx, 7
+            ja split_path
+            mov edx, glass_row
+            call warp_8
+            jmp check_tail
+        fast_full:
+            mov ebx, w
+            mov edx, glass_row
+            jmp tail_call
+        split_path:
+            and ebx, 0xf8
+            mov edx, glass_row
+            add edx, off_x
+            call warp_fast
+            mov ebx, off_x
+            and ebx, 7
+            je check_tail
+            mov edx, glass_row
+            call warp_8
+        check_tail:
+            cmp eax, w
+            je row_done
+            mov ebx, w
+            mov edx, glass_row
+            add edx, off_x
+            sub edx, ebx
+        tail_call:
+            call warp_fast
+            jmp row_done
+        warp_fast:
+            mov g_dwGlassAsmSavedEsp, esp
+            mov g_dwGlassAsmSavedEbp, ebp
+            sub ebx, 2
+            mov ebp, edx
+            mov esp, ebx
+            xor edx, edx
+            xor ebx, ebx
+            mov dl, byte ptr [ebp+eax]
+            ALIGN 16
+        loop_fast:
+            add dl, al
+            mov bl, byte ptr [ebp+eax+1]
+            and dl, cl
+            add bl, al
+            inc bl
+            add eax, 2
+            mov dl, byte ptr [edi+edx]
+            and bl, cl
+            cmp esp, eax
+            mov byte ptr [esi+eax-2], dl
+            mov bl, byte ptr [edi+ebx]
+            mov dl, byte ptr [ebp+eax]
+            mov byte ptr [esi+eax-1], bl
+            jne loop_fast
+            mov esp, g_dwGlassAsmSavedEsp
+            mov bl, byte ptr [ebp+eax+1]
+            add dl, al
+            add bl, al
+            inc bl
+            and dl, cl
+            mov ebp, g_dwGlassAsmSavedEbp
+            and bl, cl
+            mov dl, byte ptr [edi+edx]
+            mov bl, byte ptr [edi+ebx]
+            mov byte ptr [esi+eax], dl
+            mov byte ptr [esi+eax+1], bl
+            add eax, 2
+            ret
+        warp_8:
+            mov ebx, dword ptr [esi+eax]
+            mov ebx, off_x
+            push ebp
+            mov g_dwGlassAsmSavedEsp, esp
+            mov ebp, eax
+            add ebp, 8
+            mov esp, edx
+            add ebx, eax
+            xor edx, edx
+            and ebx, ecx
+            ALIGN 16
+        loop_8:
+            mov dl, byte ptr [esp+ebx]
+            add dl, al
+            inc ebx
+            and dl, cl
+            and ebx, ecx
+            mov dl, byte ptr [edi+edx]
+            mov byte ptr [esi+eax], dl
+            inc eax
+            cmp ebp, eax
+            jne loop_8
+            mov esp, g_dwGlassAsmSavedEsp
+            pop ebp
+            ret
+        row_done:
+        }
+    }
 }

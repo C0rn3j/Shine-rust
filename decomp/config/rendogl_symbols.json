@@ -9320,6 +9320,18 @@
           "symbol": "?UploadOrBind@OGLWaterPhongProcedure@@UAEXH@Z",
           "va": "0x20006580",
           "end_va": "0x200066ed"
+        },
+        {
+          "name": "OGLGlassProcedure::WarpGlassTextureStaticOffsets",
+          "symbol": "?WarpGlassTextureStaticOffsets@OGLGlassProcedure@@QAEXXZ",
+          "va": "0x2000b380",
+          "end_va": "0x2000b4e7"
+        },
+        {
+          "name": "OGLGlassProcedure::WarpGlassTextureMovingOffsets",
+          "symbol": "?WarpGlassTextureMovingOffsets@OGLGlassProcedure@@QAEXXZ",
+          "va": "0x2000b4f0",
+          "end_va": "0x2000b6e6"
         }
       ]
     },
