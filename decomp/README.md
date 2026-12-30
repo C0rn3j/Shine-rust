@@ -29,7 +29,7 @@ decomp/
 │   ├── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
 │   ├── qgl_log.cpp             # OpenGL/WGL call-logging wrappers & toggle (502 functions)
 │   ├── resource_file.cpp       # resource file cache/lookup/LZSS helpers (19 functions)
-│   └── shader_eval.cpp         # shader color/deform/texcoord/fog batch eval (29 functions)
+│   └── shader_eval.cpp         # shader waveform/lighting/deform/fog batch eval (37 functions)
 ├── progress.json               # versioned match snapshot (feeds decomp/progress.html)
 ├── scripts/
 │   ├── build.py                # compiles units with MSVC 6.0 SP4/SP5 under Wine
@@ -61,7 +61,7 @@ Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--wri
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**Total:** **580 / 598** tracked functions matched | **52,225 / 59,538** exact bytes (87.7%) | **55,237 / 59,538** masked bytes (92.8%) | **9.60%** of `RendOGL.dll` code bytes (543,999 B across 1,680 code functions) | **34.52%** of code functions.
+**Total:** **585 / 606** tracked functions matched | **54,462 / 63,864** exact bytes (85.3%) | **58,712 / 63,864** masked bytes (91.9%) | **10.01%** of `RendOGL.dll` code bytes (543,999 B across 1,680 code functions) | **34.82%** of code functions.
 
 ### `src/RendOGL/math_util.cpp` (11 / 14 matched — 1,415 / 3,930 B exact)
 
@@ -157,12 +157,20 @@ Complete contiguous OpenGL/WGL call-logging unit (`0x20060a80..0x2006bf01`):
 | `DecompressResourceLzssSharedState` | `0x20085df0` | 372 B | 64/372 B (17.2%) — WIP |
 | `DecompressResourceLzss` | `0x20085f70` | 44 B | **MATCH** (44/44 masked, 20B reloc) |
 
-### `src/RendOGL/shader_eval.cpp` (21 / 29 matched — 3,769 / 6,683 B exact)
+### `src/RendOGL/shader_eval.cpp` (26 / 37 matched — 6,006 / 11,009 B exact)
 
-Covers the contiguous shader vertex/color/deform/texcoord/fog batch evaluation cluster at `0x20042f70..0x20044f8b` (skipping `DeformVerticesAlongNormalsWave` at `0x200432f0`). Preserves the original engine bug in `ApplyAlphaGenWaveformToBatchColors` (`dst = base + offset + 3; dst[3] = a;`) and merges Ghidra's split `0x20044250` + `0x20044260` into `TransformVertexTexcoords` (96 B).
+Covers the contiguous waveform, specular/directional lighting, vertex color, deform, texcoord, and fog batch evaluation cluster at `0x20041e30..0x20044f8b` (skipping `DeformVerticesAlongNormalsWave` at `0x200432f0`). Preserves the original engine bug in `ApplyAlphaGenWaveformToBatchColors` (`dst = base + offset + 3; dst[3] = a;`) and merges Ghidra's split `0x20044250` + `0x20044260` into `TransformVertexTexcoords` (96 B).
 
 | Function | VA | Size | Result |
 |---|---:|---:|---|
+| `EvaluateEffectorWaveformAtGlobalTime` | `0x20041e30` | 532 B | **MATCH** (532/532 masked, 184B reloc; incl. jump table) |
+| `EvaluateEffectorWaveformAtInput` | `0x20042050` | 1032 B | 717/1032 B (69.5%) — branch layout WIP |
+| `ComputeVertexSpecularAlpha` | `0x20042460` | 420 B | **MATCH** (420/420 masked, 104B reloc) |
+| `ComputeVertexSpecularAlphaWithPointLights` | `0x20042610` | 547 B | **MATCH** (547/547 masked, 148B reloc) |
+| `AccumulatePointLightSpecularAlpha` | `0x20042840` | 605 B | 212/605 B (34.0%) — WIP |
+| `ComputeVertexSpecularRgb` | `0x20042aa0` | 452 B | 309/452 B (68.4%) — stack layout WIP |
+| `ComputeDirectionalVertexColor` | `0x20042c70` | 369 B | **MATCH** (369/369 masked, 84B reloc) |
+| `ComputeDirectionalVertexColorVariant` | `0x20042df0` | 369 B | **MATCH** (369/369 masked, 84B reloc) |
 | `BatchColorFillFromEntityRgba` | `0x20042f70` | 103 B | **MATCH** (103/103 masked, 28B reloc) |
 | `BatchColorFillFromEntityRgbaZeroFlag` | `0x20042fe0` | 110 B | **MATCH** (110/110 masked, 28B reloc) |
 | `BatchAlphaFillFromEntityAlpha` | `0x20043050` | 63 B | **MATCH** (63/63 masked, 24B reloc) |

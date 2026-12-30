@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "3dd1aad9fd96bcc39d6f288506294ece3414845c",
+  "revision": "35cc04a9622fb1a2e0e6a864342fb7f963060620",
   "targets": [
     {
       "name": "RendOGL",
@@ -6908,6 +6908,102 @@
             "/G5"
           ],
           "functions": [
+            {
+              "name": "EvaluateEffectorWaveformAtGlobalTime",
+              "va": "0x20041e30",
+              "end_va": "0x20042044",
+              "orig_bytes": 532,
+              "comp_bytes": 532,
+              "raw_matched_bytes": 356,
+              "masked_matched_bytes": 532,
+              "reloc_bytes": 184,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EvaluateEffectorWaveformAtInput",
+              "va": "0x20042050",
+              "end_va": "0x20042458",
+              "orig_bytes": 1032,
+              "comp_bytes": 1032,
+              "raw_matched_bytes": 460,
+              "masked_matched_bytes": 717,
+              "reloc_bytes": 272,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "ComputeVertexSpecularAlpha",
+              "va": "0x20042460",
+              "end_va": "0x20042604",
+              "orig_bytes": 420,
+              "comp_bytes": 420,
+              "raw_matched_bytes": 318,
+              "masked_matched_bytes": 420,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeVertexSpecularAlphaWithPointLights",
+              "va": "0x20042610",
+              "end_va": "0x20042833",
+              "orig_bytes": 547,
+              "comp_bytes": 547,
+              "raw_matched_bytes": 404,
+              "masked_matched_bytes": 547,
+              "reloc_bytes": 148,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AccumulatePointLightSpecularAlpha",
+              "va": "0x20042840",
+              "end_va": "0x20042a9d",
+              "orig_bytes": 605,
+              "comp_bytes": 623,
+              "raw_matched_bytes": 109,
+              "masked_matched_bytes": 212,
+              "reloc_bytes": 108,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "ComputeVertexSpecularRgb",
+              "va": "0x20042aa0",
+              "end_va": "0x20042c64",
+              "orig_bytes": 452,
+              "comp_bytes": 447,
+              "raw_matched_bytes": 204,
+              "masked_matched_bytes": 309,
+              "reloc_bytes": 108,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "ComputeDirectionalVertexColor",
+              "va": "0x20042c70",
+              "end_va": "0x20042de1",
+              "orig_bytes": 369,
+              "comp_bytes": 369,
+              "raw_matched_bytes": 285,
+              "masked_matched_bytes": 369,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeDirectionalVertexColorVariant",
+              "va": "0x20042df0",
+              "end_va": "0x20042f61",
+              "orig_bytes": 369,
+              "comp_bytes": 369,
+              "raw_matched_bytes": 285,
+              "masked_matched_bytes": 369,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            },
             {
               "name": "BatchColorFillFromEntityRgba",
               "va": "0x20042f70",
