@@ -80,7 +80,34 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
    header, pass `--pch-stop <header>` (opt-in `pch_stop` argument to
    `eval_variants`) to build a VC6 `/Yc`+`/Yu` precompiled header once per
    include-dir group; leave it off when varying anything before that `#include`
-   or compiling only 1–2 candidates.
+   or compiling only 1–2 candidates. `try_match.py` defaults `-j`/`--jobs` to
+   `os.cpu_count() or 1` (`DEFAULT_JOBS`) to saturate available CPU cores across
+   parallel VC6 batches.
+
+   For unattended local search across combinations of clean C++ constructs
+   (loop forms, operand/statement ordering, helper inlining, expression
+   factoring, `#pragma inline_depth`), use
+   [`scripts/auto_search.py`](scripts/auto_search.py):
+
+   ```sh
+   python3 scripts/auto_search.py --list
+   python3 scripts/auto_search.py walk --max-seconds 300
+   python3 scripts/auto_search.py advance --resume
+   python3 scripts/auto_search.py brush --smoke
+   ```
+
+   `auto_search.py` reads target metadata from `src/ShineEng/wip/manifest.json`,
+   warms Wine once, drives `try_match.eval_variants(..., jobs=os.cpu_count(),
+   pch_stop=...)`, asserts strict PCH prefix equality (emitting
+   `#pragma inline_depth(...)` strictly after the stop header), deduplicates
+   candidates by SHA-256, runs `--mode hybrid` by default (1-axis + sampled
+   2-axis scan, then diverse beam-guided evolutionary search; `--mode grid` and
+   `--mode evolve` are also available), and saves `state.json`,
+   `improvements.jsonl`, and `best_<N>diffs_<L>B.cpp` / `EXACT_0diffs.cpp` under
+   gitignored `build/auto_search/<target>/` for safe `Ctrl-C` and `--resume`.
+   Keep profile axes to realistic clean C++ transformations (no `volatile`
+   hacks), and remove a profile from `PROFILES` when its WIP entry is matched
+   and removed from `manifest.json`.
 4. Locate the first meaningful instruction difference. A changed instruction
    length can shift every later byte. Test one source hypothesis at a time;
    track attempted variants and their effects in temporary notes. If stalled,
