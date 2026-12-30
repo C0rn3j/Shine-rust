@@ -477,14 +477,14 @@ table,name,offset,va,rva,target,function,signature,thunk
 200900ec,g_sRenderElementBaseVtable_200900ec,56,20090124,90124,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
 200900ec,g_sRenderElementBaseVtable_200900ec,60,20090128,90128,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int unused_arg1, int unused_arg2)",False
 20090248,g_sOGLParticleSprayRenderElementVtable,0,20090248,90248,2002f6a0,OGLParticleSprayRenderElement::DeleteParticleSpray,"OGLParticleSprayRenderElement * __thiscall DeleteParticleSpray(OGLParticleSprayRenderElement * this, byte flags)",False
-20090248,g_sOGLParticleSprayRenderElementVtable,4,2009024c,9024c,2002dd70,RenderParticleSpray,void __fastcall RenderParticleSpray(OGLParticleSpray * spray),False
+20090248,g_sOGLParticleSprayRenderElementVtable,4,2009024c,9024c,2002dd70,OGLParticleSpray::RenderParticleSpray,void __thiscall RenderParticleSpray(OGLParticleSpray * this),False
 20090248,g_sOGLParticleSprayRenderElementVtable,8,20090250,90250,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
 20090248,g_sOGLParticleSprayRenderElementVtable,12,20090254,90254,2002caa0,OGLParticleSpray::UpdateAndCullParticleSpray,"bool __thiscall UpdateAndCullParticleSpray(OGLParticleSpray * this, float dt)",False
 20090248,g_sOGLParticleSprayRenderElementVtable,16,20090258,90258,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
 20090248,g_sOGLParticleSprayRenderElementVtable,20,2009025c,9025c,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
 20090248,g_sOGLParticleSprayRenderElementVtable,24,20090260,90260,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 20090248,g_sOGLParticleSprayRenderElementVtable,28,20090264,90264,2000c5f0,SharedReturnZeroPop12,"int __thiscall SharedReturnZeroPop12(void * this, uint unused_arg1, uint unused_arg2, uint unused_arg3)",False
-20090248,g_sOGLParticleSprayRenderElementVtable,32,20090268,90268,2002f640,AllocateParticleSprayClone,OGLParticleSpray * __fastcall AllocateParticleSprayClone(OGLParticleSpray * source),False
+20090248,g_sOGLParticleSprayRenderElementVtable,32,20090268,90268,2002f640,OGLParticleSpray::AllocateParticleSprayClone,OGLParticleSpray * __thiscall AllocateParticleSprayClone(OGLParticleSpray * this),False
 20090248,g_sOGLParticleSprayRenderElementVtable,36,2009026c,9026c,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,"void __thiscall RenderElementWriteDefaultFiveWords(OGLRenderElementBase * this, uint * out_words)",False
 20090248,g_sOGLParticleSprayRenderElementVtable,40,20090270,90270,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,"void __thiscall RenderElementZeroThreeWords(OGLRenderElementBase * this, uint * out_words)",False
 20090248,g_sOGLParticleSprayRenderElementVtable,44,20090274,90274,2000e2a0,OGLSkyZoneRenderElement::RenderElementReturnZeroPop20,"int __thiscall RenderElementReturnZeroPop20(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3, uint arg4, uint arg5)",False

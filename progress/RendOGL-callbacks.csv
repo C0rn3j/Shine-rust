@@ -2110,14 +2110,14 @@ va,rva,source,label,table,offset,target,function,thunk
 20090124,90124,aligned-word,,200900ec,56,2001cb10,RenderElementNoOp,False
 20090128,90128,aligned-word,,200900ec,60,2000e2d0,RenderElementReturnOnePop8,False
 20090248,90248,aligned-word,g_sOGLParticleSprayRenderElementVtable,20090248,0,2002f6a0,OGLParticleSprayRenderElement::DeleteParticleSpray,False
-2009024c,9024c,aligned-word,,20090248,4,2002dd70,RenderParticleSpray,False
+2009024c,9024c,aligned-word,,20090248,4,2002dd70,OGLParticleSpray::RenderParticleSpray,False
 20090250,90250,aligned-word,,20090248,8,2006e950,SharedReturnZeroPop8,False
 20090254,90254,aligned-word,,20090248,12,2002caa0,OGLParticleSpray::UpdateAndCullParticleSpray,False
 20090258,90258,aligned-word,,20090248,16,2000c5d0,SharedNoOpPop4,False
 2009025c,9025c,aligned-word,,20090248,20,2000c5d0,SharedNoOpPop4,False
 20090260,90260,aligned-word,,20090248,24,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,False
 20090264,90264,aligned-word,,20090248,28,2000c5f0,SharedReturnZeroPop12,False
-20090268,90268,aligned-word,,20090248,32,2002f640,AllocateParticleSprayClone,False
+20090268,90268,aligned-word,,20090248,32,2002f640,OGLParticleSpray::AllocateParticleSprayClone,False
 2009026c,9026c,aligned-word,,20090248,36,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,False
 20090270,90270,aligned-word,,20090248,40,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,False
 20090274,90274,aligned-word,,20090248,44,2000e2a0,OGLSkyZoneRenderElement::RenderElementReturnZeroPop20,False
