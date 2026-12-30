@@ -3407,6 +3407,7 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
       "functions": [
+        { "name": "WriteRendererLogIfEnabled", "va": "0x2004ca30", "end_va": "0x2004ca53" },
         { "name": "GetOpenGLErrorString", "symbol": "_GetOpenGLErrorString@4", "va": "0x20059ca0", "end_va": "0x20059d11" },
         { "name": "UnloadOpenGLLibrariesAndClearFunctions", "symbol": "?UnloadOpenGLLibrariesAndClearFunctions@OGLRenderer@@QAEHXZ", "va": "0x20059fc0", "end_va": "0x2005ac8c" },
         { "name": "LoadOpenGLDriverLibraries", "symbol": "?LoadOpenGLDriverLibraries@OGLRenderer@@QAEHXZ", "va": "0x2005ac90", "end_va": "0x2005ae54" },

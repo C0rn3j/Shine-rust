@@ -38,7 +38,7 @@ decomp/
 ├── src/RendOGL/
 │   ├── color.cpp               # color arithmetic and clamping (6 functions)
 │   ├── color_quantize.cpp      # median-cut color quantization unit (16 functions)
-│   ├── gl_driver.cpp           # driver modules, extension lookup and errors (8 functions)
+│   ├── gl_driver.cpp           # driver loading, logging, lookup and errors (9 functions)
 │   ├── math_util.cpp           # math/matrix/plane helper unit (14 functions)
 │   ├── path_util.cpp           # path, formatting and file-length helpers (7 functions)
 │   ├── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
@@ -50,7 +50,8 @@ decomp/
 ├── progress.json               # versioned match snapshot (feeds decomp/progress.html)
 ├── scripts/
 │   ├── build.py                # compiles units with MSVC 6.0 SP4/SP5 under Wine
-│   └── diff_func.py            # relocation-masked byte matcher (dir32/REL32/DISP32)
+│   ├── diff_func.py            # relocation-masked byte matcher (dir32/REL32/DISP32)
+│   └── verify_rendogl.py       # check function operands at original addresses
 └── build/                      # gitignored: compiled COFF .obj files
 ```
 
@@ -82,15 +83,17 @@ Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--wri
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **639 / 666** tracked functions matched | **80,485 / 90,580** bytes in matched functions (88.9%) | **85,086 / 90,580** masked bytes (93.9%).
+**RendOGL:** **640 / 667** tracked functions matched | **80,520 / 90,615** bytes in matched functions (88.9%) | **85,121 / 90,615** masked bytes (93.9%).
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
+
+After rebuilding, run `python3 scripts/verify_rendogl.py` to check the driver, logging, path, color and script value units at the original addresses. It resolves COFF calls, local labels, jump tables, imports and globals, and checks literal contents at the addresses used in the DLL. It relies on the selected image's layout and does not reconstruct the linker layout, exception metadata or PE headers. `--unit qgl_log` limits it to a single unit. Run `python3 scripts/test-verify-rendogl.py` for negative and positive tests.
 
 ### `src/RendOGL/color.cpp` and `script_values.cpp` (15 / 15 matched — 5,592 B)
 
 VC6 emits the named color initializer (`0x20083b30`) as `_$E1`. It inlines the first 37 entries and calls constructors for the rest. The `char*` label type affects that cutoff. `ParseNamedOrNumericColor` (`0x20084af0`) scales only RGB for a named color and clamps only numeric inputs. Its comparison includes the four switch targets after the return.
 
-### `src/RendOGL/gl_driver.cpp` and `path_util.cpp` (15 / 15 matched — 19,431 B)
+### `src/RendOGL/gl_driver.cpp` and `path_util.cpp` (16 / 16 matched — 19,466 B)
 
 `gl_driver.cpp` uses `/GX` for VC6 exception handling. `ogl_driver.inc` supplies 36 groups and 500 export names in lookup order to both `OpenGLResolveCoreAndExtensionFunctions` (`0x2005b640`) and `UnloadOpenGLLibrariesAndClearFunctions` (`0x20059fc0`). Its wrapper names select the active slots shared with `qgl_log.cpp`, including distinct GDI and WGL exports. The loader calls the path helpers with C++ linkage; `CopyPathBeforeExtensionLikeDot` takes its source first.
 

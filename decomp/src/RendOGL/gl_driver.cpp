@@ -12,7 +12,9 @@ struct OGLDriverEngine {
 };
 
 struct OGLRenderer {
-    uchar before_modules[0x43b8];
+    uchar before_log[0x4354];
+    struct _iobuf* opengl_log_file;
+    uchar before_modules[0x60];
     char driver_path[80];
     void* gl_library;
     void* gdi_library;
@@ -33,6 +35,7 @@ __declspec(dllimport) int __stdcall FreeLibrary(void*);
 __declspec(dllimport) void* __stdcall LoadLibraryA(const char*);
 __declspec(dllimport) void* __stdcall GetProcAddress(void*, const char*);
 __declspec(dllimport) char* __cdecl strstr(const char*, const char*);
+__declspec(dllimport) int __cdecl vfprintf(struct _iobuf*, const char*, char*);
 char* __cdecl strcpy(char*, const char*);
 extern char* g_nRenderer_selection;
 extern OGLDriverEngine* g_pEngine_import;
@@ -47,6 +50,13 @@ extern void (__cdecl *g_pfnSet_cvar_string)(const char*, const char*);
 
 void CopyPathBeforeExtensionLikeDot(const char* src, char* dst);
 void AppendExtensionIfMissing(char* path, const char* suffix);
+
+// 0x2004ca30: Win32 cdecl varargs start in the stack word after format.
+extern "C" void __cdecl WriteRendererLogIfEnabled(void* renderer, const char* format, ...) {
+    _iobuf* file = ((OGLRenderer*)renderer)->opengl_log_file;
+    if (file)
+        vfprintf(file, format, (char*)(&format + 1));
+}
 
 // 0x20059ca0
 extern "C" const char* __stdcall GetOpenGLErrorString(uint error) {

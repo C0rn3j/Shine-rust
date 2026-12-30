@@ -1494,20 +1494,22 @@ void __stdcall LogGlDisable(unsigned int cap) {
 // 0x20061cd0: GetGlCapabilityName
 const char* __cdecl GetGlCapabilityName(unsigned int capability) {
     switch (capability) {
-    case 0xb10:  return "GL_POINT_SMOOTH";
-    case 0xb20:  return "GL_LINE_SMOOTH";
+    // VC6 lays out the return blocks in source order. The jump tables
+    // and string references depend on this order even after optimization.
+    case 0xb60:  return "GL_FOG";
+    case 0xb50:  return "GL_LIGHTING";
     case 0xb24:  return "GL_LINE_STIPPLE";
     case 0xb42:  return "GL_POLYGON_STIPPLE";
     case 0xb44:  return "GL_CULL_FACE";
-    case 0xb50:  return "GL_LIGHTING";
-    case 0xb57:  return "GL_COLOR_MATERIAL";
-    case 0xb60:  return "GL_FOG";
     case 0xb71:  return "GL_DEPTH_TEST";
+    case 0xb10:  return "GL_POINT_SMOOTH";
+    case 0xb20:  return "GL_LINE_SMOOTH";
+    case 0xb57:  return "GL_COLOR_MATERIAL";
     case 0xb90:  return "GL_STENCIL_TEST";
     case 0xbc0:  return "GL_ALPHA_TEST";
-    case 0xbd0:  return "GL_DITHER";
     case 0xbe2:  return "GL_BLEND";
     case 0xbf1:  return "GL_INDEX_LOGIC_OP";
+    case 0xbd0:  return "GL_DITHER";
     case 0xbf2:  return "GL_COLOR_LOGIC_OP";
     case 0xc11:  return "GL_SCISSOR_TEST";
     case 0xde0:  return "GL_TEXTURE_1D";

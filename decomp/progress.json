@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "f51f0ea83476ce2765c49be359a113d9f7f849bd",
+  "revision": "c62e865e33a5d50bfcd6af25517a38dcf1d66c06",
   "targets": [
     {
       "name": "RendOGL",
@@ -8037,6 +8037,18 @@
             "/GX"
           ],
           "functions": [
+            {
+              "name": "WriteRendererLogIfEnabled",
+              "va": "0x2004ca30",
+              "end_va": "0x2004ca53",
+              "orig_bytes": 35,
+              "comp_bytes": 35,
+              "raw_matched_bytes": 31,
+              "masked_matched_bytes": 35,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
             {
               "name": "GetOpenGLErrorString",
               "va": "0x20059ca0",
