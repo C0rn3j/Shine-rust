@@ -7,4 +7,13 @@ struct OGLProceduralRandom {
     double Next();
 };
 
+struct OGLProceduralRandomTreeNode {
+    float value;
+    OGLProceduralRandomTreeNode* child[2];
+    OGLProceduralRandomTreeNode();
+    ~OGLProceduralRandomTreeNode();
+    OGLProceduralRandomTreeNode* Child0();
+    OGLProceduralRandomTreeNode* Child1();
+};
+
 #endif

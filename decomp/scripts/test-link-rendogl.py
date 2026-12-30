@@ -94,6 +94,16 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(len(encoded), pe.RELOC_SIZE)
         self.assertEqual(encoded, self.original[0xc0000:0xc0000+pe.RELOC_SIZE])
 
+    def test_stack_probe_member(self):
+        library = link.DECOMP_ROOT / "tools/shineeng-crt/msvcrt.lib"
+        if not library.is_file():
+            self.skipTest("VC98 runtime library unavailable")
+        known = link.verify.addresses(self.config)
+        link.shineeng_crt.link_helpers(self.image, known, library, ("__chkstk",))
+        self.assertEqual(self.image.holes(), [(0, 0x8b680), (0x8b6af, len(self.original))])
+        self.assertEqual(self.image.content[0x8b680:0x8b6af], self.original[0x8b680:0x8b6af])
+        self.assertFalse(self.image.sites)
+
     def test_missing_and_extra_relocations(self):
         site = 0x20083612
         self.image.place(0x83612, self.original[0x83612:0x83616])

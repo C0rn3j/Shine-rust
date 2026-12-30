@@ -1059,6 +1059,38 @@ ambiguous mappings remain unsupported. The extracted Ron model's `Weapon` ->
 `R_wrist` mapping is covered by a portable asset test. This lookup alone does
 does not itself draw a weapon and has not been verified through the Win32 vtable in-game.
 
+### Procedural trees
+
+The tree script parser (`0x200233a0`) looks up `EfBark` and `EfLeaves` in
+effector groups 9 and 8. `Character` selects an integer number of random-tree
+replacements (`0x20023140`); `LeafSize` sets the leaf half-width
+(`0x20023040`). `TreeDepth` clamps the recursion limit to 10–64, while `Depth`
+sets the weight cutoff through `0.49 * (1 - depth)^4 + 0.01`. Even a single
+numeric bound consumes a call to `rand()`. A positive replacement count
+leaves the rebuild flag set when `RebuildProceduralBranchGeometry`
+(`0x20022ad0`) finishes.
+
+The root (`0x20020c00`) and recursive builder (`0x20020db0`) operate on
+`OGLMeshBranch` nodes. Each owns two index rings and up to two children.
+The branch emits its strip and connects the second child before the first.
+The root adds a wider base ring. `AppendProceduralMeshVertex` (`0x20021d10`)
+scales only the position and returns its index before the append. A terminal
+branch emits one quad in the local YZ plane (`0x200221c0`), with a normal
+along transformed X. The quad batch counter (`0x20022620`) charges four
+indices per **position**. Drawing uses the separate quad count.
+
+`RenderTreeElement` (`0x200231e0`) checks `r_Trees` and translates the
+bounding sphere by the first argument's origin. Only an intersecting sphere
+requires the translated box test. A visible tree consumes one scene entity
+index and queues the leaves before the bark, using that same index in both
+sort keys. `AllocateRenderObjectWithEffector` (`0x20023e60`) is shared with
+terrain. Its standalone object occupies 1,024 bytes; the SMD scene pool adds
+per-entry fields beyond this prefix.
+
+These are static findings. `build_procedural_tree` in
+`src/frontend/map_view/types/effects.rs` uses a different depth limit and
+crossed leaf quads. Visual parity remains unverified.
+
 ### Terrain and flare
 
 The original `AlphaGen VertDecay` stage dispatch at `0x2004a8bd` calls
@@ -1084,6 +1116,21 @@ and the polymorphic effector field. The preview recognizes a limited
 fixed-color flare block and optional `SurfLight` metadata, but draws only its
 otherwise-supported wall layers; it logs the omitted flare and does not
 reproduce the effect or surface-light generation.
+
+`EmitLightFlareInstance` (`0x2002ba80`) attaches a 420-byte flare instance
+to a separate 1,024-byte scene object with render flag `0x80`. The disk
+surface supplies the origin, normal, RGB and two style indices. The
+destination style becomes the secondary style only if it is at least 128
+and effector flag `0x20` is clear. In that case the engine copies the
+source style when the indices differ. Each of eight views starts with
+frame `-1` and zero visibility and transition time.
+
+`QueueDepthTestedSpriteIfVisible` (`0x2002bc20`) checks `r_Coronas`,
+renderer feature `0x4000000`, clip coordinates and viewport bounds.
+A frame gap resets visibility for that view. It returns one for a skipped
+sprite and zero after adding the scene entity and render key. These are
+static observations; the VC6 build matches emission and the two depth
+helpers, while the queue's floating-point instructions still differ.
 
 `OGLTerrainSectorPartial` has display-list names at +0x68 and +0x6c, not
 pointers: `DeleteTerrainSectorDisplayLists` at `0x20078280` deletes and clears
@@ -1261,8 +1308,17 @@ the inline brush routine still differs in the VC6 build.
 source records; `LoadBspLeaves` (`0x20011ba0`) builds 0x44-byte leaves from
 0x30-byte source records. Both runtime types share +0x04 primary and +0x08
 alternate visibility stamps, bounds at +0x0c/+0x18, and parent at +0x24.
-The existing `OGLBspTraversalNodePartial` is an overlapping traversal view,
-not a separate fixed-size allocation shared by both types.
+The C++ traversal view overlays the node's child pointers and saved indices
+with the leaf's area, face list and brush range. The loader reserves six
+extra nodes and seven extra leaves. It builds the area array and square
+connection matrix after finding the largest area index.
+
+`LoadBspLeafFaces` (`0x200119f0`) checks the upper bound against the
+surface array count and resolves each index to a 52-byte surface record.
+`LoadBspVisibility` (`0x20011af0`) copies the resource and converts the
+cluster count and both offsets per cluster. An empty resource clears
+only the data pointer at `+0x21c`; the header pointer at `+0x220` is
+untouched.
 
 `UpdateBspPotentialVisibility` (`0x20048720`) confirms that leaf +0x28 is a
 cluster PVS bit index and +0x2c is an area-mask bit index on the primary path.

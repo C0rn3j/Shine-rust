@@ -9,7 +9,7 @@ uchar DAT_2012ecb8[32000], DAT_201369b8[32000];
 OGLBspLeaf* OGLBspModel::FindBspLeafContainingPoint(float* point) {
     if (model_type != 5)
         g_pEngine_import->methods->fatal(g_pEngine_import, "CModelBsp::mfPointInLeaf: bad object");
-    OGLBspTraversalNode* node = nodes;
+    OGLBspTraversalNode* node = nodes.data;
     while (1) {
         if (node->contents != -1) break;
         OGLPlane* plane = node->plane;

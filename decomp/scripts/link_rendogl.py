@@ -9,6 +9,7 @@ import struct
 from pathlib import Path
 
 import rendogl_pe as pe
+import shineeng_crt
 import vc6_link
 import vc6_pe
 import verify_rendogl as verify
@@ -158,12 +159,14 @@ def link_unit(image, unit, known):
     return verify.initializers(obj, local)
 
 
-def link(config, layout, root=DECOMP_ROOT):
+def link(config, layout, root=DECOMP_ROOT, crt_library=None):
     if int(config["image_base"], 16) != pe.BASE:
         raise ValueError("Incorrect RendOGL image base")
     image = Image(layout)
     known = verify.addresses(config)
     pe.metadata(image, known, root)
+    if crt_library is not None:
+        shineeng_crt.link_helpers(image, known, crt_library, ("__chkstk",))
     initializers = {}
     for unit in config["units"]:
         try:
@@ -195,10 +198,15 @@ def main():
     parser.add_argument("--partial", action="store_true", help="allow gaps for development checks")
     parser.add_argument("--gaps", type=Path, help="write unassigned file ranges as JSON")
     parser.add_argument("--output", type=Path, help="create a DLL only after complete byte equality")
+    parser.add_argument("--crt-library", type=Path, help="VC98 SP6 msvcrt.lib containing __chkstk")
     args = parser.parse_args()
     config = json.loads(CONFIG_PATH.read_text())
     layout = json.loads((DECOMP_ROOT / "config/rendogl_literals.json").read_text())
-    image = link(config, layout)
+    library = args.crt_library or DECOMP_ROOT / "tools/shineeng-crt/msvcrt.lib"
+    if args.partial and args.crt_library is None and not library.is_file():
+        print("VC98 msvcrt.lib unavailable; leaving __chkstk unassigned")
+        library = None
+    image = link(config, layout, crt_library=library)
     original = (DECOMP_ROOT / config["binary"]).read_bytes()
     if hashlib.sha256(original).hexdigest() != config["sha256"]:
         raise SystemExit("Incorrect RendOGL reference image")

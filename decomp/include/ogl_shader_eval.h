@@ -54,8 +54,8 @@ struct OGLClientEffect {
     virtual void ComputeCenter(float*);
     virtual int TransformElementMatrixRows(float*, float*, float*, float*, int);
     virtual int UpdateStages(OGLEffector*, OGLSceneRenderEntry*, float);
-    virtual void Slot34(uint, uint);
-    virtual void Slot38();
+    virtual void DrawWithLayer(void*, OGLEffectorLayer*);
+    virtual void CompileDisplayList();
     virtual int ParseParameters(OGLEffector*, char*);
     int kind, active, is_surface;
     uint light_mask;

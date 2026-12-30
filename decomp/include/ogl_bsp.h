@@ -10,16 +10,25 @@ struct OGLBspTraversalNode {
     float mins[3], maxs[3];
     OGLBspTraversalNode* parent;
     union { OGLPlane* plane; int cluster; };
-    union { OGLBspTraversalNode* front; int area; };
     union {
-        OGLBspTraversalNode* back;
-        OGLBspSurfaceLightmap** surfaces;
+        struct { OGLBspTraversalNode *front, *back; };
+        struct {
+            OGLBspTraversalNode* children[2];
+            int child_indices[2];
+        };
+        struct {
+            int area;
+            OGLBspSurfaceLightmap** surfaces;
+            int surface_count;
+            short first_brush, brush_count;
+        };
     };
-    int surface_count;
 };
-typedef char CheckTraversalNode[sizeof(OGLBspTraversalNode) == 56 ? 1 : -1];
-struct OGLBspLeaf : OGLBspTraversalNode { uchar tail[12]; };
-struct OGLBspNode : OGLBspTraversalNode { int tail; };
+struct OGLBspLeaf : OGLBspTraversalNode {
+    int element_count;
+    OGLClientEffect** elements;
+};
+struct OGLBspNode : OGLBspTraversalNode {};
 typedef char CheckLeafStride[sizeof(OGLBspLeaf) == 68 ? 1 : -1];
 typedef char CheckNodeStride[sizeof(OGLBspNode) == 60 ? 1 : -1];
 

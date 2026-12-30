@@ -1,4 +1,5 @@
 #include "ogl_renderer.h"
+#include "ogl_trig.h"
 
 extern "C" {
 double __cdecl sin(double);
@@ -34,13 +35,6 @@ OGLProceduralTrigTables::OGLProceduralTrigTables() {
         g_inverseSqrt[64] = 255;
     }
 }
-
-struct OGLTrigPair {
-    double s, c;
-    OGLTrigPair(const double& first, const double& second) : s(first), c(second) {}
-};
-
-OGLTrigPair __cdecl LookupProceduralSinCosQuadrant(int angle);
 
 OGLTrigPair __cdecl InterpolateProceduralSinCos(double degrees) {
     degrees *= 10.0;

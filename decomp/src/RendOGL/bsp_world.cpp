@@ -30,12 +30,12 @@ void OGLRenderer::OccludeBspWorld() {
         ++g_OGLRenderFrameInput.light_count;
     }
     if (g_OGLViewState.flags & 4)
-        TraverseVisibleBspAlternatePass(g_pBsp_world->nodes, 15);
+        TraverseVisibleBspAlternatePass(g_pBsp_world->nodes.data, 15);
     else if (!g_OGLRenderFrameInput.light_count)
-        TraverseVisibleBspWithoutDynamicLights(g_pBsp_world->nodes, 15);
+        TraverseVisibleBspWithoutDynamicLights(g_pBsp_world->nodes.data, 15);
     else
         // VC6 emits SHL by CL: 32 lights produce mask 0, 33 produce mask 1.
-        TraverseVisibleBspWithDynamicLights(g_pBsp_world->nodes, 15,
+        TraverseVisibleBspWithDynamicLights(g_pBsp_world->nodes.data, 15,
                                             (1u << g_OGLRenderFrameInput.light_count) - 1);
     if (opengl_log_file) {
         unsigned lo, hi;

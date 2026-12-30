@@ -37,16 +37,6 @@ OGLVec3 OGLVec3::AddVector3ToOutput(const OGLVec3& rhs) const {
     return OGLVec3(flX + rhs.flX, flY + rhs.flY, flZ + rhs.flZ);
 }
 
-void OGLBspModel::SetBspNodeParents(OGLBspTraversalNode* node, OGLBspTraversalNode* parent) {
-    while (1) {
-        node->parent = parent;
-        if (node->contents != -1) return;
-        SetBspNodeParents(node->front, node);
-        parent = node;
-        node = node->back;
-    }
-}
-
 int OGLRenderer::MakeWindowsRendererContextCurrent() {
     return ((int (__stdcall *)(void*, void*))g_pfnActive_LogWglMakeCurrent)(
         device_context, rendering_context) != 0;

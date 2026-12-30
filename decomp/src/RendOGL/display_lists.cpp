@@ -2,21 +2,7 @@
 #include "ogl_calls.h"
 #include "ogl_cvars.h"
 
-struct OGLMeshUV { float u, v; };
-struct OGLStripMesh {
-    uchar base[24];
-    OGLTArray<OGLVec3> positions, normals;
-    OGLTArray<OGLMeshUV> texcoords;
-    OGLTArray<uint> indices, extra;
-    int param;
-    uint display_list;
-    int strip_width;
-    void* circle_samples;
-    void CompileStripMeshDisplayList();
-    void DrawStripMeshOrDisplayList(void*, OGLEffectorLayer*);
-    void DrawStrips(int line);
-};
-typedef char CheckStripMesh[sizeof(OGLStripMesh) == 100 ? 1 : -1];
+#include "ogl_procedural_mesh.h"
 
 inline void OGLStripMesh::DrawStrips(int line) {
     int size = indices.count;
@@ -32,7 +18,7 @@ inline void OGLStripMesh::DrawStrips(int line) {
     glDisableClientState(0x8078);
 }
 
-void OGLStripMesh::CompileStripMeshDisplayList() {
+void OGLStripMesh::CompileDisplayList() {
     display_list = glGenLists(1);
     glNewList(display_list, 0x1300);
     glTexCoordPointer(2, 0x1406, 0, texcoords.data);
@@ -46,7 +32,7 @@ void OGLStripMesh::CompileStripMeshDisplayList() {
     glEndList();
 }
 
-void OGLStripMesh::DrawStripMeshOrDisplayList(void*, OGLEffectorLayer* layer) {
+void OGLStripMesh::DrawWithLayer(void*, OGLEffectorLayer* layer) {
     glDisableClientState(0x8076);
     if (display_list && g_cvar_gl_PreBuildGeometry.integer_value) {
         if (!layer->texture_layers[0]->BindTextureLayerAndApplyTexgen(0, -1)) return;
@@ -67,44 +53,27 @@ void OGLStripMesh::DrawStripMeshOrDisplayList(void*, OGLEffectorLayer* layer) {
     DrawStrips(106);
 }
 
-struct OGLProceduralBranchDetailMesh {
-    uchar base[0x28];
-    int quad_count;
-    uint display_list;
-    OGLTArray<OGLVec3> positions, normals;
-    OGLTArray<uint> colors;
-    OGLTArray<OGLMeshUV> texcoords;
-    OGLTArray<uint> extra;
-    int pad;
-    double scale;
-    void CompileQuadMeshDisplayList();
-    void DrawQuadMeshWithLayer(void*, OGLEffectorLayer*);
-    void DrawQuads();
-};
-typedef char CheckQuadMesh[sizeof(OGLProceduralBranchDetailMesh) == 120 ? 1 : -1];
-
 inline void OGLProceduralBranchDetailMesh::DrawQuads() {
     glBegin(7);
-    int v = 0;
-    for (int i = 0; i < quad_count; ++i) {
+    for (int i = 0, v = 0; i < quad_count; ++i, v += 4) {
         glNormal3fv(&normals[i].flX);
-        for (int j = 0; j < 4; ++j, ++v) {
-            glTexCoord2fv(&texcoords[v].u);
-            glColor3ubv((uchar*)&colors[v]);
-            glVertex3fv(&positions[v].flX);
+        for (int j = 0; j < 4; ++j) {
+            glTexCoord2fv(&texcoords[v + j].u);
+            glColor3ubv((uchar*)&colors[v + j]);
+            glVertex3fv(&positions[v + j].flX);
         }
     }
     glEnd();
 }
 
-void OGLProceduralBranchDetailMesh::CompileQuadMeshDisplayList() {
+void OGLProceduralBranchDetailMesh::CompileDisplayList() {
     display_list = glGenLists(1);
     glNewList(display_list, 0x1300);
     DrawQuads();
     glEndList();
 }
 
-void OGLProceduralBranchDetailMesh::DrawQuadMeshWithLayer(void*, OGLEffectorLayer* layer) {
+void OGLProceduralBranchDetailMesh::DrawWithLayer(void*, OGLEffectorLayer* layer) {
     if (!layer->texture_layers[0]->BindTextureLayerAndApplyTexgen(0, -1)) return;
     g_pActive_renderer->OpenGLApplyPackedRenderState(layer->state_flags);
     g_pActive_renderer->SetTextureEnvironmentModeCached(1, 0);

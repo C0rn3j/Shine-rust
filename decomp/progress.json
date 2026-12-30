@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "fdfcaa6170624ce44afbbc1949db4afaec125639",
+  "revision": "e3a3899a6017b50c186c7c6bee28f3326ce9e155",
   "targets": [
     {
       "name": "RendOGL",
@@ -13377,22 +13377,74 @@
               "va": "0x20076c50",
               "end_va": "0x20076d0e",
               "orig_bytes": 190,
-              "comp_bytes": 176,
-              "raw_matched_bytes": 46,
-              "masked_matched_bytes": 82,
+              "comp_bytes": 190,
+              "raw_matched_bytes": 154,
+              "masked_matched_bytes": 190,
               "reloc_bytes": 36,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLProceduralBranchDetailMesh::DrawQuadMeshWithLayer",
               "va": "0x20076d10",
               "end_va": "0x20076e07",
               "orig_bytes": 247,
-              "comp_bytes": 229,
-              "raw_matched_bytes": 4,
-              "masked_matched_bytes": 56,
+              "comp_bytes": 245,
+              "raw_matched_bytes": 132,
+              "masked_matched_bytes": 180,
               "reloc_bytes": 52,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/flare_emit.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderElementBase::EmitLightFlareInstance",
+              "va": "0x2002ba80",
+              "end_va": "0x2002bc1c",
+              "orig_bytes": 412,
+              "comp_bytes": 412,
+              "raw_matched_bytes": 393,
+              "masked_matched_bytes": 412,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/flare_queue.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLLightFlareInstance::QueueDepthTestedSpriteIfVisible",
+              "va": "0x2002bc20",
+              "end_va": "0x2002c154",
+              "orig_bytes": 1332,
+              "comp_bytes": 1297,
+              "raw_matched_bytes": 277,
+              "masked_matched_bytes": 498,
+              "reloc_bytes": 232,
               "exact": false,
               "status": "diff"
             }
@@ -13594,8 +13646,8 @@
               "end_va": "0x2004b7ec",
               "orig_bytes": 396,
               "comp_bytes": 396,
-              "raw_matched_bytes": 101,
-              "masked_matched_bytes": 172,
+              "raw_matched_bytes": 99,
+              "masked_matched_bytes": 170,
               "reloc_bytes": 88,
               "exact": false,
               "status": "diff"
@@ -15963,18 +16015,6 @@
             "/Ob2"
           ],
           "functions": [
-            {
-              "name": "SetBspNodeParents",
-              "va": "0x20011ea0",
-              "end_va": "0x20011ece",
-              "orig_bytes": 46,
-              "comp_bytes": 46,
-              "raw_matched_bytes": 42,
-              "masked_matched_bytes": 46,
-              "reloc_bytes": 4,
-              "exact": true,
-              "status": "match"
-            },
             {
               "name": "SetMatrix4x4IdentitySmd",
               "va": "0x20016940",
@@ -18351,6 +18391,180 @@
           ]
         },
         {
+          "source": "src/RendOGL/bsp_load.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "LoadBspPlanes",
+              "va": "0x2000ffb0",
+              "end_va": "0x20010143",
+              "orig_bytes": 403,
+              "comp_bytes": 403,
+              "raw_matched_bytes": 346,
+              "masked_matched_bytes": 403,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadBspLeafFaces",
+              "va": "0x200119f0",
+              "end_va": "0x20011aea",
+              "orig_bytes": 250,
+              "comp_bytes": 250,
+              "raw_matched_bytes": 200,
+              "masked_matched_bytes": 250,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadBspVisibility",
+              "va": "0x20011af0",
+              "end_va": "0x20011b9d",
+              "orig_bytes": 173,
+              "comp_bytes": 173,
+              "raw_matched_bytes": 131,
+              "masked_matched_bytes": 173,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadBspBrushes",
+              "va": "0x20012130",
+              "end_va": "0x20012244",
+              "orig_bytes": 276,
+              "comp_bytes": 276,
+              "raw_matched_bytes": 226,
+              "masked_matched_bytes": 276,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadBspBrushSides",
+              "va": "0x20012250",
+              "end_va": "0x200123a7",
+              "orig_bytes": 343,
+              "comp_bytes": 343,
+              "raw_matched_bytes": 269,
+              "masked_matched_bytes": 343,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/bsp_nodes.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "LoadBspLeaves",
+              "va": "0x20011ba0",
+              "end_va": "0x20011e9f",
+              "orig_bytes": 767,
+              "comp_bytes": 767,
+              "raw_matched_bytes": 677,
+              "masked_matched_bytes": 767,
+              "reloc_bytes": 92,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetBspNodeParents",
+              "va": "0x20011ea0",
+              "end_va": "0x20011ece",
+              "orig_bytes": 46,
+              "comp_bytes": 46,
+              "raw_matched_bytes": 42,
+              "masked_matched_bytes": 46,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadBspNodes",
+              "va": "0x20011ed0",
+              "end_va": "0x20012125",
+              "orig_bytes": 597,
+              "comp_bytes": 597,
+              "raw_matched_bytes": 539,
+              "masked_matched_bytes": 597,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadBspSubmodels",
+              "va": "0x200123b0",
+              "end_va": "0x200125f4",
+              "orig_bytes": 580,
+              "comp_bytes": 580,
+              "raw_matched_bytes": 510,
+              "masked_matched_bytes": 580,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/bsp_atlas.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLBspModel::UploadBspStaticLightmaps",
+              "va": "0x200103c0",
+              "end_va": "0x2001048f",
+              "orig_bytes": 207,
+              "comp_bytes": 207,
+              "raw_matched_bytes": 165,
+              "masked_matched_bytes": 207,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocateLightmapAtlasRectangle",
+              "va": "0x20010c90",
+              "end_va": "0x20010d30",
+              "orig_bytes": 160,
+              "comp_bytes": 160,
+              "raw_matched_bytes": 152,
+              "masked_matched_bytes": 160,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/RendOGL/bsp_postload.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -19020,6 +19234,507 @@
               "reloc_bytes": 84,
               "exact": false,
               "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedural_mesh.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLStripMesh::InitializeProceduralCircularMesh",
+              "va": "0x20021bf0",
+              "end_va": "0x20021ce5",
+              "orig_bytes": 245,
+              "comp_bytes": 245,
+              "raw_matched_bytes": 225,
+              "masked_matched_bytes": 245,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLStripMesh::DeleteProceduralCircularMesh",
+              "va": "0x20021cf0",
+              "end_va": "0x20021d0e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLStripMesh::AppendProceduralMeshVertex",
+              "va": "0x20021d10",
+              "end_va": "0x20021e93",
+              "orig_bytes": 387,
+              "comp_bytes": 387,
+              "raw_matched_bytes": 348,
+              "masked_matched_bytes": 387,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLStripMesh::AppendProceduralMeshIndex",
+              "va": "0x20021ea0",
+              "end_va": "0x20021efa",
+              "orig_bytes": 90,
+              "comp_bytes": 90,
+              "raw_matched_bytes": 82,
+              "masked_matched_bytes": 90,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLStripMesh::SubmitSurfaceBatchCounters",
+              "va": "0x20021f00",
+              "end_va": "0x20021f6b",
+              "orig_bytes": 107,
+              "comp_bytes": 107,
+              "raw_matched_bytes": 75,
+              "masked_matched_bytes": 107,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranchDetailMesh::InitializeProceduralBranchDetailMesh",
+              "va": "0x20022130",
+              "end_va": "0x2002219d",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 105,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranchDetailMesh::DeleteProceduralBranchDetailMesh",
+              "va": "0x200221a0",
+              "end_va": "0x200221be",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranchDetailMesh::SubmitQuadSurfaceBatchCounters",
+              "va": "0x20022620",
+              "end_va": "0x2002268f",
+              "orig_bytes": 111,
+              "comp_bytes": 111,
+              "raw_matched_bytes": 79,
+              "masked_matched_bytes": 111,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructProceduralCircularMesh",
+              "va": "0x200767b0",
+              "end_va": "0x200768b5",
+              "orig_bytes": 261,
+              "comp_bytes": 261,
+              "raw_matched_bytes": 221,
+              "masked_matched_bytes": 261,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranchDetailMesh::DestructProceduralBranchDetailMesh",
+              "va": "0x20076b50",
+              "end_va": "0x20076c49",
+              "orig_bytes": 249,
+              "comp_bytes": 249,
+              "raw_matched_bytes": 213,
+              "masked_matched_bytes": 249,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/branch_geometry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLMeshBranch::BuildProceduralBranchMeshRoot",
+              "va": "0x20020c00",
+              "end_va": "0x20020daf",
+              "orig_bytes": 431,
+              "comp_bytes": 431,
+              "raw_matched_bytes": 408,
+              "masked_matched_bytes": 431,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralQuaternion::QuaternionToMatrix4x4Procedural",
+              "va": "0x20021950",
+              "end_va": "0x20021a6a",
+              "orig_bytes": 282,
+              "comp_bytes": 286,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 38,
+              "reloc_bytes": 12,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/branch_recursive.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLMeshBranch::BuildProceduralBranchMeshRecursive",
+              "va": "0x20020db0",
+              "end_va": "0x20021943",
+              "orig_bytes": 2963,
+              "comp_bytes": 2282,
+              "raw_matched_bytes": 207,
+              "masked_matched_bytes": 395,
+              "reloc_bytes": 224,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/branch_tip.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLProceduralBranchDetailMesh::AppendProceduralBranchTipGeometry",
+              "va": "0x200221c0",
+              "end_va": "0x20022617",
+              "orig_bytes": 1111,
+              "comp_bytes": 1347,
+              "raw_matched_bytes": 62,
+              "masked_matched_bytes": 175,
+              "reloc_bytes": 168,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/branch_lifetime.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLMeshBranch::DestroyProceduralMeshBranch",
+              "va": "0x20021a70",
+              "end_va": "0x20021ab9",
+              "orig_bytes": 73,
+              "comp_bytes": 73,
+              "raw_matched_bytes": 49,
+              "masked_matched_bytes": 73,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::InitializeProceduralBranchObject",
+              "va": "0x20022980",
+              "end_va": "0x20022a68",
+              "orig_bytes": 232,
+              "comp_bytes": 232,
+              "raw_matched_bytes": 189,
+              "masked_matched_bytes": 221,
+              "reloc_bytes": 48,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "OGLProceduralBranch::DeleteProceduralBranchObject",
+              "va": "0x20022a80",
+              "end_va": "0x20022a9e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::UpdateProceduralChildObjects",
+              "va": "0x20022aa0",
+              "end_va": "0x20022ac6",
+              "orig_bytes": 38,
+              "comp_bytes": 38,
+              "raw_matched_bytes": 34,
+              "masked_matched_bytes": 38,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::DestructProceduralBranchObject",
+              "va": "0x20022fc0",
+              "end_va": "0x20023034",
+              "orig_bytes": 116,
+              "comp_bytes": 116,
+              "raw_matched_bytes": 96,
+              "masked_matched_bytes": 116,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/branch_queue.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLProceduralBranch::RenderTreeElement",
+              "va": "0x200231e0",
+              "end_va": "0x2002339a",
+              "orig_bytes": 442,
+              "comp_bytes": 442,
+              "raw_matched_bytes": 344,
+              "masked_matched_bytes": 442,
+              "reloc_bytes": 100,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderElementBase::AllocateRenderObjectWithEffector",
+              "va": "0x20023e60",
+              "end_va": "0x20023f2a",
+              "orig_bytes": 202,
+              "comp_bytes": 202,
+              "raw_matched_bytes": 194,
+              "masked_matched_bytes": 202,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/branch_script.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLProceduralBranch::ParseProceduralBranchParameters",
+              "va": "0x200233a0",
+              "end_va": "0x20023838",
+              "orig_bytes": 1176,
+              "comp_bytes": 1176,
+              "raw_matched_bytes": 940,
+              "masked_matched_bytes": 1132,
+              "reloc_bytes": 212,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/branch_rebuild.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLProceduralBranch::RebuildProceduralBranchGeometry",
+              "va": "0x20022ad0",
+              "end_va": "0x20022fb1",
+              "orig_bytes": 1249,
+              "comp_bytes": 1247,
+              "raw_matched_bytes": 613,
+              "masked_matched_bytes": 807,
+              "reloc_bytes": 212,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/scene_status.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "DrawModelStatusOverlay",
+              "va": "0x200192d0",
+              "end_va": "0x20019419",
+              "orig_bytes": 329,
+              "comp_bytes": 329,
+              "raw_matched_bytes": 233,
+              "masked_matched_bytes": 329,
+              "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawTerrainStatusOverlay",
+              "va": "0x20026ce0",
+              "end_va": "0x20026e09",
+              "orig_bytes": 297,
+              "comp_bytes": 297,
+              "raw_matched_bytes": 213,
+              "masked_matched_bytes": 297,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawClientPolygonStatusOverlay",
+              "va": "0x20029360",
+              "end_va": "0x20029472",
+              "orig_bytes": 274,
+              "comp_bytes": 274,
+              "raw_matched_bytes": 194,
+              "masked_matched_bytes": 274,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawCurveStatusOverlay",
+              "va": "0x2002b6f0",
+              "end_va": "0x2002b94c",
+              "orig_bytes": 604,
+              "comp_bytes": 604,
+              "raw_matched_bytes": 428,
+              "masked_matched_bytes": 604,
+              "reloc_bytes": 176,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawParticleStatusOverlay",
+              "va": "0x2002e710",
+              "end_va": "0x2002e859",
+              "orig_bytes": 329,
+              "comp_bytes": 329,
+              "raw_matched_bytes": 233,
+              "masked_matched_bytes": 329,
+              "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawBlendedPolygonStatusOverlay",
+              "va": "0x200309f0",
+              "end_va": "0x20030b70",
+              "orig_bytes": 384,
+              "comp_bytes": 384,
+              "raw_matched_bytes": 272,
+              "masked_matched_bytes": 384,
+              "reloc_bytes": 112,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawPolygonDetailStatusOverlay",
+              "va": "0x20032110",
+              "end_va": "0x20032290",
+              "orig_bytes": 384,
+              "comp_bytes": 384,
+              "raw_matched_bytes": 272,
+              "masked_matched_bytes": 384,
+              "reloc_bytes": 112,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawTriangleMeshStatusOverlay",
+              "va": "0x20032a40",
+              "end_va": "0x20032b52",
+              "orig_bytes": 274,
+              "comp_bytes": 274,
+              "raw_matched_bytes": 194,
+              "masked_matched_bytes": 274,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
             }
           ]
         },

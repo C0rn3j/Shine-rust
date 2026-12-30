@@ -1,4 +1,4 @@
-"""Select the two i386 compiler helpers from the VC98 runtime archive."""
+"""Select i386 compiler helpers from the VC98 runtime archive."""
 
 import hashlib
 import struct
@@ -60,11 +60,11 @@ def members(archive, wanted):
     return found
 
 
-def link_helpers(image, known, library):
+def link_helpers(image, known, library, wanted=("__chkstk", "__allmul")):
     archive = library.read_bytes()
     if hashlib.sha256(archive).hexdigest() != LIB_SHA256:
         raise ValueError(f"{library}: unexpected VC98 runtime archive")
-    helpers = members(archive, {"__chkstk", "__allmul"})
+    helpers = members(archive, wanted)
     for symbol, member in helpers.items():
         obj = read_coff(member)
         sections, symbols = obj

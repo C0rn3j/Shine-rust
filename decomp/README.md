@@ -155,7 +155,9 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **1,295 / 1,380** tracked functions matched | **189,261 / 242,112** bytes in matched functions (78.2%) | **213,419 / 242,112** masked bytes (88.1%).
+**RendOGL:** **1,332 / 1,423** tracked functions matched | **199,445 / 260,451** bytes in matched functions (76.6%) | **226,911 / 260,451** masked bytes (87.1%).
+
+The independent partial link reproduces **378,118 / 868,352** file bytes and **15,312 / 29,708** HIGHLOW sites. There are 413 unassigned ranges.
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
@@ -169,7 +171,11 @@ The only named export is `PackageRenderConstructor` (ordinal 1, `0x2007c570`). `
 
 The verifier resolves the 26 `.CRT$XCU` pointers in `crt_order` and compares the complete table, including the two null sentinels, at `0x2009c000`. VC6 `/Ob2` combines construction and exit registration for the early registries. The later resource and name arrays have separate helpers. The particle collision vector is the inferred owner of the empty initializer at `0x2002d490`; its single `ret` cannot identify the type. Several destructors share an address; the verifier checks the folded copies separately and counts the function once.
 
-`renderer_crt_start.cpp` and `renderer_crt_arrays.cpp` compile the shared VC6 runtime source with `/O1 /G5 /Gy`. The renderer's `DllMain` disables thread callbacks on process attach when there is no raw entry callback. The three SEH tables at `0x200957b0`–`0x200957db` reference labels inside the array routines. The unwind filter uses the parent's EBP, and its C++ exception path jumps through the `terminate` import. `renderer_rtti.cpp` uses `/GR` to emit the `type_info` hierarchy, locator and deleting destructor. The stack probe remains external.
+`renderer_crt_start.cpp` and `renderer_crt_arrays.cpp` compile the shared VC6 runtime source with `/O1 /G5 /Gy`. The renderer's `DllMain` disables thread callbacks on process attach when there is no raw entry callback. The three SEH tables at `0x200957b0`–`0x200957db` reference labels inside the array routines. The unwind filter uses the parent's EBP, and its C++ exception path jumps through the `terminate` import. `renderer_rtti.cpp` uses `/GR` to emit the `type_info` hierarchy, locator and deleting destructor. `link_rendogl.py` selects the complete 47-byte `__chkstk` section at `0x2008b680` from the same VC98 SP6 archive as ShineEng (`tools/shineeng-crt/msvcrt.lib` or `--crt-library`). A partial link without that library leaves the range unassigned.
+
+### Scene status and procedural meshes
+
+`scene_status.cpp` reproduces eight status overlays. Passing each counter by reference keeps the load after the preceding draw. The strip mesh, detail mesh and branch have separate 16-, 16- and 29-slot vtables. `procedural_mesh.cpp` reproduces their two mesh lifetimes, append routines and batch counters. The branch root, visibility queue, client object allocation, destruction and child display-list dispatch verify at their original addresses. The recursive builder, tip geometry, quaternion conversion, branch construction, parser, rebuild and immediate quad drawing remain pending. See [procedural trees](../docs/OPENGL-STRUCT-RE.md#procedural-trees) for the script parameters and mesh layout.
 
 ### Particle effects and patch helpers
 
@@ -196,6 +202,8 @@ The verifier checks the 26-slot base, inline brush and SMM model tables and the 
 `smm_lifetime.cpp`, `smm_blend.cpp` and `smm_visibility.cpp` reproduce SMM construction and cleanup, compressed vertex blending, LOD selection, frustum culling and queue submission. `delete[] mesh` emits deleting-destructor flag 3. The culler retains the unreachable two-frame bounds calculation. Intermediate scale and axis sums control VC6's x87 scheduling. SMM loading and batch emission remain external.
 
 ### Views and BSP traversal
+
+`bsp_load.cpp`, `bsp_nodes.cpp` and `bsp_atlas.cpp` match all eleven routines, including the static lightmap upload's catch handlers. Their shared `OGLBspModel` is 628 bytes. The node and leaf loaders reserve six and seven extra entries respectively. `flare_emit.cpp` and both depth helpers verify, as does the 16-slot flare instance table. The projected sprite queue still differs.
 
 `bsp_visibility.cpp` matches leaf lookup, zero-run decompression and cluster PVS and PHS retrieval.
 

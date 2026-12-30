@@ -3511,21 +3511,21 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
-        { "name": "OGLProceduralBranch::SetProceduralCircularParam", "symbol": "?SetProceduralCircularParam@OGLProceduralBranch@@QAEXH@Z", "va": "0x20022940", "end_va": "0x20022951" },
-        { "name": "OGLProceduralBranch::SetProceduralDetailParam", "symbol": "?SetProceduralDetailParam@OGLProceduralBranch@@QAEXH@Z", "va": "0x20022960", "end_va": "0x20022971" },
-        { "name": "OGLProceduralBranch::SetProceduralDetailSubdivisions", "symbol": "?SetProceduralDetailSubdivisions@OGLProceduralBranch@@QAEXPAH@Z", "va": "0x20023040", "end_va": "0x20023053" },
-        { "name": "OGLProceduralBranch::SetProceduralDetailLevel", "symbol": "?SetProceduralDetailLevel@OGLProceduralBranch@@QAEXPAH@Z", "va": "0x20023060", "end_va": "0x20023097" },
-        { "name": "OGLProceduralBranch::SetProceduralBranchStep", "symbol": "?SetProceduralBranchStep@OGLProceduralBranch@@QAEXPAM@Z", "va": "0x200230a0", "end_va": "0x200230b3" },
-        { "name": "OGLProceduralBranch::SetProceduralSmoothness", "symbol": "?SetProceduralSmoothness@OGLProceduralBranch@@QAEXPAM@Z", "va": "0x200230c0", "end_va": "0x200230f4" },
-        { "name": "OGLProceduralBranch::SetProceduralBranchPitch", "symbol": "?SetProceduralBranchPitch@OGLProceduralBranch@@QAEXPAM@Z", "va": "0x20023100", "end_va": "0x20023113" },
-        { "name": "OGLProceduralBranch::SetProceduralBranchScale", "symbol": "?SetProceduralBranchScale@OGLProceduralBranch@@QAEXPAM@Z", "va": "0x20023120", "end_va": "0x20023133" },
-        { "name": "OGLProceduralBranch::SetProceduralBranchCharacter", "symbol": "?SetProceduralBranchCharacter@OGLProceduralBranch@@QAEXPAH@Z", "va": "0x20023140", "end_va": "0x20023153" },
-        { "name": "OGLProceduralBranch::SetProceduralBranchParam38", "symbol": "?SetProceduralBranchParam38@OGLProceduralBranch@@QAEXPAH@Z", "va": "0x20023160", "end_va": "0x20023173" },
-        { "name": "OGLProceduralBranch::SetProceduralBranchParam48", "symbol": "?SetProceduralBranchParam48@OGLProceduralBranch@@QAEXPAH@Z", "va": "0x20023180", "end_va": "0x20023193" },
-        { "name": "OGLProceduralBranch::SetProceduralBranchAngle", "symbol": "?SetProceduralBranchAngle@OGLProceduralBranch@@QAEXPAM@Z", "va": "0x200231a0", "end_va": "0x200231b3" },
-        { "name": "OGLProceduralBranch::InvokeSlot8WithOffset2c", "symbol": "?InvokeSlot8WithOffset2c@OGLProceduralBranch@@QAEXPAPAX@Z", "va": "0x200231c0", "end_va": "0x200231d2" },
-        { "name": "OGLTerrain::InvokeSlot8WithOffset2cAnd8", "symbol": "?InvokeSlot8WithOffset2cAnd8@OGLTerrain@@QAEXPAPAX@Z", "va": "0x20023f30", "end_va": "0x20023f46" },
-        { "name": "OGLRenderElementBase::InvokeSlot8WithZeroFlag", "symbol": "?InvokeSlot8WithZeroFlag@OGLProceduralElement@@UAEXPAX@Z", "va": "0x20023f50", "end_va": "0x20023f5f" }
+        { "name": "OGLProceduralBranch::SetProceduralCircularParam", "symbol": "?SetProceduralCircularParam@OGLProceduralBranch@@UAEXPAUOGLEffector@@@Z", "va": "0x20022940", "end_va": "0x20022951" },
+        { "name": "OGLProceduralBranch::SetProceduralDetailParam", "symbol": "?SetProceduralDetailParam@OGLProceduralBranch@@UAEXPAUOGLEffector@@@Z", "va": "0x20022960", "end_va": "0x20022971" },
+        { "name": "OGLProceduralBranch::SetProceduralDetailSubdivisions", "symbol": "?SetProceduralDetailSubdivisions@OGLProceduralBranch@@UAEXPAM@Z", "va": "0x20023040", "end_va": "0x20023053" },
+        { "name": "OGLProceduralBranch::SetProceduralDetailLevel", "symbol": "?SetProceduralDetailLevel@OGLProceduralBranch@@UAEXPAH@Z", "va": "0x20023060", "end_va": "0x20023097" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchStep", "symbol": "?SetProceduralBranchStep@OGLProceduralBranch@@UAEXPAM@Z", "va": "0x200230a0", "end_va": "0x200230b3" },
+        { "name": "OGLProceduralBranch::SetProceduralSmoothness", "symbol": "?SetProceduralSmoothness@OGLProceduralBranch@@UAEXPAM@Z", "va": "0x200230c0", "end_va": "0x200230f4" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchPitch", "symbol": "?SetProceduralBranchPitch@OGLProceduralBranch@@UAEXPAM@Z", "va": "0x20023100", "end_va": "0x20023113" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchScale", "symbol": "?SetProceduralBranchScale@OGLProceduralBranch@@UAEXPAM@Z", "va": "0x20023120", "end_va": "0x20023133" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchCharacter", "symbol": "?SetProceduralBranchCharacter@OGLProceduralBranch@@UAEXPAH@Z", "va": "0x20023140", "end_va": "0x20023153" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchParam38", "symbol": "?SetProceduralBranchParam38@OGLProceduralBranch@@UAEXPAM@Z", "va": "0x20023160", "end_va": "0x20023173" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchParam48", "symbol": "?SetProceduralBranchParam48@OGLProceduralBranch@@UAEXPAM@Z", "va": "0x20023180", "end_va": "0x20023193" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchAngle", "symbol": "?SetProceduralBranchAngle@OGLProceduralBranch@@UAEXPAM@Z", "va": "0x200231a0", "end_va": "0x200231b3" },
+        { "name": "OGLProceduralBranch::InvokeSlot8WithOffset2c", "symbol": "?QueueSurface@OGLProceduralBranch@@UAEXPAUOGLBspSurfaceLightmap@@@Z", "va": "0x200231c0", "end_va": "0x200231d2" },
+        { "name": "OGLTerrain::InvokeSlot8WithOffset2cAnd8", "symbol": "?QueueSurface@OGLTerrain@@UAEXPAUOGLBspSurfaceLightmap@@@Z", "va": "0x20023f30", "end_va": "0x20023f46" },
+        { "name": "OGLRenderElementBase::InvokeSlot8WithZeroFlag", "symbol": "?Slot0c@OGLProceduralBranch@@UAEHI@Z", "va": "0x20023f50", "end_va": "0x20023f5f" }
       ]
     },
     {
@@ -4272,10 +4272,26 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
-        { "name": "CompileStripMeshDisplayList", "symbol": "?CompileStripMeshDisplayList@OGLStripMesh@@QAEXXZ", "va": "0x200768c0", "end_va": "0x200769c4" },
-        { "name": "OGLStripMesh::DrawStripMeshOrDisplayList", "symbol": "?DrawStripMeshOrDisplayList@OGLStripMesh@@QAEXPAXPAUOGLEffectorLayer@@@Z", "va": "0x200769d0", "end_va": "0x20076b47" },
-        { "name": "CompileQuadMeshDisplayList", "symbol": "?CompileQuadMeshDisplayList@OGLProceduralBranchDetailMesh@@QAEXXZ", "va": "0x20076c50", "end_va": "0x20076d0e" },
-        { "name": "OGLProceduralBranchDetailMesh::DrawQuadMeshWithLayer", "symbol": "?DrawQuadMeshWithLayer@OGLProceduralBranchDetailMesh@@QAEXPAXPAUOGLEffectorLayer@@@Z", "va": "0x20076d10", "end_va": "0x20076e07" }
+        { "name": "CompileStripMeshDisplayList", "symbol": "?CompileDisplayList@OGLStripMesh@@UAEXXZ", "va": "0x200768c0", "end_va": "0x200769c4" },
+        { "name": "OGLStripMesh::DrawStripMeshOrDisplayList", "symbol": "?DrawWithLayer@OGLStripMesh@@UAEXPAXPAUOGLEffectorLayer@@@Z", "va": "0x200769d0", "end_va": "0x20076b47" },
+        { "name": "CompileQuadMeshDisplayList", "symbol": "?CompileDisplayList@OGLProceduralBranchDetailMesh@@UAEXXZ", "va": "0x20076c50", "end_va": "0x20076d0e" },
+        { "name": "OGLProceduralBranchDetailMesh::DrawQuadMeshWithLayer", "symbol": "?DrawWithLayer@OGLProceduralBranchDetailMesh@@UAEXPAXPAUOGLEffectorLayer@@@Z", "va": "0x20076d10", "end_va": "0x20076e07" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/flare_emit.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLRenderElementBase::EmitLightFlareInstance", "symbol": "?EmitInstance@OGLLightFlareElement@@UAEPAXHHH@Z", "va": "0x2002ba80", "end_va": "0x2002bc1c" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/flare_queue.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLLightFlareInstance::QueueDepthTestedSpriteIfVisible", "symbol": "?QueueDepthTestedSpriteIfVisible@OGLLightFlareInstance@@QAEHPAUOGLSceneRenderEntry@@PAUOGLLightFlareElement@@@Z", "va": "0x2002bc20", "end_va": "0x2002c154" }
       ]
     },
     {
@@ -4283,7 +4299,7 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
-        { "name": "OGLLightFlareInstance::QueueLightFlareSpriteFromContext", "symbol": "?QueueLightFlareSpriteFromContext@OGLLightFlareInstance@@QAEXPAUContext@1@@Z", "va": "0x2002c160", "end_va": "0x2002c17a" },
+        { "name": "OGLLightFlareInstance::QueueLightFlareSpriteFromContext", "symbol": "?QueueSurface@OGLLightFlareInstance@@UAEXPAUOGLBspSurfaceLightmap@@@Z", "va": "0x2002c160", "end_va": "0x2002c17a" },
         { "name": "OGLLightFlareInstance::ComputeDepthOccludedSpriteColor", "symbol": "?ComputeDepthOccludedSpriteColor@OGLLightFlareInstance@@QAEXPAM@Z", "va": "0x20076e10", "end_va": "0x20076f43" }
       ]
     },
@@ -4752,7 +4768,6 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
       "functions": [
-        { "name": "SetBspNodeParents", "symbol": "?SetBspNodeParents@OGLBspModel@@QAEXPAUOGLBspTraversalNode@@0@Z", "va": "0x20011ea0", "end_va": "0x20011ece" },
         { "name": "SetMatrix4x4IdentitySmd", "va": "0x20016940", "end_va": "0x20016962" },
         { "name": "Vector3LengthProcedural", "symbol": "?Vector3LengthProcedural@OGLVec3@@QBEMXZ", "va": "0x20021ac0", "end_va": "0x20021ae1" },
         { "name": "OGLVec3::CopyThreeWordsProcedural", "symbol": "?CopyThreeWordsProcedural@OGLVec3@@QAEAAU1@ABU1@@Z", "va": "0x20022850", "end_va": "0x20022869" },
@@ -5164,6 +5179,38 @@
       ]
     },
     {
+      "source": "src/RendOGL/bsp_load.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "LoadBspPlanes", "symbol": "?LoadBspPlanes@OGLBspModel@@QAEXXZ", "va": "0x2000ffb0", "end_va": "0x20010143" },
+        { "name": "LoadBspLeafFaces", "symbol": "?LoadBspLeafFaces@OGLBspModel@@QAEXXZ", "va": "0x200119f0", "end_va": "0x20011aea" },
+        { "name": "LoadBspVisibility", "symbol": "?LoadBspVisibility@OGLBspModel@@QAEXXZ", "va": "0x20011af0", "end_va": "0x20011b9d" },
+        { "name": "LoadBspBrushes", "symbol": "?LoadBspBrushes@OGLBspModel@@QAEXXZ", "va": "0x20012130", "end_va": "0x20012244" },
+        { "name": "LoadBspBrushSides", "symbol": "?LoadBspBrushSides@OGLBspModel@@QAEXXZ", "va": "0x20012250", "end_va": "0x200123a7" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/bsp_nodes.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "LoadBspLeaves", "symbol": "?LoadBspLeaves@OGLBspModel@@QAEXXZ", "va": "0x20011ba0", "end_va": "0x20011e9f" },
+        { "name": "SetBspNodeParents", "symbol": "?SetBspNodeParents@OGLBspModel@@QAEXPAUOGLBspTraversalNode@@0@Z", "va": "0x20011ea0", "end_va": "0x20011ece" },
+        { "name": "LoadBspNodes", "symbol": "?LoadBspNodes@OGLBspModel@@QAEXXZ", "va": "0x20011ed0", "end_va": "0x20012125" },
+        { "name": "LoadBspSubmodels", "symbol": "?LoadBspSubmodels@OGLBspModel@@QAEXXZ", "va": "0x200123b0", "end_va": "0x200125f4" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/bsp_atlas.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLBspModel::UploadBspStaticLightmaps", "symbol": "?UploadBspStaticLightmaps@OGLBspModel@@QAEXXZ", "va": "0x200103c0", "end_va": "0x2001048f" },
+        { "name": "AllocateLightmapAtlasRectangle", "va": "0x20010c90", "end_va": "0x20010d30" }
+      ]
+    },
+    {
       "source": "src/RendOGL/bsp_postload.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
@@ -5305,6 +5352,100 @@
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
       "functions": [
         { "name": "AdvanceParticleMotion", "va": "0x2002d060", "end_va": "0x2002d374" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/procedural_mesh.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLStripMesh::InitializeProceduralCircularMesh", "symbol": "??0OGLStripMesh@@QAE@PAUOGLEffector@@H@Z", "va": "0x20021bf0", "end_va": "0x20021ce5" },
+        { "name": "OGLStripMesh::DeleteProceduralCircularMesh", "symbol": "??_GOGLStripMesh@@UAEPAXI@Z", "va": "0x20021cf0", "end_va": "0x20021d0e" },
+        { "name": "OGLStripMesh::AppendProceduralMeshVertex", "symbol": "?AppendProceduralMeshVertex@OGLStripMesh@@QAEHABUOGLVec3@@ABUOGLMeshUV@@0M@Z", "va": "0x20021d10", "end_va": "0x20021e93" },
+        { "name": "OGLStripMesh::AppendProceduralMeshIndex", "symbol": "?AppendProceduralMeshIndex@OGLStripMesh@@QAEXH@Z", "va": "0x20021ea0", "end_va": "0x20021efa" },
+        { "name": "OGLStripMesh::SubmitSurfaceBatchCounters", "symbol": "?Slot04@OGLStripMesh@@UAEXXZ", "va": "0x20021f00", "end_va": "0x20021f6b" },
+        { "name": "OGLProceduralBranchDetailMesh::InitializeProceduralBranchDetailMesh", "symbol": "??0OGLProceduralBranchDetailMesh@@QAE@PAUOGLEffector@@HM@Z", "va": "0x20022130", "end_va": "0x2002219d" },
+        { "name": "OGLProceduralBranchDetailMesh::DeleteProceduralBranchDetailMesh", "symbol": "??_GOGLProceduralBranchDetailMesh@@UAEPAXI@Z", "va": "0x200221a0", "end_va": "0x200221be" },
+        { "name": "OGLProceduralBranchDetailMesh::SubmitQuadSurfaceBatchCounters", "symbol": "?Slot04@OGLProceduralBranchDetailMesh@@UAEXXZ", "va": "0x20022620", "end_va": "0x2002268f" },
+        { "name": "DestructProceduralCircularMesh", "symbol": "??1OGLStripMesh@@UAE@XZ", "va": "0x200767b0", "end_va": "0x200768b5" },
+        { "name": "OGLProceduralBranchDetailMesh::DestructProceduralBranchDetailMesh", "symbol": "??1OGLProceduralBranchDetailMesh@@UAE@XZ", "va": "0x20076b50", "end_va": "0x20076c49" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/branch_geometry.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLMeshBranch::BuildProceduralBranchMeshRoot", "symbol": "??0OGLMeshBranch@@QAE@PAUOGLProceduralBranch@@PAUOGLStripMesh@@PAUOGLProceduralBranchDetailMesh@@PAUOGLProceduralRandomTreeNode@@@Z", "va": "0x20020c00", "end_va": "0x20020daf" },
+        { "name": "OGLProceduralQuaternion::QuaternionToMatrix4x4Procedural", "symbol": "?QuaternionToMatrix4x4Procedural@OGLProceduralQuaternion@@QBE?AUOGLMatrix4x4@@XZ", "va": "0x20021950", "end_va": "0x20021a6a" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/branch_recursive.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLMeshBranch::BuildProceduralBranchMeshRecursive", "symbol": "?BuildProceduralBranchMeshRecursive@OGLMeshBranch@@QAEXPAUOGLProceduralBranch@@PAUOGLStripMesh@@PAUOGLProceduralBranchDetailMesh@@PAUOGLProceduralRandomTreeNode@@ABUOGLMatrix4x4@@MMMH@Z", "va": "0x20020db0", "end_va": "0x20021943" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/branch_tip.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLProceduralBranchDetailMesh::AppendProceduralBranchTipGeometry", "symbol": "?AppendProceduralBranchTipGeometry@OGLProceduralBranchDetailMesh@@QAEXABUOGLMatrix4x4@@M@Z", "va": "0x200221c0", "end_va": "0x20022617" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/branch_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLMeshBranch::DestroyProceduralMeshBranch", "symbol": "??1OGLMeshBranch@@QAE@XZ", "va": "0x20021a70", "end_va": "0x20021ab9" },
+        { "name": "OGLProceduralBranch::InitializeProceduralBranchObject", "symbol": "??0OGLProceduralBranch@@QAE@XZ", "va": "0x20022980", "end_va": "0x20022a68" },
+        { "name": "OGLProceduralBranch::DeleteProceduralBranchObject", "symbol": "??_GOGLProceduralBranch@@UAEPAXI@Z", "va": "0x20022a80", "end_va": "0x20022a9e" },
+        { "name": "OGLProceduralBranch::UpdateProceduralChildObjects", "symbol": "?CompileDisplayList@OGLProceduralBranch@@UAEXXZ", "va": "0x20022aa0", "end_va": "0x20022ac6" },
+        { "name": "OGLProceduralBranch::DestructProceduralBranchObject", "symbol": "??1OGLProceduralBranch@@UAE@XZ", "va": "0x20022fc0", "end_va": "0x20023034" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/branch_queue.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLProceduralBranch::RenderTreeElement", "symbol": "?Slot08@OGLProceduralBranch@@UAEHII@Z", "va": "0x200231e0", "end_va": "0x2002339a" },
+        { "name": "OGLRenderElementBase::AllocateRenderObjectWithEffector", "symbol": "?EmitInstance@OGLProceduralBranch@@UAEPAXHHH@Z", "va": "0x20023e60", "end_va": "0x20023f2a" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/branch_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLProceduralBranch::ParseProceduralBranchParameters", "symbol": "?ParseParameters@OGLProceduralBranch@@UAEHPAUOGLEffector@@PAD@Z", "va": "0x200233a0", "end_va": "0x20023838" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/branch_rebuild.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLProceduralBranch::RebuildProceduralBranchGeometry", "symbol": "?RebuildProceduralBranchGeometry@OGLProceduralBranch@@UAEXXZ", "va": "0x20022ad0", "end_va": "0x20022fb1" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/scene_status.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "DrawModelStatusOverlay", "va": "0x200192d0", "end_va": "0x20019419" },
+        { "name": "DrawTerrainStatusOverlay", "va": "0x20026ce0", "end_va": "0x20026e09" },
+        { "name": "DrawClientPolygonStatusOverlay", "va": "0x20029360", "end_va": "0x20029472" },
+        { "name": "DrawCurveStatusOverlay", "va": "0x2002b6f0", "end_va": "0x2002b94c" },
+        { "name": "DrawParticleStatusOverlay", "va": "0x2002e710", "end_va": "0x2002e859" },
+        { "name": "DrawBlendedPolygonStatusOverlay", "va": "0x200309f0", "end_va": "0x20030b70" },
+        { "name": "DrawPolygonDetailStatusOverlay", "va": "0x20032110", "end_va": "0x20032290" },
+        { "name": "DrawTriangleMeshStatusOverlay", "va": "0x20032a40", "end_va": "0x20032b52" }
       ]
     },
     {

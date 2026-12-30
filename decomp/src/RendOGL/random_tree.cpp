@@ -3,15 +3,6 @@
 
 OGLProceduralRandom g_proceduralRandom;
 
-struct OGLProceduralRandomTreeNode {
-    float value;
-    OGLProceduralRandomTreeNode* child[2];
-    OGLProceduralRandomTreeNode();
-    ~OGLProceduralRandomTreeNode();
-    OGLProceduralRandomTreeNode* Child0();
-    OGLProceduralRandomTreeNode* Child1();
-};
-
 OGLProceduralRandomTreeNode::OGLProceduralRandomTreeNode() {
     child[0] = 0;
     child[1] = 0;

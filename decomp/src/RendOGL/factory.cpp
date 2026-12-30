@@ -15,6 +15,7 @@ typedef int (__cdecl *SwapLong)(int);
 typedef float (__cdecl *SwapFloat)(float);
 typedef void (__cdecl *SetCvarString)(const char*, const char*);
 typedef void (__cdecl *SetLightStyle)(int, const char*);
+typedef void (__cdecl *CopyLightStyle)(int, int);
 
 struct OGLFactoryInterface {
     OGLAllocator* allocator;
@@ -34,7 +35,7 @@ struct OGLFactoryInterface {
     int* material_count;
     OGLFindMaterial find_material;
     SetLightStyle set_lightstyle;
-    void* copy_lightstyle;
+    CopyLightStyle copy_lightstyle;
     OGLLoadSound load_sound;
     OGLCvarCallback register_cvar, unregister_cvar;
     void* find_cvar;
@@ -83,7 +84,7 @@ void *g_pfnWorld_sweep_trace, *g_pfnWorld_set_box_hull_bounds;
 int* g_pResource_reload_flag;
 double g_dblSeconds_per_cpu_cycle;
 SetLightStyle g_pfnSet_lightstyle;
-void* g_pfnEngine_copy_lightstyle;
+CopyLightStyle g_pfnEngine_copy_lightstyle;
 OGLCvarCallback g_pfnRegister_cvar, g_pfnUnregister_cvar;
 void* g_pfnCvar_find;
 SetCvarString g_pfnSet_cvar_string;

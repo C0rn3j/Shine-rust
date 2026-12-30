@@ -29,8 +29,8 @@ void OGLClientEffect::ComputeCenter(float* center) {
 
 int OGLClientEffect::TransformElementMatrixRows(float*, float*, float*, float*, int) { return 0; }
 int OGLClientEffect::UpdateStages(OGLEffector*, OGLSceneRenderEntry*, float) { return 1; }
-void OGLClientEffect::Slot34(uint, uint) {}
-void OGLClientEffect::Slot38() {}
+void OGLClientEffect::DrawWithLayer(void*, OGLEffectorLayer*) {}
+void OGLClientEffect::CompileDisplayList() {}
 int OGLClientEffect::ParseParameters(OGLEffector*, char*) { return 1; }
 
 // SMD's copy of the reset thunk only writes the shared vtable pointer.

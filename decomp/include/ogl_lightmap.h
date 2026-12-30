@@ -11,13 +11,33 @@ struct OGLSurfaceStyle {
     float rgb[3];
     uchar samples[36];
 };
+struct OGLBspTextureInfo {
+    uint reserved;
+    float vectors[2][4];
+    uint flags;
+    char* name;
+    OGLEffector* effector;
+};
+struct OGLBspBrush {
+    uint contents;
+    int first_side;
+    uchar side_count;
+    int sound_environment;
+};
+struct OGLBspBrushSide {
+    OGLPlane* plane;
+    OGLBspTextureInfo* texture_info;
+};
+typedef char CheckBspTextureInfo[sizeof(OGLBspTextureInfo) == 48 ? 1 : -1];
+typedef char CheckBspBrush[sizeof(OGLBspBrush) == 16 ? 1 : -1];
+typedef char CheckBspBrushSide[sizeof(OGLBspBrushSide) == 8 ? 1 : -1];
 struct OGLBspSurfaceLightmap {
     int visibility_stamp, alternate_stamp;
     OGLEffector* effector;
     OGLClientEffect* element;
     int fog;
     uint flags;
-    OGLTextureInfo* texture;
+    OGLBspTextureInfo* texture;
     int lightmap_index, style_count;
     OGLSurfaceStyle* styles;
     OGLPlane* plane;
@@ -31,6 +51,14 @@ struct OGLBspVisibilityHeader {
     int cluster_count;
     struct Offsets { int pvs, phs; } offsets[1];
 };
+struct OGLBspSubmodel {
+    float mins[3], maxs[3], origin[3], radius;
+    int head_node, reserved, first_surface, surface_count;
+};
+struct OGLBspArea {
+    int flood_number, flood_stamp;
+};
+typedef char CheckBspSubmodel[sizeof(OGLBspSubmodel) == 56 ? 1 : -1];
 struct OGLBspModel : OGLModelBase {
     virtual void DecompressBspVisibilitySet(uchar*, uchar*);
     virtual OGLBspLeaf* FindBspLeafContainingPoint(float*);
@@ -40,23 +68,52 @@ struct OGLBspModel : OGLModelBase {
     void ResolveBspSurfaceMaterials();
     void AllocateBspFaceVertexAuxiliaryArrays();
     void PrepareBspSurfaceMaterials();
-    uchar before_leaves[0x20];
+    void LoadBspPlanes();
+    void LoadBspBrushes();
+    void LoadBspBrushSides();
+    void LoadBspLeafFaces();
+    void LoadBspVisibility();
+    void LoadBspNodes();
+    void LoadBspLeaves();
+    void LoadBspSubmodels();
+    void UploadBspStaticLightmaps();
+    int submodel_count;
+    OGLTArray<OGLBspSubmodel> submodels;
+    int plane_count;
+    OGLTArray<OGLPlane> planes;
     int visibility_cluster_count, leaf_count;
-    OGLBspLeaf* leaves;
-    uchar before_nodes[8];
+    OGLTArray<OGLBspLeaf> leaves;
     int node_count;
-    OGLBspNode* nodes;
-    uchar before_surfaces[0x18];
+    OGLTArray<OGLBspNode> nodes;
+    int texture_info_count;
+    OGLTArray<OGLBspTextureInfo> texture_infos;
     int surface_count;
-    OGLBspSurfaceLightmap* surfaces;
-    uchar before_fog[0x48];
+    OGLTArray<OGLBspSurfaceLightmap> surfaces;
+    int leaf_face_count;
+    OGLTArray<OGLBspSurfaceLightmap*> leaf_faces;
+    int leaf_brush_count;
+    OGLTArray<int> leaf_brushes;
+    int brush_count;
+    OGLTArray<OGLBspBrush> brushes;
+    int brush_side_count;
+    OGLTArray<OGLBspBrushSide> brush_sides;
     int fog_volume_count;
     OGLTArray<OGLBspFogVolume> fog_volumes;
-    uchar before_visibility[0x34];
+    OGLTArray<struct OGLBspLightStyle> light_styles;
+    OGLTArray<uchar> light_style_data;
+    int area_count;
+    OGLTArray<OGLBspArea> areas;
+    OGLTArray<int> area_connections;
     uchar* visibility;
     OGLBspVisibilityHeader* visibility_header;
+    int static_lightmap_rgb_size, static_lightmap_count;
+    uchar* static_lightmap_rgba;
+    char* entity_text;
+    float light_grid_step[3], light_grid_inv_step[3], light_grid_origin[3];
+    int light_grid_bounds[3], light_grid_point_count;
+    OGLTArray<struct OGLBspLightGridPoint> light_grid_points;
 };
-typedef char CheckBspWorldPrefix[sizeof(OGLBspModel) == 0x224 ? 1 : -1];
+typedef char CheckBspWorld[sizeof(OGLBspModel) == 0x274 ? 1 : -1];
 struct OGLSceneRenderEntry;
 struct OGLDynamicLight;
 struct OGLRenderFrameInput {

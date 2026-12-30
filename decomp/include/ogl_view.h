@@ -40,6 +40,8 @@ extern OGLViewState g_OGLViewState, g_OGLSavedViewState;
 extern OGLObjectTransformState g_OGLObjectTransformState;
 extern int g_nActive_dlight_count;
 extern float g_aGlobal_sun_dir[3];
+void __cdecl TransformPointToClipCoordinates(float*, float*, float*, float*, float*);
+void __cdecl ProjectClipPointToViewport(float*, void*, float*, float*);
 }
 
 #endif

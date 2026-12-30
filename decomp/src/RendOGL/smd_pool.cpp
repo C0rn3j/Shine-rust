@@ -1,15 +1,4 @@
-#include "ogl_scene_entry.h"
-
-extern "C" void* __cdecl memset(void*, int, uint);
-#pragma intrinsic(memset)
-
-// 0x20013530: only the twelve floats and three fields below are reset.
-inline OGLSceneRenderEntry::OGLSceneRenderEntry() {
-    memset(origin, 0, sizeof(origin) + sizeof(aRender_axis));
-    render_flags = 0;
-    light_flare = 0;
-    effector = 0;
-}
+#include "ogl_scene_object.h"
 
 struct OGLRenderBatch {
     uchar storage[32];

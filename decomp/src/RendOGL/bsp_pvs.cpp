@@ -13,7 +13,7 @@ void OGLRenderer::UpdateBspPotentialVisibility() {
         ++DAT_204bd5cc;
         if (!g_cvar_r_NoVis.integer_value && g_pBsp_world->visibility) {
             uchar* pvs = g_pBsp_world->GetBspClusterPvs(sentinel_4314);
-            leaf = g_pBsp_world->leaves;
+            leaf = g_pBsp_world->leaves.data;
             for (int i = 0; i < g_pBsp_world->leaf_count; ++i, ++leaf) {
                 int cluster = leaf->cluster;
                 if (cluster == -1 || !(pvs[cluster >> 3] & (1 << (cluster & 7)))) continue;
@@ -41,7 +41,7 @@ void OGLRenderer::UpdateBspPotentialVisibility() {
     ++g_nBsp_pvs_cluster_stamp;
     if (!g_cvar_r_NoVis.integer_value && g_pBsp_world->visibility) {
         uchar* pvs = g_pBsp_world->GetBspClusterPvs(sentinel_430c);
-        leaf = g_pBsp_world->leaves;
+        leaf = g_pBsp_world->leaves.data;
         for (int i = 0; i < g_pBsp_world->leaf_count; ++i, ++leaf) {
             int cluster = leaf->cluster;
             if (cluster == -1 || !(pvs[cluster >> 3] & (1 << (cluster & 7)))) continue;

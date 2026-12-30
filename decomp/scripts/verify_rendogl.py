@@ -20,7 +20,8 @@ PENDING = {
     0x20001A80, 0x20002230, 0x20002F40, 0x20003060,
     0x20006E80, 0x2000AE30, 0x2000BFF0, 0x2000C160, 0x200139F0, 0x20013FA0,
     0x2001CC80, 0x2001D420, 0x2001D800, 0x2001DB40, 0x2001F4D0,
-    0x20020260, 0x20020790, 0x20023920, 0x2002C180, 0x2002C5B0,
+    0x20020260, 0x20020790, 0x20020DB0, 0x20021950, 0x200221C0,
+    0x20022980, 0x20022AD0, 0x200233A0, 0x20023920, 0x2002BC20, 0x2002C180, 0x2002C5B0,
     0x2002D060, 0x2002D4A0, 0x2002DC90, 0x2002DD70, 0x2002EC50, 0x200305C0,
     0x20032D10, 0x20032FA0, 0x20059300,
     0x200369C0, 0x20038780, 0x200389D0, 0x20038D40, 0x20039570, 0x2003A3A0,
@@ -31,7 +32,7 @@ PENDING = {
     0x2004B250, 0x2004B660, 0x2004B7F0, 0x2004BB30, 0x2004C860,
     0x2004EDE0, 0x20051BE0, 0x20054460, 0x200563B0, 0x20056660, 0x20056B90,
     0x20058370, 0x20058930, 0x20059A10, 0x200604A0, 0x20060580,
-    0x2006CD80, 0x2006E400, 0x20076C50, 0x20076D10, 0x2007C9B0, 0x2007CD10,
+    0x2006CD80, 0x2006E400, 0x20076D10, 0x2007C9B0, 0x2007CD10,
     0x200817F0, 0x20081A50, 0x20081DB0, 0x200888A0, 0x20089380,
 }
 
@@ -50,6 +51,21 @@ GUARDS = {
 # Verify folded COMDATs against the same code as the primary function,
 # without counting those bytes a second time.
 FOLDED = {
+    "flare_emit": {
+        "??1OGLLightFlareInstance@@UAE@XZ": 0x2000E200,
+        "??_GOGLLightFlareInstance@@UAEPAXI@Z": 0x200412D0,
+    },
+    "flare_depth": {
+        "?QueueSurfaceWithLights@OGLLightFlareInstance@@UAEXPAUOGLBspSurfaceLightmap@@I@Z": 0x20022A70,
+    },
+    "branch_params": {
+        "?QueueSurfaceWithLights@OGLProceduralBranch@@UAEXPAUOGLBspSurfaceLightmap@@I@Z": 0x20022A70,
+    },
+    "procedural_mesh": {
+        "??1?$OGLTArray@I@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@UOGLVec3@@@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@UOGLMeshUV@@@@QAE@XZ": 0x20013200,
+    },
     "particle_defaults": {"??0Secondary@OGLParticleSprayData@@QAE@XZ": 0x2002F230},
     "particle_lifetime": {"??0OGLVec3@@QAE@XZ": 0x2002F230},
     "proc_base": {
@@ -101,8 +117,8 @@ FOLDED = {
         "?Slot08@OGLClientEffect@@UAEHII@Z": 0x2006E950,
         "?Slot0c@OGLClientEffect@@UAEHI@Z": 0x2006E970,
         "?QueueSurface@OGLClientEffect@@UAEXPAUOGLBspSurfaceLightmap@@@Z": 0x2000C5D0,
-        "?Slot34@OGLClientEffect@@UAEXII@Z": 0x2000E2C0,
-        "?Slot38@OGLClientEffect@@UAEXXZ": 0x2001CB10,
+        "?DrawWithLayer@OGLClientEffect@@UAEXPAXPAUOGLEffectorLayer@@@Z": 0x2000E2C0,
+        "?CompileDisplayList@OGLClientEffect@@UAEXXZ": 0x2001CB10,
     },
     "model_base": {
         "?Slot04@OGLModelBase@@UAEXXZ": 0x2001CB10,
@@ -131,10 +147,13 @@ FOLDED = {
 }
 
 ELEMENT_TABLES = {
+    "branch_lifetime": (("OGLProceduralBranch", 29),),
+    "procedural_mesh": (("OGLStripMesh", 16), ("OGLProceduralBranchDetailMesh", 16)),
     "particle_lifetime": [("OGLParticleSpray", 16)],
     "model_base": (("OGLModelBase", 26), ("OGLInlineBrushModel", 26)),
     "element_base": (("OGLClientEffect", 16),),
     "effector_script": (("OGLLightFlareElement", 16),),
+    "flare_emit": (("OGLLightFlareInstance", 16),),
     "smm_lifetime": (("OGLSmmModel", 26), ("OGLSmmMeshRenderElement", 16)),
     "surface_lifetime": (("OGLFaceRenderElement", 16), ("OGLCurveRenderElement", 18)),
     "world_elements": (("OGLWorldModelRenderElement", 16), ("OGLSkyZoneRenderElement", 16)),
@@ -160,6 +179,7 @@ PROGRAM_TABLES = {
 # Each unit's keyword arrays are contiguous. Counts omit the final null
 # record. The parser's default delimiter is a single string pointer.
 SCRIPT_DATA = {
+    "branch_script": [(0x2009F848, 12)],
     "particle_movement": [(0x2009FF60, 1), (0x2009FF70, 1), (0x2009FF80, 1),
                           (0x2009FF90, 3), (0x2009FFB0, 4), (0x2009FFD8, 28), (0x200A00C0, 9)],
     "smd_text": [(0x2009EFA0, 1), (0x2009EFB0, 14), (0x2009F028, 1),
@@ -289,6 +309,7 @@ HANDLERS = {
     0x2000C730: (0x2008BD00, 0x20096310),
     0x2000C880: (0x2008BD50, 0x20096358),
     0x2000E070: (0x2008BD70, 0x20096388),
+    0x200103C0: (0x2008BF20, 0x200966C8),
     0x20012CB0: (0x2008BF40, 0x20096798),
     0x20013330: (0x2008BF60, 0x20096868),
     0x200134A0: (0x2008BF80, 0x20096890),
@@ -302,8 +323,14 @@ HANDLERS = {
     0x2001DB40: (0x2008C2A0, 0x20096E60),
     0x2001FEE0: (0x2008C2B0, 0x20096EC8),
     0x20020790: (0x2008C2D0, 0x20096EF0),
+    0x20020DB0: (0x2008C2F0, 0x20096F18),
+    0x20021BF0: (0x2008C320, 0x20096F48),
     0x20021FF0: (0x2008C370, 0x20096F98),
     0x20022090: (0x2008C390, 0x20096FC0),
+    0x20022980: (0x2008C3B0, 0x20096FE8),
+    0x20022AD0: (0x2008C3D0, 0x20097018),
+    0x20022FC0: (0x2008C410, 0x20097058),
+    0x200233A0: (0x2008C430, 0x20097080),
     0x20025B80: (0x2008C580, 0x20097328),
     0x20028AC0: (0x2008C650, 0x20097560),
     0x20028B70: (0x2008C670, 0x20097588),
@@ -382,6 +409,8 @@ HANDLERS = {
     0x2006E370: (0x2008D200, 0x20099D40),
     0x2006E460: (0x2008D220, 0x20099D68),
     0x2006E650: (0x2008D230, 0x20099DD0),
+    0x200767B0: (0x2008D290, 0x20099FE0),
+    0x20076B50: (0x2008D2E0, 0x2009A030),
     0x200817F0: (0x2008D458, 0x2009A5D8),
     0x200819D0: (0x2008D490, 0x2009A620),
     0x20081BB0: (0x2008D4B0, 0x2009A648),
@@ -532,6 +561,8 @@ def addresses(config):
         "?RenderSortedSurfaceRange@OGLRenderer@@QAEXHH@Z": 0x200747D0,
         "_g_glFogDensity": 0x204BDEE8,
         "_g_model_counters": 0x2017EAD8,
+        "_g_pBsp_resource": 0x2017E90C,
+        "_g_sBsp_clip_texture": 0x2013E6C0,
         "_g_client_polygon_counters": 0x202146A0,
         "_g_particle_counters": 0x203C0718,
         "_DAT_20214668": 0x20214668,
@@ -554,8 +585,14 @@ def addresses(config):
         "?EffectorFindOrCreate@OGLEffectorManager@@QAEPAUOGLEffector@@PADHHI@Z": 0x200391B0,
         "?FinalizeEffectorRenderLayers@OGLEffectorManager@@QAEXPAUOGLEffector@@@Z": 0x200371C0,
         "??_7OGLLightFlareElement@@6B@": 0x20090668,
+        "??_7OGLLightFlareInstance@@6B@": 0x200900EC,
         "??_7OGLClientEffect@@6B@": 0x2008F878,
         "??_7OGLParticleSpray@@6B@": 0x20090248,
+        "??_7OGLStripMesh@@6B@": 0x2008FD40,
+        "??_7OGLProceduralBranchDetailMesh@@6B@": 0x2008FD80,
+        "??_7OGLProceduralBranch@@6B@": 0x2008FDE4,
+        "_DAT_20214528": 0x20214528,
+        "_DAT_205427d4": 0x205427D4,
         "_BeginEffectorRenderBuffersWithLightmap": 0x2006FBC0,
         "??0Secondary@OGLParticleSprayData@@QAE@XZ": 0x2002F230,
         "??_7OGLModelBase@@6B@": 0x2008F784,
@@ -574,8 +611,6 @@ def addresses(config):
         "??_7OGLInlineBrushModel@@6B@": 0x2008F71C,
         "?TracePatchCollisionFacets@OGLPatchCollision@@QAEXMPAM0PAXPAUOGLPatchCollisionMesh@@H@Z": 0x20035260,
         "?TestBoxAgainstPatchCollision@OGLPatchCollision@@QAEHPAM0PAUOGLPatchCollisionMesh@@PAX2@Z": 0x20035520,
-        "?EmitInstance@OGLLightFlareElement@@UAEPAXHHH@Z": 0x2002BA80,
-        "?QueueDepthTestedSpriteIfVisible@OGLLightFlareInstance@@QAEHPAUOGLSceneRenderEntry@@PAUOGLLightFlareElement@@@Z": 0x2002BC20,
         "?EffectorCompileParams@OGLEffectorManager@@QAEHPAUOGLEffector@@PAD@Z": 0x2003AB10,
         "?EffectorCompileLayer@OGLEffectorManager@@QAEHPAUOGLEffector@@HPADPAUOGLEffectorLayer@@@Z": 0x2003CED0,
         "?CreateClientEffectRenderElement@OGLEffectorManager@@QAEXPAUOGLEffector@@PAD1@Z": 0x2003FE70,
@@ -682,6 +717,8 @@ def addresses(config):
         "_g_bHasExtGL": globals_by_name["g_bHasExtGL_CORE"],
     })
     result.update(FOLDED["element_base"])
+    result.update(FOLDED["branch_params"])
+    result.update(FOLDED["flare_depth"])
     result.update(FOLDED["model_base"])
     result.update(FOLDED["smm_lifetime"])
     for i, (cls, ctor) in enumerate(IMAGE_CLASSES):

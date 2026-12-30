@@ -69,7 +69,7 @@ void OGLInlineBrushModel::CullAndQueueInlineBrushModel() {
         local[1] = g_OGLViewState.aOrigin[1] - entity->origin[1];
         local[2] = g_OGLViewState.aOrigin[2] - entity->origin[2];
     }
-    OGLBspSurfaceLightmap* surface = g_pBsp_world->surfaces + first_surface;
+    OGLBspSurfaceLightmap* surface = g_pBsp_world->surfaces.data + first_surface;
     for (int i = 0; i < surface_count; ++i, ++surface) {
         OGLClientEffect* element = surface->element;
         if (!element) continue;
