@@ -6,7 +6,7 @@ use super::ffi::*;
 use super::settings::*;
 use super::*;
 
-fn is_crouch_key(key: u32, keys: &[u32; 6]) -> bool {
+fn is_crouch_key(key: u32, keys: &[u32; 7]) -> bool {
     key == keys[5] || (key == SDLK_LCTRL && !keys.contains(&SDLK_LCTRL))
 }
 
@@ -29,6 +29,11 @@ impl Sdl3Window {
             return;
         }
         self.pause_menu_open = matches!(menu, "pause" | "togglemenu") && !self.pause_menu_open;
+        if self.pause_menu_open
+            && let Some(sess) = self.game_session.as_mut()
+        {
+            sess.presentation.zoom.enabled = false;
+        }
         self.selected_button = None;
         self.settings_sub = None;
         self.active_slider = None;
@@ -180,6 +185,12 @@ impl Sdl3Window {
                     {
                         self.input_accumulator.release(crate::engine::sim::CommandButtons::CROUCH);
                     }
+                    if key == self.controls_settings.keys[ZOOM_BIND_INDEX]
+                        && !self.has_key_binding(key)
+                        && let Some(sess) = self.game_session.as_mut()
+                    {
+                        sess.presentation.zoom.enabled = false;
+                    }
                 } else if raw.r#type == SDL_EVENT_KEY_DOWN {
                     let key = raw.key.key;
                     if let Some(action) = self.binding_wait {
@@ -210,6 +221,11 @@ impl Sdl3Window {
                             self.console_cursor = 0;
                         }
                         self.console_open = !self.console_open;
+                        if self.console_open
+                            && let Some(sess) = self.game_session.as_mut()
+                        {
+                            sess.presentation.zoom.enabled = false;
+                        }
                         self.resolution_dropdown_open = false;
                         self.res_scrollbar_drag = None;
                         self.active_slider = None;
@@ -433,6 +449,11 @@ impl Sdl3Window {
                             if is_crouch_key(key, &self.controls_settings.keys) {
                                 self.input_accumulator.press(crate::engine::sim::CommandButtons::CROUCH);
                             }
+                            if key == self.controls_settings.keys[ZOOM_BIND_INDEX]
+                                && let Some(sess) = self.game_session.as_mut().filter(|s| s.local_player().health > 0)
+                            {
+                                sess.presentation.zoom.enabled = true;
+                            }
                         }
                         self.keys_held.insert(key);
                         continue;
@@ -634,6 +655,11 @@ impl Sdl3Window {
                         self.ui_drag = None;
                         self.sub_menu.status_line.clear();
                         self.console_open = !self.console_open;
+                        if self.console_open
+                            && let Some(sess) = self.game_session.as_mut()
+                        {
+                            sess.presentation.zoom.enabled = false;
+                        }
                         continue;
                     }
                     if self.console_open {

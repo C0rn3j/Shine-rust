@@ -311,7 +311,7 @@ impl Sdl3Window {
                                                 draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), pulse(Control::Setting(cat, i), hovered), Some(font));
                                             }
                                             let keys = pulse(Control::Setting(cat, 3), over(px + 12., py + 144., 236., 24.));
-                                            draw_og_button(px + 12.0, py + 144.0, 236.0, 24.0, b"Movement keys", keys, Some(font));
+                                            draw_og_button(px + 12.0, py + 144.0, 236.0, 24.0, b"Key bindings", keys, Some(font));
                                         }
                                     }
                                     1 => {

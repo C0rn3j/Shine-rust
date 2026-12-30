@@ -316,9 +316,9 @@ impl ShineConfig {
         ct.invert_y = get_bool("controls", "invert_y", ct.invert_y);
         ct.capture_mouse = get_bool("controls", "capture_mouse", ct.capture_mouse);
         if let Some(TomlValue::IntArray(arr)) = map.get(&("controls".into(), "keys".into()))
-            && arr.len() == 6
+            && matches!(arr.len(), 6 | 7)
         {
-            let mut parsed = [0u32; 6];
+            let mut parsed = ControlsSettings::default().keys;
             let mut ok = true;
             for (i, &k) in arr.iter().enumerate() {
                 if k >= 0 && u32::try_from(k).ok().is_some_and(bindable_key) {
@@ -326,6 +326,19 @@ impl ShineConfig {
                 } else {
                     ok = false;
                     break;
+                }
+            }
+            if ok && arr.len() == 6 && parsed[..6].contains(&parsed[6]) {
+                let fallbacks = [
+                    super::ffi::SDLK_V,
+                    b'z' as u32,
+                    b'f' as u32,
+                    b'q' as u32,
+                    b'e' as u32,
+                    b'x' as u32,
+                ];
+                if let Some(&fallback) = fallbacks.iter().find(|k| !parsed[..6].contains(k)) {
+                    parsed[6] = fallback;
                 }
             }
             if ok && !parsed.iter().enumerate().any(|(i, key)| parsed[..i].contains(key)) {
@@ -456,7 +469,7 @@ cd_audio = {cd_audio}\n\
 sensitivity = {sensitivity}\n\
 invert_y = {invert_y}\n\
 capture_mouse = {capture_mouse}\n\
-keys = [{k0}, {k1}, {k2}, {k3}, {k4}, {k5}]\n\
+keys = [{k0}, {k1}, {k2}, {k3}, {k4}, {k5}, {k6}]\n\
 \n\
 [player]\n\
 name = \"{pname}\"\n\
@@ -527,6 +540,7 @@ welcome_win = {welcome_win}\n",
             k3 = ct.keys[3],
             k4 = ct.keys[4],
             k5 = ct.keys[5],
+            k6 = ct.keys[6],
             pname = escape_toml_string(&pl.name),
             pmodel = escape_toml_string(&String::from_utf8_lossy(&pl.model)),
             pcolor = pl.color,

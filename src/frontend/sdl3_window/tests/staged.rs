@@ -445,6 +445,64 @@ fn staged_console_commands() {
     run(&mut window, "zoomoff");
     for _ in 0..4 { window.update_player_movement(0.05); }
     assert_eq!(window.game_session.as_ref().unwrap().presentation.zoom.fraction, 0.0);
+
+    // Hold-to-zoom via V key (default Zoom binding), console/pause clear, rebind, and console bind override.
+    let push_key = |w: &mut Sdl3Window, event_type: u32, key_code: u32| {
+        unsafe extern "C" { fn SDL_PushEvent(event: *mut RawSdlEvent) -> bool; }
+        let mut ev = RawSdlEvent { padding: [0; 128] };
+        ev.r#type = event_type;
+        ev.key.key = key_code;
+        ev.key.down = event_type == SDL_EVENT_KEY_DOWN;
+        assert!(unsafe { SDL_PushEvent(&mut ev) });
+        w.poll_events(&mut MainLoopState::default(), &mut super::staged_engine());
+    };
+    run(&mut window, "isbinded v");
+    assert_eq!(window.console_lines.last().unwrap(), b"\"v\" is bound to \"Zoom\"");
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_V);
+    for _ in 0..4 { window.update_player_movement(0.05); }
+    {
+        let zoom = &window.game_session.as_ref().unwrap().presentation.zoom;
+        assert!(zoom.enabled && zoom.fraction == 1.0);
+    }
+    push_key(&mut window, SDL_EVENT_KEY_UP, SDLK_V);
+    for _ in 0..4 { window.update_player_movement(0.05); }
+    {
+        let zoom = &window.game_session.as_ref().unwrap().presentation.zoom;
+        assert!(!zoom.enabled && zoom.fraction == 0.0);
+    }
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_V);
+    assert!(window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_GRAVE);
+    assert!(window.console_open && !window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_GRAVE);
+    assert!(!window.console_open);
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_V);
+    assert!(window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_ESCAPE);
+    assert!(window.pause_menu_open && !window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_ESCAPE);
+    assert!(!window.pause_menu_open);
+
+    window.controls_settings.rebind(ZOOM_BIND_INDEX, b'z' as u32);
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_V);
+    assert!(!window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+    push_key(&mut window, SDL_EVENT_KEY_UP, SDLK_V);
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, b'z' as u32);
+    assert!(window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+    push_key(&mut window, SDL_EVENT_KEY_UP, b'z' as u32);
+    assert!(!window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+    window.controls_settings.rebind(ZOOM_BIND_INDEX, SDLK_V);
+
+    run(&mut window, "bind v \"echo custom_v\"");
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_V);
+    assert!(!window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+    assert_eq!(window.console_lines.last().unwrap(), b"custom_v");
+    run(&mut window, "zoomon");
+    push_key(&mut window, SDL_EVENT_KEY_UP, SDLK_V);
+    assert!(window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+    run(&mut window, "unbind v; zoomoff");
+    for _ in 0..4 { window.update_player_movement(0.05); }
+    assert!(!window.game_session.as_ref().unwrap().presentation.zoom.enabled);
     let s = window.game_session.as_mut().unwrap().local_player_mut();
     s.active_weapon = 0;
     s.owned_weapons = [true, true, true, true, false, false, false, false, false];

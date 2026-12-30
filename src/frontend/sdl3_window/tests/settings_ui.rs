@@ -37,6 +37,42 @@ fn movement_bindings_swap_conflicts_and_reject_invalid_saved_layouts() {
     assert!(super::super::bindable_key(super::super::SDLK_RCTRL));
     assert_eq!(super::super::binding_label(super::super::SDLK_LCTRL), "LCtrl");
     assert_eq!(super::super::binding_label(super::super::SDLK_RCTRL), "RCtrl");
+    assert_eq!(super::super::DEFAULT_BINDINGS[super::super::ZOOM_BIND_INDEX], super::super::SDLK_V);
+    assert_eq!(super::super::BIND_NAMES[super::super::ZOOM_BIND_INDEX], "Zoom");
+    settings.rebind(super::super::ZOOM_BIND_INDEX, b'z' as u32);
+    let restored_zoom = super::super::ControlsSettings::parse(settings.serialize().as_bytes());
+    assert_eq!(restored_zoom.keys[super::super::ZOOM_BIND_INDEX], b'z' as u32);
+}
+
+#[test]
+fn shine_toml_migrates_legacy_six_key_controls() {
+    use super::super::config_toml::ShineConfig;
+    use super::super::{SDLK_A, SDLK_C, SDLK_D, SDLK_S, SDLK_SPACE, SDLK_V, SDLK_W, ZOOM_BIND_INDEX};
+
+    // Free V slot gets SDLK_V as the new Zoom binding while keeping custom movement keys.
+    let legacy = format!(
+        "[controls]\nkeys = [{}, {}, {}, {}, {}, {}]\n",
+        b'q' as u32, SDLK_S, SDLK_A, SDLK_D, SDLK_SPACE, SDLK_C
+    );
+    let loaded = ShineConfig::parse(&legacy);
+    assert_eq!(loaded.controls.keys[0], b'q' as u32);
+    assert_eq!(loaded.controls.keys[ZOOM_BIND_INDEX], SDLK_V);
+
+    // If V was already bound to one of the six legacy slots, pick a non-conflicting fallback.
+    let legacy_conflict = format!(
+        "[controls]\nkeys = [{}, {}, {}, {}, {}, {}]\n",
+        SDLK_W, SDLK_S, SDLK_A, SDLK_D, SDLK_SPACE, SDLK_V
+    );
+    let loaded_conflict = ShineConfig::parse(&legacy_conflict);
+    assert_eq!(loaded_conflict.controls.keys[5], SDLK_V);
+    assert_eq!(loaded_conflict.controls.keys[ZOOM_BIND_INDEX], b'z' as u32);
+    assert!(!loaded_conflict.controls.keys[..6].contains(&loaded_conflict.controls.keys[ZOOM_BIND_INDEX]));
+
+    // Seven-key configs round-trip custom Zoom bindings.
+    let mut cfg = ShineConfig::default();
+    cfg.controls.rebind(ZOOM_BIND_INDEX, b'f' as u32);
+    let round_tripped = ShineConfig::parse(&cfg.serialize());
+    assert_eq!(round_tripped.controls.keys[ZOOM_BIND_INDEX], b'f' as u32);
 }
 
 #[test]

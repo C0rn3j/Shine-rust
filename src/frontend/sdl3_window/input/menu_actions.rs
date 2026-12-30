@@ -761,7 +761,7 @@ impl Sdl3Window {
                                 self.sub_menu.status_line = "Could not save display settings".into();
                             }
                         }
-                    } else if cat == 0 && self.bindings_open && let Some((row, _)) = display_row(vx - px, vy - py) && row < 6 {
+                    } else if cat == 0 && self.bindings_open && let Some((row, _)) = display_row(vx - px, vy - py) && row < BIND_NAMES.len() {
                         self.binding_wait = Some(row);
                         self.sub_menu.status_line = "Press A-Z or Space; Esc cancels".into();
                     } else if cat == 0 && !self.bindings_open && vx >= px + 12.0 && vx <= px + 248.0

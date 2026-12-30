@@ -54,6 +54,7 @@ pub(super) const SDLK_C: u32 = b'c' as u32;
 pub(super) const SDLK_D: u32 = b'd' as u32;
 pub(super) const SDLK_G: u32 = b'g' as u32;
 pub(super) const SDLK_S: u32 = b's' as u32;
+pub(super) const SDLK_V: u32 = b'v' as u32;
 pub(super) const SDLK_W: u32 = b'w' as u32;
 pub(super) const SDLK_F1: u32 = 0x4000_003a;
 pub(super) const SDLK_F3: u32 = 0x4000_003c;

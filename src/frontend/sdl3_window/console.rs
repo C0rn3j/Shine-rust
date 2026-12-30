@@ -979,6 +979,10 @@ impl Sdl3Window {
         self.queue_console_text(&cmd, loop_state, engine_state);
     }
 
+    pub(super) fn has_key_binding(&self, key: u32) -> bool {
+        self.console_program.bindings.contains_key(&key)
+    }
+
     pub(super) fn run_key_binding(&mut self, key: u32, repeat: bool, loop_state: &mut MainLoopState, engine_state: &mut EngineFrameState) -> bool {
         let Some(command) = self.console_program.bindings.get(&key) else { return false };
         if !repeat && !command.is_empty() {

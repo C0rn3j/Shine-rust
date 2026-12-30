@@ -222,7 +222,7 @@ impl MenuLayout {
         } else if idx == 2 && settings_sub == Some(3) {
             332.0
         } else if idx == 2 && settings_sub == Some(0) {
-            if bindings_open { 260.0 } else { 240.0 }
+            if bindings_open { 288.0 } else { 240.0 }
         } else {
             win.h
         };

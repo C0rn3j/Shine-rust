@@ -708,12 +708,13 @@ pub(in crate::frontend::sdl3_window) struct ControlsSettings {
     pub(in crate::frontend::sdl3_window) sensitivity: u16,
     pub(in crate::frontend::sdl3_window) invert_y: bool,
     pub(in crate::frontend::sdl3_window) capture_mouse: bool,
-    pub(in crate::frontend::sdl3_window) keys: [u32; 6],
+    pub(in crate::frontend::sdl3_window) keys: [u32; 7],
 }
 
-pub(in crate::frontend::sdl3_window) const BIND_NAMES: [&str; 6] = ["Forward", "Backward", "Left", "Right", "Jump", "Crouch / Down"];
-pub(in crate::frontend::sdl3_window) const BIND_KEYS: [&[u8]; 6] = [b"Forward", b"Backward", b"Left", b"Right", b"Jump", b"FlyDown"];
-pub(in crate::frontend::sdl3_window) const DEFAULT_BINDINGS: [u32; 6] = [SDLK_W, SDLK_S, SDLK_A, SDLK_D, SDLK_SPACE, SDLK_C];
+pub(in crate::frontend::sdl3_window) const ZOOM_BIND_INDEX: usize = 6;
+pub(in crate::frontend::sdl3_window) const BIND_NAMES: [&str; 7] = ["Forward", "Backward", "Left", "Right", "Jump", "Crouch / Down", "Zoom"];
+pub(in crate::frontend::sdl3_window) const BIND_KEYS: [&[u8]; 7] = [b"Forward", b"Backward", b"Left", b"Right", b"Jump", b"FlyDown", b"Zoom"];
+pub(in crate::frontend::sdl3_window) const DEFAULT_BINDINGS: [u32; 7] = [SDLK_W, SDLK_S, SDLK_A, SDLK_D, SDLK_SPACE, SDLK_C, SDLK_V];
 
 pub(in crate::frontend::sdl3_window) fn bindable_key(key: u32) -> bool {
     (u32::from(b'a')..=u32::from(b'z')).contains(&key)
