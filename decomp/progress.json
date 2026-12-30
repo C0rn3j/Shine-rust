@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "a07dca7e58f515b349b55d26ad9aa97e2d7f3850",
+  "revision": "33ad956767e666881e077c3e0a07cb647bcaa605",
   "targets": [
     {
       "name": "RendOGL",
@@ -16890,6 +16890,69 @@
               "reloc_bytes": 104,
               "exact": false,
               "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_warp.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLTextureProcedure::UploadOrBindProcedureTexture",
+              "va": "0x200031c0",
+              "end_va": "0x200032e8",
+              "orig_bytes": 296,
+              "comp_bytes": 296,
+              "raw_matched_bytes": 276,
+              "masked_matched_bytes": 296,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWaterWarpProcedure::WarpWaterSourceTexture",
+              "va": "0x20005730",
+              "end_va": "0x200058ae",
+              "orig_bytes": 382,
+              "comp_bytes": 382,
+              "raw_matched_bytes": 325,
+              "masked_matched_bytes": 382,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWaterPhongProcedure::WarpWaterPhongSourceTexture",
+              "va": "0x20006310",
+              "end_va": "0x2000648e",
+              "orig_bytes": 382,
+              "comp_bytes": 382,
+              "raw_matched_bytes": 324,
+              "masked_matched_bytes": 382,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWaterPhongProcedure::UploadOrBindProcedureTexture",
+              "va": "0x20006580",
+              "end_va": "0x200066ed",
+              "orig_bytes": 365,
+              "comp_bytes": 365,
+              "raw_matched_bytes": 345,
+              "masked_matched_bytes": 365,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
             }
           ]
         },

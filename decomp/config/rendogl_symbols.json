@@ -9285,6 +9285,45 @@
       ]
     },
     {
+      "source": "src/RendOGL/procedure_warp.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLTextureProcedure::UploadOrBindProcedureTexture",
+          "symbol": "?UploadOrBind@OGLTextureProcedure@@UAEXH@Z",
+          "va": "0x200031c0",
+          "end_va": "0x200032e8"
+        },
+        {
+          "name": "OGLWaterWarpProcedure::WarpWaterSourceTexture",
+          "symbol": "?WarpWaterSourceTexture@OGLWaterWarpProcedure@@QAEXXZ",
+          "va": "0x20005730",
+          "end_va": "0x200058ae"
+        },
+        {
+          "name": "OGLWaterPhongProcedure::WarpWaterPhongSourceTexture",
+          "symbol": "?WarpWaterPhongSourceTexture@OGLWaterPhongProcedure@@QAEXXZ",
+          "va": "0x20006310",
+          "end_va": "0x2000648e"
+        },
+        {
+          "name": "OGLWaterPhongProcedure::UploadOrBindProcedureTexture",
+          "symbol": "?UploadOrBind@OGLWaterPhongProcedure@@UAEXH@Z",
+          "va": "0x20006580",
+          "end_va": "0x200066ed"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/procedure_spark_input.cpp",
       "compiler": "msvc6.4",
       "flags": [
