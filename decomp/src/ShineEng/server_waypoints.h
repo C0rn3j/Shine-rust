@@ -117,6 +117,8 @@ struct CWaypointNode : CShineObject {
     bool CheckWorldWaypointClusterMergeable(float*, CReferenceMap*);
     bool CheckObjectWaypointClusterMergeable(float*);
     bool ReconstructWaypointPathDescriptors(CNavPathState*);
+    unsigned CountActiveWaypointOutgoingLinks();
+    int CollectReachableWaypointsBFS(CWaypointNode**, int, int);
     int SearchReachableWaypointGraph(int, CWaypointNode**, int);
     bool ReconstructReachableWaypointPath(CNavPathState*);
     int FindValidWorldWaypointOffset(float*);
@@ -260,12 +262,13 @@ bool ShouldRejectWaypointBoxPlacement(float*, CEntity*, float*, float*);
 bool TraceNavigationStepAgainstObjects(float*, float*);
 bool TraceNavigationStepAndSlope(float*, float*, float*);
 
-typedef char CheckWaypointTrajectory[sizeof(CBotTrajectorySample) == 80 ? 1 : -1];
-typedef char CheckWaypointScratch[sizeof(WaypointGridScratch) == 36 ? 1 : -1];
-typedef char CheckWaypointFrame[sizeof(CWaypointMgmFrame) == 64 ? 1 : -1];
-typedef char CheckWaypointLink[sizeof(CWaypointMgmLink) == 8 ? 1 : -1];
-typedef char CheckWaypointNode[sizeof(CWaypointNode) == 0xf78 ? 1 : -1];
-typedef char CheckWaypointCluster[sizeof(CWaypointCluster) == 0x13c ? 1 : -1];
-typedef char CheckReferenceMap[sizeof(CReferenceMap) == 0xb14c ? 1 : -1];
+// Group the layout checks to keep VC6's numbered temporaries stable in
+// other units that include this header through server_trace.h.
+typedef char CheckWaypointRecords[
+    sizeof(CBotTrajectorySample) == 80 && sizeof(WaypointGridScratch) == 36 &&
+    sizeof(CWaypointMgmFrame) == 64 && sizeof(CWaypointMgmLink) == 8 ? 1 : -1];
+typedef char CheckWaypointGraph[
+    sizeof(CWaypointNode) == 0xf78 && sizeof(CWaypointCluster) == 0x13c &&
+    sizeof(CReferenceMap) == 0xb14c ? 1 : -1];
 
 #endif

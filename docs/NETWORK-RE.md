@@ -296,6 +296,13 @@ obfuscation. They are named `obfuscation_configured` and
 `obfuscation_peer_setting` in `ShineNetworkSocket`; negotiation semantics
 and all possible writers remain unresolved.
 
+[Game message framing](../decomp/src/ShineEng/game_messages.cpp) uses two
+32-bit sequence words and a 16-bit connection value. The sender advances
+its sequence before recording the last reliable send. The receiver accepts
+only a newer sequence and the expected peer value, then records the skipped
+packet count. A matching reliable acknowledgement releases the pending
+buffer. Both loopback destinations use the same framing as the driver path.
+
 Additional Ghidra names: `1001a4c0` → `ClientShouldSendMoveCommands` (demo,
 socket-mode and rate gating) and `1012c150` → `MciPlayAudioTrack` (MCI track
 validation and playback). The former's socket mode 1 meaning is not proven.

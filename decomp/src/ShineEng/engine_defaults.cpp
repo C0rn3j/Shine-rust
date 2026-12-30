@@ -1,4 +1,5 @@
 #include "console_variables.h"
+#include "animation_defs.h"
 
 // Initial values in writable storage, before the client and server start.
 long __stdcall Win32WindowProc(void*, unsigned, unsigned, unsigned);
@@ -18,6 +19,8 @@ unsigned char g_characterMap[96] = {
 
 int g_nWaypoint_search_gen = 121;
 int g_nMarkedWaypointGeneration = 1;
+int g_eKey_dest = 1;
+float g_effectEpsilon = 0.00001f;
 float g_effectIdentity[3][3] = {{1,0,0}, {0,1,0}, {0,0,1}};
 
 struct WaypointVar {
@@ -42,11 +45,34 @@ NetworkCvar g_cvar_Paused = {"Paused", "0"};
 
 int g_nApp_active = 1;
 int g_ringImage = -1, g_crosshairImage = -1;
+// Inferred coordinate pairs in the HUD data. No direct code references
+// identified for these two tables or the index between the chat globals.
+int g_hudPanelPoints[4][3][2] = {
+    {{4, 8}, {230, 10}, {210, 10}},
+    {{4, 98}, {230, 100}, {210, 100}},
+    {{-23, 8}, {230, 10}, {210, 10}},
+    {{-23, 98}, {230, 100}, {210, 100}}
+};
+int g_hudRowPoints[9][2] = {
+    {6, 22}, {22, 22}, {35, 22}, {49, 22}, {64, 22},
+    {77, 22}, {91, 22}, {105, 22}, {119, 22}
+};
 int g_fpsFrames = 1;
 float g_lastFpsTime = -1;
-int g_skipChatKey = 1, g_radioRecipient = -1;
+int g_skipChatKey = 1, g_hudIndex16f870 = -1, g_radioRecipient = -1;
 char g_loadingAreaMask[] = {-1,-1,-1,-1,-1,-1,-1,-1};
-int g_nRLauncher_last_fire_frame = -1;
+
+float g_afWaist_fire_rotation_angles[3] = {32.76f, 0, 0};
+float g_afServer_waist_fire_rotation_angles[3] = {32.76f, 0, 0};
+CClientAnimDescriptor g_shockwaveAnimation = {"shockwave_2", 0, 49, -1, -1, 0, 0x801, 0, 0};
+
+// The radial effects walk the ring in order, starting at its top.
+float g_afRadial_trail_ring_points[14][2] = {
+    {0, 1}, {0.43388f, 0.901f}, {0.78183f, 0.6235f}, {0.97493f, 0.2225f},
+    {0.97493f, -0.2225f}, {0.78183f, -0.6235f}, {0.43388f, -0.901f},
+    {0, -1}, {-0.43388f, -0.901f}, {-0.78183f, -0.6235f}, {-0.97493f, -0.2225f},
+    {-0.97493f, 0.2225f}, {-0.78183f, 0.6235f}, {-0.43388f, 0.901f}
+};
 
 float g_spawnMins[3] = {-15, -15, 0}, g_spawnMaxs[3] = {15, 15, 64};
 float g_playerHullMins[3] = {-16, -16, 0}, g_playerHullMaxs[3] = {16, 16, 64};

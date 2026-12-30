@@ -249,7 +249,7 @@ void __cdecl AICallback_Landing_GetTargetsFild(CIdealObjective*);  // 100bb0f0
 void __cdecl AICallback_Walk_Check(CIdealObjective*, int, CIdealObject*);  // 100bb420
 void __cdecl AICallback_Walk_GetTargetsFild(CIdealObjective*);  // 100bb610
 void __cdecl AICallback_Fighting_Control_Check(CIdealObject*, void*, void*);  // 100bbd20
-void __cdecl AICallback_Fighting_Control_Think(CIdealObject*);  // 100bbfc0
+void __cdecl AICallback_Fighting_Control_Think(CIdealObject*, void*, CIdealObject*);  // 100bbfc0
 void __cdecl AICallback_Fighting_Control_event_entry(CIdealObject*, void*);  // 100bc280
 void __cdecl AICallback_FightingEvas_Check(CIdealObjective*, void*, CIdealObject*);  // 100bc3d0
 void __cdecl AICallback_FightingEvas_GetTargetsFild(CIdealObjective*);  // 100bc760

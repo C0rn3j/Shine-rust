@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "a27f022670dba018b0c90a8e5a002722a0b64e60",
+  "revision": "e5e7dcc09733106a753cd0706b79e2b68db7b178",
   "targets": [
     {
       "name": "RendOGL",
@@ -78583,6 +78583,18 @@
               "reloc_bytes": 44,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "AICallback_EnemyTracking_Think",
+              "va": "0x100b8df0",
+              "end_va": "0x100b8ec2",
+              "orig_bytes": 210,
+              "comp_bytes": 210,
+              "raw_matched_bytes": 161,
+              "masked_matched_bytes": 210,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -87459,6 +87471,347 @@
             "/G5"
           ],
           "functions": []
+        },
+        {
+          "source": "src/ShineEng/waypoint_graph_search.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CWaypointNode::SearchReachableWaypointGraph",
+              "va": "0x1010d5e0",
+              "end_va": "0x1010e19c",
+              "orig_bytes": 3004,
+              "comp_bytes": 3004,
+              "raw_matched_bytes": 2800,
+              "masked_matched_bytes": 3004,
+              "reloc_bytes": 216,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CWaypointNode::CountActiveWaypointOutgoingLinks",
+              "va": "0x1010e2e0",
+              "end_va": "0x1010e389",
+              "orig_bytes": 169,
+              "comp_bytes": 169,
+              "raw_matched_bytes": 165,
+              "masked_matched_bytes": 169,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CWaypointNode::CollectReachableWaypointsBFS",
+              "va": "0x1010f180",
+              "end_va": "0x1010f586",
+              "orig_bytes": 1030,
+              "comp_bytes": 1030,
+              "raw_matched_bytes": 986,
+              "masked_matched_bytes": 1030,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_bot_steering.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::FindNearestBotRecoveryWaypoint",
+              "va": "0x100dff60",
+              "end_va": "0x100e02be",
+              "orig_bytes": 862,
+              "comp_bytes": 862,
+              "raw_matched_bytes": 815,
+              "masked_matched_bytes": 862,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::UpdateBotAimAndMovementVectors",
+              "va": "0x100e4240",
+              "end_va": "0x100e4f40",
+              "orig_bytes": 3328,
+              "comp_bytes": 3328,
+              "raw_matched_bytes": 2916,
+              "masked_matched_bytes": 3328,
+              "reloc_bytes": 452,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::ComputeBotAvoidanceSteering",
+              "va": "0x100e4f40",
+              "end_va": "0x100e5e17",
+              "orig_bytes": 3799,
+              "comp_bytes": 3799,
+              "raw_matched_bytes": 3450,
+              "masked_matched_bytes": 3799,
+              "reloc_bytes": 380,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_jump.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::CalculateBotJumpHeightMargin",
+              "va": "0x100e0b70",
+              "end_va": "0x100e0bde",
+              "orig_bytes": 110,
+              "comp_bytes": 110,
+              "raw_matched_bytes": 94,
+              "masked_matched_bytes": 110,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::CheckBotJumpArcClearance",
+              "va": "0x100e0be0",
+              "end_va": "0x100e106b",
+              "orig_bytes": 1163,
+              "comp_bytes": 1163,
+              "raw_matched_bytes": 971,
+              "masked_matched_bytes": 1163,
+              "reloc_bytes": 208,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::FindBotRocketJumpPathToTarget",
+              "va": "0x100e1460",
+              "end_va": "0x100e1a22",
+              "orig_bytes": 1474,
+              "comp_bytes": 1474,
+              "raw_matched_bytes": 1250,
+              "masked_matched_bytes": 1474,
+              "reloc_bytes": 252,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::TraceAndSlideBotStep",
+              "va": "0x100e1b20",
+              "end_va": "0x100e2194",
+              "orig_bytes": 1652,
+              "comp_bytes": 1652,
+              "raw_matched_bytes": 1423,
+              "masked_matched_bytes": 1652,
+              "reloc_bytes": 240,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::CheckBotStuckAndJump",
+              "va": "0x100e2820",
+              "end_va": "0x100e2b02",
+              "orig_bytes": 738,
+              "comp_bytes": 738,
+              "raw_matched_bytes": 610,
+              "masked_matched_bytes": 738,
+              "reloc_bytes": 148,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::FindBotRocketJumpShortcut",
+              "va": "0x100e2b60",
+              "end_va": "0x100e304e",
+              "orig_bytes": 1262,
+              "comp_bytes": 1262,
+              "raw_matched_bytes": 1162,
+              "masked_matched_bytes": 1262,
+              "reloc_bytes": 128,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_weapon_decisions.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_TakeNearItem_Think",
+              "va": "0x100b6c60",
+              "end_va": "0x100b725b",
+              "orig_bytes": 1531,
+              "comp_bytes": 1531,
+              "raw_matched_bytes": 1385,
+              "masked_matched_bytes": 1531,
+              "reloc_bytes": 168,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_TakeItem_Check",
+              "va": "0x100b7520",
+              "end_va": "0x100b7a6f",
+              "orig_bytes": 1359,
+              "comp_bytes": 1359,
+              "raw_matched_bytes": 1196,
+              "masked_matched_bytes": 1359,
+              "reloc_bytes": 220,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_OriginControl_event_entry",
+              "va": "0x100bada0",
+              "end_va": "0x100baf84",
+              "orig_bytes": 484,
+              "comp_bytes": 484,
+              "raw_matched_bytes": 416,
+              "masked_matched_bytes": 484,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Fighting_Control_Think",
+              "va": "0x100bbfc0",
+              "end_va": "0x100bc223",
+              "orig_bytes": 611,
+              "comp_bytes": 611,
+              "raw_matched_bytes": 506,
+              "masked_matched_bytes": 611,
+              "reloc_bytes": 128,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_FightingEvas_GetTargetsFild",
+              "va": "0x100bc760",
+              "end_va": "0x100bcc02",
+              "orig_bytes": 1186,
+              "comp_bytes": 1186,
+              "raw_matched_bytes": 1020,
+              "masked_matched_bytes": 1186,
+              "reloc_bytes": 188,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_FightingPros_GetTargetsFild",
+              "va": "0x100bd5e0",
+              "end_va": "0x100bda8d",
+              "orig_bytes": 1197,
+              "comp_bytes": 1197,
+              "raw_matched_bytes": 1015,
+              "masked_matched_bytes": 1197,
+              "reloc_bytes": 204,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_FightingDuel_GetTargetsFild",
+              "va": "0x100be8f0",
+              "end_va": "0x100bee33",
+              "orig_bytes": 1347,
+              "comp_bytes": 1347,
+              "raw_matched_bytes": 1168,
+              "masked_matched_bytes": 1347,
+              "reloc_bytes": 204,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/game_messages.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "CNetworkSubsystem::NetworkBuildAndSendGameMessage",
+              "va": "0x10003ef0",
+              "end_va": "0x100040e9",
+              "orig_bytes": 505,
+              "comp_bytes": 505,
+              "raw_matched_bytes": 455,
+              "masked_matched_bytes": 505,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CNetworkSubsystem::NetworkValidateGameMessageHeader",
+              "va": "0x100040f0",
+              "end_va": "0x100041d4",
+              "orig_bytes": 228,
+              "comp_bytes": 228,
+              "raw_matched_bytes": 210,
+              "masked_matched_bytes": 228,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkObfuscateOutgoingGameMessage",
+              "va": "0x10004200",
+              "end_va": "0x10004304",
+              "orig_bytes": 260,
+              "comp_bytes": 260,
+              "raw_matched_bytes": 253,
+              "masked_matched_bytes": 260,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkDecodeGameMessagePayload",
+              "va": "0x10004310",
+              "end_va": "0x10004416",
+              "orig_bytes": 262,
+              "comp_bytes": 262,
+              "raw_matched_bytes": 255,
+              "masked_matched_bytes": 262,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },

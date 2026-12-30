@@ -311,6 +311,14 @@ static char spawn_map_effect[] = "map_effect";
 void __cdecl SpawnMapEffectEntity(CEntity*);
 
 // The two map_effect rows and the null sentinel are present in the DLL.
+// The two records immediately before the spawn table share its light
+// string. Only the name and the 16-byte stride are inferred here.
+struct SpawnKeyRecord {
+    char* name;
+    int field04, field08, field0c;
+};
+SpawnKeyRecord g_spawnKeys[] = {{spawn_light, 0, 41, 0}, {0, 0, 41, 0}};
+
 SpawnEntry g_spawnTable[] = {
     {spawn_player_start, SpawnPlayerStartStub},
     {spawn_info_player_start, SpawnPlayerStartStub},

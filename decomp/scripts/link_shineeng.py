@@ -22,6 +22,24 @@ class Image(vc6_link.Image):
     def __init__(self):
         super().__init__(pe.BASE, pe.SECTIONS)
 
+    def place_data_alignment(self, obj, ranges):
+        """Retain VC6 alignment between adjacent globals in one COFF section."""
+        sections, symbols = obj
+        ordered = sorted(ranges)
+        for (sec, start, end, va), (other, pos, _, next_va) in zip(ordered, ordered[1:]):
+            # Some reconstructed units collect data from multiple original
+            # objects. Keep the gap only when both layouts agree on its size.
+            if sec != other or next_va - va != pos - start or not 0 < pos - end < 8:
+                continue
+            if pos not in (pe.align(end, 4), pe.align(end, 8)) or next_va % 4:
+                continue
+            raw, relocs = sections[sec]
+            if any(s == sec and end <= value < pos for _, s, value in symbols.values()):
+                continue
+            if any(end <= at < pos for at, _, _ in relocs) or any(raw[end:pos]):
+                continue
+            self.place(self.offset(va + end - start, pos - end), raw[end:pos])
+
 
 def link_unit(image, unit, known, guards):
     weak = {}
@@ -61,12 +79,16 @@ def link_unit(image, unit, known, guards):
                 image.align_contribution(".text$x", address - pe.BASE, len(sections[section][0]))
             elif section == body and fn["symbol"].startswith("??_E") and "@@W" in fn["symbol"]:
                 image.align_contribution("adjustor thunk", address - pe.BASE, len(sections[body][0]))
+    ranges = []
     for item in unit.get("data", []):
         sec, start = defined[item["symbol"]]
         start = data_start(item, start)
         address = int(item["va"], 16)
         image.section(obj, weak, sec, address, local, code, start, item["size"])
         image.align_contribution(item["symbol"], address - pe.BASE, item["size"])
+        if kinds[sec] in (".data", ".rdata"):
+            ranges.append((sec, start, start + item["size"], address))
+    image.place_data_alignment(obj, ranges)
     return list(initializer_targets(obj, local))
 
 

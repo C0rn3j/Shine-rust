@@ -3,7 +3,7 @@
 #include "factories/entity.h"
 #include "console_variables.h"
 #include "guard.h"
-#include "entity_client.h"
+#include "datagram.h"
 
 struct WaypointVar {
     NetworkCvar* variable;

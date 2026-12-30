@@ -159,7 +159,8 @@ RadioOrder g_domOrders[] = {
     {11, "DOM_COM_DefendPoint"}, {12, "DOM_COM_FreeHunt"},
     {13, "DOM_COM_AttackPoints"}, {14, "DOM_COM_CoverMyButt"}
 };
-RadioOrder g_assaultOrders[] = {
+// The three modes reserve four orders each. Assault initializes only three.
+RadioOrder g_assaultOrders[4] = {
     {22, "ASS_COM_GuardBase"}, {23, "ASS_COM_GetFlag"}, {24, "ASS_COM_FreeHunt"}
 };
 

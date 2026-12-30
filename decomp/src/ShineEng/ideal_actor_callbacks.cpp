@@ -115,6 +115,31 @@ void AICallback_EE_MAN_Process_Check(CIdealObjective* obj, void*, CIdealProcedur
     child->defended = obj->defended;
 }
 
+void AICallback_EnemyTracking_Think(CIdealObject* obj, void*, void* out) {
+    SHINE_GUARD("AIF_OBJ_EnemyTracking_Think") {
+        obj->GetCircumstance("C_Nearst_Items", 0);
+        CIdealObject* parent = obj->world->mainObjective->parentGoal;
+        float when;
+        if (parent) {
+            if (parent == obj) {
+                ((CIdealProcedure*)out)->result = 0;
+                obj->nextThink = g_flServer_game_time + 3;
+                return;
+            }
+            parent = ((CIdealObjective*)parent)->parentGoal;
+            if (parent && parent == obj) {
+                ((CIdealProcedure*)out)->result = 0;
+                when = g_flServer_game_time + 3;
+                goto finish;
+            }
+        }
+        ((CIdealProcedure*)out)->result = 0;
+        when = g_flServer_game_time + 7.5;
+    finish:
+        obj->nextThink = when;
+    } SHINE_UNGUARD
+}
+
 void AICallback_EE_MAN_Go_Think(CIdealObjective* obj) {
     obj->nextThink = g_flServer_game_time + 1;
     CIdealWorld* world = obj->world;

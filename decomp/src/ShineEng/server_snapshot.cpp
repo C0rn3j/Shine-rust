@@ -3,7 +3,7 @@
 #include "rules_profile.h"
 #include "client_snapshot.h"
 #include "guard.h"
-#include "datagram.h"
+#include "entity_geometry.h"
 
 extern CNet g_networkMessages;
 extern CClient* g_currentServerClient;

@@ -258,6 +258,19 @@ horizontal velocity over that interval. The arrival check (`0x100dcaa0`)
 tests waypoint and actor targets within 50 units. For an item it discounts
 up to 30 units of vertical separation before testing a 16-unit radius.
 
+[Waypoint recovery](../decomp/src/ShineEng/ideal_bot_steering.cpp) (`0x100dff60`)
+probes 30 units above the origin. If the bot has moved off its current
+segment, it searches the saved path backward for a reached target. Failing
+that, it stamps path nodes with their indices and tries to rejoin at the
+highest-index adjacent node. An index of zero cannot serve as a rejoin
+point: the code needs the preceding slot for the bot's current node.
+
+The [jump clearance test](../decomp/src/ShineEng/ideal_jump.cpp) (`0x100e0be0`)
+has a special exit when the simulation reaches the level floor before the
+apex. After a successful direct trace, `0x100e0e46` leaves the low byte of
+the x87 status word in `AL`. The C++ deliberately falls through on that
+path, producing VC6 warning C4715.
+
 1. `CSVPIdealBotObject::ThinkBotObject` (`0x100f6850`) checks `pszAiFile` and calls `ThinkIdealWorldFrame` (`0x100cd300`) on the embedded world at bot `+0x524`. The next think is scheduled 0.1 seconds later. The frame clears 32 marked-node slots and budgets `nLastThinkPass / 3 + 1` navigation passes for nonnegative limits.
 2. `StepBotNavigationPath` (`0x100d2a20`) consumes the current path. When it needs rebuilding, `UpdateBotIdealNavigationAndCombat` (`0x100cb570`) reads the low byte of objective `+0x78` as `EMoveToType`. Check direct travel first, then compare routed alternatives. `PrepareBotPathTransitions` (`0x100d7740`) edits descriptors in place and returns zero even when it changes the path.
 3. For graph search, start at `SearchWaypointPathRecursive` (`0x100d1f10`) and `SearchReachableWaypointGraph` (`0x1010d5e0`). The latter stamps targets and visited nodes with successive generations and alternates two 300-entry frontiers. Keep the separate marked generation at node `+4` distinct. `g_sBotWaypointGraph.aTrajectory` holds 256 samples of 80 bytes each, with up to ten candidate pointers per sample.

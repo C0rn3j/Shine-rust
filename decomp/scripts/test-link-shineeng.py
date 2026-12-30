@@ -46,6 +46,20 @@ class LinkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Conflicting"):
             image.place(0x169007, b"x")
 
+    def test_data_alignment(self):
+        va = pe.BASE + 0x168000
+        for gap, relocs, symbols, shift, count in (
+                (bytes(4), [], {}, 0, 4),
+                (bytes(4), [], {}, 8, 0),
+                (bytes(4), [], {1: ("omitted", 1, 36)}, 0, 0),
+                (bytes(4), [(36, 1, 6)], {}, 0, 0),
+                (b"data", [], {}, 0, 0)):
+            image = Image()
+            obj = ({1: (bytes(36) + gap + bytes(8), relocs)}, symbols)
+            image.place_data_alignment(obj, [(1, 40, 48, va + 40 + shift), (1, 0, 36, va)])
+            self.assertEqual(sum(image.assigned), count)
+            self.assertEqual(sum(image.assigned[0x168024:0x168028]), count)
+
     def test_pooling(self):
         image = Image()
         image.place(10, b"alpha\0")

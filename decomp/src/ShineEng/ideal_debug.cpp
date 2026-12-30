@@ -4,6 +4,7 @@
 #include "entity_client.h"
 #include "path_host.h"
 #include "class_metadata.h"
+#include "entity_geometry.h"
 
 extern "C" {
 __declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);

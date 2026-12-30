@@ -532,6 +532,7 @@ CSmdActionFrameEvent g_aFrameEvents_VM_RLauncher[] = {
 };
 CClientAnimDescriptor g_sAnimDesc_VM_RLauncher_Fire =
     {"rlauncher", 20, 75, -1, -1, g_aFrameEvents_VM_RLauncher, 0x40002, PlayRocketLauncherIdleAndReady, 0};
+int g_nRLauncher_last_fire_frame = -1;
 CClientAnimDescriptor g_sAnimDesc_VM_Pistol_Draw =
     {"Pistol", 255, 340, -1, -1, 0, 0x802, PlayPistolIdleAnim, 0};
 CClientAnimDescriptor g_sAnimDesc_VM_Pistol_Holster =

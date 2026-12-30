@@ -4,7 +4,6 @@
 #include "network_schedule.h"
 #include "item_defs.h"
 #include "rules_profile.h"
-#include "entity_geometry.h"
 
 struct AppStringPool {
     void InitializeGlobalBuffer();

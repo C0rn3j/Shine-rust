@@ -207,6 +207,10 @@ struct CIdealWorld : CShineObject {
                                      CNavPathState*, int);
     void FindReachableWaypointsForTargetList(CWaypointNode*, CWaypointNode**, int, int, int,
                                             CNavPathState*, int);
+    bool FindNearestBotRecoveryWaypoint();
+    bool CheckBotNavigationObstacleAndTrace(float*, int, char);
+    void UpdateBotAimAndMovementVectors();
+    int ComputeBotAvoidanceSteering(CEntity*, float*, float*);
     int StepBotNavigationPath();
     bool UpdateBotIdealNavigationAndCombat(CIdealObjective*);
     bool FindBotPathToTargetList(CIdealObjective*, CWaypointNode**, int, CNavPathState*);
@@ -258,6 +262,9 @@ struct CIdealWorld : CShineObject {
     void CloseIdealWorldLogFiles();
     int GetIndexedClampedDigitFromAIString(int);
     bool CheckBotCanRocketJump();
+    float CalculateBotJumpHeightMargin(float*, float*);
+    bool CheckBotJumpArcClearance(float*, float*);
+    int TraceAndSlideBotStep(float*);
     float CalculateBotRocketJumpScore(float*, float*);
 };
 
