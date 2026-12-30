@@ -553,6 +553,14 @@ own nodes and clusters. After restoring all saved solids it marks blocked
 points, recomputes cluster centers, adds special links and rebuilds the
 spatial grid.
 
+[Object waypoint placement](../decomp/src/ShineEng/waypoint_placement.cpp)
+(`101013e0`) starts 25 samples 64 units above the object's top and descends
+in 31-unit steps. When a floor trace starts in solid space, `101009a0`
+tries nine neighboring offsets at 14-unit spacing, descending 30 units
+between attempts. Grouping checks both the hit object and the ordered
+list of up to four triggers. Ladder placement (`10102820`) also uses
+25 samples and reuses the outer loop index while processing groups.
+
 `CheckWaypointLinkTraversable` (`10105070`) tests a cached endpoint pair
 first when caching is enabled. It searches other pairs if the cached
 indices or distances fail. The vertical difference must lie strictly

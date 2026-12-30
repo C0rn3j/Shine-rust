@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "d6b275796c4ad7b76f84675304b4dc831bbe6dd2",
+  "revision": "37c4e44604d00de2f54606b98d779e3cd8f78fcb",
   "targets": [
     {
       "name": "RendOGL",
@@ -90571,6 +90571,128 @@
             "/GX"
           ],
           "functions": []
+        },
+        {
+          "source": "src/ShineEng/waypoint_placement.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "SampleWorldWaypointFloorHeight",
+              "va": "0x100fb760",
+              "end_va": "0x100fbbc5",
+              "orig_bytes": 1125,
+              "comp_bytes": 1125,
+              "raw_matched_bytes": 966,
+              "masked_matched_bytes": 1125,
+              "reloc_bytes": 180,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TraceNavigationStepBetweenPoints",
+              "va": "0x100fbbd0",
+              "end_va": "0x100fc633",
+              "orig_bytes": 2659,
+              "comp_bytes": 2659,
+              "raw_matched_bytes": 2257,
+              "masked_matched_bytes": 2659,
+              "reloc_bytes": 428,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SampleObjectWaypointFloorHeight",
+              "va": "0x101009a0",
+              "end_va": "0x10100de6",
+              "orig_bytes": 1094,
+              "comp_bytes": 1094,
+              "raw_matched_bytes": 972,
+              "masked_matched_bytes": 1094,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CReferenceMap::EvaluateAndPlaceObjectWaypoint",
+              "va": "0x101013e0",
+              "end_va": "0x10101f58",
+              "orig_bytes": 2936,
+              "comp_bytes": 2936,
+              "raw_matched_bytes": 2803,
+              "masked_matched_bytes": 2936,
+              "reloc_bytes": 140,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CReferenceMap::PlaceLadderWaypointColumn",
+              "va": "0x10102820",
+              "end_va": "0x10103104",
+              "orig_bytes": 2276,
+              "comp_bytes": 2276,
+              "raw_matched_bytes": 2179,
+              "masked_matched_bytes": 2276,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/client_effects_collision.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "ClientUpdateBouncingModelObject",
+              "va": "0x10017480",
+              "end_va": "0x100176ae",
+              "orig_bytes": 558,
+              "comp_bytes": 558,
+              "raw_matched_bytes": 440,
+              "masked_matched_bytes": 558,
+              "reloc_bytes": 120,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClientUpdateBouncingRadialEffectObject",
+              "va": "0x10018790",
+              "end_va": "0x1001893c",
+              "orig_bytes": 428,
+              "comp_bytes": 428,
+              "raw_matched_bytes": 361,
+              "masked_matched_bytes": 428,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClientUpdateMovingRadialEffectObject",
+              "va": "0x10018bd0",
+              "end_va": "0x10018cea",
+              "orig_bytes": 282,
+              "comp_bytes": 282,
+              "raw_matched_bytes": 251,
+              "masked_matched_bytes": 282,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },

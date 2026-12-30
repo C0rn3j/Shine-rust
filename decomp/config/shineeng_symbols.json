@@ -93299,6 +93299,252 @@
           "size": 25
         }
       ]
+    },
+    {
+      "source": "src/ShineEng/waypoint_placement.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "SampleWorldWaypointFloorHeight",
+          "va": "0x100fb760",
+          "end_va": "0x100fbbc5",
+          "symbol": "?SampleWorldWaypointFloorHeight@@YAMPAUCEntity@@PAMPAUServerTraceResult@@M@Z",
+          "eh": {
+            "code": "0x10154810",
+            "data": "0x101648f8"
+          }
+        },
+        {
+          "name": "TraceNavigationStepBetweenPoints",
+          "va": "0x100fbbd0",
+          "end_va": "0x100fc633",
+          "symbol": "?TraceNavigationStepBetweenPoints@@YA_NPAM0HDD@Z",
+          "eh": {
+            "code": "0x10154820",
+            "data": "0x10164960"
+          }
+        },
+        {
+          "name": "SampleObjectWaypointFloorHeight",
+          "va": "0x101009a0",
+          "end_va": "0x10100de6",
+          "symbol": "?SampleObjectWaypointFloorHeight@@YAMPAUCEntity@@PAMPAUServerTraceResult@@M@Z"
+        },
+        {
+          "name": "CReferenceMap::EvaluateAndPlaceObjectWaypoint",
+          "va": "0x101013e0",
+          "end_va": "0x10101f58",
+          "symbol": "?EvaluateAndPlaceObjectWaypoint@CReferenceMap@@QAEHPAUCEntity@@MMMM@Z"
+        },
+        {
+          "name": "CReferenceMap::PlaceLadderWaypointColumn",
+          "va": "0x10102820",
+          "end_va": "0x10103104",
+          "symbol": "?PlaceLadderWaypointColumn@CReferenceMap@@QAEXPAM00MM@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_?functionName@?1??SampleWorldWaypointFloorHeight@@YAMPAUCEntity@@PAMPAUServerTraceResult@@M@Z@4QBDB",
+          "va": "0x1015b630",
+          "size": 11
+        },
+        {
+          "symbol": "_?functionName@?1??TraceNavigationStepBetweenPoints@@YA_NPAM0HDD@Z@4QBDB",
+          "va": "0x1015b768",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0FM@MJBC@F?3?2prejects?2shine2?2ShineDll?2Engi@",
+          "va": "0x10185a30",
+          "size": 92
+        },
+        {
+          "symbol": "__real@4@4002a000000000000000",
+          "va": "0x101563f4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003f000000000000000",
+          "va": "0x10156410",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003f800000000000000",
+          "va": "0x10159f7c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@bfff8000000000000000",
+          "va": "0x10156370",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4002e000000000000000",
+          "va": "0x10159a48",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffe9999999999999800",
+          "va": "0x101565b8",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40048000000000000000",
+          "va": "0x10156648",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4004c800000000000000",
+          "va": "0x1015673c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40038000000000000000",
+          "va": "0x10156634",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40049000000000000000",
+          "va": "0x1015abe8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40039000000000000000",
+          "va": "0x10157e8c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffa8000000000000000",
+          "va": "0x1015ab18",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40078000000000000000",
+          "va": "0x101569fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40058000000000000000",
+          "va": "0x10156368",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@40039000000000000000",
+          "va": "0x10159e10",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@40058000000000000000",
+          "va": "0x10156840",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffe8000000000000000",
+          "va": "0x10156390",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4003c000000000000000",
+          "va": "0x10157e60",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fff8000000000000000",
+          "va": "0x10156420",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffeb333333333333000",
+          "va": "0x101565b0",
+          "size": 8
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/client_effects_collision.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "ClientUpdateBouncingModelObject",
+          "va": "0x10017480",
+          "end_va": "0x100176ae",
+          "symbol": "?UpdateBouncingModelObject@EffectObject@@QAEXXZ"
+        },
+        {
+          "name": "ClientUpdateBouncingRadialEffectObject",
+          "va": "0x10018790",
+          "end_va": "0x1001893c",
+          "symbol": "?UpdateBouncingRadialEffectObject@EffectObject@@QAEXXZ"
+        },
+        {
+          "name": "ClientUpdateMovingRadialEffectObject",
+          "va": "0x10018bd0",
+          "end_va": "0x10018cea",
+          "symbol": "?UpdateMovingRadialEffectObject@EffectObject@@QAEXXZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fff8000000000000000",
+          "va": "0x10156420",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@40038000000000000000",
+          "va": "0x101567f0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffcccccccccccccd000",
+          "va": "0x10156458",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40028000000000000000",
+          "va": "0x10156488",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        }
+      ]
     }
   ]
 }

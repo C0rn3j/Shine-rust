@@ -91,10 +91,13 @@ and `0.85` become 1 and are subsequently capped at `0.999`.
 
 `ClientDispatchSnapshotEvent` (`10008e40`) routes `0x49` to `100182d0`.
 The client uses a separate 50-direction table (`1016e15c`) for one-second
-`ShockWave.ses` objects traveling at 1250 units/s. `10018790` sweeps with
+`ShockWave.ses` objects traveling at 1250 units/s. The [bouncing radial
+effect](../decomp/src/ShineEng/client_effects_collision.cpp) (`10018790`) sweeps with
 half-size `clamp(8 * age, 0, 8)`. `1000dbe0` kills all-solid hits and
 incidence cosines strictly between −0.9 and −0.6, reflects below −0.9, and
 otherwise combines tangent and normal. The sixth collision retires the wave.
+The moving variant (`10018bd0`) traces a fixed one-unit half-size and
+retires on the first hit. Both use mask `0x103`.
 `100184e0` submits a 16-vertex fan via renderer slot `+0x108`. Its center
 alpha fades from 128. Ring alpha remains uncertain: the loop writes the
 center alpha slot, then restores it after the loop.

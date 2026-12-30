@@ -1169,9 +1169,9 @@ void EffectObject::ClientUpdateAndQueueSnapshotObject(int local) {
         pose.axis[2][2] = 1;
         break;
     case 7: ClientUpdateWeaponProjectileObject(local); break;
-    case 6: ClientUpdateBouncingModelObject(this); break;
-    case 10: ClientUpdateBouncingRadialEffectObject(this); break;
-    case 11: ClientUpdateMovingRadialEffectObject(this); break;
+    case 6: UpdateBouncingModelObject(); break;
+    case 10: UpdateBouncingRadialEffectObject(); break;
+    case 11: UpdateMovingRadialEffectObject(); break;
     default:
         BUILD_AXIS(renderAngles, pose.axis);
         ClientQueueObjectUpTo1024(this);

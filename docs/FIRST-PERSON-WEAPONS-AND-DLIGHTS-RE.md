@@ -128,13 +128,16 @@ Initialized lazily by `ClientInitializeWeaponMediaEntry` (`0x10016c80`):
      lifetime (`base * (3 + rand01)`), `ClientMediaGetVariant(0x42)` (1 draw),
      3 base angles (`u & 0x1f`); fixed avel `(30, 5, 0)`, `aMod_group_efs[0] = 1`,
      `restitution = 0.6` (not scaled by water).
-5. **Update (`ClientUpdateBouncingModelObject`, `0x10017480`):**
+5. **[Update](../decomp/src/ShineEng/client_effects_collision.cpp) (`ClientUpdateBouncingModelObject`, `0x10017480`):**
    - Box trace `[-2, -2, -2]..[2, 2, 2]`, clip mask `0x103`.
    - Re-evaluates angular trajectory and rebuilds `aRender_axis` when
      `dwEffects & EF_CLIENT_ANGULAR_TUMBLE (0x8000)`.
    - Collision mark (`0x100172b0`) and sound (`0x100173d0`) only trigger after
      `0.2s` flight time; when settled (`TRAJ_INTERPOLATE`), sinks `16.0` units
      over the final `1.0s`.
+   - On a clear trace the caller queues the model and passes `0x00000001`
+     as the trail argument. The brass path overwrites that slot with the
+     saved trail time before using it.
    - When `BrassTrail != 0`, `ClientUpdateTrajectoryTrailEffects` (`0x10007f60`)
      emits `media 1` (`smokeGrey0_sp..7_sp`, `flags = 0x212`, `r = 5.0`,
      `life = 0.5s`, `alpha = 0.4`) puffs every `0.06s`, consuming **1** `rand()`
