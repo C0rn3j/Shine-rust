@@ -58683,6 +58683,16 @@
           "symbol": "?GameRulesStartIntermission@RuleServer@@QAEXXZ"
         },
         {
+          "name": "CServer::GameRulesUpdateMatchStateAndLimits",
+          "va": "0x100516a0",
+          "end_va": "0x10052c2f",
+          "symbol": "?GameRulesUpdateMatchStateAndLimits@CServer@@QAEXXZ",
+          "eh": {
+            "code": "0x10152dd0",
+            "data": "0x10160078"
+          }
+        },
+        {
           "name": "ShinePointerVector::PointerVectorAppend_10052c30",
           "va": "0x10052c30",
           "end_va": "0x10052c87",
@@ -59245,6 +59255,101 @@
           "symbol": "??_C@_08FNCH@nextmap?6?$AA@",
           "va": "0x10174618",
           "size": 9
+        },
+        {
+          "symbol": "??_C@_0O@CCP@RedCaptureHit?$AA@",
+          "va": "0x10174624",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_05FDPJ@1flag?$AA@",
+          "va": "0x10174634",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_0BB@IPNA@coment?11flag?4wav?$AA@",
+          "va": "0x1017463c",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0P@DFJB@BlueCaptureHit?$AA@",
+          "va": "0x10174650",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_08FDJJ@?6?6?6?6?6?6?$CFs?$AA@",
+          "va": "0x10174660",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_05OFB@1frag?$AA@",
+          "va": "0x1017466c",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_0BB@PFFK@coment?11frag?4wav?$AA@",
+          "va": "0x10174674",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_06GCJA@RedHit?$AA@",
+          "va": "0x10174688",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_07IDBD@BlueHit?$AA@",
+          "va": "0x10174690",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0BB@IPPN@coment?1nowin?4wav?$AA@",
+          "va": "0x10174698",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BE@FJLP@coment?1redleads?4wav?$AA@",
+          "va": "0x101746ac",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BF@IELG@coment?1blueleads?4wav?$AA@",
+          "va": "0x101746c0",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_07HLOC@FragHit?$AA@",
+          "va": "0x101746d8",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_01PILM@$?$AA@",
+          "va": "0x10169cc8",
+          "size": 2
+        },
+        {
+          "symbol": "??_C@_03HHKO@?$CFs?6?$AA@",
+          "va": "0x1016a5d8",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0N@NDNK@TimeLimitHit?$AA@",
+          "va": "0x101703f8",
+          "size": 13
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40008000000000000000",
+          "va": "0x10156690",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4004f000000000000000",
+          "va": "0x101563f0",
+          "size": 4
         }
       ]
     },

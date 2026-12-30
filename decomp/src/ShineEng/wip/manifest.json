@@ -139,24 +139,6 @@
       "baseline_diffs": 3109
     },
     {
-      "source": "rules_match_update_wip.cpp",
-      "name": "CServer::GameRulesUpdateMatchStateAndLimits",
-      "va": "0x100516a0",
-      "end_va": "0x10052c2f",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/EHc-"
-      ],
-      "symbol": "?GameRulesUpdateMatchStateAndLimits@CServer@@QAEXXZ",
-      "primary": true,
-      "baseline_diffs": 3222,
-      "notes": "uses #pragma inline_depth(3)"
-    },
-    {
       "source": "ai_other_deviation_wip.cpp",
       "name": "AICallback_OTHER_Deviation_Think",
       "va": "0x100ac8a0",

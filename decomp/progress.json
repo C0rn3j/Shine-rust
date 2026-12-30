@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "23bbbd861d471854ae8d96a91700864dbc35ba1e",
+  "revision": "30a0b7e26c40fb09f77c84eed0c375872fcbd424",
   "targets": [
     {
       "name": "RendOGL",
@@ -80633,6 +80633,18 @@
               "raw_matched_bytes": 73,
               "masked_matched_bytes": 95,
               "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServer::GameRulesUpdateMatchStateAndLimits",
+              "va": "0x100516a0",
+              "end_va": "0x10052c2f",
+              "orig_bytes": 5519,
+              "comp_bytes": 5519,
+              "raw_matched_bytes": 4254,
+              "masked_matched_bytes": 5519,
+              "reloc_bytes": 1344,
               "exact": true,
               "status": "match"
             },

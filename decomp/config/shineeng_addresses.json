@@ -2024,7 +2024,6 @@
     "_g_cvar_sv_numplayers": "0x101746e0",
     "_g_pfnClientDisconnect": "0x1029f934",
     "_g_lastMasterUpdate": "0x102a7b5c",
-    "?GameRulesUpdateMatchStateAndLimits@CServer@@QAEXXZ": "0x100516a0",
     "_g_flServer_frame_time": "0x1029f910",
     "_g_nServer_frame": "0x1029f914",
     "_g_serverFrameLine": "0x1033ccd8",
@@ -2982,7 +2981,13 @@
     "_g_nAiRLauncherFireCheck3Line": "0x103421d8",
     "_g_pFallbackWaypointCandidate": "0x1034883c",
     "_g_flWaypointBucketMaxZ": "0x10348420",
-    "_g_flWaypointBucketHeight": "0x10348418"
+    "_g_flWaypointBucketHeight": "0x10348418",
+    "_g_matchStartSounds": "0x10173b58",
+    "_g_flComment_one_left_blue_timer": "0x102a7a98",
+    "_g_flComment_one_left_red_timer": "0x102a7a9c",
+    "_g_flComment_blue_leads_timer": "0x102a7aa0",
+    "_g_flComment_red_leads_timer": "0x102a7aa4",
+    "_g_flComment_tie_nowin_timer": "0x102a7aa8"
   },
   "destructor_guards": {
     "src/ShineEng/registration/CServer.cpp": "0x102a7b30",

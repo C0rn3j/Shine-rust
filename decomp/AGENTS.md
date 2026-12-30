@@ -111,10 +111,16 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
    pch_cache_dir=..., runner=...)`, asserts strict PCH prefix equality (emitting
    `#pragma inline_depth(...)` strictly after the stop header), deduplicates
    candidates by SHA-256, runs `--mode hybrid` by default (1-axis + sampled
-   2-axis scan, then diverse beam-guided evolutionary search; `--mode grid` and
-   `--mode evolve` are also available), and saves `state.json`,
-   `improvements.jsonl`, and `best_<N>diffs_<L>B.cpp` / `EXACT_0diffs.cpp` under
-   gitignored `build/auto_search/<target>/` for safe `Ctrl-C` and `--resume`.
+   2-axis scan, then diverse beam-guided evolutionary search; `--mode grid`,
+   `--mode evolve`, and `--mode exhaustive` are also available), and saves
+   `state.json`, `improvements.jsonl`, and `best_<N>diffs_<L>B.cpp` /
+   `EXACT_0diffs.cpp` under gitignored `build/auto_search/<target>/` for safe
+   `Ctrl-C` and `--resume`. For functions without a hardcoded profile (including
+   the remaining `ShineEng` WIPs without profiles and `RendOGL` targets), pass
+   `--template <file>` containing `/*@AXES {...} @*/` or inline
+   `/*@axis: a | b @*/` definitions along with `--dll-target`, `--va`,
+   `--end-va`, `--func`, `--symbol`, `--flags`, `--include-dir`, `--diff-best [N]`,
+   and `--quiet` to run PCH-accelerated sweeps without one-off scripts.
    Keep profile axes to realistic clean C++ transformations (no `volatile`
    hacks), and remove a profile from `PROFILES` when its WIP entry is matched
    and removed from `manifest.json`.
@@ -217,6 +223,16 @@ hypotheses and unresolved issues.
 
 Sibling repos next to `shine-rust/` (from the SMSG-decomp project). Neither is needed for the build/diff/verify loop; consult them only after `scripts/auto_search.py` has failed on a stubborn function (2-round cap).
 
-- **MSVC6-decomp** (read-only, does **not** build): Ghidra output of CL/C1/C1XX/C2. Use it to explain *why* VC6 picked a register, spill, inline, or frame layout. Entry points: `c2/regalloc/` (register choice, spills such as the `fst [esp+8]` in `BuildWaterPhongLookupTable`), `c2/sched/` (instruction scheduling hunks such as `OGLTerrain::Slot04`), `c2/inline/` (`/Ob1` vs `/Ob2`), `c2/frame/` (stack slot order), `c2/x87/`, `c1xx/classes/` (vtable/class layout), `c2/eh/`. It is a hypothesis source: confirm every idea with a real wibo compile; do not treat it as proof.
-- **MSVC6-tooling** (Rust workspace, `cargo build --locked -p msvc6t`; `cargo` is installed, toolchain pinned to 1.98.0): `probes/` holds ~170 small C/C++ programs with `.expect` files documenting verified VC6 rules. Most relevant here: local/frame ordering (`c2-od-frame-*`, name-hash order), BSS/data ordering (`c2-bss-*`), `/Ob1` vs `/Ob2`, switch table selection, callee-saved push order, stack probes, inline/template emission order (`c1xx-*-follow-their-first-user`, `c1xx-function-templates-at-tu-end...`), e-number/EH frame rules (`c1xx-gx-*`), and linker ICF/IAT ordering (`link-*`), which matters for `link_rendogl.py`. `msvc6-model` crates (`frameorder`, `bssplan`, `tuorder`, `tupredict`) model data/frame ordering and may help with `.data`/`.bss` gaps. Its runners need a configured Wine/native VC6 (we already have `tools/msvc6.4` via wibo), so use the probes and `.expect` files as documentation first and the CLI second.
-- **Usefulness verdict:** low-to-moderate and situational. It does not replace `auto_search.py` for ordinary expression/operand variants (our hit rate there is far higher), but it is the best source for ordering/layout questions (statics, BSS, COMDAT/template emission order, ICF survivors) and for confirming scheduling or spill behavior before burning more rounds. Search `probes/*.expect` by keyword first (cheap), read `MSVC6-decomp` only for the specific pass, and note any rule you rely on in the function's commit message.
+- **MSVC6-decomp** (read-only, does **not** build): Ghidra output of CL/C1/C1XX/C2. **High diagnostic value for stubborn C2 `/O2` mismatches** once automated sweeps plateau. Entry points:
+  - `c2/frame/` (`pack_stack_slots.c`, `order_stack_object.c`, `join_or_create_stack_slot.c`, `count_stack_object_references.c`, `sort_stack_slots_by_density.c`, `stack_frame_layout_pass.c`): under `/O2`, VC6 orders stack objects by `(size asc, refs desc, first-seen)`, greedily packs non-interfering locals by scanning slots **backwards**, and for frames `> 0x80` B runs an unstable mid-pivot quicksort by `(refs * 1000) / size` — **before** `jump_optimize`/`cross_jump`/`block_mover` (`compile_functions.c:275-309`).
+  - `c2/postopt/block_mover.c` + `jump_optimize.c`: explains basic-block reordering (Pass 1 moves `[first..last]` after target `L` when an unconditional `jmp L` is followed by a label and `L->prev` is `jmp`/`ret`; Pass 2 splices `L` if it has no fall-through pred, else clones `<= 20 B` under `/O2`).
+  - `c2/sched/` (`sched_compute_priorities.c`, `sched_ready_insert.c`, `sched_select_cycle.c`, `sched_pick_unit_p5.c`, `sched_build_dependency_graph.c`): `/G5` priority formula (`height`, `nsucc`, `branch_feeder`, U/V pairing boost), tie-breaking by pre-scheduling tuple `index`, and `stack_slot_aliased_symbols` memory-dependency edges.
+  - `c2/regalloc/` (`global_color_registers.c`, `score_live_ranges.c`, `build_live_ranges.c`, `insert_live_range_by_priority.c`, `choose_register_for_live_range.c`, `make_constant_candidate_operand.c`): live ranges sort by `(priority desc, tie desc)` where `web->tie = tuple_ordinal`, `priority` weights by `1 << loop_depth`, and `choose_register_for_live_range` scores neighbour preferences and `+weight * 100` for single-reg neighbours.
+  - `c2/x87/` (`x87_fold_fxch_into_load_order.c`, `x87_block_fxch_scheduling.c`, `x87_arith_peephole.c`).
+  - `c2/inline/` (`/Ob1` vs `/Ob2`), `c1xx/classes/` (vtable/class layout), `c2/eh/`.
+  It is a hypothesis source: confirm every idea with a real `wibo` compile; do not treat it as proof.
+- **MSVC6-tooling** (Rust workspace, `cargo build --locked -p msvc6t`; `cargo` is installed, toolchain pinned to 1.98.0): **situational, lower value for `/O2` `ShineEng` codegen**.
+  - Most useful: `probes/*.expect` (~170 small C/C++ programs documenting verified VC6 rules: `/Ob1` vs `/Ob2`, switch table selection, callee-saved push order, stack probes, inline/template emission order, e-number/EH rules, linker ICF/IAT ordering); `CL /Bk` IL decoding (`msvc6-il`, `msvc6t il dump|funcs|ids`); and `crates/msvc6-il/src/inline.rs` inliner budget model (`FREE_CB=40`, `RUNNING_CAP=35000`, `root_budget = clamp(2*cb, 1000, 35000)`).
+  - Caveats (avoid wasted effort on `/O2` `ShineEng` WIPs): `frameorder.rs` and `c2-od-frame-*` model `/Od` name-hash frames, **not** `/O2` `pack_stack_slots`; `labelsweep`/`c1price`/`hdrcombo` target `fe->id % 64` constant-candidate hashing (`make_constant_candidate_operand.c`), which empirically tested flat on 10/11 remaining `ShineEng` WIPs (and showed no improvement on the 11th); `bssplan`/`dataseat`/`link-*` are mainly relevant to `.bss`/LINK/IAT ordering (e.g., `link_rendogl.py`), not `ShineEng`'s remaining 11 WIP functions.
+  Its runners need a configured Wine/native VC6 (we already have `tools/msvc6.4` via `wibo`), so use the probes and `.expect` files as documentation first and the CLI second.
+- **Usefulness verdict:** `MSVC6-decomp` has high diagnostic value for stubborn `/O2` C2 stack-packing, `block_mover`, scheduling, regalloc, and x87 diffs; `MSVC6-tooling` is low-to-moderate and situational (best for `probes/*.expect`, `/Bk` IL/inliner budgets, and `RendOGL` LINK/BSS/IAT ordering). Neither replaces `auto_search.py` for ordinary expression/operand sweeps. Search `probes/*.expect` by keyword first (cheap), read `MSVC6-decomp` only for the specific pass, and note any rule you rely on in the function's commit message.
