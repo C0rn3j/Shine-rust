@@ -4,6 +4,7 @@ struct CEntity;
 struct CIdealCircumstance;
 struct CIdealObject;
 struct CIdealObjective;
+struct CIdealProcedure;
 struct CIdealRule;
 struct CIdealSentence;
 struct CIdealXData_DOM_TeamInfo;
@@ -165,17 +166,17 @@ void __cdecl AICallback_DOM_Commander_Check(CIdealObjective*, void*, CIdealObjec
 void __cdecl AICallback_DOM_Commander_Think(CIdealObjective*);  // 100983e0
 void __cdecl AICallback_DOM_Commander_Init(CIdealObjective*);  // 100993e0
 void __cdecl AICallback_DOM_FREE_WALKER_Check(CIdealObjective*, void*, CIdealObject*);  // 10099450
-void __cdecl AICallback_DOM_FREE_WALKER_Think(CIdealObjective*);  // 100995b0
+void __cdecl AICallback_DOM_FREE_WALKER_Think(CIdealObjective*, void*, CIdealProcedure*);  // 100995b0
 void __cdecl AICallback_DOM_CHECK_POINT_Check(CIdealObjective*, void*, CIdealObject*);  // 10099cc0
 void __cdecl AICallback_DOM_POINTS_DEFENDER_Check(CIdealObjective*, void*, CIdealObject*);  // 10099f60
-void __cdecl AICallback_DOM_POINTS_DEFENDER_Think(CIdealObjective*);  // 1009a0c0
+void __cdecl AICallback_DOM_POINTS_DEFENDER_Think(CIdealObjective*, void*);  // 1009a0c0
 void __cdecl AICallback_DOM_POINTS_DEFENDER_GetTargetsFild(CIdealObjective*);  // 1009a370
 void __cdecl AICallback_DOM_OWNER_DEFENDER_Check(CIdealObjective*, void*, CIdealObject*);  // 1009a4b0
-void __cdecl AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective*);  // 1009a580
+void __cdecl AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective*, void*);  // 1009a580
 void __cdecl AICallback_DOM_OWNER_DEFENDER_GetTargetsFild(CIdealObjective*);  // 1009ae50
 void __cdecl AICallback_DOM_OTHER_ATTACKER_Check(CIdealObjective*, void*, CIdealObject*);  // 1009af10
 void __cdecl AICallback_DOM_ATTACK_ENEMY_POINTS_Check(CIdealObjective*, void*, CIdealObject*);  // 1009b010
-void __cdecl AICallback_DOM_ATTACK_ENEMY_POINTS_Think(CIdealObjective*);  // 1009b150
+void __cdecl AICallback_DOM_ATTACK_ENEMY_POINTS_Think(CIdealObjective*, void*, CIdealProcedure*);  // 1009b150
 void __cdecl AICallback_DOM_R_PointsDefender(CIdealRule*);  // 1009b8d0
 void __cdecl AICallback_DOM_R_CHECK_POINT(CIdealRule*);  // 1009be30
 void __cdecl AICallback_DOM_R_OWNER_DEFENDER(CIdealRule*);  // 1009bee0

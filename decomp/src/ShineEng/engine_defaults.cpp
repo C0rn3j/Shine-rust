@@ -66,18 +66,9 @@ float g_afWaist_fire_rotation_angles[3] = {32.76f, 0, 0};
 float g_afServer_waist_fire_rotation_angles[3] = {32.76f, 0, 0};
 CClientAnimDescriptor g_shockwaveAnimation = {"shockwave_2", 0, 49, -1, -1, 0, 0x801, 0, 0};
 
-// The radial effects walk the ring in order, starting at its top.
-float g_afRadial_trail_ring_points[14][2] = {
-    {0, 1}, {0.43388f, 0.901f}, {0.78183f, 0.6235f}, {0.97493f, 0.2225f},
-    {0.97493f, -0.2225f}, {0.78183f, -0.6235f}, {0.43388f, -0.901f},
-    {0, -1}, {-0.43388f, -0.901f}, {-0.78183f, -0.6235f}, {-0.97493f, -0.2225f},
-    {-0.97493f, 0.2225f}, {-0.78183f, 0.6235f}, {-0.43388f, 0.901f}
-};
-
 float g_spawnMins[3] = {-15, -15, 0}, g_spawnMaxs[3] = {15, 15, 64};
 float g_playerHullMins[3] = {-16, -16, 0}, g_playerHullMaxs[3] = {16, 16, 64};
 float g_narrowHullMins[3] = {-4, -4, 0}, g_narrowHullMaxs[3] = {4, 4, 64};
-float g_cameraMins[3] = {-4, -4, -4}, g_cameraMaxs[3] = {4, 4, 4};
 unsigned g_dwFloat_nan_exponent_mask = 0x7f800000;
 
 char* g_matchStartSounds[] = {"coment/fight.wav", "coment/gamebegin.wav", "coment/start.wav"};

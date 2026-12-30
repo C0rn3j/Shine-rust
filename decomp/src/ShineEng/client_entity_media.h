@@ -18,7 +18,8 @@ struct MediaSnapshotEntity {
 struct ActiveSnapshot {
     unsigned flags;
     float serverTime;
-    unsigned char fields08[0x4c - 8];
+    int field08;
+    unsigned char areaMask[64];
     CPlayerState player;
     int count;
     MediaSnapshotEntity entities[256];
@@ -110,7 +111,9 @@ struct ClientEntityMedia {
     float autoAxis[3][3], fields2b4ac[3], fastAxis[3][3];
     EffectObject** visible;
     int visibleCount, visibleCapacity;
-    int fields2b4e8[4], field2b4f8, fields2b4fc[15];
+    int thirdPerson, bobSide;
+    float bobSpeed, bobSin;
+    int field2b4f8, fields2b4fc[15];
     ShineArray trailNodes;
     MediaTrailNode* freeTrails;
     unsigned char fields2b548[0x18];
@@ -135,7 +138,12 @@ struct ClientEntityMedia {
     ClientScoreEntry* scores;
     int fields42a00[3], zoomed;
     float zoomTime;
-    int fields42a14[16], playerId, field42a58, field42a5c, maxClients, extraScores, fields42a68[6];
+    union {
+        float sensitivity;
+        int fields42a14[16];
+    };
+    int playerId, field42a58, field42a5c, maxClients, extraScores, fields42a68[5];
+    float customFov;
 
     void ClientProcessVisibleSnapshotObjects();
     EffectObject* ClientSpawnEffectObject(int, float*, float*, float*, int, int, int, int);
@@ -150,6 +158,9 @@ struct ClientEntityMedia {
     void ClientClearWeaponMediaInitializedFlags();
     void ClientUpdateScheduledThunderSounds();
     void ClientPrepareSnapshotObjectsForFrame();
+    void ClientCalculateThirdPersonCamera(int);
+    void ClientCalculateViewFieldOfView();
+    void ClientBuildCameraView(float);
     void ClientQueueFirstPersonWeaponModel(EffectPlayer*);
     void ClientReflectObjectTrajectoryOnCollision(EffectObject*, ServerTraceResult*);
     void ClientAdjustObjectTrajectoryForCollision(EffectObject*, ServerTraceResult*);
@@ -201,7 +212,12 @@ struct FrameDisplay : EffectDisplay {
 struct ViewFrame : EffectFrame {
     int leaf, area, cluster, contents, environment;
     unsigned* visibility;
-    int frame, field74, field78, flags, fields80[4];
+    int frame;
+    float frameDelta, sceneTime;
+    int flags;
+    unsigned char* areaMask;
+    EffectTint* lightStyles;
+    int fields88[2];
     EffectObject** scene;
     int sceneCount;
     unsigned** sprites;

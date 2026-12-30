@@ -80,6 +80,14 @@ intermission branch skips these corrections and builds the basis directly
 from the predicted pose. Both paths apply the lateral offset and calculate
 FOV. Only the normal path writes frame delta, scene time and area mask.
 
+[Third-person positioning](../decomp/src/ShineEng/client_camera.cpp)
+(`0x10014cf0`) traces a box extending four units from the camera in each
+direction. If blocked, it raises the first hit by `32 * (1 - fraction)`
+units and traces again. `ClientCalculateViewFieldOfView` (`0x10015940`)
+clamps standard and zoom FOV to 1–160 degrees, blends over 0.15 seconds,
+then derives vertical FOV from the viewport. The zoomed sensitivity uses
+the final vertical FOV divided by 75, including any view distortion.
+
 ## `ShineNative` Implementation
 
 - [`src/engine/input_tokens.rs`](../src/engine/input_tokens.rs) — key/button token definitions

@@ -61,6 +61,7 @@ struct EffectObject {
     void UpdateClientEntityEffectorAndSound(int);
     void ClientUpdateAndQueueSnapshotObject(int);
     void ClientUpdateWeaponProjectileObject(int index);
+    void ClientDrawObjectRadialEffect();
     void ClientDrawProjectileRadialEffect();
 };
 

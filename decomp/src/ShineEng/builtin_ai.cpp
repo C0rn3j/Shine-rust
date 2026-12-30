@@ -1,8 +1,6 @@
 #include "builtin_ai.h"
 #include "registration_targets.h"
 
-struct CIdealProcedure;
-
 extern "C" {
 void __cdecl AICallback_Baster_Fighting_Control_Think(void*, int);
 void __cdecl AICallback_Baster_Fighting_Control_event_entry(void*, void*);
@@ -86,7 +84,7 @@ void __cdecl AICallback_ASS_Main_Init(CIdealObject*);
 void __cdecl AICallback_ASS_Main_event_entry(CIdealObject*, void*);
 void __cdecl AICallback_ASS_R_Main(CIdealObject*);
 void __cdecl AICallback_ASS_Commander_Check(void*, unsigned, void*);
-void __cdecl AICallback_ASS_Commander_Think(CIdealObjective*, int, int);
+void __cdecl AICallback_ASS_Commander_Think(CIdealObjective*, int, CIdealProcedure*);
 void __cdecl AICallback_ASS_Commander_Init(CIdealObject*);
 void __cdecl AICallback_ASS_Carrier_Check(void*, int, void*);
 void __cdecl AICallback_ASS_Carrier_GetTargetsFild(CIdealObjective*);
@@ -95,11 +93,11 @@ void __cdecl AICallback_ASS_BaseDefender_Check(void*, unsigned, void*);
 void __cdecl AICallback_ASS_BaseDefender_Think(void*);
 void __cdecl AICallback_ASS_BaseDefender_GetTargetsFild(CIdealObjective*);
 void __cdecl AICallback_ASS_R_BaseDefender(CIdealObject*);
-int __cdecl AICallback_ASS_CarrierDefender_Check(CIdealObjective*, int, int);
-void __cdecl AICallback_ASS_CarrierDefender_Think(CIdealObjective*);
+void __cdecl AICallback_ASS_CarrierDefender_Check(CIdealObjective*, void*, CIdealProcedure*);
+void __cdecl AICallback_ASS_CarrierDefender_Think(CIdealObjective*, void*);
 void __cdecl AICallback_ASS_CarrierDefender_GetTargetsFild(CIdealObjective*);
 void __cdecl AICallback_ASS_R_CarrierDefender(CIdealRule*);
-int __cdecl AICallback_ASS_FlagReturn_Check(CIdealObjective*, int, int);
+void __cdecl AICallback_ASS_FlagReturn_Check(CIdealObjective*, void*, CIdealProcedure*);
 void __cdecl AICallback_ASS_FlagReturn_Think(CIdealObjective*, int);
 void __cdecl AICallback_ASS_FlagReturn_GetTargetsFild(CIdealObjective*);
 void __cdecl AICallback_ASS_R_FlagReturn(CIdealObject*);
@@ -132,7 +130,7 @@ int __cdecl AICallback_EE_WOMAN_BackSkheta_Check(CIdealObjective*, int, int);
 void __cdecl AICallback_EE_WOMAN_BackSkheta_Think(CIdealObjective*, int);
 void __cdecl AICallback_EE_MAN_Control_Think(CIdealObject*);
 void __cdecl AICallback_EE_MAN_Control_EventEntry(CIdealObject*, int);
-int __cdecl AICallback_EE_MAN_Control_CheckChild(CIdealObject*, CIdealObject*);
+void __cdecl AICallback_EE_MAN_Control_CheckChild(CIdealObject*, IdealEventRecord*);
 void __cdecl AICallback_EE_MAN_Process_EventEntry(CIdealObjective*, int);
 void __cdecl AICallback_EE_MAN_Process_Check(CIdealObjective*, void*, CIdealProcedure*);
 void __cdecl AICallback_EE_MAN_Go_Check(CIdealObjective*, void*, CIdealProcedure*);

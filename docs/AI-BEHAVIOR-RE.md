@@ -358,6 +358,13 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
 
 ## 6. Evasion Strafe Safety, Projectile Dodging & Tactical Positioning
 
+The [four distance evaluators](../decomp/src/ShineEng/ideal_deviation_distances.cpp)
+(`0x100a6cc0`, `0x100a7500`, `0x100a9590`, `0x100aa230`) track separate
+minima for distance to the projectile path and distance to the blast.
+They start the bot 40 units above its origin and simulate up to twenty
+0.1-second steps. Both grenade variants apply gravity to the projectile.
+The `WithGravity` variants also update the bot's vertical velocity.
+
 The [grenade deviation event handler](../decomp/src/ShineEng/ideal_tactical_callbacks.cpp)
 associates type 22, subtype 3 events with a nearby projectile owned by
 the shooter. Type 3, subtype 3 events retire matching `C_GrenadeState`
@@ -429,6 +436,14 @@ Returns `true` only when all conditions hold:
 - `effective_hp - 15.0 >= g_cvar_w_missile_damage.numeric_value * tct_self_radius_damage_factor`, where `effective_hp = armor > 0 ? health * 3.333 : health`.
 
 ## 9. CTF AI Role & Commander Architecture
+
+The [team callbacks](../decomp/src/ShineEng/ideal_assault_callbacks.cpp)
+use separate writable parameter tables for CTF, Domination and Assault.
+Their commander weights start identical. The main objective's commander
+pause is 60 seconds in CTF and Assault and 600 in Domination. The CTF
+priority array at `0x1017aab8` has five rows, with row zero repeating
+row one. The commander rounds all five quota slots but initializes only
+0, 1, 2 and 4; none of the priority rows refers to slot 3.
 
 - **`AICallback_CTF_Main_Think` (`0x10093090`)**:
   - Active only when `GameRulesGetCurrentType() == 3` (otherwise deletes all `CTF_*` ideal objects).
