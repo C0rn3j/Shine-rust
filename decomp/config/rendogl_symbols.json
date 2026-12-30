@@ -3321,6 +3321,43 @@
         { "name": "AttenuateVertexAlphaByFog", "va": "0x20044bb0", "end_va": "0x20044d34" },
         { "name": "AttenuateVertexRgbaByFog", "va": "0x20044d40", "end_va": "0x20044f8b" }
       ]
+    },
+    {
+      "source": "src/RendOGL/smd_util.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "OGLSmdModel::ReturnOneSmdModelSlot", "symbol": "?ReturnOneSmdModelSlot@OGLSmdModel@@QAEHHHHH@Z", "va": "0x2001c320", "end_va": "0x2001c328" },
+        { "name": "OGLSmdModel::GetSmdBoneGroupDamageFactor", "symbol": "?GetSmdBoneGroupDamageFactor@OGLSmdModel@@QAEMH@Z", "va": "0x2001c330", "end_va": "0x2001c380" },
+        { "name": "OGLSmdModel::GetSmdBoneGroupIndex", "symbol": "?GetSmdBoneGroupIndex@OGLSmdModel@@QAEHH@Z", "va": "0x2001c380", "end_va": "0x2001c3a9" },
+        { "name": "OGLSmdModel::AddSmdBoneGroupValue", "symbol": "?AddSmdBoneGroupValue@OGLSmdModel@@QAEIPAXMHMM@Z", "va": "0x2001c3b0", "end_va": "0x2001c469" },
+        { "name": "OGLSmdModel::AddAllSmdBoneGroupValues", "symbol": "?AddAllSmdBoneGroupValues@OGLSmdModel@@QAEHPAXMMM@Z", "va": "0x2001c470", "end_va": "0x2001c500" },
+        { "name": "OGLSmdModel::GetSmdBoneGroupFlags", "symbol": "?GetSmdBoneGroupFlags@OGLSmdModel@@QAEHH@Z", "va": "0x2001c500", "end_va": "0x2001c53d" },
+        { "name": "OGLSmdModel::GetSmdBoneMaterialCount", "symbol": "?GetSmdBoneMaterialCount@OGLSmdModel@@QAEHH@Z", "va": "0x2001c540", "end_va": "0x2001c567" },
+        { "name": "TrimTArrayStride4", "symbol": "?Shrink@?$OGLTArray@UOGLStride4@@@@QAEXXZ", "va": "0x2001c570", "end_va": "0x2001c5c8" },
+        { "name": "TrimTArrayStride16", "symbol": "?Shrink@?$OGLTArray@UOGLStride16@@@@QAEXXZ", "va": "0x2001c5d0", "end_va": "0x2001c628" },
+        { "name": "TrimTArrayStride32", "symbol": "?Shrink@?$OGLTArray@UOGLStride32@@@@QAEXXZ", "va": "0x2001c630", "end_va": "0x2001c688" },
+        { "name": "OGLTArrayHeader::ReallocateTArrayStride44", "symbol": "?Realloc@?$OGLTArray@UOGLStride44@@@@QAEXXZ", "va": "0x2001c7c0", "end_va": "0x2001c7e9" },
+        { "name": "OGLTArrayHeader::ReallocateTArrayStride12", "symbol": "?Realloc@?$OGLTArray@UOGLStride12@@@@QAEXXZ", "va": "0x2001c7f0", "end_va": "0x2001c816" },
+        { "name": "InitializeSmdRenderElementBase", "symbol": "??0OGLRenderElementBase@@QAE@XZ", "va": "0x2001c820", "end_va": "0x2001c834" },
+        { "name": "OGLTArrayHeader::GrowTArrayStride4Count", "symbol": "?Grow@?$OGLTArray@UOGLStride4@@@@QAEXH@Z", "va": "0x2001c840", "end_va": "0x2001c883" },
+        { "name": "OGLTArrayHeader::ReallocateTArrayStride2", "symbol": "?Realloc@?$OGLTArray@UOGLStride2@@@@QAEXXZ", "va": "0x2001c890", "end_va": "0x2001c8b2" },
+        { "name": "QueuePackedRenderEntry", "va": "0x2001c8c0", "end_va": "0x2001c901" },
+        { "name": "OGLTArrayHeader::ReallocateTArrayStride32", "symbol": "?Realloc@?$OGLTArray@UOGLStride32@@@@QAEXXZ", "va": "0x2001c910", "end_va": "0x2001c933" },
+        { "name": "OGLTArrayHeader::ReallocateTArrayStride8", "symbol": "?Realloc@?$OGLTArray@UOGLStride8@@@@QAEXXZ", "va": "0x2001c940", "end_va": "0x2001c963" },
+        { "name": "OGLTArrayHeader::ReallocateTArrayStride4", "symbol": "?Realloc@?$OGLTArray@UOGLStride4@@@@QAEXXZ", "va": "0x2001c970", "end_va": "0x2001c993" },
+        { "name": "OGLTArrayHeader::ReallocateTArrayStride14", "symbol": "?Realloc@?$OGLTArray@UOGLStride14@@@@QAEXXZ", "va": "0x2001c9a0", "end_va": "0x2001c9cb" },
+        { "name": "OGLTArrayHeader::GrowTArrayStride14Count", "symbol": "?Grow@?$OGLTArray@UOGLStride14@@@@QAEXH@Z", "va": "0x2001c9d0", "end_va": "0x2001ca1b" },
+        { "name": "OGLTArrayHeader::ReallocateTArrayStride68", "symbol": "?Realloc@?$OGLTArray@UOGLStride68@@@@QAEXXZ", "va": "0x2001ca20", "end_va": "0x2001ca4a" },
+        { "name": "OGLRenderElementBase::DeleteSmdRenderElementBase", "symbol": "?DeleteSmdRenderElementBase@OGLRenderElementBase@@QAEPAXE@Z", "va": "0x2001ca50", "end_va": "0x2001ca6e" },
+        { "name": "ConvertSmdVectorCoordinates", "va": "0x2001caa0", "end_va": "0x2001cabb" },
+        { "name": "NegateVector3XZ", "va": "0x2001cac0", "end_va": "0x2001cad9" },
+        { "name": "OrderVector3Bounds", "va": "0x2001cae0", "end_va": "0x2001cb0e" },
+        { "name": "RenderElementNoOp", "symbol": "?RenderElementNoOp@OGLRenderElementBase@@UAEXXZ", "va": "0x2001cb10", "end_va": "0x2001cb11" },
+        { "name": "QueueSmdBoneSelectedRenderEntry", "symbol": "_QueueSmdBoneSelectedRenderEntry@12", "va": "0x2001cb20", "end_va": "0x2001cbe6" },
+        { "name": "OGLSmdModel::GetSmdBoneCount", "symbol": "?GetSmdBoneCount@OGLSmdModel@@QAEHXZ", "va": "0x2001cbf0", "end_va": "0x2001cbf7" },
+        { "name": "OGLSmdModel::GetSmdBoneGroupCount", "symbol": "?GetSmdBoneGroupCount@OGLSmdModel@@QAEHXZ", "va": "0x2001cc00", "end_va": "0x2001cc07" }
+      ]
     }
   ]
 }
