@@ -632,6 +632,8 @@ def _compile_staged_batch(
     flags: list[str],
     out_dir: Path,
     env: dict,
+    *,
+    extra_flags: list[str] | None = None,
 ) -> dict[str, tuple[Path | None, str | None]]:
     """Compile a batch sharing the same include dirs via @batch.rsp + /Fo<dir>\\."""
     cl_path = build.TOOLS_DIR / compiler / "Bin" / "CL.EXE"
@@ -641,11 +643,12 @@ def _compile_staged_batch(
     out_dir.mkdir(parents=True, exist_ok=True)
     inc_dirs = batch[0][3]
     results: dict[str, tuple[Path | None, str | None]] = {}
+    all_flags = list(flags) + (list(extra_flags) if extra_flags else [])
 
     with tempfile.TemporaryDirectory(prefix="vc6-try-") as tmp_dir:
         tmp_path = Path(tmp_dir)
         rsp_path = tmp_path / "batch.rsp"
-        tokens = [build._rsp_quote(f) for f in flags]
+        tokens = [build._rsp_quote(f) for f in all_flags]
         for inc in inc_dirs:
             tokens.append(build._rsp_quote(f"/I{build.win_path(inc)}"))
         tokens.append(build._rsp_quote(f"/Fo{build.win_path(out_dir)}\\"))
@@ -762,6 +765,7 @@ def eval_variants(
     jobs: int | None = None,
     batch_size: int = build.DEFAULT_BATCH_SIZE,
     no_warm: bool = False,
+    pch_stop: str | None = None,
     work_dir: Path | None = None,
 ) -> list[VariantResult]:
     """Compile one or more C++ files or source strings in parallel VC6 batches and rank them."""
@@ -813,23 +817,44 @@ def eval_variants(
                 incs = _default_include_dirs(src_parent, spec.target, [])
             grouped.setdefault(tuple(incs), []).append((label, staged_src, obj_path, incs))
 
-        batches: list[list[tuple[str, Path, Path, list[Path]]]] = []
-        for items in grouped.values():
-            for i in range(0, len(items), batch_size):
-                batches.append(items[i : i + batch_size])
-
         compiled: dict[str, tuple[Path | None, str | None]] = {}
-        if n_jobs > 1 and len(batches) > 1:
-            with ThreadPoolExecutor(max_workers=min(n_jobs, len(batches))) as pool:
+        batch_jobs: list[tuple[list[tuple[str, Path, Path, list[Path]]], list[str] | None]] = []
+        if pch_stop:
+            pch_dir = root / "pch"
+            pch_dir.mkdir(parents=True, exist_ok=True)
+            for g_idx, items in enumerate(grouped.values()):
+                pch_path = pch_dir / f"g{g_idx:03d}.pch"
+                win_pch = build.win_path(pch_path)
+                yc_flags = [f"/Yc{pch_stop}", f"/Fp{win_pch}"]
+                yu_flags = [f"/Yu{pch_stop}", f"/Fp{win_pch}"]
+                first = items[0]
+                compiled.update(
+                    _compile_staged_batch([first], compiler, use_flags, obj_dir, env, extra_flags=yc_flags)
+                )
+                rest = items[1:]
+                use_extra = yu_flags if pch_path.is_file() else None
+                for i in range(0, len(rest), batch_size):
+                    batch_jobs.append((rest[i : i + batch_size], use_extra))
+        else:
+            for items in grouped.values():
+                for i in range(0, len(items), batch_size):
+                    batch_jobs.append((items[i : i + batch_size], None))
+
+        if n_jobs > 1 and len(batch_jobs) > 1:
+            with ThreadPoolExecutor(max_workers=min(n_jobs, len(batch_jobs))) as pool:
                 futs = [
-                    pool.submit(_compile_staged_batch, b, compiler, use_flags, obj_dir, env)
-                    for b in batches
+                    pool.submit(
+                        _compile_staged_batch, b, compiler, use_flags, obj_dir, env, extra_flags=extra
+                    )
+                    for b, extra in batch_jobs
                 ]
                 for fut in futs:
                     compiled.update(fut.result())
         else:
-            for b in batches:
-                compiled.update(_compile_staged_batch(b, compiler, use_flags, obj_dir, env))
+            for b, extra in batch_jobs:
+                compiled.update(
+                    _compile_staged_batch(b, compiler, use_flags, obj_dir, env, extra_flags=extra)
+                )
 
         results: list[VariantResult] = []
         for label, _ in variants:
@@ -1516,6 +1541,11 @@ def main() -> int:
     parser.add_argument("--batch-size", type=int, default=build.DEFAULT_BATCH_SIZE, help="Max files per batch")
     parser.add_argument("--top", type=int, default=15, help="Rows to show in ranked table")
     parser.add_argument("--no-warm", action="store_true", help="Do not pre-warm wineserver")
+    parser.add_argument(
+        "--pch-stop",
+        default=None,
+        help="Header name for VC6 /Yc + /Yu precompiled header across candidates in each group",
+    )
     parser.add_argument("--diff", action="store_true", help="Show structured instruction diff for best candidate")
     parser.add_argument("--max-hunks", type=int, default=20, help="Max diff hunks to print")
     parser.add_argument("--facs", nargs="?", const="-", default=None, help="Emit VC6 /FAcs listing ('-' for stdout or path)")
@@ -1632,6 +1662,7 @@ def main() -> int:
             jobs=args.jobs,
             batch_size=args.batch_size,
             no_warm=args.no_warm,
+            pch_stop=args.pch_stop,
             work_dir=Path(tmp_dir),
         )
 

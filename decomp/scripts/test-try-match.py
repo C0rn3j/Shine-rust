@@ -227,6 +227,24 @@ class TryMatchTests(unittest.TestCase):
         self.assertIsNone(by_src["ideal_bot_advance_wip.cpp"].result.error)
         self.assertEqual(by_src["ideal_bot_advance_wip.cpp"].result.masked_diffs, 121)
 
+    def test_pch_stop_matches_non_pch(self):
+        wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"
+        v1 = wip_dir / "server_volume_damage_wip.cpp"
+        v2 = wip_dir / "server_volume_damage_sub10_wip.cpp"
+        spec = try_match.resolve_target("ShineEng", va=0x10061ee0, end_va=0x1006208e)
+        flags = ["/nologo", "/c", "/O2", "/G5"]
+        base = try_match.eval_variants([("v1", v1), ("v2", v2)], spec, flags=flags)
+        pch = try_match.eval_variants(
+            [("v1", v1), ("v2", v2)],
+            spec,
+            flags=flags,
+            pch_stop="entity_geometry.h",
+        )
+        self.assertEqual(
+            [(r.label, r.masked_diffs, r.comp_len, r.first_diff, r.error) for r in base],
+            [(r.label, r.masked_diffs, r.comp_len, r.first_diff, r.error) for r in pch],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

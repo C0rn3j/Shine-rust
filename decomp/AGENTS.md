@@ -76,6 +76,11 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
    `/FAcs` source-annotated assembly and stack-frame listings (`--facs`,
    `--facs-func`). It can also be imported directly (`eval_variants`,
    `run_wip_manifest`, `resolve_target`, `classify_diff`, `emit_facs`).
+   For large variant sweeps sharing an identical preamble through a common
+   header, pass `--pch-stop <header>` (opt-in `pch_stop` argument to
+   `eval_variants`) to build a VC6 `/Yc`+`/Yu` precompiled header once per
+   include-dir group; leave it off when varying anything before that `#include`
+   or compiling only 1–2 candidates.
 4. Locate the first meaningful instruction difference. A changed instruction
    length can shift every later byte. Test one source hypothesis at a time;
    track attempted variants and their effects in temporary notes. If stalled,
