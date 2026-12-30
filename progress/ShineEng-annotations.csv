@@ -4027,3 +4027,4 @@ structure-access,10053490,100535d8 /ghidra-mcp/RuleCvarList offset=12 width=4 si
 structure-access,10053490,100535e5 /ghidra-mcp/RuleCvarList offset=20 width=4 size=12
 structure-access,10053490,100535e8 /ghidra-mcp/RuleCvarList offset=16 width=4 size=12
 register-or-stack,100983e0,unaff_EBX unaff_retaddr
+decompiler-warning,100712f0,Globals starting with '_' overlap smaller symbols at the same address

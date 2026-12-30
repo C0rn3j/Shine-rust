@@ -6909,3 +6909,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 1011e0b0,11e0b0,HandleLightThink,/void,/ghidra-mcp/CEntity * light,,unknown,unknown,unknown,,,
 10140cb0,140cb0,CNetworkSubsystem::GetActiveClientCount,/int,/ghidra-mcp/CNetworkSubsystem * this,,unknown,unknown,unknown,,,
 10028ad0,28ad0,ConfirmQuitAndCloseDialog,/void,,,unknown,unknown,unknown,,,
+100712d0,712d0,CSMGMPlatObject::FinishPlatformClosing,/void,/ghidra-mcp/CSMGMPlatObject * this,,unknown,unknown,unknown,,,
+100712f0,712f0,CSMGMPlatObject::FinishPlatformOpening,/void,/ghidra-mcp/CSMGMPlatObject * this,,unknown,unknown,unknown,,,
+10124250,124250,CCommandBuffer::CommandBufferConstruct,/ghidra-mcp/CCommandBuffer *,/ghidra-mcp/CCommandBuffer * this,,unknown,unknown,unknown,,,
+1013b220,13b220,ShineCpuInfo::ShineCpuInfoConstruct,/ghidra-mcp/ShineCpuInfo *,/ghidra-mcp/ShineCpuInfo * this,,unknown,unknown,unknown,,,

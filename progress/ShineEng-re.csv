@@ -6909,3 +6909,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1011e0b0,HandleLightThink,unclassified,False,unknown,none,,verified,verified,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""Loads server game time at 1029f908 and adds double 0.1 at 10156418 before storing a float to CEntity::flNext_think_time"",""boundary_verified"":""1011e075 references the 20-byte function after ExitCallback_1011e0a0 padding; RET at 1011e0c3 precedes NOPs and Spawn_worldspawn"",""identified"":""RegisterLightThinkCallback passes the address at 1011e075 together with LightThink at 1019139c""}"
 10140cb0,CNetworkSubsystem::GetActiveClientCount,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10028ad0,ConfirmQuitAndCloseDialog,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100712d0,CSMGMPlatObject::FinishPlatformClosing,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100712f0,CSMGMPlatObject::FinishPlatformOpening,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10124250,CCommandBuffer::CommandBufferConstruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013b220,ShineCpuInfo::ShineCpuInfoConstruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
