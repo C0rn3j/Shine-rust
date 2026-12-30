@@ -83,6 +83,136 @@ def _genome_diff(genome: dict[str, str], default: dict[str, str]) -> dict[str, s
 
 
 # ---------------------------------------------------------------------------
+# Generic template-driven axis parser (for any target DLL)
+# ---------------------------------------------------------------------------
+
+_AXES_BLOCK_RE = re.compile(r"/\*@AXES\s*(\{.*?\})\s*@\*/\s*", re.DOTALL)
+_INLINE_AXIS_RE = re.compile(r"/\*@([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*?)\s*@\*/", re.DOTALL)
+_PLACEHOLDER_RE = re.compile(r"/\*@([A-Za-z_][A-Za-z0-9_]*)@\*/")
+
+
+def _parse_template_axes(template_text: str) -> tuple[tuple[Axis, ...], Callable[[str, dict[str, str]], str], str]:
+    """Parse /*@AXES {...} @*/ and /*@name: a | b @*/ axes from a C++ template.
+
+    Returns (axes, render_fn, clean_template_for_pch_scan).
+    """
+    axes_map: dict[str, tuple[str, ...]] = {}
+    text = template_text
+
+    def _consume_axes_block(m: re.Match[str]) -> str:
+        raw = json.loads(m.group(1))
+        if not isinstance(raw, dict):
+            raise ValueError("/*@AXES ... @*/ must be a JSON object mapping axis name -> list of strings")
+        for k, vals in raw.items():
+            if not isinstance(vals, list) or not vals or not all(isinstance(v, str) for v in vals):
+                raise ValueError(f"Axis {k!r} must map to a non-empty list of strings")
+            tup = tuple(vals)
+            if k in axes_map and axes_map[k] != tup:
+                raise ValueError(f"Conflicting definitions for axis {k!r}")
+            axes_map[k] = tup
+        return ""
+
+    text = _AXES_BLOCK_RE.sub(_consume_axes_block, text)
+
+    def _replace_inline_def(m: re.Match[str]) -> str:
+        name = m.group(1)
+        choices = tuple(part.strip() for part in m.group(2).split("|"))
+        if not choices:
+            raise ValueError(f"Inline axis {name!r} has no choices")
+        if name in axes_map and axes_map[name] != choices:
+            raise ValueError(f"Conflicting definitions for inline axis {name!r}")
+        axes_map[name] = choices
+        return f"/*@{name}@*/"
+
+    text = _INLINE_AXIS_RE.sub(_replace_inline_def, text)
+
+    # Check that all placeholders have definitions
+    for ph in _PLACEHOLDER_RE.findall(text):
+        if ph not in axes_map:
+            raise ValueError(f"Placeholder /*@{ph}@*/ has no matching axis definition")
+
+    if not axes_map:
+        axes = (Axis("_single", ("0",)),)
+    else:
+        axes = tuple(Axis(k, v) for k, v in axes_map.items())
+
+    def render_fn(_base: str, genome: dict[str, str]) -> str:
+        return _PLACEHOLDER_RE.sub(lambda m: genome[m.group(1)], text)
+
+    return axes, render_fn, text
+
+
+def _detect_template_pch(clean_text: str) -> str | None:
+    """Return last quoted #include header appearing before the first /*@ placeholder."""
+    first_ph = clean_text.find("/*@")
+    prefix = clean_text if first_ph < 0 else clean_text[:first_ph]
+    includes = re.findall(r'^\s*#\s*include\s+"([^"]+)"', prefix, re.MULTILINE)
+    return includes[-1] if includes else None
+
+
+def _default_flags_for_target(
+    dll_target: str,
+    va: int | None,
+    func: str | None,
+) -> list[str]:
+    cfg_path = tm.diff_func.TARGET_CONFIGS.get(dll_target)
+    if cfg_path and cfg_path.is_file():
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        for unit in cfg.get("units", []):
+            for f in unit.get("functions", []):
+                f_va = tm._parse_hex_int(f["va"]) if "va" in f else None
+                if (va is not None and f_va == va) or (
+                    func and (f.get("name") == func or f.get("symbol") == func)
+                ):
+                    if unit.get("flags"):
+                        return list(unit["flags"])
+    if dll_target.lower() == "rendogl":
+        return ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"]
+    return list(tm.DEFAULT_FLAGS)
+
+
+def _print_diff_best(
+    best_src: str,
+    spec: tm.TargetSpec,
+    symbol: str | None,
+    compiler: str,
+    flags: list[str],
+    include_dirs: list[Path],
+    runner: str,
+    max_hunks: int,
+) -> None:
+    with tempfile.TemporaryDirectory(prefix="auto-diff-") as td:
+        res = tm.eval_variants(
+            [("best", best_src)],
+            spec,
+            symbol=symbol,
+            compiler=compiler,
+            flags=flags,
+            include_dirs=include_dirs,
+            no_warm=True,
+            runner=runner,
+            work_dir=Path(td),
+        )
+        if not res or not res[0].obj_path or not res[0].symbol:
+            err = res[0].error if res else "no result"
+            print(f"diff-best unavailable: {err}")
+            return
+        r = res[0]
+        obj_p = Path(r.obj_path)
+        if not obj_p.is_file():
+            print(f"diff-best unavailable: obj missing at {obj_p}")
+            return
+        orig = tm.load_target_bytes(spec)
+        funcs, relocs = tm.diff_func.parse_obj_functions(obj_p)
+        comp = tm.diff_func.strip_nop_pad(funcs[r.symbol])
+        mask = relocs.get(r.symbol, set())
+        o_insns = tm.disassemble_bytes(orig, spec.va)
+        c_insns = tm.disassemble_bytes(comp, spec.va, mask)
+        report = tm.format_diff_report(tm.classify_diff(o_insns, c_insns, mask), max_hunks=max_hunks)
+        print(report)
+
+
+# ---------------------------------------------------------------------------
 # Profile data model
 # ---------------------------------------------------------------------------
 
@@ -1668,17 +1798,64 @@ def _list_profiles() -> int:
     return 0
 
 
+def _exhaustive_genomes(axes: tuple[Axis, ...]) -> list[dict[str, str]]:
+    names = [ax.name for ax in axes]
+    return [dict(zip(names, combo)) for combo in itertools.product(*(ax.choices for ax in axes))]
+
+
 def run_search(args: argparse.Namespace) -> int:
-    profile = _resolve_profile(args.target)
-    target_name, entry = _load_manifest_entry(profile.manifest_source)
-    wip_path = WIP_DIR / entry["source"]
-    base_src = wip_path.read_text(encoding="utf-8", errors="replace")
-    va = tm._parse_hex_int(entry["va"])
-    end_va = tm._parse_hex_int(entry["end_va"])
-    spec = tm.resolve_target(target_name, va=va, end_va=end_va)
-    flags = list(entry.get("flags", tm.DEFAULT_FLAGS))
-    include_dirs = [WIP_DIR / d for d in entry.get("include_dirs", [])]
-    symbol = entry.get("symbol")
+    template_mode = args.template is not None
+    if template_mode:
+        tpl_path: Path = args.template
+        if not tpl_path.is_file():
+            raise SystemExit(f"Template file not found: {tpl_path}")
+        raw_tpl = tpl_path.read_text(encoding="utf-8", errors="replace")
+        axes, render_fn, clean_tpl = _parse_template_axes(raw_tpl)
+        target_name = args.dll_target or "RendOGL"
+        va_arg = tm._parse_hex_int(args.va) if args.va is not None else None
+        end_va_arg = tm._parse_hex_int(args.end_va) if args.end_va is not None else None
+        spec = tm.resolve_target(target_name, va=va_arg, end_va=end_va_arg, func=args.func)
+        va = spec.va
+        end_va = spec.end_va
+        base_src = clean_tpl
+        source_label = str(tpl_path.name)
+        auto_pch = _detect_template_pch(clean_tpl)
+        profile = TargetProfile(
+            key=f"{target_name}_{tpl_path.stem}",
+            manifest_source=source_label,
+            pch_stop=auto_pch,
+            description=f"template {tpl_path}",
+            axes=axes,
+            render_fn=render_fn,
+        )
+        flags = (
+            args.flags.split()
+            if args.flags
+            else _default_flags_for_target(target_name, va, args.func or args.symbol)
+        )
+        if args.include_dir:
+            include_dirs = list(args.include_dir)
+        elif target_name.lower() in ("rendogl", "rendd3d8"):
+            include_dirs = [DECOMP_ROOT / "include"]
+        else:
+            include_dirs = []
+        symbol = args.symbol or spec.symbol_hint
+        entry = {"source": source_label}
+    else:
+        profile = _resolve_profile(args.target)
+        target_name, entry = _load_manifest_entry(profile.manifest_source)
+        wip_path = WIP_DIR / entry["source"]
+        base_src = wip_path.read_text(encoding="utf-8", errors="replace")
+        va = tm._parse_hex_int(entry["va"])
+        end_va = tm._parse_hex_int(entry["end_va"])
+        spec = tm.resolve_target(target_name, va=va, end_va=end_va)
+        flags = args.flags.split() if args.flags else list(entry.get("flags", tm.DEFAULT_FLAGS))
+        include_dirs = (
+            list(args.include_dir)
+            if args.include_dir
+            else [WIP_DIR / d for d in entry.get("include_dirs", [])]
+        )
+        symbol = args.symbol or entry.get("symbol")
 
     pch_stop = None if args.no_pch else (args.pch_stop if args.pch_stop is not None else profile.pch_stop)
     expected_prefix = _pch_prefix(base_src, pch_stop) if pch_stop else None
@@ -1693,6 +1870,10 @@ def run_search(args: argparse.Namespace) -> int:
         pop_size = max(64, jobs * tm.WIBO_MAX_PCH_BATCH)
     else:
         pop_size = max(64, jobs * 12)
+    exhaustive_auto = (
+        args.mode == "exhaustive"
+        or (args.mode == "hybrid" and profile.space_size() <= max(pop_size, 512))
+    )
     max_gens = 2 if (args.smoke and args.max_gens == 0) else args.max_gens
     if args.batch_size > 0:
         batch_size = args.batch_size
@@ -1713,6 +1894,7 @@ def run_search(args: argparse.Namespace) -> int:
     seen_hashes: set[str] = set()
     beam: list[dict] = []
     best: dict | None = None
+    best_src: str | None = None
     total_evals = 0
     gen = 0
 
@@ -1817,13 +1999,14 @@ def run_search(args: argparse.Namespace) -> int:
         return entries_out, errs, dt
 
     def record_if_best(entries_out: list[dict]) -> bool:
-        nonlocal best
+        nonlocal best, best_src
         found_exact = False
         for rec in entries_out:
             if rec.get("error"):
                 continue
             if best is None or _score_tuple(rec) < _score_tuple(best):
                 src_text = rec["src"]
+                best_src = src_text
                 best = {k: v for k, v in rec.items() if k != "src"}
                 diff_map = _genome_diff(best["genome"], default_genome)
                 fname = (
@@ -1868,6 +2051,8 @@ def run_search(args: argparse.Namespace) -> int:
 
     def make_wave_genomes() -> list[dict[str, str]]:
         cands: list[dict[str, str]] = []
+        if gen == 1 and exhaustive_auto:
+            return _exhaustive_genomes(profile.axes)
         if gen == 1 and args.mode in ("hybrid", "grid"):
             cands.append(default_genome)
             cands.extend(_one_axis_neighbors(default_genome, profile.axes))
@@ -1943,14 +2128,17 @@ def run_search(args: argparse.Namespace) -> int:
                 best_s = f"{best['comp_len']}/{best['orig_len']} ({best['len_delta']:+d}) {best['masked_diffs']} diffs @{fd_s}"
             else:
                 best_s = "none"
-            print(
-                f"[gen {gen:02d} | {total_evals:5d} evals | {rate:5.1f} var/s | {elapsed:>8s} | "
-                f"errs={errs} | best: {best_s}]",
-                flush=True,
-            )
+            if not args.quiet:
+                print(
+                    f"[gen {gen:02d} | {total_evals:5d} evals | {rate:5.1f} var/s | {elapsed:>8s} | "
+                    f"errs={errs} | best: {best_s}]",
+                    flush=True,
+                )
 
             if found_exact and not args.keep_going:
                 print("Stopping after finding exact match (pass --keep-going to continue).")
+                break
+            if exhaustive_auto:
                 break
     finally:
         signal.signal(signal.SIGINT, old_handler)
@@ -1964,6 +2152,10 @@ def run_search(args: argparse.Namespace) -> int:
     )
     if best is not None:
         print(f"Best: {best['comp_len']}/{best['orig_len']} ({best['len_delta']:+d}), {best['masked_diffs']} diffs")
+        if args.diff_best > 0 and not best["exact"] and best_src is not None:
+            _print_diff_best(
+                best_src, spec, symbol, args.compiler, flags, include_dirs, resolved_runner, args.diff_best
+            )
     return 0
 
 
@@ -1971,7 +2163,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", nargs="?", help="Profile key or WIP filename substring")
     parser.add_argument("--list", action="store_true", help="List available search profiles and exit")
-    parser.add_argument("--mode", choices=("hybrid", "grid", "evolve"), default="hybrid")
+    parser.add_argument("--template", type=Path, default=None, help="Generic C++ template with /*@AXES...@*/ or /*@axis: a | b @*/")
+    parser.add_argument("--dll-target", default="RendOGL", help="Target DLL for --template mode (default: RendOGL)")
+    parser.add_argument("--va", default=None, help="Target function start VA (hex) for --template mode")
+    parser.add_argument("--end-va", default=None, help="Target function end VA (hex) for --template mode")
+    parser.add_argument("--func", default=None, help="Target function name/VA lookup for --template mode")
+    parser.add_argument("--symbol", default=None, help="Mangled symbol hint")
+    parser.add_argument("--flags", default=None, help="Space-separated VC6 compiler flags override")
+    parser.add_argument("--include-dir", type=Path, action="append", default=None, help="Include directory (repeatable)")
+    parser.add_argument("--mode", choices=("hybrid", "grid", "evolve", "exhaustive"), default="hybrid")
     parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 1, help="Parallel CL.EXE batches")
     parser.add_argument("--batch-size", type=int, default=0, help="Candidates per batch (0 = auto)")
     parser.add_argument("--pop-size", type=int, default=0, help="Candidates per wave (0 = auto)")
@@ -1992,10 +2192,12 @@ def main() -> int:
     parser.add_argument("--out-dir", type=Path, default=None, help="Output/checkpoint directory")
     parser.add_argument("--resume", action="store_true", help="Resume from state.json in --out-dir")
     parser.add_argument("--keep-going", action="store_true", help="Do not stop on exact match")
+    parser.add_argument("--diff-best", nargs="?", const=3, default=0, type=int, help="Show top N diff hunks for best non-exact match")
+    parser.add_argument("--quiet", action="store_true", help="Suppress per-wave progress lines")
     parser.add_argument("--smoke", action="store_true", help="Quick 2-wave, 32-candidate smoke test")
     args = parser.parse_args()
 
-    if args.list or not args.target:
+    if args.list or (not args.target and not args.template):
         return _list_profiles()
     return run_search(args)
 
