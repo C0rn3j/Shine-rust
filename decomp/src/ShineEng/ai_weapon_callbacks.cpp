@@ -289,7 +289,7 @@ void AICallback_SUPERSONIC_Fire_Check(CIdealObjective* obj, void*, void* output)
         } \
     } else if (dot > cone) obj->world->actionButtons |= Attack
 
-void AICallback_ELEKTRA_Fire_Check(CIdealObjective* obj, void*, void* output) {
+static __forceinline void CheckBurstFire(CIdealObjective* obj, void* output, int weapon) {
     FIRE_CHECK(bot->playerState->ammo[3]);
     ENEMY_STATE;
     if ((int)state->lastValue == 1) {
@@ -300,11 +300,19 @@ void AICallback_ELEKTRA_Fire_Check(CIdealObjective* obj, void*, void* output) {
         DIFFERENCE(enemy->origin, bot->origin, dir);
         float distance = NormalizeDistance(dir);
         LIFT(500, 23, 0.002, 200, 3);
-        REQUEST(7);
+        REQUEST(weapon);
         AIM_FROM_EYES(obj->world->aimTarget);
         BURST_SHOT(0.75);
         result->result = 0;
     } else { UNSEEN; }
+}
+
+void AICallback_MACHINEGUN_Fire_Check(CIdealObjective* obj, void*, void* output) {
+    CheckBurstFire(obj, output, 1);
+}
+
+void AICallback_ELEKTRA_Fire_Check(CIdealObjective* obj, void*, void* output) {
+    CheckBurstFire(obj, output, 7);
 }
 
 // The original timeout leaves a reason string but clears the return code.
@@ -342,7 +350,7 @@ done:
     result->result = 0;
 }
 
-void AICallback_ELEKTRA_Fire_Check_1(CIdealObjective* obj, void*, void* output) {
+static __forceinline void CheckBurstFireWithLastPosition(CIdealObjective* obj, void* output, int weapon) {
     FIRE_CHECK(bot->playerState->ammo[3]);
     ENEMY_STATE;
     float dir[3], forward[3];
@@ -350,7 +358,7 @@ void AICallback_ELEKTRA_Fire_Check_1(CIdealObjective* obj, void*, void* output) 
         COPY_POINT(enemy->origin, obj->world->aimTarget);
         obj->world->aimTarget[2] += 32;
         obj->world->controlFlags |= AimAtTarget;
-        REQUEST(7);
+        REQUEST(weapon);
         DIFFERENCE(enemy->origin, bot->origin, dir);
         float distance = NormalizeDistance(dir);
         LIFT(500, 23, 0.002, 200, 8);
@@ -358,7 +366,7 @@ void AICallback_ELEKTRA_Fire_Check_1(CIdealObjective* obj, void*, void* output) 
         if (DOT(forward, dir) > 0.75) obj->world->actionButtons |= Attack;
     } else {
         LAST_SEEN(0.5);
-        REQUEST(7);
+        REQUEST(weapon);
         COPY_POINT(state->points[2], obj->world->aimTarget);
         obj->world->aimTarget[2] += 32;
         obj->world->controlFlags |= AimAtTarget;
@@ -367,6 +375,14 @@ void AICallback_ELEKTRA_Fire_Check_1(CIdealObjective* obj, void*, void* output) 
     }
 done:
     result->result = 0;
+}
+
+void AICallback_MACHINEGUN_Fire_Check_1(CIdealObjective* obj, void*, void* output) {
+    CheckBurstFireWithLastPosition(obj, output, 1);
+}
+
+void AICallback_ELEKTRA_Fire_Check_1(CIdealObjective* obj, void*, void* output) {
+    CheckBurstFireWithLastPosition(obj, output, 7);
 }
 
 extern "C" {

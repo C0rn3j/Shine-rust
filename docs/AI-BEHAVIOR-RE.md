@@ -18,6 +18,12 @@ and templates through virtual slot `+0x50`, releases the global event
 channel if assigned, then deletes the string pages. The two exception
 cleanup tables each cover the base object and twelve member destructors.
 
+[`FindIdealObjectInHashBucket`](../decomp/src/ShineEng/ideal_factory.cpp)
+(`100e2340`) sums the four key bytes, type and mode modulo 256. A direct
+cache hit requires a name. On a miss, types 1–10 follow the type list;
+other types scan the object array. Both paths skip deleted objects.
+Only types 3, 5 and 8 can populate the cache, and option bit 0 prevents it.
+
 Verified layout on `/ghidra-mcp/CIdealWorld` (size `10892` bytes):
 
 | Offset | Field | Type | Meaning |
@@ -357,6 +363,13 @@ Called by all 9 AI weapon fire callbacks:
 
 ## 4. Per-Weapon AI Firing Patterns
 
+Machinegun and Elektra share both firing routines in `ai_weapon_callbacks.cpp`.
+The visible-target checks (`100af630`, `100b5f30`) use the same burst timer.
+Their `_1` variants (`100afa60`, `100b6360`) fire immediately on alignment
+while the enemy is visible. After losing sight, they can fire bursts at
+`points[2]` for half a second. The timeout sets the reason string and then
+clears the result code at the common exit.
+
 Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. Timestamps in object storage slots `0` and `1` are stored as integer tenths of a second (`slot * 0.1f`).
 
 | Weapon (ID) | Callback | Ammo | Aim Offset / Lead | Align Threshold | Skill Firing Gate | Notes / OG Quirks |
@@ -485,6 +498,17 @@ Insertion puts a new candidate before a previous one at equal distance.
 - **`AICallback_R_FightingPros` (`0x100c3830`, `OB_FightingPros`)**: penalizes `senttypes 1,2,3,5,9` by `-1000.0`; for `S_TakeItem`, `-1000.0` (`-300.0` if enemy not visible within `3.0s`), else adds `dot(dir(bot→item), dir(bot→enemy)) * EvaluateBotItemGoalScore` when `dist(bot, enemy) <= dist(bot, item) * 1.7`.
 - **`GetEntityUsableWeaponsMask` (`0x100c0c80`)**: returns the bitmask of non-pistol owned weapons (`aStats[7] & ~1`) that currently have usable ammo (`>= 1`, and `cells > g_cvar_w_sonic_shot_size.numeric_value` for Sonic).
 - **Sentence debug output (`FormatIdealXDataShortDebugLine`, `0x100de3d0`)**: `pXData[0xf]` (`+0x3c`) holds `plus=` (accumulated float score), `pXData[7]` holds `fP=`, and `(pXData[1] >> 2) & 0x3f` holds `ExRu=` (executed rule count).
+
+The generic evasion rule (`100c3430`) starts item scores at a penalty of
+100. If the enemy is visible or the sighting is over three seconds old,
+the rule skips the bonuses when the enemy is farther than 70% of the item
+distance. Otherwise it subtracts 100 times the dot product of the two
+directions, favoring movement away from the enemy. Baster (`1007a510`)
+and Ron (`1008c740`) share a variant that rejects nonzero item subtypes,
+adds a distance bonus weighted by the first operation argument, and uses
+different health bonuses. For the base item rule (`100c1be0`), enemy
+health below 75 triggers a deliberate fallthrough in the reconstruction:
+subtype 3 receives `100 - hp` twice, subtype 2 once.
 
 ## 8. Rocket Jumping (`CheckBotCanRocketJump`, `0x100e1a30`)
 
@@ -622,6 +646,19 @@ The [node writer and parser](../decomp/src/ShineEng/waypoint_nodes.cpp)
 trigger's target separately, but all four `trigger0targetname` through
 `trigger3targetname` descriptors use offset `0x38`. The original table at
 `10186150` contains 161 named descriptors and a sentinel.
+
+`PruneWaypointEnvironmentPoints` (`10107e00`) leaves fewer than three
+samples alone and delegates ladders to a separate pruner. Four passes
+eliminate isolated samples outside a 24-unit horizontal neighborhood.
+For pairs within 18 horizontal units and more than 18 vertical units
+apart, the pruner compares distance to the node, breaking close ties
+by vertical separation from the origin. It compacts the survivors in order.
+
+`CheckGroundTraceWorldAndObjects` (`10109120`) traces a 26-by-26 box
+62 units down at the center and at four corners offset by 16 units.
+Only the corners count starting in solid as a hit on a full-length trace.
+With no center hit, the result distinguishes all corners (6), an opposing
+pair (7), other support (8), and no support (9).
 
 The [reference map](../decomp/src/ShineEng/server_waypoints.cpp) occupies
 `0xb14c` bytes at collision world offset `+0x424`. The spatial grid uses

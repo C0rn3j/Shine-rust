@@ -39087,6 +39087,12 @@
           "va": "0x100cb4a0",
           "end_va": "0x100cb518",
           "symbol": "?AllocateIdealObjectIndexedSlot@CIdealWorld@@QAEPAUCIdealObject@@I@Z"
+        },
+        {
+          "name": "CIdealWorld::FindIdealObjectInHashBucket",
+          "va": "0x100e2340",
+          "end_va": "0x100e2601",
+          "symbol": "?FindIdealObjectInHashBucket@CIdealWorld@@QAEPAUCIdealObject@@PADHEE@Z"
         }
       ],
       "data": [
@@ -65283,6 +65289,12 @@
           "symbol": "?CheckPointNearWaypointCluster@CWaypointNode@@QAE_NPAMM@Z"
         },
         {
+          "name": "CWaypointNode::PruneWaypointEnvironmentPoints",
+          "va": "0x10107e00",
+          "end_va": "0x101082ce",
+          "symbol": "?PruneWaypointEnvironmentPoints@CWaypointNode@@QAEXPAUCReferenceMap@@@Z"
+        },
+        {
           "name": "CWaypointNode::MergeDenseWaypointCluster",
           "va": "0x101082d0",
           "end_va": "0x10108607",
@@ -65305,6 +65317,12 @@
           "va": "0x10108f80",
           "end_va": "0x10109119",
           "symbol": "?CheckWorldWaypointClusterMergeable@CWaypointNode@@QAE_NPAMPAUCReferenceMap@@@Z"
+        },
+        {
+          "name": "CheckGroundTraceWorldAndObjects",
+          "va": "0x10109120",
+          "end_va": "0x10109534",
+          "symbol": "?CheckGroundTraceWorldAndObjects@@YAHPAM@Z"
         },
         {
           "name": "CheckWaypointClearanceRadius",
@@ -66671,6 +66689,36 @@
           "symbol": "__real@8@3ffeb333333333333000",
           "va": "0x101565b0",
           "size": 8
+        },
+        {
+          "symbol": "__real@8@4003c000000000000000",
+          "va": "0x101573a8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40089000000000000000",
+          "va": "0x1015ab8c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@40039000000000000000",
+          "va": "0x10159e10",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4007a200000000000000",
+          "va": "0x1015ab78",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffbccccccccccccd000",
+          "va": "0x10156418",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@c0039000000000000000",
+          "va": "0x1015b94c",
+          "size": 4
         }
       ]
     },
@@ -73438,6 +73486,18 @@
         "/GX"
       ],
       "functions": [
+        {
+          "name": "AICallback_MACHINEGUN_Fire_Check",
+          "va": "0x100af630",
+          "end_va": "0x100afa05",
+          "symbol": "_AICallback_MACHINEGUN_Fire_Check"
+        },
+        {
+          "name": "AICallback_MACHINEGUN_Fire_Check_1",
+          "va": "0x100afa60",
+          "end_va": "0x100afff3",
+          "symbol": "_AICallback_MACHINEGUN_Fire_Check_1"
+        },
         {
           "name": "AICallback_SHOTGUN_Fire_Check",
           "va": "0x100b0050",
@@ -83669,6 +83729,12 @@
           "symbol": "_GetEnemyEstimatedEffectiveHealth"
         },
         {
+          "name": "AICallback_R_BaseGetItem",
+          "va": "0x100c1be0",
+          "end_va": "0x100c2388",
+          "symbol": "_AICallback_R_BaseGetItem"
+        },
+        {
           "name": "AICallback_R_TakeItem",
           "va": "0x100c23e0",
           "end_va": "0x100c2678",
@@ -83691,6 +83757,12 @@
           "va": "0x100c3370",
           "end_va": "0x100c33d2",
           "symbol": "_AICallback_R_Landing"
+        },
+        {
+          "name": "AICallback_R_FightingEvas",
+          "va": "0x100c3430",
+          "end_va": "0x100c37da",
+          "symbol": "_AICallback_R_FightingEvas"
         },
         {
           "name": "AICallback_R_FightingPros",
@@ -84214,6 +84286,26 @@
           "symbol": "??_C@_0M@BEKK@OB_FindItem?$AA@",
           "va": "0x1017ccb0",
           "size": 12
+        },
+        {
+          "symbol": "__real@8@3ffeb333333333333000",
+          "va": "0x101565b0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4001a000000000000000",
+          "va": "0x101566a0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffd9999999999999800",
+          "va": "0x10156588",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@4004a000000000000000",
+          "va": "0x101566a8",
+          "size": 8
         }
       ]
     },
@@ -91764,6 +91856,12 @@
       ],
       "functions": [
         {
+          "name": "AICallback_R_Baster_FightingEvas",
+          "va": "0x1007a510",
+          "end_va": "0x1007a8fe",
+          "symbol": "_AICallback_R_Baster_FightingEvas"
+        },
+        {
           "name": "AICallback_R_Mario_BaseOrgCtrl",
           "va": "0x10080620",
           "end_va": "0x1008084d",
@@ -95343,6 +95441,127 @@
           "symbol": "??_C@_0N@CCAL@CTFRules?4scr?$AA@",
           "va": "0x10174048",
           "size": 13
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/client_surface_marks.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "ParsePipeDelimitedFloatVectors",
+          "va": "0x1000a5d0",
+          "end_va": "0x1000a7d5",
+          "symbol": "?ParsePipeDelimitedFloatVectors@CClientGame@@QAEXPAUCLightStyle@@PAD@Z"
+        },
+        {
+          "name": "ClientProjectSurfaceMark",
+          "va": "0x1000ad30",
+          "end_va": "0x1000b1ff",
+          "symbol": "?ClientProjectSurfaceMark@ClientEffects@@QAEXHPAM0M0HMH@Z",
+          "eh": {
+            "code": "0x10150e50",
+            "data": "0x1015d038"
+          }
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_C@_0M@OPBM@?$CFf?5?$CFf?5?$CFf?5?$CFf?$AA@",
+          "va": "0x1016a680",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_06KHKC@TArray?$AA@",
+          "va": "0x1016a678",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_0CD@IBAA@F?3?2prejects?2shine2?2Shared?2TArray@",
+          "va": "0x1016a654",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0N@CJFH@mnMax?$DO?$DNmnUse?$AA@",
+          "va": "0x1016a644",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0DH@BNFK@Assert?3?5Shine?5fatal?5error?5?$DM?$CFs?$DO?4?5@",
+          "va": "0x10169f0c",
+          "size": 55
+        },
+        {
+          "symbol": "??_C@_0ED@LMEF@F?3?2prejects?2shine2?2ShineDll?2engi@",
+          "va": "0x1016a600",
+          "size": 67
+        },
+        {
+          "symbol": "??_C@_0BD@HCEO@ls?9?$DOmap?4Num?$CI?$CJ?5?$DN?$DN?5n?$AA@",
+          "va": "0x1016a5ec",
+          "size": 19
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0EB@HJDE@F?3?2prejects?2shine2?2ShineDll?2engi@",
+          "va": "0x1016a73c",
+          "size": 65
+        },
+        {
+          "symbol": "??_C@_0L@MAAC@radius?5?$DO?50?$AA@",
+          "va": "0x1016a730",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_09IDLH@NumEf?5?$DO?50?$AA@",
+          "va": "0x1016a724",
+          "size": 10
+        },
+        {
+          "symbol": "__real@8@3fff8000000000000000",
+          "va": "0x10156420",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c003a000000000000000",
+          "va": "0x101564bc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006ff00000000000000",
+          "va": "0x10156450",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "_?functionName@?1??ClientProjectSurfaceMark@ClientEffects@@QAEXHPAM0M0HMH@Z@4QBDB",
+          "va": "0x101564a0",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
         }
       ]
     }

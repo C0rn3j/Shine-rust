@@ -349,6 +349,126 @@ float EvaluateEnemyThreatPower(CIdealObject* state, float* delta) {
     return score;
 }
 
+void AICallback_R_BaseGetItem(CIdealObject* obj) {
+    if (!obj) return;
+    CIdealOperationEntry* op = (CIdealOperationEntry*)((CIdealRule*)obj)->field74;
+    if (!op) return;
+    CEntity* bot = obj->world->owner;
+    if (!bot) return;
+    CPlayerState* ps = bot->playerState;
+    switch (op->prototype->objectType) {
+    case 6: {
+        if (!op->target || op->target->entityType != 55) return;
+        CIdealObject* state = obj->GetCircumstance("C_ItemState", op->target);
+        if (state && state->key) {
+            float time = state->ReadFloat(1);
+            if (time > g_flServer_game_time + 5) op->score -= 1500;
+            else if (time > g_flServer_game_time) op->score -= (time + 5 - g_flServer_game_time) * 100;
+        }
+        float score = EvaluateBotItemGoalScore(op->target->spawnParam, bot);
+        op->score += score * (*(float*)&op->args[0] + 1);
+        break;
+    }
+    case 3:
+        switch (op->prototype->subtype) {
+        case 3:
+            if (!op->target || op->target->entityType != 55) return;
+            switch (op->target->spawnParam) {
+            case 17:
+                if ((ps->stats[7] & 64) && ps->ammo[2] >= 40) op->score += 10;
+                else if ((ps->stats[7] & 8) && ps->ammo[4] >= 5) op->score += 10;
+                else if ((ps->stats[7] & 32) && ps->ammo[1] >= 5) op->score += 10;
+                else if (!(ps->stats[7] & 2)) op->score += 40;
+                else op->score += 80 - ps->ammo[3];
+                break;
+            case 18:
+                if ((ps->stats[7] & 64) && ps->ammo[2] >= 40) op->score += 10;
+                else if ((ps->stats[7] & 8) && ps->ammo[4] >= 5) op->score += 10;
+                else if ((ps->stats[7] & 32) && ps->ammo[1] >= 5) op->score += 10;
+                else if (!(ps->stats[7] & 4)) op->score += 60;
+                else op->score += 60 - ps->ammo[0];
+                break;
+            case 20:
+                if ((ps->stats[7] & 32) && ps->ammo[1] >= 5) op->score += 10;
+                else if (!(ps->stats[7] & 8)) op->score += 130;
+                else op->score += 55 - ps->ammo[4];
+                break;
+            case 14:
+                if (!(ps->stats[7] & 64)) op->score += 75;
+                else op->score += 80 - ps->ammo[2];
+                break;
+            }
+            break;
+        case 1:
+            if (!op->target || op->target->entityType != 55) return;
+            switch (op->target->spawnParam) {
+            case 5: op->score += 200 - ps->ammo[3]; break;
+            case 6: op->score += 100 - ps->ammo[0]; break;
+            case 7: op->score += 60 - ps->ammo[1]; break;
+            case 8: op->score += 60 - ps->ammo[4]; break;
+            case 9: op->score += (200 - ps->ammo[2]) * 0.3; break;
+            case 10: op->score += 100 - ps->ammo[5]; break;
+            }
+            break;
+        case 0: {
+            if (!op->target || op->target->entityType != 55) return;
+            CIdealObject* state = obj->GetCircumstance("C_ItemState", op->target);
+            if (state && state->key) {
+                float time = state->ReadFloat(1);
+                if (time > g_flServer_game_time) op->score -= (time - g_flServer_game_time) * 30;
+            }
+            float hp = bot->health;
+            if (hp < 25) op->score += 200;
+            else if (hp < 50) op->score += 100;
+            else if (hp < 75) op->score += 40;
+            else if (hp < 100) op->score += 105 - hp;
+            break;
+        }
+        }
+        break;
+    case 1:
+        switch (op->prototype->subtype) {
+        case 2: case 3: {
+            if (!ps->stats[7]) op->score -= 120;
+            else if (!(ps->stats[7] & 0x170)) op->score -= 20;
+            if (ps->stats[4] < 20 && bot->health < 25) op->score -= 100;
+            else if (ps->stats[4] >= 50 && bot->health >= 25) op->score += 40;
+            else op->score -= 50;
+            if (bot->health < 20) op->score -= 100;
+            else if (bot->health < 40) op->score -= 20;
+            else op->score += 40;
+            if (bot->health > 75) op->score += 40;
+            if (!op->target) return;
+            CIdealCircumstance* state = (CIdealCircumstance*)obj->GetCircumstance("C_EnemyState", op->target);
+            if (!state || !state->key) return;
+            float hp = state->ReadFloat(6);
+            if (hp < bot->health) op->score += 40;
+            if (hp < 75) {
+                switch (op->prototype->subtype) {
+                case 3: op->score += 100 - hp;  // Falls through: subtype 3 scores twice.
+                case 2: op->score += 100 - hp; break;
+                }
+            }
+            float power = EvaluateBotCombatPower(bot);
+            float delta[3];
+            // VC6 keeps X on the x87 stack while copying Y and Z as DWORDs.
+            float x = state->points[0][0];
+            unsigned y = *(unsigned*)&state->points[0][1];
+            *(unsigned*)&delta[2] = *(unsigned*)&state->points[0][2];
+            *(unsigned*)&delta[1] = y;
+            delta[0] = x - bot->origin[0];
+            delta[1] = delta[1] - bot->origin[1];
+            delta[2] = delta[2] - bot->origin[2];
+            float threat = EvaluateEnemyThreatPower(state, delta);
+            if (power > threat) op->score = op->score + (power - threat) * 0.1 + 40.0;
+            else if (power < threat * 0.8) op->score -= (threat - power) * 0.1 + 40.0;
+            break;
+        }
+        }
+        break;
+    }
+}
+
 void AICallback_R_TakeItem(CIdealObject* obj) {
     if (!obj) return;
     CIdealOperationEntry* op = (CIdealOperationEntry*)((CIdealRule*)obj)->field74;
@@ -547,6 +667,54 @@ static inline void GetCombatDirections(CEntity* bot, CEntity* item, float* toIte
     enemyDelta[2] = bot->enemy->origin[2] - bot->origin[2];
     enemyDist = NormalizeDirection(enemyDelta, toEnemy);
     itemDist = NormalizeDirection(itemDelta, toItem);
+}
+
+void AICallback_R_FightingEvas(CIdealRule* rule) {
+    if (!rule) return;
+    CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74;
+    if (!op) return;
+    CEntity* bot = rule->world->owner;
+    if (!bot) return;
+    CPlayerState* ps = bot->playerState;
+    switch (op->prototype->objectType) {
+    // VC6 folds cases 1, 3, 5 and 9. Case 2 has a separate jump target.
+    case 1: op->score -= 1000; break;
+    case 2: op->score = (float)(op->score - 1000); break;
+    case 3: case 5: case 9: op->score -= 1000; break;
+    case 6:
+        op->score -= 100;
+        if (bot->enemy) {
+            CIdealCircumstance* state = (CIdealCircumstance*)rule->GetCircumstance("C_EnemyState", bot->enemy);
+            if (state && op->target && state->key) {
+                int visible = (int)state->lastValue;
+                float time = state->ReadFloat(11);
+                if (visible == 1 || g_flServer_game_time - time > 3) {
+                    float toItem[3], toEnemy[3], itemDist, enemyDist;
+                    GetCombatDirections(bot, op->target, toItem, toEnemy, itemDist, enemyDist);
+                    if (enemyDist > itemDist * 0.7) return;
+                    float dot = toEnemy[0]*toItem[0] + toEnemy[1]*toItem[1] + toEnemy[2]*toItem[2];
+                    op->score -= dot * 100;
+                }
+            }
+        }
+        if (!op->target || op->target->entityType != 55) return;
+        switch (op->target->spawnParam) {
+        case 14: case 15: case 16: case 17: case 18: case 20: case 22: case 25:
+            if (!ps->stats[7]) op->score += 250;
+            break;
+        case 0:
+            if (!ps->autoHealActive) {
+                op->score += 100;
+                if (bot->health < 50) op->score += 50;
+                if (bot->health < 25) op->score += 10;
+            }
+            break;
+        case 1: case 2: case 3: case 4:
+            if (bot->health < 25) op->score += 200;
+            else if (bot->health < 50) op->score += 100;
+            break;
+        }
+    }
 }
 
 void AICallback_R_FightingPros(CIdealRule* rule) {

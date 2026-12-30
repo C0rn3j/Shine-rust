@@ -82,6 +82,11 @@ children in reverse registration order and marks the last child with `!`.
 `CLightStyle::InitializeLightStyleFrames` (`1000a590`) and `FreeArrayAtObject4`
 to the CRT array constructor iterator. The constructor clears the frame array
 of each of 256 light styles without writing the fade owner or current color.
+`CClientGame::ParsePipeDelimitedFloatVectors` (`1000a5d0`) replaces the
+frames with colors parsed between adjacent `|` delimiters. One value
+produces grayscale, two supply red and green with blue set to one, and
+three supply RGB. All three cases set alpha to one. Other conversion counts
+retry the same field without advancing, including four successful conversions.
 The separate `LightThink` callback (`1011e0b0`, registered at `1011e070`)
 sets the next think time to server game time plus the double constant 0.1.
 

@@ -986,6 +986,82 @@ int CWaypointNode::MergeGlobalWaypointClusters() {
 }
 // Ground probes
 
+int CheckGroundTraceWorldAndObjects(float* pos) {
+    Vector3 start, end;
+    int hit[5];
+    ServerTraceResult result;
+    hit[0] = 1;
+    hit[1] = 1;
+    hit[2] = 1;
+    hit[3] = 1;
+    hit[4] = 1;
+    Vector3 low = {-13, -13, 0}, high = {13, 13, 0};
+    CopyPoint(end, pos);
+    end[2] -= 62;
+    result = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(pos, low, high, end, 0, 0x2010103, 0);
+    if (result.fraction == 1) hit[4] = 0;
+
+    CopyPoint(start, pos);
+    start[0] -= 16;
+    start[1] -= 16;
+    CopyPoint(end, start);
+    end[2] -= 62;
+    result = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(start, low, high, end, 0, 0x2010103, 0);
+    if (!result.startSolid && result.fraction == 1) hit[0] = 0;
+
+    CopyPoint(start, pos);
+    start[0] -= 16;
+    start[1] += 16;
+    CopyPoint(end, start);
+    end[2] -= 62;
+    result = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(start, low, high, end, 0, 0x2010103, 0);
+    if (!result.startSolid && result.fraction == 1) hit[1] = 0;
+
+    CopyPoint(start, pos);
+    start[0] += 16;
+    start[1] -= 16;
+    CopyPoint(end, start);
+    end[2] -= 62;
+    result = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(start, low, high, end, 0, 0x2010103, 0);
+    if (!result.startSolid && result.fraction == 1) hit[2] = 0;
+
+    CopyPoint(start, pos);
+    start[0] += 16;
+    start[1] += 16;
+    CopyPoint(end, start);
+    end[2] -= 62;
+    result = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(start, low, high, end, 0, 0x2010103, 0);
+    if (!result.startSolid && result.fraction == 1) hit[3] = 0;
+
+    int code = 0;
+    if (hit[0] & hit[1] & hit[2] & hit[3] & hit[4])
+        code = 0;
+    else if (!hit[4]) {
+        // Repeating the sum keeps VC6's ECX result for the 8/9 cases.
+        if (hit[0] + hit[1] + hit[2] + hit[3] == 4) return 6;
+        if ((hit[0] & hit[3]) || (hit[1] & hit[2])) return 7;
+        if (hit[0] + hit[1] + hit[2] + hit[3] > 0) return 8;
+        return 9;
+    } else
+        switch (hit[0] + hit[1] + hit[2] + hit[3]) {
+        case 0:
+            return 0;
+        case 1:
+            code = 1;
+            break;
+        case 2:
+            code = 2;
+            break;
+        case 3:
+            code = 3;
+            break;
+        case 4:
+            code = 4;
+            break;
+        }
+    return code;
+}
+
 int CheckGroundTraceObjectsOnly(float* pos) {
     Vector3 start, end;
     int hit[5];
@@ -1159,6 +1235,93 @@ static inline bool WithinXY(const float* a, const float* b, float limit) {
     float y = a[1] - b[1];
     if (fabs(y) > limit) return false;
     return x * x + y * y <= limit * limit;
+}
+
+// VC6 reuses the squared length's stack slot for the mantissa lookup.
+static inline float WaypointPruneSqrt(float square) {
+    unsigned& bits = *(unsigned*)&square;
+    if (!bits) return 0;
+    bits = WaypointRootBits(bits);
+    return square;
+}
+
+void CWaypointNode::PruneWaypointEnvironmentPoints(CReferenceMap* map) {
+    if (envPointCount < 3) return;
+    if (poiType == 7) {
+        PruneIsolatedLadderEnvironmentPoints(map);
+        return;
+    }
+    char keep[256];
+    memset(keep, 1, sizeof(keep));
+    int i, j;
+    for (int pass = 0; pass < 4; ++pass) {
+        for (i = 0; i < envPointCount; ++i) {
+            if (!keep[i]) continue;
+            bool nearby = false;
+            for (j = 0; j < envPointCount; ++j) {
+                if (i == j || !keep[j]) continue;
+                if (!WithinXY(envPoints[i], envPoints[j], 24)) continue;
+                nearby = true;
+                if (!WithinXY(envPoints[i], envPoints[j], 18)) continue;
+                float height = envPoints[i][2] - envPoints[j][2];
+                // The DLL emits separate copies of the tie-break for the two height directions.
+                if (height > 18) {
+                    float vertical1 = envPoints[i][2] - origin[2];
+                    float vertical2 = envPoints[j][2] - origin[2];
+                    double zDiff = fabs(fabs(vertical1) - fabs(vertical2));
+                    float x1 = envPoints[i][0] - origin[0], y1 = envPoints[i][1] - origin[1],
+                          z1 = envPoints[i][2] - origin[2];
+                    float d1 = WaypointPruneSqrt(x1 * x1 + y1 * y1 + z1 * z1);
+                    float x2 = envPoints[j][0] - origin[0], y2 = envPoints[j][1] - origin[1],
+                          z2 = envPoints[j][2] - origin[2];
+                    float d2 = WaypointPruneSqrt(x2 * x2 + y2 * y2 + z2 * z2);
+                    if (fabs(fabs(d1) - fabs(d2)) > zDiff * 0.1) {
+                        if (d1 > d2)
+                            keep[i] = 0;
+                        else
+                            keep[j] = 0;
+                    } else {
+                        if (fabs(vertical1) > fabs(vertical2))
+                            keep[i] = 0;
+                        else
+                            keep[j] = 0;
+                    }
+                    if (!keep[i]) break;
+                } else if (height < -18) {
+                    float vertical1 = envPoints[i][2] - origin[2];
+                    float vertical2 = envPoints[j][2] - origin[2];
+                    double zDiff = fabs(fabs(vertical1) - fabs(vertical2));
+                    float x1 = envPoints[i][0] - origin[0], y1 = envPoints[i][1] - origin[1],
+                          z1 = envPoints[i][2] - origin[2];
+                    float d1 = WaypointPruneSqrt(x1 * x1 + y1 * y1 + z1 * z1);
+                    float x2 = envPoints[j][0] - origin[0], y2 = envPoints[j][1] - origin[1],
+                          z2 = envPoints[j][2] - origin[2];
+                    float d2 = WaypointPruneSqrt(x2 * x2 + y2 * y2 + z2 * z2);
+                    if (fabs(fabs(d1) - fabs(d2)) > zDiff * 0.1) {
+                        if (d1 > d2)
+                            keep[i] = 0;
+                        else
+                            keep[j] = 0;
+                    } else {
+                        if (fabs(vertical1) > fabs(vertical2))
+                            keep[i] = 0;
+                        else
+                            keep[j] = 0;
+                    }
+                    if (!keep[i]) break;
+                }
+            }
+            if (!nearby) keep[i] = 0;
+        }
+    }
+    j = 0;
+    for (i = 0; i < envPointCount; ++i) {
+        if (keep[i]) {
+            CopyPoint(envPoints[j], envPoints[i]);
+            ++j;
+        }
+    }
+    envPointCount = j;
 }
 
 void CWaypointNode::RelaxAndRepositionWorldWaypoints(CReferenceMap* map) {

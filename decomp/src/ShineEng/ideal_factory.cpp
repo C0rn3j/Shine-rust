@@ -84,10 +84,9 @@ static inline unsigned char ObjectHash(int key, unsigned char type, unsigned cha
     return bytes[0] + bytes[1] + bytes[2] + bytes[3] + type + mode;
 }
 
-static inline CIdealObject* NextObject(ShineIntrusiveLink*& link) {
-    CIdealObject* object = (CIdealObject*)((char*)link - 0x20);
+static inline void NextObject(ShineIntrusiveLink*& link, CIdealObject*& object) {
+    object = (CIdealObject*)((char*)link - 0x20);
     link = link->next;
-    return object;
 }
 
 CIdealObject* CIdealWorld::FindIdealObjectInHashBucket(char* name, int key, unsigned char type,
@@ -108,13 +107,13 @@ CIdealObject* CIdealWorld::FindIdealObjectInHashBucket(char* name, int key, unsi
         if (key) {
             if (name) {
                 while (link != head) {
-                    obj = NextObject(link);
+                    NextObject(link, obj);
                     if (key == obj->key && mode == obj->mode && !_stricmp(obj->name, name) &&
                         !obj->deleted) goto cache;
                 }
             } else {
                 while (link != head) {
-                    obj = NextObject(link);
+                    NextObject(link, obj);
                     if (key == obj->key && !obj->deleted) {
                         if (!obj->name) goto cache;
                         return obj;
@@ -123,7 +122,7 @@ CIdealObject* CIdealWorld::FindIdealObjectInHashBucket(char* name, int key, unsi
             }
         } else if (name) {
             while (link != head) {
-                obj = NextObject(link);
+                NextObject(link, obj);
                 if (mode == obj->mode && !_stricmp(obj->name, name) && !obj->deleted) {
                     if (!obj->key) goto cache;
                     return obj;
@@ -131,7 +130,7 @@ CIdealObject* CIdealWorld::FindIdealObjectInHashBucket(char* name, int key, unsi
             }
         } else {
             while (link != head) {
-                obj = NextObject(link);
+                NextObject(link, obj);
                 if (!obj->deleted) return obj;
             }
         }

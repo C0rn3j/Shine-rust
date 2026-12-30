@@ -15,7 +15,7 @@ void __cdecl AICallback_R_Baster_TakeItem(CIdealObject*);
 void __cdecl AICallback_R_Baster_Fighting(CIdealObject*, int);
 void __cdecl AICallback_R_Baster_BaseOrgCtrl(CIdealObject*);
 void __cdecl AICallback_R_Baster_Fighting_Control(CIdealObject*);
-void __cdecl AICallback_R_Baster_FightingEvas(CIdealObject*);
+void __cdecl AICallback_R_Baster_FightingEvas(CIdealRule*);
 void __cdecl AICallback_R_Baster_FightingPros(CIdealObject*);
 void __cdecl AICallback_R_Baster_FightingDuel(CIdealObject*);
 void __cdecl AICallback_Mario_Fighting_Control_Think(CIdealObject*, int);

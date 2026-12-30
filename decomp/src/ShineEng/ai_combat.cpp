@@ -1316,7 +1316,7 @@ void AICallback_R_Lr300_FightingEvas(CIdealRule* rule) {
     }
 }
 
-void AICallback_R_Ron_FightingEvas(CIdealRule* rule) {
+static __forceinline void ScoreEvasionItem(CIdealRule* rule) {
     if (!rule) return;
     Operation* op = (Operation*)rule->field74;
     if (!op) return;
@@ -1384,6 +1384,9 @@ void AICallback_R_Ron_FightingEvas(CIdealRule* rule) {
         }
     }
 }
+
+void AICallback_R_Baster_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule); }
+void AICallback_R_Ron_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule); }
 
 void AICallback_Lr300_Fighting_Control_event_entry(CIdealObject* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Fighting_Control_event_entry") {

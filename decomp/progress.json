@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "e3a3899a6017b50c186c7c6bee28f3326ce9e155",
+  "revision": "9fc6f1802d1eab0a1787eb99ca6896b8062e707b",
   "targets": [
     {
       "name": "RendOGL",
@@ -64440,6 +64440,18 @@
               "reloc_bytes": 8,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "CIdealWorld::FindIdealObjectInHashBucket",
+              "va": "0x100e2340",
+              "end_va": "0x100e2601",
+              "orig_bytes": 705,
+              "comp_bytes": 705,
+              "raw_matched_bytes": 689,
+              "masked_matched_bytes": 705,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -80885,6 +80897,18 @@
               "status": "match"
             },
             {
+              "name": "CWaypointNode::PruneWaypointEnvironmentPoints",
+              "va": "0x10107e00",
+              "end_va": "0x101082ce",
+              "orig_bytes": 1230,
+              "comp_bytes": 1230,
+              "raw_matched_bytes": 1172,
+              "masked_matched_bytes": 1230,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "CWaypointNode::MergeDenseWaypointCluster",
               "va": "0x101082d0",
               "end_va": "0x10108607",
@@ -80929,6 +80953,18 @@
               "raw_matched_bytes": 361,
               "masked_matched_bytes": 409,
               "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CheckGroundTraceWorldAndObjects",
+              "va": "0x10109120",
+              "end_va": "0x10109534",
+              "orig_bytes": 1044,
+              "comp_bytes": 1044,
+              "raw_matched_bytes": 914,
+              "masked_matched_bytes": 1044,
+              "reloc_bytes": 136,
               "exact": true,
               "status": "match"
             },
@@ -82677,6 +82713,30 @@
             "/GX"
           ],
           "functions": [
+            {
+              "name": "AICallback_MACHINEGUN_Fire_Check",
+              "va": "0x100af630",
+              "end_va": "0x100afa05",
+              "orig_bytes": 981,
+              "comp_bytes": 981,
+              "raw_matched_bytes": 831,
+              "masked_matched_bytes": 981,
+              "reloc_bytes": 160,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_MACHINEGUN_Fire_Check_1",
+              "va": "0x100afa60",
+              "end_va": "0x100afff3",
+              "orig_bytes": 1427,
+              "comp_bytes": 1427,
+              "raw_matched_bytes": 1235,
+              "masked_matched_bytes": 1427,
+              "reloc_bytes": 204,
+              "exact": true,
+              "status": "match"
+            },
             {
               "name": "AICallback_SHOTGUN_Fire_Check",
               "va": "0x100b0050",
@@ -87273,6 +87333,18 @@
               "status": "match"
             },
             {
+              "name": "AICallback_R_BaseGetItem",
+              "va": "0x100c1be0",
+              "end_va": "0x100c2388",
+              "orig_bytes": 1960,
+              "comp_bytes": 1960,
+              "raw_matched_bytes": 1643,
+              "masked_matched_bytes": 1960,
+              "reloc_bytes": 324,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "AICallback_R_TakeItem",
               "va": "0x100c23e0",
               "end_va": "0x100c2678",
@@ -87317,6 +87389,18 @@
               "raw_matched_bytes": 86,
               "masked_matched_bytes": 98,
               "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_FightingEvas",
+              "va": "0x100c3430",
+              "end_va": "0x100c37da",
+              "orig_bytes": 938,
+              "comp_bytes": 938,
+              "raw_matched_bytes": 765,
+              "masked_matched_bytes": 938,
+              "reloc_bytes": 176,
               "exact": true,
               "status": "match"
             },
@@ -90658,6 +90742,18 @@
           ],
           "functions": [
             {
+              "name": "AICallback_R_Baster_FightingEvas",
+              "va": "0x1007a510",
+              "end_va": "0x1007a8fe",
+              "orig_bytes": 1006,
+              "comp_bytes": 1006,
+              "raw_matched_bytes": 826,
+              "masked_matched_bytes": 1006,
+              "reloc_bytes": 184,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "AICallback_R_Mario_BaseOrgCtrl",
               "va": "0x10080620",
               "end_va": "0x1008084d",
@@ -91859,6 +91955,43 @@
               "raw_matched_bytes": 578,
               "masked_matched_bytes": 768,
               "reloc_bytes": 220,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/client_surface_marks.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "ParsePipeDelimitedFloatVectors",
+              "va": "0x1000a5d0",
+              "end_va": "0x1000a7d5",
+              "orig_bytes": 517,
+              "comp_bytes": 517,
+              "raw_matched_bytes": 450,
+              "masked_matched_bytes": 517,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClientProjectSurfaceMark",
+              "va": "0x1000ad30",
+              "end_va": "0x1000b1ff",
+              "orig_bytes": 1231,
+              "comp_bytes": 1231,
+              "raw_matched_bytes": 1052,
+              "masked_matched_bytes": 1231,
+              "reloc_bytes": 204,
               "exact": true,
               "status": "match"
             }
