@@ -32,7 +32,7 @@ Verified layout on `/ghidra-mcp/CIdealWorld` (size `10892` bytes):
 ### AI Registration & Dump Globals
 
 - **AI callback registry (`0x10149ba0`):** Registers **170** script callbacks (**163 unique** `AICallback_*` functions across `CTF_*`, `DOM_*`, `ASS_*`, `C_*`, `GL_*`, `RL_*`, `OTHER_*`, `S_*`). Shared stub `0x100041f0` (`SPI_jnmInit`) is reused for 6 callbacks (`GL_Deviation_Check`, `RL_Deviation_Check`, `Debug_Proc`, `C_BotSay`, `S_FindItem`, `S_CheckCombat`).
-- **Entity factory registry (`0x1014a030`, `ecx = 0x1029f840`):** Registers **106** `ShineEntityFactory` creators across 28 allocation sizes (`0x284` `EnemyPredict` .. `0x487c` `BotSay`).
+- **Entity factory registration (`0x1014a030`):** `ECX` points to the individual `ShineEntityFactory`. The registry argument selects `0x1033ccf8` for 101 server factories and `0x10342878` for 5 extended-data factories. The 106 creators use 28 allocation sizes (`0x284` `EnemyPredict` .. `0x487c` `BotSay`).
 - **Team / rule object registry:** `g_idealObjectRegistry` (`0x10342878`, `ShineDualIndexRegistry`) holds `CTF_TeamInfo`, `DOM_TeamInfo`, and `ASS_TeamInfo`.
 - **`CIdealXData_*_TeamInfo` layout note:** `CIdealXData_ASS_TeamInfo` and `CIdealXData_CTF_TeamInfo` (`692` / `0x2b4` bytes each) store `char * pszTeam_name` at `+0x68` (`104`), printed with `%s` right before `nCommander_num` at `+0x70`.
 - **AI dump/load `FILE *` globals:** `g_pFileIdealAssTeamInfo` (`0x103438fc`) / `In` (`0x10343900`), `g_pFileIdealBotSay` (`0x1034395c`) / `In` (`0x10343960`), `g_pFileIdealCtfTeamInfo` (`0x103439bc`), `g_pFileIdealEnemyPredict` (`0x10343a6c`) / `In` (`0x10343a70`), `g_pFileWorldEventHeap` (`0x10348404`), `g_pFileWorldEventHeapMap` (`0x1034840c`).

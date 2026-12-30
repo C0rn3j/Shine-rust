@@ -5,6 +5,31 @@ Target: `Bin/ShineEng.dll`, SHA-256
 Addresses below use image base `0x10000000`. These observations are not
 proof that all startup paths have been traced.
 
+## Static registration before engine startup
+
+The CRT initializer table has 450 non-null pointers at `10168004..10168708`.
+Of these, 435 call an initialization helper and tail-jump to a helper that
+registers cleanup through `RegisterExitCallback` (`10150a1b`). The other 15
+jump directly to an initializer. The [VC6 registration units](../decomp/src/ShineEng/registration/)
+preserve the relative table order of the objects they define. VC6 shares
+destructor guard bits within a translation unit. The AI world and extended
+data classes each share a guard byte between the registry and hierarchy
+node (masks 1 and 2); the name table uses the same pattern for its two arrays.
+
+The calls distinguish 170 tagged AI registrations (`10149ba0`), 106 factories
+(`1014a030`), 100 hierarchy nodes (`1014c1c0`) and 28 named callbacks
+(`10112250`). The factory declarations pass `1033ccf8` for server objects
+and `10342878` for ideal extended data. Some factories appear before their
+registry constructor. Preserve this order when linking. Matching a registration
+verifies the call site; the callback body needs its own comparison.
+
+`ClientInitializeGlobalVectorArrayRecords` (`1000a540`) passes
+`CLightStyle::InitializeLightStyleFrames` (`1000a590`) and `FreeArrayAtObject4`
+to the CRT array constructor iterator. The constructor clears the frame array
+of each of 256 light styles without writing the fade owner or current color.
+The separate `LightThink` callback (`1011e0b0`, registered at `1011e070`)
+sets the next think time to server game time plus the double constant 0.1.
+
 ## Current scope: stop at the renderer boundary
 
 The immediate target is everything up to, but not including, renderer

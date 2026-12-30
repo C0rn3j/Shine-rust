@@ -70,6 +70,7 @@ From `shine-rust/decomp/`:
 ```sh
 python3 scripts/build.py --no-warm            # all targets
 python3 scripts/build.py --target ShineEng --no-warm
+python3 scripts/verify_shineeng.py             # resolve COFF fixups at original VAs
 python3 scripts/diff_func.py                  # all targets
 python3 scripts/diff_func.py --target RendD3D8 -v
 python3 scripts/diff_func.py --write-progress # updates all targets in progress.json
@@ -78,6 +79,21 @@ python3 scripts/diff_func.py --write-progress # updates all targets in progress.
 `--target` accepts `RendOGL`, `ShineEng`, `RendD3D8` or `all` (default); `--config <path>` still selects one config file.
 
 Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--write-progress` updates `decomp/progress.json` (used to generate `decomp/progress.html` and `decomp/progress.svg`).
+
+### ShineEng verification
+
+[`verify_shineeng.py`](scripts/verify_shineeng.py) uses the COFF reader and
+byte comparison in `verify_rendogl.py` with the [engine address map](config/shineeng_addresses.json).
+It resolves each object's local VC6 helper symbols separately, checks pooled
+literals, and compares the `.CRT$XCU` entries in unit order against the original
+initializer table. This checks code at assigned addresses. A complete link
+also needs the remaining code, original data layout, imports and PE metadata.
+
+The [registration units](src/ShineEng/registration/) use `/GX` for the
+exception-aware CRT array iterators. VC6 numbers its `_$E` helpers locally;
+changing declarations can renumber them. Verify the constructor, cleanup
+and guard references before updating any symbol mappings. See
+[startup analysis](../docs/STARTUP-RE.md#static-registration-before-engine-startup).
 
 > Note: `build.py` redirects `wineserver -p` stdio to `DEVNULL` and enforces a 30s timeout on `wine CL.EXE` so headless runs cannot hang on inherited pipes. Pass `--no-warm` for single-unit compiles if you don't want a persistent `wineserver`.
 
