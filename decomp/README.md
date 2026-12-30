@@ -21,13 +21,15 @@ decomp/
 │   ├── ogl_proc.h              # texture procedure structs & vtable (VC6 size checks)
 │   ├── ogl_quantize.h          # color quantization structs (VC6 size checks)
 │   ├── ogl_resfile.h           # resource file cache/handle structs (VC6 size checks)
+│   ├── ogl_shader_eval.h       # shader/deform/fog batch structs (VC6 size checks)
 │   └── ogl_types.h             # typedefs, OGLPlane, OGLVec3, OGLTransformDecomposition
 ├── src/RendOGL/
 │   ├── color_quantize.cpp      # median-cut color quantization unit (16 functions)
 │   ├── math_util.cpp           # math/matrix/plane helper unit (14 functions)
 │   ├── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
 │   ├── qgl_log.cpp             # OpenGL/WGL call-logging wrappers & toggle (502 functions)
-│   └── resource_file.cpp       # resource file cache/lookup/LZSS helpers (19 functions)
+│   ├── resource_file.cpp       # resource file cache/lookup/LZSS helpers (19 functions)
+│   └── shader_eval.cpp         # shader color/deform/texcoord/fog batch eval (29 functions)
 ├── progress.json               # versioned match snapshot (feeds decomp/progress.html)
 ├── scripts/
 │   ├── build.py                # compiles units with MSVC 6.0 SP4/SP5 under Wine
@@ -59,7 +61,7 @@ Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--wri
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**Total:** **559 / 569** tracked functions matched | **48,456 / 52,855** exact bytes (91.7%) | **49,863 / 52,855** masked bytes (94.3%) | **8.91%** of `RendOGL.dll` code bytes (543,999 B across 1,680 code functions) | **33.27%** of code functions.
+**Total:** **580 / 598** tracked functions matched | **52,225 / 59,538** exact bytes (87.7%) | **55,237 / 59,538** masked bytes (92.8%) | **9.60%** of `RendOGL.dll` code bytes (543,999 B across 1,680 code functions) | **34.52%** of code functions.
 
 ### `src/RendOGL/math_util.cpp` (11 / 14 matched — 1,415 / 3,930 B exact)
 
@@ -154,5 +156,41 @@ Complete contiguous OpenGL/WGL call-logging unit (`0x20060a80..0x2006bf01`):
 | `OGLResourceFileHandle::GetResourceEntryLengthByName` | `0x20085dd0` | 25 B | **MATCH** (25/25 masked, 8B reloc) |
 | `DecompressResourceLzssSharedState` | `0x20085df0` | 372 B | 64/372 B (17.2%) — WIP |
 | `DecompressResourceLzss` | `0x20085f70` | 44 B | **MATCH** (44/44 masked, 20B reloc) |
+
+### `src/RendOGL/shader_eval.cpp` (21 / 29 matched — 3,769 / 6,683 B exact)
+
+Covers the contiguous shader vertex/color/deform/texcoord/fog batch evaluation cluster at `0x20042f70..0x20044f8b` (skipping `DeformVerticesAlongNormalsWave` at `0x200432f0`). Preserves the original engine bug in `ApplyAlphaGenWaveformToBatchColors` (`dst = base + offset + 3; dst[3] = a;`) and merges Ghidra's split `0x20044250` + `0x20044260` into `TransformVertexTexcoords` (96 B).
+
+| Function | VA | Size | Result |
+|---|---:|---:|---|
+| `BatchColorFillFromEntityRgba` | `0x20042f70` | 103 B | **MATCH** (103/103 masked, 28B reloc) |
+| `BatchColorFillFromEntityRgbaZeroFlag` | `0x20042fe0` | 110 B | **MATCH** (110/110 masked, 28B reloc) |
+| `BatchAlphaFillFromEntityAlpha` | `0x20043050` | 63 B | **MATCH** (63/63 masked, 24B reloc) |
+| `BatchAlphaFillFromEntityOneMinusAlpha` | `0x20043090` | 69 B | **MATCH** (69/69 masked, 24B reloc) |
+| `GenerateVertDecayAlpha` | `0x200430e0` | 245 B | 67/245 B (27.3%) — WIP |
+| `ApplyRgbGenWaveformToBatchColors` | `0x200431e0` | 150 B | **MATCH** (150/150 masked, 52B reloc) |
+| `ApplyAlphaGenWaveformToBatchColors` | `0x20043280` | 97 B | **MATCH** (97/97 masked, 32B reloc; preserves double `+3` bug) |
+| `ApplyVertexWaveDeformPosition` | `0x20043800` | 205 B | **MATCH** (205/205 masked, 40B reloc) |
+| `DeformVerticesAlongNormalsWaveWithTexcoords` | `0x200438d0` | 407 B | 291/407 B (71.5%) — stack alignment WIP |
+| `DeformVerticesFromCenter` | `0x20043a70` | 324 B | 179/324 B (55.2%) — `FastSqrt` check WIP |
+| `ComputeEnvironmentMapTexcoords` | `0x20043bc0` | 307 B | 97/307 B (31.5%) — WIP |
+| `ComputeSphereMapModelviewTexcoords` | `0x20043d00` | 212 B | **MATCH** (212/212 masked, 64B reloc) |
+| `ComputeSphereMapEntityAxisTexcoords` | `0x20043de0` | 219 B | **MATCH** (219/219 masked, 44B reloc) |
+| `ApplyPositionWaveToTexcoords` | `0x20043ec0` | 205 B | **MATCH** (205/205 masked, 56B reloc) |
+| `ScaleVertexTexcoords` | `0x20043f90` | 74 B | **MATCH** (74/74 masked, 20B reloc) |
+| `ScrollVertexTexcoords` | `0x20043fe0` | 165 B | 152/165 B (92.1%) — `uv` init scheduling WIP |
+| `OffsetVertexTexcoords` | `0x20044090` | 90 B | **MATCH** (90/90 masked, 20B reloc) |
+| `RotateVertexTexcoords` | `0x200440f0` | 213 B | 208/213 B (97.7%) — 5-byte scheduling diff |
+| `StretchVertexTexcoords` | `0x200441d0` | 118 B | **MATCH** (118/118 masked, 44B reloc) |
+| `TransformVertexTexcoords` | `0x20044250` | 96 B | **MATCH** (96/96 masked, 20B reloc; merges `0x20044250`+`0x20044260`) |
+| `ApplyTwoPartFogAdditiveRgb` | `0x200442b0` | 145 B | **MATCH** (145/145 masked, 68B reloc) |
+| `ApplyTwoPartFogAttenuationRgb` | `0x20044350` | 86 B | **MATCH** (86/86 masked, 36B reloc) |
+| `ApplySinglePassFogVertexColors` | `0x200443b0` | 83 B | **MATCH** (83/83 masked, 36B reloc) |
+| `ComputeBatchVertexFogFactors` | `0x20044410` | 601 B | 403/601 B (67.1%) — 1-slot stack shift WIP |
+| `GenerateFogVertexTexcoords` | `0x20044670` | 652 B | 208/652 B (31.9%) — WIP |
+| `LookupFogFactor` | `0x20044900` | 146 B | **MATCH** (146/146 masked, 56B reloc) |
+| `AttenuateVertexRgbByFog` | `0x200449a0` | 523 B | **MATCH** (523/523 masked, 136B reloc) |
+| `AttenuateVertexAlphaByFog` | `0x20044bb0` | 388 B | **MATCH** (388/388 masked, 120B reloc) |
+| `AttenuateVertexRgbaByFog` | `0x20044d40` | 587 B | **MATCH** (587/587 masked, 144B reloc) |
 
 See [progress.html](https://c0rn3j.github.io/Shine-rust/decomp/progress.html) for the full per-function table.
