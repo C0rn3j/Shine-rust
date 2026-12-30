@@ -98,6 +98,11 @@ returns early without a geometry interface. The successful path leaves
 the cleared generation from `0x1013ae40` in EAX. The C++ unsigned return
 type is inferred because the callers ignore that value.
 
+`A3DSoundBackendInit` (`0x10138d50`) requests `IID_IA3d4` from
+`CLSID_A3dApi` (`0x1015c6d8`). The preceding `CLSID_A3d` is a distinct
+class. The eleven consecutive SDK identifiers include earlier interface
+versions and the source, list and material interfaces.
+
 The initial channel allocation clears only four bytes per channel. A3D
 interprets two float-sized arguments of the shared play interface as
 velocity and angle pointers. The source creation calls pass mode zero,

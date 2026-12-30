@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "0512385f334550b06c2ba7160497347945d00c09",
+  "revision": "f733b4f55f02e5419c0473a065c6275b717340d0",
   "targets": [
     {
       "name": "RendOGL",
@@ -84934,6 +84934,18 @@
               "status": "match"
             },
             {
+              "name": "CSFlagObject::~CSFlagObject",
+              "va": "0x10064db0",
+              "end_va": "0x10064de7",
+              "orig_bytes": 55,
+              "comp_bytes": 55,
+              "raw_matched_bytes": 43,
+              "masked_matched_bytes": 55,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "CSFlagObject::OnSpawn",
               "va": "0x10064df0",
               "end_va": "0x10065106",
@@ -84942,6 +84954,18 @@
               "raw_matched_bytes": 649,
               "masked_matched_bytes": 790,
               "reloc_bytes": 144,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSFlagObject::Pickup",
+              "va": "0x10065110",
+              "end_va": "0x1006516b",
+              "orig_bytes": 91,
+              "comp_bytes": 91,
+              "raw_matched_bytes": 83,
+              "masked_matched_bytes": 91,
+              "reloc_bytes": 8,
               "exact": true,
               "status": "match"
             },
@@ -89112,6 +89136,18 @@
               "reloc_bytes": 156,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "AICallback_EE_WOMAN_Go_GetTargetsFild",
+              "va": "0x100a2870",
+              "end_va": "0x100a2b11",
+              "orig_bytes": 673,
+              "comp_bytes": 673,
+              "raw_matched_bytes": 601,
+              "masked_matched_bytes": 673,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -89677,6 +89713,30 @@
               "raw_matched_bytes": 1620,
               "masked_matched_bytes": 1836,
               "reloc_bytes": 236,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/resource_directory.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "CResourceFile::ResourceFileOpenAndReadDirectory",
+              "va": "0x1014d230",
+              "end_va": "0x1014d588",
+              "orig_bytes": 856,
+              "comp_bytes": 856,
+              "raw_matched_bytes": 744,
+              "masked_matched_bytes": 856,
+              "reloc_bytes": 112,
               "exact": true,
               "status": "match"
             }

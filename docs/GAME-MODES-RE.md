@@ -44,6 +44,14 @@ and records the simulation time.
 
 ### Flag returns
 
+The [flag pickup method](../decomp/src/ShineEng/item_spawns.cpp)
+(`10065110`) rejects a missing definition or a picker of type 42. It
+then calls the item table's pickup callback and returns whether the
+result was nonzero. The flag destructor (`10064db0`) installs its
+vtable and calls the item base destructor under an exception frame.
+The source-level model helper with a null argument is inferred; no
+model change survives compilation.
+
 The [dropped flag handlers](../decomp/src/ShineEng/game_flags.cpp) for
 Assault (`100069e0`) and CTF (`10007820`) clear both carrier powerups on
 a successful drop. They schedule a return after 30 seconds, reduced to

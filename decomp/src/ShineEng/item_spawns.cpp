@@ -118,6 +118,20 @@ void CSMedicalPackObject::OnSpawn() {
     LinkItemWaypoint(this);
 }
 
+static inline void ApplyFlagModel(CSFlagObject* flag, CItemDef* def) {
+    if (!def)
+        return;
+    CEntity* entity = flag;
+    char* model = def->worldModel;
+    entity->ServerObjectSetModelByName(model);
+}
+
+CSFlagObject::~CSFlagObject() {
+    // Inferred: the null definition leaves no model call after inlining.
+    // VC6 retains the EH frame and the base destructor cleanup.
+    ApplyFlagModel(this, 0);
+}
+
 void CSFlagObject::OnSpawn() {
     itemDef = 0;
     if (g_pServer_game_rules->gameType != 3 && g_pServer_game_rules->gameType != 6) {
@@ -152,8 +166,7 @@ void CSFlagObject::OnSpawn() {
         teamNumber = TEAM_BLUE;
         break;
     }
-    if (itemDef)
-        ServerObjectSetModelByName(itemDef->worldModel);
+    ApplyFlagModel(this, itemDef);
     mins[0] = mins[1] = mins[2] = -16;
     maxs[0] = maxs[1] = maxs[2] = 16;
     mass = 0;
@@ -176,6 +189,20 @@ void CSFlagObject::OnSpawn() {
         if (spawnParam == 35)
             serverFlags |= 1;
     }
+}
+
+bool CSFlagObject::Pickup(CEntity* picker) {
+    if (!itemDef)
+        return false;
+    if (picker->entityType == 42)
+        return false;
+    int picked = g_items[itemDef - g_items].pickup(this, picker);
+    int result;
+    if (picked)
+        result = picked;
+    else
+        result = 0;
+    return result != 0;
 }
 
 // Shared inline definition from entity_objects.cpp.

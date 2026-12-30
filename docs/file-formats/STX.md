@@ -202,7 +202,8 @@ first and sets `field8 = 1`. A separate layout-only operation would be useful
 for repacking existing interleaved archives while preserving stored bytes,
 duplicate names and padding through the rewrite.
 
-The original `ShineEng.dll` (`ResourceFileOpenAndReadDirectory`, `1014d230`)
+The original `ShineEng.dll` [directory reader](../../decomp/src/ShineEng/resource_directory.cpp)
+(`ResourceFileOpenAndReadDirectory`, `1014d230`)
 seeks to and reads each 88-byte record individually on initial open. It ignores
 `field8` and follows the links in either layout. The `Stx2Img.exe` reader
 (`004015c0`) and `ShineMap.exe` directory loop (`004512f6`–`004513d2`)

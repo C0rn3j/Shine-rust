@@ -292,6 +292,14 @@ weapons and ammo and picks the controller by player model. The fallback
 restores `OB_Fighting_Control`. In either branch, the callback schedules
 a newly created objective 0.05 seconds ahead.
 
+`EE_WOMAN_Go_GetTargetsFild` (`0x100a2870`) keeps the destination if
+the bot is already on that waypoint. Otherwise it skips isolated nodes,
+type-7 points of interest and nodes with a trigger on themselves or a
+neighbor. The score adds four per environment point, 800 for a clear
+`coverOrDuel` field, half the height difference clamped to ±400, and
+one fifth of each distance from the bot and the old destination, capped
+at 500 apiece. The first highest-scoring node wins.
+
 - The [weapon selector](../decomp/src/ShineEng/ai_weapon_callbacks.cpp) returns `-2` for a missing evaluator or objective. A dead bot or another active fire or `OB_Fighting*` action on the list at world offset `0x1424` yields `-1`.
 - `C_Nearst_Enemy` (`0x1017a81c`) supplies the enemy when its value is positive. Otherwise the selector uses the bot itself. The caller supplies an evaluator such as `EvaluateBotFightingWeaponScores` (`0x100b9760`) to fill three `(weapon_id, score)` pairs. Equal scores favor the second candidate, then the first, then the third. Weapons 1–8 set bits 16–23 respectively in the existing action mask.
 - `ScoreWeaponRangeEffectiveness` (`0x100bf0a0`) has nine distance curves. Its switch, including the jump table, occupies 464 bytes up to `0x100bf270`. The rocket fire check at `0x100b40c0` and the evaluator at `0x100b9760` still lack exact C++ matches.
