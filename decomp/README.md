@@ -22,6 +22,7 @@ decomp/
 │   ├── ogl_quantize.h          # color quantization structs (VC6 size checks)
 │   ├── ogl_resfile.h           # resource file cache/handle structs (VC6 size checks)
 │   ├── ogl_shader_eval.h       # shader/deform/fog batch structs (VC6 size checks)
+│   ├── ogl_smd.h               # SMD model, bone, alias group, and TArray structs
 │   └── ogl_types.h             # typedefs, OGLPlane, OGLVec3, OGLTransformDecomposition
 ├── src/RendOGL/
 │   ├── color_quantize.cpp      # median-cut color quantization unit (16 functions)
@@ -29,7 +30,8 @@ decomp/
 │   ├── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
 │   ├── qgl_log.cpp             # OpenGL/WGL call-logging wrappers & toggle (502 functions)
 │   ├── resource_file.cpp       # resource file cache/lookup/LZSS helpers (19 functions)
-│   └── shader_eval.cpp         # shader waveform/lighting/deform/fog batch eval (37 functions)
+│   ├── shader_eval.cpp         # shader waveform/lighting/deform/fog batch eval (37 functions)
+│   └── smd_util.cpp            # SMD model bone/group & TArray helpers (30 functions)
 ├── progress.json               # versioned match snapshot (feeds decomp/progress.html)
 ├── scripts/
 │   ├── build.py                # compiles units with MSVC 6.0 SP4/SP5 under Wine
@@ -61,7 +63,7 @@ Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--wri
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**Total:** **585 / 606** tracked functions matched | **54,462 / 63,864** exact bytes (85.3%) | **58,712 / 63,864** masked bytes (91.9%) | **10.01%** of `RendOGL.dll` code bytes (543,999 B across 1,680 code functions) | **34.82%** of code functions.
+**Total:** **609 / 636** tracked functions matched | **55,462 / 65,557** exact bytes (84.6%) | **60,063 / 65,557** masked bytes (91.6%) | **10.20%** of `RendOGL.dll` code bytes (543,999 B across 1,680 code functions) | **36.25%** of code functions.
 
 ### `src/RendOGL/math_util.cpp` (11 / 14 matched — 1,415 / 3,930 B exact)
 
@@ -200,5 +202,42 @@ Covers the contiguous waveform, specular/directional lighting, vertex color, def
 | `AttenuateVertexRgbByFog` | `0x200449a0` | 523 B | **MATCH** (523/523 masked, 136B reloc) |
 | `AttenuateVertexAlphaByFog` | `0x20044bb0` | 388 B | **MATCH** (388/388 masked, 120B reloc) |
 | `AttenuateVertexRgbaByFog` | `0x20044d40` | 587 B | **MATCH** (587/587 masked, 144B reloc) |
+
+### `src/RendOGL/smd_util.cpp` (24 / 30 matched — 1,000 / 1,693 B exact)
+
+Covers the contiguous non-EH SMD model, bone/alias-group, render-entry, and `OGLTArray<T>` helper cluster at `0x2001c320..0x2001cc07` (skipping the 2 EH `AppendTArray*` functions at `0x2001c690` and `0x2001c740`). Routing allocator calls through `static inline ReallocateMemory(...)` matches all 13/13 `OGLTArray` methods.
+
+| Function | VA | Size | Result |
+|---|---:|---:|---|
+| `OGLSmdModel::ReturnOneSmdModelSlot` | `0x2001c320` | 8 B | **MATCH** (8/8 raw!) |
+| `OGLSmdModel::GetSmdBoneGroupDamageFactor` | `0x2001c330` | 80 B | 70/80 B (87.5%) — WIP |
+| `OGLSmdModel::GetSmdBoneGroupIndex` | `0x2001c380` | 41 B | **MATCH** (41/41 raw!) |
+| `OGLSmdModel::AddSmdBoneGroupValue` | `0x2001c3b0` | 185 B | 51/185 B (27.6%) — WIP |
+| `OGLSmdModel::AddAllSmdBoneGroupValues` | `0x2001c470` | 144 B | 85/144 B (59.0%) — WIP |
+| `OGLSmdModel::GetSmdBoneGroupFlags` | `0x2001c500` | 61 B | 49/61 B (80.3%) — WIP |
+| `OGLSmdModel::GetSmdBoneMaterialCount` | `0x2001c540` | 39 B | **MATCH** (39/39 raw!) |
+| `TrimTArrayStride4` | `0x2001c570` | 88 B | **MATCH** (88/88 masked, 24B reloc) |
+| `TrimTArrayStride16` | `0x2001c5d0` | 88 B | **MATCH** (88/88 masked, 24B reloc) |
+| `TrimTArrayStride32` | `0x2001c630` | 88 B | **MATCH** (88/88 masked, 24B reloc) |
+| `OGLTArrayHeader::ReallocateTArrayStride44` | `0x2001c7c0` | 41 B | **MATCH** (41/41 masked, 8B reloc) |
+| `OGLTArrayHeader::ReallocateTArrayStride12` | `0x2001c7f0` | 38 B | **MATCH** (38/38 masked, 8B reloc) |
+| `InitializeSmdRenderElementBase` | `0x2001c820` | 20 B | **MATCH** (20/20 masked, 4B reloc) |
+| `OGLTArrayHeader::GrowTArrayStride4Count` | `0x2001c840` | 67 B | **MATCH** (67/67 masked, 8B reloc) |
+| `OGLTArrayHeader::ReallocateTArrayStride2` | `0x2001c890` | 34 B | **MATCH** (34/34 masked, 8B reloc) |
+| `QueuePackedRenderEntry` | `0x2001c8c0` | 65 B | **MATCH** (65/65 masked, 16B reloc) |
+| `OGLTArrayHeader::ReallocateTArrayStride32` | `0x2001c910` | 35 B | **MATCH** (35/35 masked, 8B reloc) |
+| `OGLTArrayHeader::ReallocateTArrayStride8` | `0x2001c940` | 35 B | **MATCH** (35/35 masked, 8B reloc) |
+| `OGLTArrayHeader::ReallocateTArrayStride4` | `0x2001c970` | 35 B | **MATCH** (35/35 masked, 8B reloc) |
+| `OGLTArrayHeader::ReallocateTArrayStride14` | `0x2001c9a0` | 43 B | **MATCH** (43/43 masked, 8B reloc) |
+| `OGLTArrayHeader::GrowTArrayStride14Count` | `0x2001c9d0` | 75 B | **MATCH** (75/75 masked, 8B reloc) |
+| `OGLTArrayHeader::ReallocateTArrayStride68` | `0x2001ca20` | 42 B | **MATCH** (42/42 masked, 8B reloc) |
+| `OGLRenderElementBase::DeleteSmdRenderElementBase` | `0x2001ca50` | 30 B | **MATCH** (30/30 masked, 8B reloc) |
+| `ConvertSmdVectorCoordinates` | `0x2001caa0` | 27 B | **MATCH** (27/27 raw!) |
+| `NegateVector3XZ` | `0x2001cac0` | 25 B | 21/25 B (84.0%) — WIP |
+| `OrderVector3Bounds` | `0x2001cae0` | 46 B | **MATCH** (46/46 raw!) |
+| `RenderElementNoOp` | `0x2001cb10` | 1 B | **MATCH** (1/1 raw!) |
+| `QueueSmdBoneSelectedRenderEntry` | `0x2001cb20` | 198 B | 75/198 B (37.9%) — WIP |
+| `OGLSmdModel::GetSmdBoneCount` | `0x2001cbf0` | 7 B | **MATCH** (7/7 raw!) |
+| `OGLSmdModel::GetSmdBoneGroupCount` | `0x2001cc00` | 7 B | **MATCH** (7/7 raw!) |
 
 See [progress.html](https://c0rn3j.github.io/Shine-rust/decomp/progress.html) for the full per-function table.
