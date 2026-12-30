@@ -21,6 +21,7 @@ import random
 import re
 import signal
 import sys
+import tempfile
 import time
 from typing import Callable
 
@@ -1681,11 +1682,24 @@ def run_search(args: argparse.Namespace) -> int:
 
     pch_stop = None if args.no_pch else (args.pch_stop if args.pch_stop is not None else profile.pch_stop)
     expected_prefix = _pch_prefix(base_src, pch_stop) if pch_stop else None
+    resolved_runner = tm.resolve_runner(args.runner)
 
     jobs = max(1, args.jobs)
-    pop_size = 32 if args.smoke else (args.pop_size if args.pop_size > 0 else max(64, jobs * 12))
+    if args.smoke:
+        pop_size = 32
+    elif args.pop_size > 0:
+        pop_size = args.pop_size
+    elif resolved_runner == "wibo" and pch_stop:
+        pop_size = max(64, jobs * tm.WIBO_MAX_PCH_BATCH)
+    else:
+        pop_size = max(64, jobs * 12)
     max_gens = 2 if (args.smoke and args.max_gens == 0) else args.max_gens
-    batch_size = args.batch_size if args.batch_size > 0 else max(4, min(24, math.ceil(pop_size / jobs)))
+    if args.batch_size > 0:
+        batch_size = args.batch_size
+    elif resolved_runner == "wibo" and pch_stop:
+        batch_size = min(tm.WIBO_MAX_PCH_BATCH, max(4, math.ceil(pop_size / jobs)))
+    else:
+        batch_size = max(4, min(24, math.ceil(pop_size / jobs)))
     beam_size = max(2, args.beam_size)
 
     out_dir: Path = args.out_dir or (DECOMP_ROOT / "build" / "auto_search" / profile.key)
@@ -1716,7 +1730,7 @@ def run_search(args: argparse.Namespace) -> int:
     print(
         f"auto_search: target={profile.key} ({entry['source']}) "
         f"va=0x{va:x}..0x{end_va:x} ({spec.orig_len} B) "
-        f"mode={args.mode} jobs={jobs} pop={pop_size} batch={batch_size} "
+        f"mode={args.mode} runner={resolved_runner} jobs={jobs} pop={pop_size} batch={batch_size} "
         f"pch={pch_stop or 'off'} space={profile.space_size():,} out={out_dir}"
     )
 
@@ -1729,8 +1743,15 @@ def run_search(args: argparse.Namespace) -> int:
     old_handler = signal.signal(signal.SIGINT, _on_sigint)
     t_start = time.monotonic()
 
-    # Warm Wine once at startup
-    tm._warm_wine(tm.build.wine_env(), False)
+    # Warm Wine once at startup (no-op under wibo)
+    if resolved_runner == "wine":
+        tm._warm_wine(tm._runner_env(resolved_runner), False, resolved_runner)
+    pch_cache_ctx = (
+        tempfile.TemporaryDirectory(prefix=f"auto-pch-{profile.key}-")
+        if pch_stop
+        else None
+    )
+    pch_cache_dir = Path(pch_cache_ctx.name) if pch_cache_ctx is not None else None
 
     def render_checked(genome: dict[str, str]) -> str:
         src = profile.render_fn(base_src, genome)
@@ -1768,6 +1789,8 @@ def run_search(args: argparse.Namespace) -> int:
             batch_size=batch_size,
             no_warm=True,
             pch_stop=pch_stop,
+            pch_cache_dir=pch_cache_dir,
+            runner=resolved_runner,
         )
         dt = time.monotonic() - tw0
         total_evals += len(results)
@@ -1931,6 +1954,8 @@ def run_search(args: argparse.Namespace) -> int:
                 break
     finally:
         signal.signal(signal.SIGINT, old_handler)
+        if pch_cache_ctx is not None:
+            pch_cache_ctx.cleanup()
         persist()
 
     print(
@@ -1956,6 +1981,12 @@ def main() -> int:
     parser.add_argument("--max-seconds", type=float, default=0.0, help="Stop after N seconds (0 = unlimited)")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--compiler", default=tm.DEFAULT_COMPILER)
+    parser.add_argument(
+        "--runner",
+        choices=("auto", "wibo", "wine"),
+        default=tm.DEFAULT_RUNNER,
+        help=f"Windows PE runner (default: {tm.DEFAULT_RUNNER}; auto prefers wibo if installed)",
+    )
     parser.add_argument("--pch-stop", default=None, help="Override PCH stop header")
     parser.add_argument("--no-pch", action="store_true", help="Disable VC6 PCH")
     parser.add_argument("--out-dir", type=Path, default=None, help="Output/checkpoint directory")

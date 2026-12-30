@@ -4,11 +4,16 @@
 from contextlib import redirect_stdout
 import io
 from pathlib import Path
+import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
+import diff_func
 import try_match
 
 
@@ -229,20 +234,125 @@ class TryMatchTests(unittest.TestCase):
 
     def test_pch_stop_matches_non_pch(self):
         wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"
-        v1 = wip_dir / "server_volume_damage_wip.cpp"
-        v2 = wip_dir / "server_volume_damage_sub10_wip.cpp"
-        spec = try_match.resolve_target("ShineEng", va=0x10061ee0, end_va=0x1006208e)
+        base_src = (wip_dir / "world_trace_brush_wip.cpp").read_text(encoding="utf-8")
+        v1 = base_src
+        v2 = base_src.replace("static __forceinline ", "static inline ")
+        spec = try_match.resolve_target("ShineEng", va=0x10129c00, end_va=0x1012a179)
         flags = ["/nologo", "/c", "/O2", "/G5"]
         base = try_match.eval_variants([("v1", v1), ("v2", v2)], spec, flags=flags)
         pch = try_match.eval_variants(
             [("v1", v1), ("v2", v2)],
             spec,
             flags=flags,
-            pch_stop="entity_geometry.h",
+            pch_stop="world_collision.h",
         )
         self.assertEqual(
             [(r.label, r.masked_diffs, r.comp_len, r.first_diff, r.error) for r in base],
             [(r.label, r.masked_diffs, r.comp_len, r.first_diff, r.error) for r in pch],
+        )
+
+    def test_pure_python_coff_matches_objdump(self):
+        obj_path = try_match.DECOMP_ROOT / "build" / "ShineEng" / "ideal_bot_obstacle.obj"
+        if not obj_path.is_file():
+            self.skipTest("build/ShineEng/ideal_bot_obstacle.obj not built")
+        fast_funcs, fast_relocs = diff_func.parse_obj_functions(obj_path)
+        out = subprocess.check_output(
+            ["objdump", "-d", "-z", "-r", "-M", "intel", str(obj_path)],
+            text=True,
+        )
+        raw_funcs: dict[str, bytearray] = {}
+        raw_relocs: dict[str, set[int]] = {}
+        cur = None
+        cur_base = 0
+        for line in out.splitlines():
+            if line.startswith("Disassembly of section "):
+                cur = None
+                cur_base = 0
+                continue
+            if line.endswith(">:"):
+                raw_name = line.split("<", 1)[1].split(">", 1)[0]
+                if raw_name.startswith("$"):
+                    continue
+                cur_base = int(line.split(None, 1)[0], 16)
+                cur = raw_name
+                raw_funcs[cur] = bytearray()
+                raw_relocs[cur] = set()
+                continue
+            if cur is None:
+                continue
+            m_rel = re.match(r"\s*([0-9a-fA-F]+):\s+(dir32|REL32|DISP32)\s+", line)
+            if m_rel:
+                off = int(m_rel.group(1), 16) - cur_base
+                for k in range(4):
+                    raw_relocs[cur].add(off + k)
+                continue
+            if "\t" in line:
+                parts = line.split("\t")
+                if len(parts) >= 2:
+                    for tok in parts[1].strip().split():
+                        if len(tok) == 2:
+                            try:
+                                raw_funcs[cur].append(int(tok, 16))
+                            except ValueError:
+                                break
+        ref_funcs: dict[str, bytes] = {}
+        ref_relocs: dict[str, set[int]] = {}
+        for raw_name, body in raw_funcs.items():
+            data = bytes(body)
+            mask = raw_relocs[raw_name]
+            ref_funcs[raw_name] = data
+            ref_relocs[raw_name] = mask
+            stripped = raw_name.lstrip("_")
+            if stripped not in ref_funcs:
+                ref_funcs[stripped] = data
+                ref_relocs[stripped] = mask
+        self.assertEqual(fast_funcs, ref_funcs)
+        self.assertEqual(fast_relocs, ref_relocs)
+
+    def test_wibo_matches_wine_and_caps_pch_batch(self):
+        if not shutil.which("wibo"):
+            self.skipTest("wibo not installed")
+        wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"
+        base_src = (wip_dir / "world_trace_brush_wip.cpp").read_text(encoding="utf-8")
+        spec = try_match.resolve_target("ShineEng", va=0x10129c00, end_va=0x1012a179)
+        flags = ["/nologo", "/c", "/O2", "/G5"]
+        # 25 variants (>20) with batch_size=32 tests the decompals/wibo#186 cap.
+        variants = [(f"v{i:02d}", base_src + f"\n// v{i}\n") for i in range(25)]
+        with tempfile.TemporaryDirectory(prefix="try-match-pch-cache-") as cache_dir:
+            cache_path = Path(cache_dir)
+            wibo_res = try_match.eval_variants(
+                variants,
+                spec,
+                flags=flags,
+                pch_stop="world_collision.h",
+                pch_cache_dir=cache_path,
+                batch_size=32,
+                runner="wibo",
+            )
+            self.assertEqual(len(wibo_res), 25)
+            self.assertTrue(all(r.error is None for r in wibo_res), [r.error for r in wibo_res if r.error])
+            self.assertEqual(len(list(cache_path.glob("*.pch"))), 1)
+            # Second call reuses cached .pch.
+            wibo_res2 = try_match.eval_variants(
+                variants[:4],
+                spec,
+                flags=flags,
+                pch_stop="world_collision.h",
+                pch_cache_dir=cache_path,
+                batch_size=32,
+                runner="wibo",
+            )
+            self.assertTrue(all(r.error is None for r in wibo_res2))
+        wine_res = try_match.eval_variants(
+            variants[:2],
+            spec,
+            flags=flags,
+            pch_stop="world_collision.h",
+            runner="wine",
+        )
+        self.assertEqual(
+            [(r.masked_diffs, r.comp_len, r.first_diff, r.error) for r in wibo_res[:2]],
+            [(r.masked_diffs, r.comp_len, r.first_diff, r.error) for r in wine_res],
         )
 
 

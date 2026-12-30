@@ -9,11 +9,13 @@ from concurrent.futures import ThreadPoolExecutor
 import csv
 from dataclasses import asdict, dataclass, field
 import difflib
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -29,6 +31,10 @@ DECOMP_ROOT = build.DECOMP_ROOT
 DEFAULT_FLAGS = ["/nologo", "/c", "/O2", "/G5", "/GX"]
 DEFAULT_COMPILER = "msvc6.4"
 DEFAULT_JOBS = os.cpu_count() or 1
+DEFAULT_RUNNER = os.environ.get("DECOMP_RUNNER", "auto")
+# decompals/wibo#186: wibo 1.3.0 SIGSEGVs (-11) when CL.EXE processes >=21 files
+# in a single /Yu PCH batch. Cap PCH batches safely at 16 under wibo.
+WIBO_MAX_PCH_BATCH = 16
 
 _REG_NAMES = {
     "eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp",
@@ -613,8 +619,26 @@ def _default_include_dirs(src_parent: Path | None, target: str, extra: list[Path
     return dirs
 
 
-def _warm_wine(env: dict, no_warm: bool) -> None:
-    if no_warm:
+def resolve_runner(runner: str | None = None) -> str:
+    """Resolve Windows PE runner: 'wibo' when available in 'auto' mode, else 'wine'."""
+    req = (runner or DEFAULT_RUNNER or "auto").lower()
+    if req == "auto":
+        return "wibo" if shutil.which("wibo") else "wine"
+    if req in ("wibo", "wine"):
+        if not shutil.which(req):
+            raise FileNotFoundError(f"Requested runner not found on PATH: {req}")
+        return req
+    raise ValueError(f"Unknown runner {runner!r} (expected auto, wibo, or wine)")
+
+
+def _runner_env(runner: str) -> dict:
+    if runner == "wine":
+        return build.wine_env()
+    return os.environ.copy()
+
+
+def _warm_wine(env: dict, no_warm: bool, runner: str = "wine") -> None:
+    if no_warm or runner != "wine":
         return
     subprocess.run(
         ["wineserver", "-p", "10"],
@@ -627,6 +651,31 @@ def _warm_wine(env: dict, no_warm: bool) -> None:
     )
 
 
+def _pch_cache_key(
+    compiler: str,
+    flags: list[str],
+    pch_stop: str,
+    inc_dirs: list[Path],
+    first_src: Path,
+) -> str:
+    h = hashlib.sha256()
+    h.update(compiler.encode("utf-8"))
+    h.update(b"\0")
+    h.update("\0".join(flags).encode("utf-8"))
+    h.update(b"\0")
+    h.update(pch_stop.encode("utf-8"))
+    h.update(b"\0")
+    for inc in inc_dirs:
+        h.update(str(inc.resolve()).encode("utf-8"))
+        h.update(b"\0")
+    text = first_src.read_text(encoding="utf-8", errors="replace")
+    pat = re.compile(rf'^\s*#\s*include\s+"{re.escape(pch_stop)}"[^\n]*\n', re.MULTILINE)
+    m = pat.search(text)
+    prefix = text[: m.end()] if m else text
+    h.update(prefix.encode("utf-8"))
+    return h.hexdigest()[:16]
+
+
 def _compile_staged_batch(
     batch: list[tuple[str, Path, Path, list[Path]]],
     compiler: str,
@@ -635,6 +684,7 @@ def _compile_staged_batch(
     env: dict,
     *,
     extra_flags: list[str] | None = None,
+    runner: str = "wine",
 ) -> dict[str, tuple[Path | None, str | None]]:
     """Compile a batch sharing the same include dirs via @batch.rsp + /Fo<dir>\\."""
     cl_path = build.TOOLS_DIR / compiler / "Bin" / "CL.EXE"
@@ -658,7 +708,7 @@ def _compile_staged_batch(
         rsp_path.write_text("\r\n".join(tokens) + "\r\n", encoding="utf-8")
 
         rc, output = _run_cl_logged(
-            ["wine", str(cl_path), f"@{build.win_path(rsp_path)}"],
+            [runner, str(cl_path), f"@{build.win_path(rsp_path)}"],
             DECOMP_ROOT,
             env,
             tmp_path,
@@ -767,6 +817,8 @@ def eval_variants(
     batch_size: int = build.DEFAULT_BATCH_SIZE,
     no_warm: bool = False,
     pch_stop: str | None = None,
+    pch_cache_dir: Path | None = None,
+    runner: str = DEFAULT_RUNNER,
     work_dir: Path | None = None,
 ) -> list[VariantResult]:
     """Compile one or more C++ files or source strings in parallel VC6 batches and rank them."""
@@ -776,8 +828,14 @@ def eval_variants(
     extra_incs = list(include_dirs or [])
     orig = load_target_bytes(spec)
     n_jobs = jobs if jobs is not None else DEFAULT_JOBS
-    env = build.wine_env()
-    _warm_wine(env, no_warm)
+    resolved_runner = resolve_runner(runner)
+    env = _runner_env(resolved_runner)
+    _warm_wine(env, no_warm, resolved_runner)
+    eff_batch_size = (
+        min(batch_size, WIBO_MAX_PCH_BATCH)
+        if (resolved_runner == "wibo" and pch_stop)
+        else batch_size
+    )
 
     owns_tmp = work_dir is None
     tmp_ctx = tempfile.TemporaryDirectory(prefix="try-match-") if owns_tmp else None
@@ -821,31 +879,53 @@ def eval_variants(
         compiled: dict[str, tuple[Path | None, str | None]] = {}
         batch_jobs: list[tuple[list[tuple[str, Path, Path, list[Path]]], list[str] | None]] = []
         if pch_stop:
-            pch_dir = root / "pch"
+            pch_dir = pch_cache_dir if pch_cache_dir is not None else (root / "pch")
             pch_dir.mkdir(parents=True, exist_ok=True)
             for g_idx, items in enumerate(grouped.values()):
-                pch_path = pch_dir / f"g{g_idx:03d}.pch"
+                if pch_cache_dir is not None:
+                    key = _pch_cache_key(compiler, use_flags, pch_stop, items[0][3], items[0][1])
+                    pch_path = pch_dir / f"{key}.pch"
+                else:
+                    pch_path = pch_dir / f"g{g_idx:03d}.pch"
                 win_pch = build.win_path(pch_path)
                 yc_flags = [f"/Yc{pch_stop}", f"/Fp{win_pch}"]
                 yu_flags = [f"/Yu{pch_stop}", f"/Fp{win_pch}"]
-                first = items[0]
-                compiled.update(
-                    _compile_staged_batch([first], compiler, use_flags, obj_dir, env, extra_flags=yc_flags)
-                )
-                rest = items[1:]
+                if pch_cache_dir is not None and pch_path.is_file():
+                    rest = items
+                else:
+                    first = items[0]
+                    compiled.update(
+                        _compile_staged_batch(
+                            [first],
+                            compiler,
+                            use_flags,
+                            obj_dir,
+                            env,
+                            extra_flags=yc_flags,
+                            runner=resolved_runner,
+                        )
+                    )
+                    rest = items[1:]
                 use_extra = yu_flags if pch_path.is_file() else None
-                for i in range(0, len(rest), batch_size):
-                    batch_jobs.append((rest[i : i + batch_size], use_extra))
+                for i in range(0, len(rest), eff_batch_size):
+                    batch_jobs.append((rest[i : i + eff_batch_size], use_extra))
         else:
             for items in grouped.values():
-                for i in range(0, len(items), batch_size):
-                    batch_jobs.append((items[i : i + batch_size], None))
+                for i in range(0, len(items), eff_batch_size):
+                    batch_jobs.append((items[i : i + eff_batch_size], None))
 
         if n_jobs > 1 and len(batch_jobs) > 1:
             with ThreadPoolExecutor(max_workers=min(n_jobs, len(batch_jobs))) as pool:
                 futs = [
                     pool.submit(
-                        _compile_staged_batch, b, compiler, use_flags, obj_dir, env, extra_flags=extra
+                        _compile_staged_batch,
+                        b,
+                        compiler,
+                        use_flags,
+                        obj_dir,
+                        env,
+                        extra_flags=extra,
+                        runner=resolved_runner,
                     )
                     for b, extra in batch_jobs
                 ]
@@ -854,7 +934,15 @@ def eval_variants(
         else:
             for b, extra in batch_jobs:
                 compiled.update(
-                    _compile_staged_batch(b, compiler, use_flags, obj_dir, env, extra_flags=extra)
+                    _compile_staged_batch(
+                        b,
+                        compiler,
+                        use_flags,
+                        obj_dir,
+                        env,
+                        extra_flags=extra,
+                        runner=resolved_runner,
+                    )
                 )
 
         results: list[VariantResult] = []
@@ -1204,6 +1292,7 @@ def run_wip_manifest(
     jobs: int | None = None,
     batch_size: int = build.DEFAULT_BATCH_SIZE,
     no_warm: bool = False,
+    runner: str = DEFAULT_RUNNER,
     work_dir: Path | None = None,
 ) -> list[WipEntryResult]:
     """Compile and score all (or filtered) WIP drafts described by manifest_path."""
@@ -1229,8 +1318,9 @@ def run_wip_manifest(
         raise ValueError(f"No manifest entries matched filters={filters!r} in {manifest_path}")
 
     n_jobs = jobs if jobs is not None else DEFAULT_JOBS
-    env = build.wine_env()
-    _warm_wine(env, no_warm)
+    resolved_runner = resolve_runner(runner)
+    env = _runner_env(resolved_runner)
+    _warm_wine(env, no_warm, resolved_runner)
 
     owns_tmp = work_dir is None
     tmp_ctx = tempfile.TemporaryDirectory(prefix="try-match-wip-") if owns_tmp else None
@@ -1302,14 +1392,26 @@ def run_wip_manifest(
         if n_jobs > 1 and len(batches) > 1:
             with ThreadPoolExecutor(max_workers=min(n_jobs, len(batches))) as pool:
                 futs = [
-                    pool.submit(_compile_staged_batch, b_items, b_comp, b_flags, obj_dir, env)
+                    pool.submit(
+                        _compile_staged_batch,
+                        b_items,
+                        b_comp,
+                        b_flags,
+                        obj_dir,
+                        env,
+                        runner=resolved_runner,
+                    )
                     for b_comp, b_flags, b_items in batches
                 ]
                 for fut in futs:
                     compiled.update(fut.result())
         else:
             for b_comp, b_flags, b_items in batches:
-                compiled.update(_compile_staged_batch(b_items, b_comp, b_flags, obj_dir, env))
+                compiled.update(
+                    _compile_staged_batch(
+                        b_items, b_comp, b_flags, obj_dir, env, runner=resolved_runner
+                    )
+                )
 
         results: list[WipEntryResult] = []
         for entry, src_path, spec, compiler, flags, inc_dirs in prepared:
@@ -1387,6 +1489,7 @@ def emit_facs(
     target: str = "ShineEng",
     symbol_substr: str | None = None,
     no_warm: bool = False,
+    runner: str = DEFAULT_RUNNER,
 ) -> str:
     """Compile a single C++ source with /FAcs and return the (optionally filtered) .cod listing."""
     cl_path = build.TOOLS_DIR / compiler / "Bin" / "CL.EXE"
@@ -1394,8 +1497,9 @@ def emit_facs(
         raise FileNotFoundError(f"Compiler not found: {cl_path}")
     use_flags = list(flags) if flags is not None else list(DEFAULT_FLAGS)
     extra_incs = list(include_dirs or [])
-    env = build.wine_env()
-    _warm_wine(env, no_warm)
+    resolved_runner = resolve_runner(runner)
+    env = _runner_env(resolved_runner)
+    _warm_wine(env, no_warm, resolved_runner)
 
     with tempfile.TemporaryDirectory(prefix="vc6-facs-") as tmp_dir:
         tmp_path = Path(tmp_dir)
@@ -1422,7 +1526,7 @@ def emit_facs(
             incs = [overlay_inc]
         else:
             incs = _default_include_dirs(src_parent, target, [])
-        cmd = ["wine", str(cl_path), *use_flags, "/FAcs"]
+        cmd = [resolved_runner, str(cl_path), *use_flags, "/FAcs"]
         for inc in incs:
             cmd.append(f"/I{build.win_path(inc)}")
         cmd.append(f"/Fa{build.win_path(cod_path)}")
@@ -1543,6 +1647,12 @@ def main() -> int:
     parser.add_argument("--top", type=int, default=15, help="Rows to show in ranked table")
     parser.add_argument("--no-warm", action="store_true", help="Do not pre-warm wineserver")
     parser.add_argument(
+        "--runner",
+        choices=("auto", "wibo", "wine"),
+        default=DEFAULT_RUNNER,
+        help=f"Windows PE runner (default: {DEFAULT_RUNNER}; auto prefers wibo if installed)",
+    )
+    parser.add_argument(
         "--pch-stop",
         default=None,
         help="Header name for VC6 /Yc + /Yu precompiled header across candidates in each group",
@@ -1567,6 +1677,7 @@ def main() -> int:
                 jobs=args.jobs,
                 batch_size=args.batch_size,
                 no_warm=args.no_warm,
+                runner=args.runner,
                 work_dir=Path(tmp_dir),
             )
             for w in wip_results:
@@ -1613,6 +1724,7 @@ def main() -> int:
                     target=first.spec.target,
                     symbol_substr=filter_sym,
                     no_warm=args.no_warm,
+                    runner=args.runner,
                 )
                 if args.facs == "-":
                     print("\n" + cod, end="" if cod.endswith("\n") else "\n")
@@ -1664,6 +1776,7 @@ def main() -> int:
             batch_size=args.batch_size,
             no_warm=args.no_warm,
             pch_stop=args.pch_stop,
+            runner=args.runner,
             work_dir=Path(tmp_dir),
         )
 
@@ -1698,6 +1811,7 @@ def main() -> int:
                 target=spec.target,
                 symbol_substr=filter_sym,
                 no_warm=args.no_warm,
+                runner=args.runner,
             )
             if args.facs == "-":
                 print("\n" + cod, end="" if cod.endswith("\n") else "\n")

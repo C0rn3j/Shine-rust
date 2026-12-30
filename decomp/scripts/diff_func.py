@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -54,57 +55,98 @@ def resolve_configs(config: Path | None, target: str | None) -> list[Path]:
     return [p for p in TARGET_CONFIGS.values() if p.exists()]
 
 
+_IMAGE_SCN_CNT_CODE = 0x20
+_IMAGE_SCN_MEM_EXECUTE = 0x20000000
+_IMAGE_SCN_LNK_NRELOC_OVFL = 0x01000000
+_IMAGE_REL_I386_DIR32 = 6
+_IMAGE_REL_I386_REL32 = 20
+_IMAGE_SYM_CLASS_EXTERNAL = 2
+_IMAGE_SYM_CLASS_STATIC = 3
+
+
 def parse_obj_functions(obj_path: Path) -> tuple[dict[str, bytes], dict[str, set[int]]]:
-    out = subprocess.check_output(
-        ["objdump", "-d", "-z", "-r", "-M", "intel", str(obj_path)],
-        text=True,
-    )
-    raw_funcs: dict[str, bytearray] = {}
+    data = obj_path.read_bytes()
+    if len(data) < 20:
+        return {}, {}
+    _machine, nsec, _ts, symtab, nsyms, opt_size, _chars = struct.unpack_from("<HHIIIHH", data, 0)
+    sec_off = 20 + opt_size
+    strtab_off = symtab + nsyms * 18
+
+    def read_name(raw8: bytes) -> str:
+        zero, off = struct.unpack_from("<II", raw8, 0)
+        if zero == 0:
+            end = data.index(b"\x00", strtab_off + off)
+            return data[strtab_off + off : end].decode("ascii", errors="replace")
+        return raw8.rstrip(b"\x00").decode("ascii", errors="replace")
+
+    sections: list[tuple[bool, bytes, list[int]]] = []
+    for i in range(nsec):
+        off = sec_off + i * 40
+        _vsize, _vaddr, raw_sz, raw_ptr, rel_ptr, _lnum_ptr, nrel, _nlnum, flags = (
+            struct.unpack_from("<IIIIIIHHI", data, off + 8)
+        )
+        is_code = bool(flags & (_IMAGE_SCN_CNT_CODE | _IMAGE_SCN_MEM_EXECUTE))
+        body = data[raw_ptr : raw_ptr + raw_sz] if (is_code and raw_sz and raw_ptr) else b""
+        if is_code and nrel == 0xFFFF and (flags & _IMAGE_SCN_LNK_NRELOC_OVFL):
+            real_nrel = struct.unpack_from("<I", data, rel_ptr)[0]
+            rel_start = rel_ptr + 10
+            rel_count = max(0, real_nrel - 1)
+        else:
+            rel_start = rel_ptr
+            rel_count = nrel if is_code else 0
+        rel_offs: list[int] = []
+        if is_code and rel_count:
+            for j in range(rel_count):
+                rva, _symidx, rtype = struct.unpack_from("<IIH", data, rel_start + j * 10)
+                if rtype in (_IMAGE_REL_I386_DIR32, _IMAGE_REL_I386_REL32):
+                    rel_offs.append(rva)
+        sections.append((is_code, body, rel_offs))
+
+    sec_syms: dict[int, list[tuple[int, int, int, str]]] = {}
+    idx = 0
+    while idx < nsyms:
+        pos = symtab + idx * 18
+        raw_name, val, sec_num, _sym_type, storage, naux = struct.unpack_from("<8sIhHBB", data, pos)
+        if 1 <= sec_num <= nsec and sections[sec_num - 1][0]:
+            if storage in (_IMAGE_SYM_CLASS_EXTERNAL, _IMAGE_SYM_CLASS_STATIC):
+                name = read_name(raw_name)
+                if not (storage == _IMAGE_SYM_CLASS_STATIC and naux > 0) and not name.startswith("$"):
+                    prio = 0 if storage == _IMAGE_SYM_CLASS_EXTERNAL else 1
+                    sec_syms.setdefault(sec_num - 1, []).append((val, prio, idx, name))
+        idx += 1 + naux
+
+    raw_funcs: dict[str, bytes] = {}
     raw_relocs: dict[str, set[int]] = {}
-    cur: str | None = None
-    cur_base = 0
-    for line in out.splitlines():
-        if line.startswith("Disassembly of section "):
-            cur = None
-            cur_base = 0
-            continue
-        if line.endswith(">:"):
-            raw_name = line.split("<", 1)[1].split(">", 1)[0]
-            if raw_name.startswith("$"):
-                # VC6 internal local label inside the current function (e.g. $L346).
+    for sidx, syms in sec_syms.items():
+        _is_code, body, rel_offs = sections[sidx]
+        syms.sort(key=lambda t: (t[0], t[1], t[2]))
+        dedup: list[tuple[int, str]] = []
+        for val, _prio, _s_idx, name in syms:
+            if dedup and dedup[-1][0] == val:
                 continue
-            cur_base = int(line.split(None, 1)[0], 16)
-            cur = raw_name
-            raw_funcs[cur] = bytearray()
-            raw_relocs[cur] = set()
-            continue
-        if cur is None:
-            continue
-        m_rel = re.match(r"\s*([0-9a-fA-F]+):\s+(dir32|REL32|DISP32)\s+", line)
-        if m_rel:
-            off = int(m_rel.group(1), 16) - cur_base
-            for k in range(4):
-                raw_relocs[cur].add(off + k)
-            continue
-        if "\t" in line:
-            parts = line.split("\t")
-            if len(parts) >= 2:
-                for tok in parts[1].strip().split():
-                    if len(tok) == 2:
-                        try:
-                            raw_funcs[cur].append(int(tok, 16))
-                        except ValueError:
-                            break
+            dedup.append((val, name))
+        for k, (start, name) in enumerate(dedup):
+            end = dedup[k + 1][0] if k + 1 < len(dedup) else len(body)
+            raw_funcs[name] = body[start:end]
+            mask: set[int] = set()
+            for r in rel_offs:
+                if start <= r < end:
+                    off = r - start
+                    mask.add(off)
+                    mask.add(off + 1)
+                    mask.add(off + 2)
+                    mask.add(off + 3)
+            raw_relocs[name] = mask
+
     funcs: dict[str, bytes] = {}
     relocs: dict[str, set[int]] = {}
     for raw_name, body in raw_funcs.items():
-        data = bytes(body)
         mask = raw_relocs[raw_name]
-        funcs[raw_name] = data
+        funcs[raw_name] = body
         relocs[raw_name] = mask
         stripped = raw_name.lstrip("_")
         if stripped not in funcs:
-            funcs[stripped] = data
+            funcs[stripped] = body
             relocs[stripped] = mask
     return funcs, relocs
 

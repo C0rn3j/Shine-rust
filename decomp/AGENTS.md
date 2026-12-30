@@ -82,7 +82,14 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
    include-dir group; leave it off when varying anything before that `#include`
    or compiling only 1–2 candidates. `try_match.py` defaults `-j`/`--jobs` to
    `os.cpu_count() or 1` (`DEFAULT_JOBS`) to saturate available CPU cores across
-   parallel VC6 batches.
+   parallel VC6 batches, and defaults `--runner` (`DECOMP_RUNNER`) to `auto` —
+   preferring installed `wibo` over `wine` (eliminating `wineserver` IPC
+   contention) while capping `/Yu` PCH batches at `WIBO_MAX_PCH_BATCH = 16` to
+   avoid `decompals/wibo#186` (`wibo 1.3.0` SIGSEGVs on `/Yu` with >=21 files
+   per `CL.EXE` batch). Pass `--runner wine` or `--runner wibo` to override.
+   `diff_func.parse_obj_functions` uses a pure-Python COFF `.obj` parser
+   (verified 345/345 identical to `objdump`), eliminating the serial per-object
+   `objdump` scoring bottleneck.
 
    For unattended local search across combinations of clean C++ constructs
    (loop forms, operand/statement ordering, helper inlining, expression
@@ -97,8 +104,11 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
    ```
 
    `auto_search.py` reads target metadata from `src/ShineEng/wip/manifest.json`,
-   warms Wine once, drives `try_match.eval_variants(..., jobs=os.cpu_count(),
-   pch_stop=...)`, asserts strict PCH prefix equality (emitting
+   warms Wine once (no-op under `wibo`), caches the `/Yc` PCH once per run in a
+   temporary `pch_cache_dir` reused across waves (auto-sizing `pop_size` and
+   capping `/Yu` batch size at `16` under `wibo`), drives
+   `try_match.eval_variants(..., jobs=os.cpu_count(), pch_stop=...,
+   pch_cache_dir=..., runner=...)`, asserts strict PCH prefix equality (emitting
    `#pragma inline_depth(...)` strictly after the stop header), deduplicates
    candidates by SHA-256, runs `--mode hybrid` by default (1-axis + sampled
    2-axis scan, then diverse beam-guided evolutionary search; `--mode grid` and

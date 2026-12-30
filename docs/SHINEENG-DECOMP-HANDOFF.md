@@ -49,7 +49,7 @@
   - `python3 decomp/scripts/try_match.py --wip --check-regression` runs all 14 drafts in `decomp/src/ShineEng/wip/manifest.json` and checks against recorded baselines.
   - `try_match.py --flags` **replaces** default flags — always pass the full flag string (e.g., `--flags "/nologo /c /O2 /G5 /GX /EHc-"`).
   - `try_match.py -I decomp/src/ShineEng/wip/include` builds a runtime overlay over live headers (only the modified `ideal_object.h` lives in `wip/include/`), taking priority over live `decomp/src/ShineEng` so quoted includes resolve transitively.
-  - **Opt-in VC6 PCH support (`2eaee3bf`):** pass `--pch-stop <header>` on CLI or `pch_stop="<header>"` to `try_match.eval_variants(...)` for multi-variant sweeps sharing an identical preamble through a common header (e.g., 149 variants of `world_trace_brush_wip.cpp` compile in ~3 s; 20 variants of 5.5 KB `rules_match_update_wip.cpp` in <4 s). Leave it off when varying anything before that `#include` or compiling only 1–2 candidates.
+  - **Opt-in VC6 PCH support (`2eaee3bf`) + `wibo` runner + pure-Python COFF parser:** pass `--pch-stop <header>` on CLI or `pch_stop="<header>"` to `try_match.eval_variants(...)` for multi-variant sweeps sharing an identical preamble through a common header. `diff_func.parse_obj_functions` now parses COFF `.obj` files in pure Python (345/345 identical to `objdump`, `0.056s` single-core vs `0.559s` 16-core `objdump`), and `try_match.py`/`auto_search.py` default `--runner` (`DECOMP_RUNNER`) to `auto` (preferring `wibo`, capping `/Yu` PCH batches at `WIBO_MAX_PCH_BATCH = 16` for `decompals/wibo#186`, and caching `/Yc` PCHs across waves in `auto_search.py`). Measured 256-variant wave speedups: `rules` `107 -> 317 var/s` (71–80% CPU), `advance` `141 -> 437 var/s` (68–70% CPU), `walk` `213 -> 1,059 var/s` (45–58% CPU). `scripts/build.py` still uses `wine`.
   - `ERR` output now prints the first lines of `CL.EXE` diagnostics; `--end-va` warns on trailing `0x90` NOP padding (`ideal_bot_aim_wip.cpp` unpadded end is `0x100d1b1c` vs padded `0x100d1b20`).
   - **Python harness gotchas:**
     - `spec = tm.resolve_target("ShineEng", va=..., end_va=...)`
@@ -79,7 +79,7 @@ Ordered by proximity to exact match (verified live via `try_match.py --wip --che
 | 8 | `CIdealWorld::AdvanceBotWaypointIndex` | `0x100de9f0..0x100dff55` (5,477 B) | **121** (97.8%) | `ideal_bot_advance_wip.cpp` (`-I decomp/src/ShineEng/wip/include`) | `/O2 /G5 /GX` |
 | 9 | `CIdealWorld::FindBotLedgeDropPath` | `0x100daad0..0x100dbe41` (4,977 B) | **3,109** (37.5%, **exact size**) | `ideal_bot_ledge_drop_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154240`/`0x101638f0` |
 | 10 | `CServer::GameRulesUpdateMatchStateAndLimits` | `0x100516a0..0x10052c2f` (5,519 B) | **3,222** (41.6%, `-15 B`) | `rules_match_update_wip.cpp` (uses `#pragma inline_depth(3)`) | `/O2 /G5 /GX /EHc-`, EH `0x10152dd0`/`0x10160078` |
-| 11 | `CIdealWorld::UpdateBotMovementAndAimControls` | `0x100ce580..0x100d1b1c` (13,724 B unpadded; `0x100d1b20` incl. 4 `0x90` pad bytes) | **10,398** (24.3%, `-4 B` vs padded); **11,683** (14.9%, `13,728 B` alt) | `ideal_bot_aim_wip.cpp`; `ideal_bot_aim_exact_size_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154210` |
+| 11 | `CIdealWorld::UpdateBotMovementAndAimControls` | `0x100ce580..0x100d1b1c` (13,724 B unpadded; `0x100d1b20` incl. 4 `0x90` pad bytes) | **10,394** (24.3%, **exact size** unpadded); **11,687** (14.9%, `+4 B` alt) | `ideal_bot_aim_wip.cpp`; `ideal_bot_aim_exact_size_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154210` |
 
 Note: `FindBotLedgeDropPath` (`0x100daad0`) and `FindBotPathToTargetList` (`0x100dbe50`) share `.text` gap `0x0daad0..0x0dc4b0` (6,624 B).
 
@@ -169,7 +169,7 @@ Note: `FindBotLedgeDropPath` (`0x100daad0`) and `FindBotPathToTargetList` (`0x10
 10. **`CIdealWorld::FindBotLedgeDropPath` (`0x100daad0..0x100dbe41`, 4,977 B, exact size, 3,109 diffs):**
     - `ideal_bot_ledge_drop_wip.cpp` improved from `3,770 -> 3,109 diffs` (24.3% -> 37.5%, `-661 B`) by splitting `if (!owner) return false; if (!owner->currentWaypoint) return false;` — completely fixing the `return false` tail-merge at `0x100dad45` (3 B shy of `0x100dad48`).
     - Remaining root cause: VC6 allocates `targets` (`[ebp+0xc]`) to `ebx` at `+0040`, stealing `ebx` from `int n = 0;` (`xor esi, esi` instead of `xor ebx, ebx`).
-    - Exhausted: `aad0_b1` (29), `aad0_b2` (20), `aad0_b3` (27 clean variants incl. `(*(CWaypointNode** volatile*)&targets)` casts at all 4 sites — confirmed `targets` is non-volatile). **Not yet drilled down with PCH.**
+    - Exhausted: `aad0_b1` (29), `aad0_b2` (20), `aad0_b3` (27 clean variants incl. `(*(CWaypointNode** volatile*)&targets)` casts at all 4 sites — confirmed `targets` is non-volatile), plus `wibo`/PCH sweep: `msvc6.4`/`msvc6.5` x (`/O2 /G5 /GX`, `/EHc-`, `/Ob2`, `/Ox`, `/G6`) and 26 loop/decl/`inline_depth` variants (none stopped `targets` from stealing `ebx` at `+0040`).
 
 11. **`CServer::GameRulesUpdateMatchStateAndLimits` (`0x100516a0..0x10052c2f`, 5,519 B, `-15 B`, 3,222 diffs — owns all 4 `.data` gaps!):**
     - Compile with `--flags "/nologo /c /O2 /G5 /GX /EHc-"`. Owning TU is `src/ShineEng/rules_profile.cpp` (splicing gives identical `3222 diffs, 5504 B`). Verified EH FuncInfo at `0x10160078`: `magic=0x19930520, maxState=2, pUnwind=0x10160098, nTryBlocks=0` (only states 0 and 1, for the two `NameHandle("FragHit", 0)` temporaries).
@@ -189,9 +189,13 @@ Note: `FindBotLedgeDropPath` (`0x100daad0`) and `FindBotPathToTargetList` (`0x10
     - Exhausted: `rules_b1` (26), `rules_b2` (16), **plus 35+ fresh PCH variants**: positive/nested/separate `if`, `clients[i]` vs `state.clients[i]`, `CClient* cl`, `indep_ifs`, `RuleLocalized` nested/ternary/else/const-ref/2-level/3-level `FlagMessageText`/static method, inline `RuleOneLeft`, late `i`, separate `j`, `goto check_time`, `switch(mode)` (both valid case orders `DM/TM/CT/DA`, `DM/CT/TM/DA`, `TM/CT/DM/DA`, `DA/CT/TM/DM` and `task_sw`), flags `/O2 /G5 /GX`, `/Ox`, `/G6`, `/Ob2`, `/O1`, `/MD`, `/MT`, `/LD`, `/GR`, `/EHa`, `/Oa`, `/Ow`, `/Op`, `/Oy-`, `/Gf`, `/GF`, `/Zi`, `/Z7`, `/GB`, `/G4`, `/Gy`, and `msvc6.5`.
 
 12. **`CIdealWorld::UpdateBotMovementAndAimControls` (`0x100ce580..0x100d1b1c`, 13,724 B unpadded / `13,728 B` padded):**
-    - `ideal_bot_aim_wip.cpp` is `13724/13728 (-4 B vs padded, 10,398 diffs, first=+0x37)`.
-    - `ideal_bot_aim_exact_size_wip.cpp` (`slow_after_view`) hits `13728/13728 (+0, 11,683 diffs, first=+0x39)`.
-    - Note: `/O2 /G5 /GX /EHc-`, `msvc6.5`, and PCH sweeps have **not** yet been run cleanly on this function.
+    - Against unpadded end `0x100d1b1c`, `ideal_bot_aim_wip.cpp` is **exact size `13,724/13,724 (+0)`**, `10,394 diffs` (`first=+0x37`: `mov byte ptr [ebp-0x31], 0` vs `mov byte ptr [ebp-0x21], cl`).
+    - `ideal_bot_aim_exact_size_wip.cpp` (`slow_after_view`) is actually **`+4 B` (`13,728/13,724`, `11,687 diffs`, `first=+0x39`)** — it only appeared exact size against padded `0x100d1b20`.
+    - Tested via `wibo`/PCH: `msvc6.4` and `msvc6.5` x (`/O2 /G5 /GX`, `/EHc-`, `/Ob2`, `/Ox`, `/G6`) plus 22 top-declaration/`inline_depth` variants; none improved on `10,394 diffs`.
+
+### 3.2.1 `auto_search.py` Saturation Assessment
+
+All 6 existing `auto_search.py` profiles plateaued after generation 1 (`brush` 1,598/1,890 evals at 10 diffs, `map_extract` 1,586/2,400 at 19 diffs, `target_list` 2,496 at 13 diffs, `walk` 2,886 at 33 diffs, `advance` 1,993 at 120 diffs, `rules` 1,495 — its gen-1 `2,493 diffs / 5,519 B` result was a coincidental `+4 B` stack-frame growth `sub esp, 0x1c` + extra loop code, NOT the `DM2` split). Additional targeted `wibo`/PCH sweeps on `StepBotNavigationPath` (108 variants), `GameRulesUpdateMatchStateAndLimits` (97 + 21 variants), `OTHER_Deviation_Think` (40+ variants), `RL_Deviation_Think` (23 variants), `Walk_GetTargetsFild` (35 variants with `CZ_DISC` `while (--n > 0)`), `FindBotLedgeDropPath` (26 variants + flags), and `UpdateBotMovementAndAimControls` (22 variants + flags) produced no new 0-diff matches. Blindly re-running the current `auto_search.py` axes is not productive; further progress requires deeper structural/idiom/TU-context recovery first.
 
 ### 3.3 Non-Code Gaps
 
