@@ -198,6 +198,23 @@ time plus `wait`.
   (`0x1006f970`) selects `fast_platf_start.wav`, `fast_platf_go.wav`, and
   `fast_platf_end.wav` when a map entity specifies no overrides.
 
+- **OG `func_rotating` 2x speed bug:** `CSMovedGeomModelObject::ToggleRotatingBrushMotion`
+  (`0x100717f0`) starts a `TR_LINEAR` angle trajectory (`nRot_tr_type = 3`,
+  `flRot_tr_time = g_flServer_game_time`, `aNet_angles = aAngles`,
+  `aNet_avelocity = aAvelocity`), but at `0x10071985` executes `or al, 0x08`
+  (`SVF_NO_NET_ORIGIN_SYNC`) without `0x10` (`SVF_NO_NET_ANGLES_SYNC`). While
+  `g_nLevel_freeze_players` (`0x102a83f8`) is nonzero (SP pre-start briefing),
+  `CEntity::RunMovement` (`0x1005b3a0`) skips non-player entities so server
+  `aAngles` stays zero and client evaluation runs at 1.0x speed. Once unfrozen
+  (and from frame 0 in MP), `ServerCollectVisibleSnapshotObjects` (`0x10054720`,
+  guard at `0x10054999`) overwrites `aNet_angles = aAngles` every frame while
+  leaving `flRot_tr_time` pinned at start time, doubling client rotation speed
+  (e.g., Enter fan `*4` `500` → `1000` deg/s, Refinery grinder `*17`/`*18`
+  `130` → `260` deg/s). `Shine.exe` patches RVA `0x71986` from `0x08` to `0x18`
+  by default (`SHINE_FIX_ROTATING_BRUSH_SPEED`; see
+  [WIN32-BRIDGE.md](WIN32-BRIDGE.md) and
+  [ANIMATION-SPEED-BUG-HANDOFF.md](ANIMATION-SPEED-BUG-HANDOFF.md)).
+
 ## `ShineNative` Implementation
 
 - [`src/frontend/map_view/loader_entities.rs`](../src/frontend/map_view/loader_entities.rs) — `SObjects` entity parsing

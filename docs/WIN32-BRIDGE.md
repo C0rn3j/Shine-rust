@@ -147,6 +147,7 @@ Set any switch to `0` to disable the patch and restore original DLL behavior.
 | `SHINE_FIX_FORMAT_STRINGS` | `ShineEng.dll` | Routes player/bot chat, console, logger, and type-4 client parser text through bounded literal formats (fails closed on hash/byte mismatch). |
 | `SHINE_FIX_STATUS` | `ShineEng.dll` | Fixes `status` player count and output arguments and avoids format-string reinterpretation (fails closed on mismatch). |
 | `SHINE_FIX_DATAGRAM_SOURCE` | `ShineEng.dll` | Ignores datagrams from unexpected source IPs instead of dropping the client socket. |
+| `SHINE_FIX_ROTATING_BRUSH_SPEED` | `ShineEng.dll` RVA `0x71985` | Sets `SVF_NO_NET_ANGLES_SYNC` (`0x10`) alongside `SVF_NO_NET_ORIGIN_SYNC` (`0x08`) in `ToggleRotatingBrushMotion` (`0x100717f0`) so snapshot collection does not double-count `func_rotating` angles after unfreezing. |
 
 ### Default-On Incremental Rust Function Replacements
 

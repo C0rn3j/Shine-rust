@@ -7165,6 +7165,105 @@ unsafe fn install_rust_renderer_fullscreen_size_fix(engine: Handle) -> Result<()
     Ok(())
 }
 
+// ToggleRotatingBrushMotion (RVA 0x717f0) starts a TR_LINEAR rotation
+// trajectory (nRot_tr_type = 3, flRot_tr_time = g_flServer_game_time) but sets
+// only SVF_NO_NET_ORIGIN_SYNC (0x08), omitting SVF_NO_NET_ANGLES_SYNC (0x10).
+// Once unpaused (g_nLevel_freeze_players == 0), snapshot collection copies
+// integrated aAngles into aNet_angles every frame without updating flRot_tr_time,
+// doubling client rotation speed (e.g. 500 -> 1000 deg/s on Enter's fan).
+unsafe fn install_rotating_brush_speed_fix(engine: Handle) -> Result<(), String> {
+    verify_engine(engine)?;
+    let base = engine.cast::<u8>();
+    const SET_FLAGS_RVA: usize = 0x7197f;
+    const EXPECTED_SET_FLAGS: [u8; 14] = [
+        0x8b, 0x86, 0x60, 0x03, 0x00, 0x00, // mov eax, [esi+0x360]
+        0x0c, 0x08,                         // or  al, 0x08
+        0x89, 0x86, 0x60, 0x03, 0x00, 0x00, // mov [esi+0x360], eax
+    ];
+    const SNAPSHOT_GUARD_RVA: usize = 0x54999;
+    const EXPECTED_SNAPSHOT_GUARD: [u8; 7] = [
+        0xf6, 0x85, 0x60, 0x03, 0x00, 0x00, 0x10, // test byte ptr [ebp+0x360], 0x10
+    ];
+    if std::slice::from_raw_parts(base.add(SET_FLAGS_RVA), EXPECTED_SET_FLAGS.len()) != EXPECTED_SET_FLAGS {
+        return Err("rotating brush angle-sync instructions differ from baseline".into());
+    }
+    if std::slice::from_raw_parts(base.add(SNAPSHOT_GUARD_RVA), EXPECTED_SNAPSHOT_GUARD.len()) != EXPECTED_SNAPSHOT_GUARD {
+        return Err("snapshot angle-sync guard instructions differ from baseline".into());
+    }
+    let patch_site = base.add(0x71986);
+    let mut old = 0;
+    if VirtualProtect(patch_site.cast(), 1, 0x40, &mut old) == 0 {
+        return Err(format!("VirtualProtect failed: {}", GetLastError()));
+    }
+    ptr::write(patch_site, 0x18u8);
+    let mut ignored = 0;
+    if VirtualProtect(patch_site.cast(), 1, old, &mut ignored) == 0
+        || FlushInstructionCache(GetCurrentProcess(), patch_site.cast(), 1) == 0 {
+        return Err(format!("code protection restore failed: {}", GetLastError()));
+    }
+    log("rotating brush angle-sync fix installed: ShineEng RVA=0x71985 (0x08 -> 0x18)");
+    Ok(())
+}
+
+unsafe fn test_rotating_brush_speed_fix(engine: Handle, expected_flags: u32) -> Result<(), String> {
+    let base = engine.cast::<u8>();
+    let mut ent = vec![0u8; 0x600];
+    let p = ent.as_mut_ptr();
+    let origin = [-256.0f32, -336.0, 394.0];
+    let angles = [15.0f32, 30.0, 45.0];
+    let move_dir = [0.0f32, -1.0, 0.0];
+    for i in 0..3 {
+        ptr::write_unaligned(p.add(0x1c + i * 4).cast::<f32>(), origin[i]);
+        ptr::write_unaligned(p.add(0x50 + i * 4).cast::<f32>(), 0.0f32);
+        ptr::write_unaligned(p.add(0x5c + i * 4).cast::<f32>(), angles[i]);
+        ptr::write_unaligned(p.add(0x46c + i * 4).cast::<f32>(), move_dir[i]);
+    }
+    ptr::write_unaligned(p.add(0x88).cast::<f32>(), 500.0f32);
+    ptr::write_unaligned(p.add(0x360).cast::<u32>(), 0u32);
+    ptr::write_unaligned(p.add(0x548).cast::<u32>(), 0u32); // runSound
+    ptr::write_unaligned(p.add(0x550).cast::<u32>(), 0u32); // startSound
+
+    let game_time = base.add(0x29f908).cast::<f32>();
+    let saved_time = ptr::read_volatile(game_time);
+    ptr::write_volatile(game_time, 12.5f32);
+    let toggle: unsafe extern "thiscall" fn(*mut u8, *mut u8, *mut u8) =
+        std::mem::transmute(base.add(0x717f0));
+    toggle(p, ptr::null_mut(), ptr::null_mut());
+    ptr::write_volatile(game_time, saved_time);
+
+    let read_vec3 = |off: usize| -> [f32; 3] {
+        [
+            ptr::read_unaligned(p.add(off).cast::<f32>()),
+            ptr::read_unaligned(p.add(off + 4).cast::<f32>()),
+            ptr::read_unaligned(p.add(off + 8).cast::<f32>()),
+        ]
+    };
+    let avelocity = read_vec3(0x50);
+    let pos_tr_type = ptr::read_unaligned(p.add(0x2e4).cast::<u32>());
+    let net_origin = read_vec3(0x2f0);
+    let rot_tr_type = ptr::read_unaligned(p.add(0x30c).cast::<u32>());
+    let rot_tr_time = ptr::read_unaligned(p.add(0x310).cast::<f32>());
+    let net_angles = read_vec3(0x318);
+    let net_avelocity = read_vec3(0x324);
+    let flags = ptr::read_unaligned(p.add(0x360).cast::<u32>());
+
+    let expected_avel = [0.0f32, -500.0, 0.0];
+    if avelocity != expected_avel
+        || pos_tr_type != 1
+        || net_origin != origin
+        || rot_tr_type != 3
+        || rot_tr_time != 12.5f32
+        || net_angles != angles
+        || net_avelocity != expected_avel
+        || flags != expected_flags
+    {
+        return Err(format!(
+            "unexpected rotating brush state: avel={avelocity:?} pos_tr={pos_tr_type} net_org={net_origin:?} rot_tr={rot_tr_type} rot_t={rot_tr_time} net_ang={net_angles:?} net_avel={net_avelocity:?} flags={flags:#x} (expected {expected_flags:#x})"
+        ));
+    }
+    Ok(())
+}
+
 // Correct three independent calling mistakes in the original status command.
 // The DLL remains unchanged on disk; all sites are checked before patching.
 unsafe fn install_status_fix(engine: Handle) -> Result<(), String> {
@@ -8076,6 +8175,33 @@ pub fn main() {
                 std::process::exit(1);
             }
             std::process::exit(0);
+        }
+        let hooks_only = std::env::var_os("SHINE_TEST_HOOKS_ONLY").as_deref()
+            == Some(std::ffi::OsStr::new("1"));
+        if replacement_enabled("SHINE_FIX_ROTATING_BRUSH_SPEED") {
+            let saved_error = GetLastError();
+            if hooks_only {
+                if let Err(error) = test_rotating_brush_speed_fix(engine, 0x08) {
+                    log(&format!("original rotating brush angle-sync test FAILED: {error}"));
+                    std::process::exit(1);
+                }
+            }
+            match install_rotating_brush_speed_fix(engine) {
+                Ok(()) if hooks_only => {
+                    if let Err(error) = test_rotating_brush_speed_fix(engine, 0x18) {
+                        log(&format!("patched rotating brush angle-sync test FAILED: {error}"));
+                        std::process::exit(1);
+                    }
+                    log("rotating brush angle-sync test passed: original 0x08, patched 0x18");
+                }
+                Ok(()) => {}
+                Err(error) => {
+                    log(&format!("rotating brush angle-sync fix not installed: {error}; original rotation sync remains active"));
+                }
+            }
+            SetLastError(saved_error);
+        } else {
+            log("rotating brush angle-sync fix disabled; original rotation sync remains active");
         }
         let rust_renderer = std::env::var_os("SHINE_RUST_RENDERER").as_deref()
             == Some(std::ffi::OsStr::new("1"));

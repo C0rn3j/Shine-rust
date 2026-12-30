@@ -1942,16 +1942,20 @@
     },
     "0x717f0": {
       "implementation": "candidate",
-      "verification": "unverified",
-      "deployment": "native_scaffold",
+      "verification": "guard_tested",
+      "deployment": "in_function_guard",
       "rust": [
-        "src/frontend/map_view/sim/rotators.rs::step_rotators"
+        "src/frontend/map_view/sim/rotators.rs::step_rotators",
+        "src/win32_bridge/mod.rs::install_rotating_brush_speed_fix"
       ],
       "evidence": [
         "src/frontend/map_view/tests/materials_world.rs::rotator_trigger_toggles_once_per_entry_and_preserves_angle",
+        "src/win32_bridge/mod.rs::test_rotating_brush_speed_fix",
+        "scripts/test-default-hooks.py",
         "docs/ENTITIES-AND-MOVERS-RE.md"
       ],
-      "notes": "Original use callback toggles angular velocity and network and sound state. Native preview preserves orientation and toggles only on player entry to directly linked trigger_multiple volumes; trigger repeat timing, sound and full target dispatch are not implemented."
+      "switch": "SHINE_FIX_ROTATING_BRUSH_SPEED",
+      "notes": "Original use callback sets TR_LINEAR rotation (nRot_tr_type = 3, flRot_tr_time = g_flServer_game_time) but only sets SVF_NO_NET_ORIGIN_SYNC (0x08), omitting SVF_NO_NET_ANGLES_SYNC (0x10). Once unpaused, snapshot collection overwrites aNet_angles every frame without updating flRot_tr_time, doubling client rotation speed. SHINE_FIX_ROTATING_BRUSH_SPEED patches RVA 0x71986 from 0x08 to 0x18 in memory. Native preview preserves orientation and toggles only on player entry to directly linked trigger_multiple volumes; trigger repeat timing, sound and full target dispatch are not implemented."
     },
     "0x71a20": {
       "implementation": "candidate",

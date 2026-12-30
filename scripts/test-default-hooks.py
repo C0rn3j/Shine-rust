@@ -9,7 +9,7 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 exe = root / "target/i686-pc-windows-gnu/release/Shine.exe"
 avi = root.parent / "NMG/HTT/Data/Video/intronmg.avi"
-switches = ["SHINE_FOLDER_MUSIC", "SHINE_FIX_DATAGRAM_SOURCE", "SHINE_FIX_STATUS", "SHINE_FIX_FORMAT_STRINGS", "SHINE_FIX_GL_EXTENSIONS", "SHINE_FIX_SPARKS_DEP", "SHINE_FIX_WATER_SOURCE", "SHINE_FIX_BUMP_GUARD", "SHINE_REPLACE_NETWORK_HELPERS", "SHINE_REPLACE_NETWORK_PORT_SCAN", "SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
+switches = ["SHINE_FOLDER_MUSIC", "SHINE_FIX_DATAGRAM_SOURCE", "SHINE_FIX_STATUS", "SHINE_FIX_FORMAT_STRINGS", "SHINE_FIX_ROTATING_BRUSH_SPEED", "SHINE_FIX_GL_EXTENSIONS", "SHINE_FIX_SPARKS_DEP", "SHINE_FIX_WATER_SOURCE", "SHINE_FIX_BUMP_GUARD", "SHINE_REPLACE_NETWORK_HELPERS", "SHINE_REPLACE_NETWORK_PORT_SCAN", "SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
             "SHINE_FIX_BUMP_STRIDE", "SHINE_FIX_BUMP_LAYERS", "SHINE_FIX_BUMP_STATE",
             "SHINE_FIX_BUMP_FORMAT", "SHINE_FIX_BUMP_HEIGHT", "SHINE_REPLACE_AVI_START_CLOCK", "SHINE_REPLACE_AVI_FILE",
             "SHINE_REPLACE_RENDER_PARSER", "SHINE_REPLACE_CONSOLE_LINK_CHECK",
@@ -37,6 +37,7 @@ sites = ["0x3af5", "0x3f08", "0x1a83e", "0x556b6", "0x12da2b", "0x191e2", "0x191
          "0x14f272", "0x14f4f2", "0x4e7ed", "0x4e881", "0x1c063", "0x1c06e",
          "0xfadab", "0xfad49", "0xfb3fd", "0xfae62"]
 individual_optouts = {
+    "SHINE_FIX_ROTATING_BRUSH_SPEED": set(),
     "SHINE_FIX_BUMP_STRIDE": set(),
     "SHINE_FIX_BUMP_LAYERS": set(),
     "SHINE_FIX_BUMP_STATE": set(),
@@ -108,6 +109,12 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
         state_enabled = env.get("SHINE_FIX_BUMP_STATE") != "0"
         if ("RendOGL bump height grid test passed" in log) != (env.get("SHINE_FIX_BUMP_HEIGHT") != "0"):
             raise SystemExit(f"{mode}: unexpected bump height result:\n{log}")
+        rot_enabled = env.get("SHINE_FIX_ROTATING_BRUSH_SPEED") != "0"
+        if mode not in ("startup-options", "sound-trace", "sound-mismatch"):
+            for marker in ("rotating brush angle-sync fix installed: ShineEng RVA=0x71985 (0x08 -> 0x18)",
+                           "rotating brush angle-sync test passed: original 0x08, patched 0x18"):
+                if (marker in log) != rot_enabled:
+                    raise SystemExit(f"{mode}: unexpected rotating brush fix result:\n{log}")
         if ("RendOGL diagnostic: skipped DOT3 lighting draws" in log) != (mode == "base-only"):
             raise SystemExit(f"{mode}: unexpected bump diagnostic result:\n{log}")
         if ("RendOGL bump format UV handoff passed" in log) != (env.get("SHINE_FIX_BUMP_FORMAT") != "0"):
@@ -134,6 +141,7 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
                     "RendOGL procedure palette null guard installed" in log or
                     "RendOGL bump mapping null guard installed" in log or
                     "status command fix installed" in log or
+                    "rotating brush angle-sync fix installed" in log or
                     "network port scanner vtable replacement installed" in log or
                     "datagram source mismatch guard installed" in log or
                     "client server-message literal format guard installed" in log):
