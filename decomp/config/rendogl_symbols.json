@@ -3360,6 +3360,35 @@
       ]
     },
     {
+      "source": "src/RendOGL/color.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "ClampFloatToRange", "va": "0x2002f400", "end_va": "0x2002f42d" },
+        { "name": "OGLColorRGBA::AddFourFloatComponents", "symbol": "??HOGLColorRGBA@@QBE?AU0@ABU0@@Z", "va": "0x2002f450", "end_va": "0x2002f47c" },
+        { "name": "OGLColorRGBA::SubtractFourFloatComponents", "symbol": "??GOGLColorRGBA@@QBE?AU0@ABU0@@Z", "va": "0x2002f480", "end_va": "0x2002f4ac" },
+        { "name": "OGLColorRGBA::DivideFourFloatComponents", "symbol": "??KOGLColorRGBA@@QBE?AU0@M@Z", "va": "0x2002f4b0", "end_va": "0x2002f4e7" },
+        { "name": "OGLColorRGBA::AddAndCopyFourFloatComponents", "symbol": "??YOGLColorRGBA@@QAE?AU0@ABU0@@Z", "va": "0x2002f530", "end_va": "0x2002f576" },
+        { "name": "OGLColorRGBA::ClampFourFloatComponentsInPlace", "symbol": "?Clamp@OGLColorRGBA@@QAEXMM@Z", "va": "0x2002f580", "end_va": "0x2002f633" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/script_values.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "OGLColorRGBA::InitializeColorRGBA", "symbol": "??0OGLColorRGBA@@QAE@MMMM@Z", "va": "0x2002f430", "end_va": "0x2002f450" },
+        { "name": "OGLColorRGBA::CopyColorRGBA", "symbol": "??4OGLColorRGBA@@QAE?AU0@ABU0@@Z", "va": "0x2002f4f0", "end_va": "0x2002f52b" },
+        { "name": "IsTrueScriptString", "va": "0x20083a10", "end_va": "0x20083aae" },
+        { "name": "ParseScriptFloat", "va": "0x20083ab0", "end_va": "0x20083acd" },
+        { "name": "ParseScriptInteger", "va": "0x20083ad0", "end_va": "0x20083aed" },
+        { "name": "ParseThreeFloats", "va": "0x20083af0", "end_va": "0x20083b11" },
+        { "name": "InitializeNamedColorTable", "symbol": "_$E1", "va": "0x20083b30", "end_va": "0x20084abd" },
+        { "name": "OGLNamedColor::InitializeNamedColorEntry", "symbol": "??0OGLNamedColor@@QAE@PADABUOGLColorRGBA@@@Z", "va": "0x20084ac0", "end_va": "0x20084ae6" },
+        { "name": "ParseNamedOrNumericColor", "va": "0x20084af0", "end_va": "0x20084e0c" }
+      ]
+    },
+    {
       "source": "src/RendOGL/path_util.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5"],

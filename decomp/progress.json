@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "8f64004f0a861fe9a580023a575bee737f84f1b3",
+  "revision": "f51f0ea83476ce2765c49be359a113d9f7f849bd",
   "targets": [
     {
       "name": "RendOGL",
@@ -7721,6 +7721,210 @@
               "raw_matched_bytes": 7,
               "masked_matched_bytes": 7,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/color.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "ClampFloatToRange",
+              "va": "0x2002f400",
+              "end_va": "0x2002f42d",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 45,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLColorRGBA::AddFourFloatComponents",
+              "va": "0x2002f450",
+              "end_va": "0x2002f47c",
+              "orig_bytes": 44,
+              "comp_bytes": 44,
+              "raw_matched_bytes": 44,
+              "masked_matched_bytes": 44,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLColorRGBA::SubtractFourFloatComponents",
+              "va": "0x2002f480",
+              "end_va": "0x2002f4ac",
+              "orig_bytes": 44,
+              "comp_bytes": 44,
+              "raw_matched_bytes": 44,
+              "masked_matched_bytes": 44,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLColorRGBA::DivideFourFloatComponents",
+              "va": "0x2002f4b0",
+              "end_va": "0x2002f4e7",
+              "orig_bytes": 55,
+              "comp_bytes": 55,
+              "raw_matched_bytes": 51,
+              "masked_matched_bytes": 55,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLColorRGBA::AddAndCopyFourFloatComponents",
+              "va": "0x2002f530",
+              "end_va": "0x2002f576",
+              "orig_bytes": 70,
+              "comp_bytes": 70,
+              "raw_matched_bytes": 70,
+              "masked_matched_bytes": 70,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLColorRGBA::ClampFourFloatComponentsInPlace",
+              "va": "0x2002f580",
+              "end_va": "0x2002f633",
+              "orig_bytes": 179,
+              "comp_bytes": 179,
+              "raw_matched_bytes": 179,
+              "masked_matched_bytes": 179,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/script_values.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "OGLColorRGBA::InitializeColorRGBA",
+              "va": "0x2002f430",
+              "end_va": "0x2002f450",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 32,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLColorRGBA::CopyColorRGBA",
+              "va": "0x2002f4f0",
+              "end_va": "0x2002f52b",
+              "orig_bytes": 59,
+              "comp_bytes": 59,
+              "raw_matched_bytes": 59,
+              "masked_matched_bytes": 59,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "IsTrueScriptString",
+              "va": "0x20083a10",
+              "end_va": "0x20083aae",
+              "orig_bytes": 158,
+              "comp_bytes": 158,
+              "raw_matched_bytes": 138,
+              "masked_matched_bytes": 158,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseScriptFloat",
+              "va": "0x20083ab0",
+              "end_va": "0x20083acd",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 21,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseScriptInteger",
+              "va": "0x20083ad0",
+              "end_va": "0x20083aed",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 21,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseThreeFloats",
+              "va": "0x20083af0",
+              "end_va": "0x20083b11",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeNamedColorTable",
+              "va": "0x20083b30",
+              "end_va": "0x20084abd",
+              "orig_bytes": 3981,
+              "comp_bytes": 3981,
+              "raw_matched_bytes": 2869,
+              "masked_matched_bytes": 3981,
+              "reloc_bytes": 1196,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLNamedColor::InitializeNamedColorEntry",
+              "va": "0x20084ac0",
+              "end_va": "0x20084ae6",
+              "orig_bytes": 38,
+              "comp_bytes": 38,
+              "raw_matched_bytes": 38,
+              "masked_matched_bytes": 38,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseNamedOrNumericColor",
+              "va": "0x20084af0",
+              "end_va": "0x20084e0c",
+              "orig_bytes": 796,
+              "comp_bytes": 796,
+              "raw_matched_bytes": 668,
+              "masked_matched_bytes": 796,
+              "reloc_bytes": 128,
               "exact": true,
               "status": "match"
             }

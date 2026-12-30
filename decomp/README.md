@@ -26,7 +26,9 @@ decomp/
 ├── config/
 │   └── rendogl_symbols.json    # target binary, units, compiler flags, VA ranges
 ├── include/
+│   ├── ogl_color.h             # four-channel float colors and named entries
 │   ├── ogl_driver.inc          # ordered GL/WGL groups, exports and logging slots
+│   ├── ogl_named_colors.inc    # script color dictionary and sentinel
 │   ├── ogl_proc.h              # texture procedure structs & vtable (VC6 size checks)
 │   ├── ogl_quantize.h          # color quantization structs (VC6 size checks)
 │   ├── ogl_resfile.h           # resource file cache/handle structs (VC6 size checks)
@@ -34,6 +36,7 @@ decomp/
 │   ├── ogl_smd.h               # SMD model, bone, alias group, and TArray structs
 │   └── ogl_types.h             # typedefs, OGLPlane, OGLVec3, OGLTransformDecomposition
 ├── src/RendOGL/
+│   ├── color.cpp               # color arithmetic and clamping (6 functions)
 │   ├── color_quantize.cpp      # median-cut color quantization unit (16 functions)
 │   ├── gl_driver.cpp           # driver modules, extension lookup and errors (8 functions)
 │   ├── math_util.cpp           # math/matrix/plane helper unit (14 functions)
@@ -41,6 +44,7 @@ decomp/
 │   ├── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
 │   ├── qgl_log.cpp             # OpenGL/WGL call-logging wrappers & toggle (502 functions)
 │   ├── resource_file.cpp       # resource file cache/lookup/LZSS helpers (19 functions)
+│   ├── script_values.cpp       # script scalars, vectors and named colors (9 functions)
 │   ├── shader_eval.cpp         # shader waveform/lighting/deform/fog batch eval (37 functions)
 │   └── smd_util.cpp            # SMD model bone/group & TArray helpers (30 functions)
 ├── progress.json               # versioned match snapshot (feeds decomp/progress.html)
@@ -78,9 +82,13 @@ Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--wri
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **624 / 651** tracked functions matched | **74,893 / 84,988** bytes in matched functions (88.1%) | **79,494 / 84,988** masked bytes (93.5%).
+**RendOGL:** **639 / 666** tracked functions matched | **80,485 / 90,580** bytes in matched functions (88.9%) | **85,086 / 90,580** masked bytes (93.9%).
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
+
+### `src/RendOGL/color.cpp` and `script_values.cpp` (15 / 15 matched — 5,592 B)
+
+VC6 emits the named color initializer (`0x20083b30`) as `_$E1`. It inlines the first 37 entries and calls constructors for the rest. The `char*` label type affects that cutoff. `ParseNamedOrNumericColor` (`0x20084af0`) scales only RGB for a named color and clamps only numeric inputs. Its comparison includes the four switch targets after the return.
 
 ### `src/RendOGL/gl_driver.cpp` and `path_util.cpp` (15 / 15 matched — 19,431 B)
 
