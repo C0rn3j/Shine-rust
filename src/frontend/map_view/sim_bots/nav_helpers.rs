@@ -472,7 +472,14 @@ impl MapWorld {
     /// OG `AdvanceBotWaypointIndex` (`0x100de9f0`): jump forward to the highest-index
     /// same-floor node within 256u with clear LOS and continuous floor support along the
     /// shortcut chord so wall-only LOS sweeps cannot skip corner landings over chasms.
-    pub(super) fn advance_nav_los_lookahead(&self, bot: &mut BotActor, use_box_sweep: bool) {
+    pub(in crate::frontend::map_view) fn advance_nav_los_lookahead(
+        &self,
+        bot: &mut BotActor,
+        use_box_sweep: bool,
+    ) {
+        if crate::engine::bot_logic::legacy_og_bugs_enabled() {
+            return;
+        }
         if bot.nav_path_cursor + 1 >= bot.active_nav_path.len()
             || !bot.on_ground
             || self.player_on_ladder(bot.feet)

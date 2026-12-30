@@ -2523,3 +2523,74 @@ fn cross_dm_stair_climb_does_not_turn_into_railing_and_fall() {
         map.bots[0].feet
     );
 }
+
+#[test]
+fn advance_nav_los_lookahead_is_gated_by_legacy_og_bugs() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+        return;
+    };
+    let data = std::path::Path::new(&data);
+    let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=1 s=0 n=Baster").unwrap()];
+    map.spawn_bot_previews(data, &roster, true, |_| None);
+
+    // Find a flat open 3-point chain within 200u where LOS + floor check succeeds on af.
+    let mut bot = map.bots.remove(0);
+    let mut sample: Option<([f32; 3], Vec<[f32; 3]>)> = None;
+    'search: for (i, a) in map.bot_patrol_graph.iter().enumerate() {
+        for &j in a.static_neighbors() {
+            let b = &map.bot_patrol_graph[j];
+            if (b.origin[2] - a.origin[2]).abs() > 16.0 {
+                continue;
+            }
+            for &k in b.static_neighbors() {
+                if k == i || k == j {
+                    continue;
+                }
+                let c = &map.bot_patrol_graph[k];
+                if (c.origin[2] - a.origin[2]).abs() > 16.0 {
+                    continue;
+                }
+                let d_ac = (c.origin[0] - a.origin[0]).hypot(c.origin[1] - a.origin[1]);
+                if d_ac < 64.0 || d_ac > 220.0 {
+                    continue;
+                }
+                let feet = [a.origin[0], a.origin[1], a.origin[2] - 30.0];
+                let path = vec![b.origin, c.origin];
+                bot.feet = feet;
+                bot.on_ground = true;
+                bot.active_nav_path = path.clone();
+                bot.nav_path_cursor = 0;
+                map.advance_nav_los_lookahead(&mut bot, true);
+                if bot.nav_path_cursor == 1 {
+                    sample = Some((feet, path));
+                    break 'search;
+                }
+            }
+        }
+    }
+    let (feet, path) = sample.expect("flat open LOS lookahead segment on af");
+
+    bot.feet = feet;
+    bot.on_ground = true;
+    bot.active_nav_path = path.clone();
+    bot.nav_path_cursor = 0;
+    map.advance_nav_los_lookahead(&mut bot, true);
+    assert_eq!(
+        bot.nav_path_cursor, 1,
+        "default mode must allow advance_nav_los_lookahead"
+    );
+
+    bot.feet = feet;
+    bot.on_ground = true;
+    bot.active_nav_path = path;
+    bot.nav_path_cursor = 0;
+    {
+        let _guard = crate::engine::bot_logic::ScopedLegacyOgBugs::enter(true);
+        map.advance_nav_los_lookahead(&mut bot, true);
+    }
+    assert_eq!(
+        bot.nav_path_cursor, 0,
+        "legacy_og_bugs_enabled must suppress non-OG advance_nav_los_lookahead"
+    );
+}
