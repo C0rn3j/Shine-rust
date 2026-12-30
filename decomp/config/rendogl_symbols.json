@@ -7711,6 +7711,25 @@
       ]
     },
     {
+      "source": "src/RendOGL/effector_init.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLEffectorManagerHeader::EffectorsInitialize",
+          "symbol": "?EffectorsInitialize@OGLEffectorManager@@QAEXXZ",
+          "va": "0x200367a0",
+          "end_va": "0x2003695d"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/gl_cleanup.cpp",
       "compiler": "msvc6.4",
       "flags": [

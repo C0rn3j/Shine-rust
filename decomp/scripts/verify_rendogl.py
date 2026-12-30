@@ -139,6 +139,10 @@ FOLDED = {
     },
     "procedure_lifetime": {"??1OGLAnimatedProcedure@@UAE@XZ": 0x20003780},
     "build_entry": {"??1?$OGLTArray@PAUOGLTexCoordModifier@@@@QAE@XZ": 0x20013200},
+    "effector_init": {
+        "??0?$OGLTArray@H@@QAE@XZ": 0x2004A2A0,
+        "??1?$OGLTArray@H@@QAE@XZ": 0x20013200,
+    },
     "smd_cleanup": {
         "??1?$OGLTArray@PAUOGLSmdAction@@@@QAE@XZ": 0x20013200,
         "??1?$OGLTArray@UOGLSmdActionParameter@@@@QAE@XZ": 0x20013200,
@@ -435,6 +439,7 @@ HANDLERS = {
     0x20028D70: (0x2008C690, 0x20097658),
     0x20028DF0: (0x2008C6A0, 0x200976C0),
     0x20036640: (0x2008C850, 0x20097CB8),
+    0x200367A0: (0x2008C860, 0x20097D20),
     0x200369C0: (0x2008C880, 0x20097D50),
     0x20038780: (0x2008C950, 0x20097E08),
     0x20038D40: (0x2008C970, 0x20097E78),

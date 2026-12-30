@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "6166c4ed8e361a1407b515e7697aad99114e035f",
+  "revision": "23bbbd861d471854ae8d96a91700864dbc35ba1e",
   "targets": [
     {
       "name": "RendOGL",
@@ -14249,6 +14249,31 @@
               "raw_matched_bytes": 40,
               "masked_matched_bytes": 46,
               "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/effector_init.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLEffectorManagerHeader::EffectorsInitialize",
+              "va": "0x200367a0",
+              "end_va": "0x2003695d",
+              "orig_bytes": 445,
+              "comp_bytes": 445,
+              "raw_matched_bytes": 330,
+              "masked_matched_bytes": 445,
+              "reloc_bytes": 136,
               "exact": true,
               "status": "match"
             }
