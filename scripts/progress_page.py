@@ -249,7 +249,7 @@ These counts cover the engine, renderer, map compilers and editor and cannot mea
     return "\n".join(parts)
 
 
-def code_inventory(dll, directory=PROGRESS):
+def _code_inventory_details(dll, directory=PROGRESS):
     def read(suffix):
         with (directory / f"{dll}{suffix}.csv").open(encoding="utf-8", newline="") as stream:
             return list(csv.DictReader(stream))
@@ -262,6 +262,7 @@ def code_inventory(dll, directory=PROGRESS):
     all_bytes = 0
     code_funcs = 0
     code_bytes = 0
+    code_sizes = {}
     for row in quality:
         size = int(row["body_size"])
         if size < 0:
@@ -270,12 +271,18 @@ def code_inventory(dll, directory=PROGRESS):
         if categories[row["address"]] == "unclassified":
             code_funcs += 1
             code_bytes += size
-    return {
+            code_sizes[int(row["address"], 16)] = size
+    summary = {
         "all_functions": len(quality),
         "all_bytes": all_bytes,
         "code_functions": code_funcs,
         "code_bytes": code_bytes,
     }
+    return summary, code_sizes
+
+
+def code_inventory(dll, directory=PROGRESS):
+    return _code_inventory_details(dll, directory)[0]
 
 
 def _require_int(obj, key, minimum=0):
@@ -283,6 +290,18 @@ def _require_int(obj, key, minimum=0):
     if not isinstance(value, int) or isinstance(value, bool) or value < minimum:
         raise ValueError(f"Invalid integer field {key!r}: {value!r}")
     return value
+
+
+def _parse_va(value, name):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"Invalid address {value!r} for {name!r}")
+    try:
+        va = int(value, 16)
+    except ValueError as exc:
+        raise ValueError(f"Invalid address {value!r} for {name!r}") from exc
+    if va < 0:
+        raise ValueError(f"Negative address {value!r} for {name!r}")
+    return va
 
 
 def load_decomp_progress(path, progress_dir=PROGRESS):
@@ -304,8 +323,10 @@ def load_decomp_progress(path, progress_dir=PROGRESS):
         "code_bytes": 0,
         "tracked_funcs": 0,
         "exact_funcs": 0,
+        "exact_code_funcs": 0,
         "tracked_bytes": 0,
         "exact_bytes": 0,
+        "exact_code_bytes": 0,
         "masked_bytes": 0,
         "unit_count": 0,
     }
@@ -314,13 +335,14 @@ def load_decomp_progress(path, progress_dir=PROGRESS):
         if not isinstance(sha256, str) or not re.fullmatch("[0-9a-f]{64}", sha256):
             raise ValueError(f"Invalid sha256 for target {target.get('name')!r}")
         inv_name = target.get("inventory") or target["name"]
-        inv = code_inventory(inv_name, progress_dir)
+        inv, code_sizes = _code_inventory_details(inv_name, progress_dir)
         units = []
         t_tracked_funcs = 0
         t_exact_funcs = 0
         t_tracked_bytes = 0
         t_exact_bytes = 0
         t_masked_bytes = 0
+        matched_code_vas = set()
         for unit in target.get("units", []):
             funcs = []
             u_exact_funcs = 0
@@ -328,6 +350,7 @@ def load_decomp_progress(path, progress_dir=PROGRESS):
             u_exact_bytes = 0
             u_masked_bytes = 0
             for fn in unit.get("functions", []):
+                va = _parse_va(fn.get("va"), fn.get("name"))
                 orig_bytes = _require_int(fn, "orig_bytes", 0)
                 comp_bytes = _require_int(fn, "comp_bytes", 0)
                 raw_matched = _require_int(fn, "raw_matched_bytes", 0)
@@ -346,6 +369,8 @@ def load_decomp_progress(path, progress_dir=PROGRESS):
                 if exact:
                     u_exact_funcs += 1
                     u_exact_bytes += orig_bytes
+                    if va in code_sizes:
+                        matched_code_vas.add(va)
                 funcs.append({
                     **fn,
                     "orig_bytes": orig_bytes,
@@ -376,6 +401,8 @@ def load_decomp_progress(path, progress_dir=PROGRESS):
                 "masked_byte_pct": 100.0 * u_masked_bytes / u_tracked_bytes if u_tracked_bytes else 0.0,
             })
 
+        t_exact_code_funcs = len(matched_code_vas)
+        t_exact_code_bytes = sum(code_sizes[va] for va in matched_code_vas)
         t_entry = {
             "name": target["name"],
             "binary": target["binary"],
@@ -388,11 +415,13 @@ def load_decomp_progress(path, progress_dir=PROGRESS):
             "unit_count": len(units),
             "tracked_funcs": t_tracked_funcs,
             "exact_funcs": t_exact_funcs,
+            "exact_code_funcs": t_exact_code_funcs,
             "tracked_bytes": t_tracked_bytes,
             "exact_bytes": t_exact_bytes,
+            "exact_code_bytes": t_exact_code_bytes,
             "masked_bytes": t_masked_bytes,
-            "exact_code_pct": 100.0 * t_exact_bytes / inv["code_bytes"] if inv["code_bytes"] else 0.0,
-            "exact_func_pct": 100.0 * t_exact_funcs / inv["code_functions"] if inv["code_functions"] else 0.0,
+            "exact_code_pct": 100.0 * t_exact_code_bytes / inv["code_bytes"] if inv["code_bytes"] else 0.0,
+            "exact_func_pct": 100.0 * t_exact_code_funcs / inv["code_functions"] if inv["code_functions"] else 0.0,
             "tracked_byte_pct": 100.0 * t_exact_bytes / t_tracked_bytes if t_tracked_bytes else 0.0,
         }
         targets.append(t_entry)
@@ -402,16 +431,18 @@ def load_decomp_progress(path, progress_dir=PROGRESS):
         totals["code_bytes"] += inv["code_bytes"]
         totals["tracked_funcs"] += t_tracked_funcs
         totals["exact_funcs"] += t_exact_funcs
+        totals["exact_code_funcs"] += t_exact_code_funcs
         totals["tracked_bytes"] += t_tracked_bytes
         totals["exact_bytes"] += t_exact_bytes
+        totals["exact_code_bytes"] += t_exact_code_bytes
         totals["masked_bytes"] += t_masked_bytes
         totals["unit_count"] += len(units)
 
     totals["exact_code_pct"] = (
-        100.0 * totals["exact_bytes"] / totals["code_bytes"] if totals["code_bytes"] else 0.0
+        100.0 * totals["exact_code_bytes"] / totals["code_bytes"] if totals["code_bytes"] else 0.0
     )
     totals["exact_func_pct"] = (
-        100.0 * totals["exact_funcs"] / totals["code_functions"] if totals["code_functions"] else 0.0
+        100.0 * totals["exact_code_funcs"] / totals["code_functions"] if totals["code_functions"] else 0.0
     )
     totals["tracked_byte_pct"] = (
         100.0 * totals["exact_bytes"] / totals["tracked_bytes"] if totals["tracked_bytes"] else 0.0
@@ -430,17 +461,17 @@ def decomp_summary_svg(summary):
         (
             "Matched code (bytes)",
             totals["exact_code_pct"],
-            f'{totals["exact_bytes"]:,} / {totals["code_bytes"]:,} B',
+            f'{totals["exact_code_bytes"]:,} / {totals["code_bytes"]:,} B',
         ),
         (
             "Matched functions",
             totals["exact_func_pct"],
-            f'{totals["exact_funcs"]:,} / {totals["code_functions"]:,} code funcs',
+            f'{totals["exact_code_funcs"]:,} / {totals["code_functions"]:,} code funcs',
         ),
         (
             "Tracked units",
             totals["tracked_byte_pct"],
-            f'{totals["exact_funcs"]} / {totals["tracked_funcs"]} funcs · {totals["unit_count"]} unit'
+            f'{totals["exact_funcs"]:,} / {totals["tracked_funcs"]:,} funcs · {totals["unit_count"]:,} unit'
             + ("s" if totals["unit_count"] != 1 else ""),
         ),
     ]
@@ -492,8 +523,8 @@ th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;a
     target_rows = [
             (
                 f'<a href="#target-{escape(t["name"])}">{escape(t["binary"])}</a>',
-                f'{t["exact_funcs"]:,} / {t["inventory_totals"]["code_functions"]:,} · {bar(t["exact_func_pct"])}',
-                f'{t["exact_bytes"]:,} / {t["inventory_totals"]["code_bytes"]:,} B · {bar(t["exact_code_pct"])}',
+                f'{t["exact_code_funcs"]:,} / {t["inventory_totals"]["code_functions"]:,} · {bar(t["exact_func_pct"])}',
+                f'{t["exact_code_bytes"]:,} / {t["inventory_totals"]["code_bytes"]:,} B · {bar(t["exact_code_pct"])}',
                 f'{t["tracked_funcs"]:,}',
                 f'{t["tracked_bytes"]:,} B',
                 f'{t["unit_count"]}',
@@ -504,8 +535,8 @@ th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;a
         tot = summary["totals"]
         target_rows.append((
             "<strong>Total</strong>",
-            f'{tot["exact_funcs"]:,} / {tot["code_functions"]:,} · {bar(tot["exact_func_pct"])}',
-            f'{tot["exact_bytes"]:,} / {tot["code_bytes"]:,} B · {bar(tot["exact_code_pct"])}',
+            f'{tot["exact_code_funcs"]:,} / {tot["code_functions"]:,} · {bar(tot["exact_func_pct"])}',
+            f'{tot["exact_code_bytes"]:,} / {tot["code_bytes"]:,} B · {bar(tot["exact_code_pct"])}',
             f'{tot["tracked_funcs"]:,}',
             f'{tot["tracked_bytes"]:,} B',
             f'{tot["unit_count"]}',
@@ -520,9 +551,16 @@ th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;a
         for t in targets
     )
     parts.append(
-        "<p class=\"muted\">Code totals come from <code>progress/&lt;DLL&gt;-function-quality.csv</code> "
-        "excluding compiler-generated helpers (<code>catch</code>, <code>unwind</code>, <code>thunk</code>, "
-        f"<code>crt-*</code>, <code>stack-probe</code>). Full inventory counts: {inv_notes}.</p>"
+        "<p class=\"muted\"><code>Matched / code funcs</code> and <code>Matched / code bytes</code> count "
+        "only unique matched functions in the <code>unclassified</code> code inventory from "
+        "<code>progress/&lt;DLL&gt;-function-quality.csv</code> using each function's Ghidra "
+        "<code>body_size</code> (excluding compiler/CRT helpers such as <code>catch</code>, "
+        "<code>unwind</code>, <code>exit-registration</code>, <code>thunk</code>, "
+        "<code>exception-handler</code>, <code>crt-*</code>, <code>stack-probe</code>, "
+        "<code>arithmetic-helper</code>, and functions absent from the inventory). "
+        "<code>Tracked funcs</code> and <code>Tracked bytes</code> include all functions tracked in the "
+        "decomp (such as reconstructed CRT helpers and thunks needed for 1:1 DLL matching). "
+        f"Full inventory counts: {inv_notes}.</p>"
     )
 
     parts.append("<h2>Translation units</h2>")

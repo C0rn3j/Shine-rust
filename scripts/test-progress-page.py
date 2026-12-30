@@ -93,6 +93,25 @@ class ProgressPageTests(unittest.TestCase):
         names = [t["name"] for t in summary["targets"]]
         for name in ("RendOGL", "ShineEng", "RendD3D8"):
             self.assertIn(name, names)
+        for target in summary["targets"]:
+            inv = target["inventory_totals"]
+            self.assertGreaterEqual(target["exact_code_funcs"], 0)
+            self.assertLessEqual(target["exact_code_funcs"], inv["code_functions"])
+            self.assertGreaterEqual(target["exact_func_pct"], 0.0)
+            self.assertLessEqual(target["exact_func_pct"], 100.0)
+            self.assertGreaterEqual(target["exact_code_bytes"], 0)
+            self.assertLessEqual(target["exact_code_bytes"], inv["code_bytes"])
+            self.assertGreaterEqual(target["exact_code_pct"], 0.0)
+            self.assertLessEqual(target["exact_code_pct"], 100.0)
+        totals = summary["totals"]
+        self.assertGreaterEqual(totals["exact_code_funcs"], 0)
+        self.assertLessEqual(totals["exact_code_funcs"], totals["code_functions"])
+        self.assertGreaterEqual(totals["exact_func_pct"], 0.0)
+        self.assertLessEqual(totals["exact_func_pct"], 100.0)
+        self.assertGreaterEqual(totals["exact_code_bytes"], 0)
+        self.assertLessEqual(totals["exact_code_bytes"], totals["code_bytes"])
+        self.assertGreaterEqual(totals["exact_code_pct"], 0.0)
+        self.assertLessEqual(totals["exact_code_pct"], 100.0)
         html = page.render_decomp(summary)
         for binary in ("RendOGL.dll", "ShineEng.dll", "RendD3D8.dll"):
             self.assertIn(binary, html)
@@ -100,6 +119,70 @@ class ProgressPageTests(unittest.TestCase):
             self.assertIn(f'id="target-{name}"', html)
             self.assertIn(f'href="#target-{name}"', html)
         self.assertIn("<strong>Total</strong>", html)
+
+    def test_decomp_code_progress_excludes_helpers_and_uses_ghidra_sizes(self):
+        def make_fn(name, va, size):
+            return {
+                "name": name,
+                "va": va,
+                "end_va": hex(int(va, 16) + size),
+                "orig_bytes": size,
+                "comp_bytes": size,
+                "raw_matched_bytes": size,
+                "masked_matched_bytes": size,
+                "reloc_bytes": 0,
+                "exact": True,
+                "status": "match",
+            }
+
+        sample = {
+            "schema_version": 1,
+            "revision": "c" * 40,
+            "targets": [
+                {
+                    "name": "ShineEng",
+                    "binary": "ShineEng.dll",
+                    "sha256": "d" * 64,
+                    "image_base": "0x10000000",
+                    "config": "config/shineeng_symbols.json",
+                    "inventory": "ShineEng",
+                    "units": [
+                        {
+                            "source": "src/ShineEng/unit_a.cpp",
+                            "compiler": "msvc6.4",
+                            "flags": ["/nologo", "/c", "/O2"],
+                            "functions": [
+                                make_fn("AICallback_S_UpdateEnemy", "0x100c4c40", 2472),
+                                make_fn("RegisterExitCallback_100065b0", "0x100065a0", 12),
+                                make_fn("ThunkInitClientNetworkGlobals_10001010", "0x10001000", 5),
+                                make_fn("SyntheticUnmappedFunction", "0x101ffff0", 31),
+                            ],
+                        },
+                        {
+                            "source": "src/ShineEng/unit_b.cpp",
+                            "compiler": "msvc6.4",
+                            "flags": ["/nologo", "/c", "/O2"],
+                            "functions": [
+                                make_fn("AICallback_S_UpdateEnemy_dup", "0x100c4c40", 2472),
+                            ],
+                        },
+                    ],
+                }
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            decomp_json = Path(tmp) / "decomp.json"
+            decomp_json.write_text(json.dumps(sample), encoding="utf-8")
+            summary = page.load_decomp_progress(decomp_json)
+            target = summary["targets"][0]
+            self.assertEqual(target["exact_funcs"], 5)
+            self.assertEqual(target["exact_code_funcs"], 1)
+            self.assertEqual(target["exact_code_bytes"], 71)
+            self.assertLessEqual(target["exact_func_pct"], 100.0)
+            self.assertLessEqual(target["exact_code_pct"], 100.0)
+            self.assertEqual(summary["totals"]["exact_code_funcs"], 1)
+            self.assertEqual(summary["totals"]["exact_code_bytes"], 71)
+            self.assertNotIn("code_sizes", target["inventory_totals"])
 
     def test_decomp_progress_validation_and_render(self):
         inv = page.code_inventory("RendOGL")
