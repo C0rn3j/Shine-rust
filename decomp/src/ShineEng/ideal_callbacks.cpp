@@ -2,6 +2,8 @@
 #include "console_variables.h"
 #include "guard.h"
 #include "factories/entity.h"
+#include "world_events.h"
+#include "startup.h"
 
 extern "C" float g_flServer_game_time;
 extern "C" NetworkCvar g_cvar_ai_write_bot_log;
@@ -66,6 +68,43 @@ void CIdealObjective::RunFrameProcedure() {
         if (getTargets) ((CIdealProcedure*)getTargets)->Invoke(this, 0);
         UNPROTECT(this, functionName, 322)
     } OBJECT_UNGUARD(getTargetsName)
+}
+
+void CIdealObjective::RunAutorun() {
+    if (autorun) ((CIdealProcedure*)autorun)->Invoke(this, 0);
+}
+
+void CIdealObjective::RunActionStep(int command, void* data) {
+    PROTECT(this);
+    IdealEventRecord event;
+    event.type = 27;
+    event.subtype = 0;
+    event.param = command;
+    event.extraData = data;
+    if (child) ((CIdealProcedure*)child)->Invoke(this, &event);
+    event.extraData = 0; // The action borrows this buffer.
+    UNPROTECT(this, objectiveContext, 390)
+}
+
+extern CServer g_server;
+unsigned char __fastcall HashDwordByteSum(unsigned value);
+static inline bool InServerBucket(CEntity* entity) {
+    ShineIntrusiveLink* head = &g_server.objectBuckets[HashDwordByteSum((unsigned)entity)];
+    for (ShineIntrusiveLink* p = head->next; p != head; p = p->next)
+        if (entity == (CEntity*)((char*)p - 4)) return true;
+    return false;
+}
+
+void CIdealObjective::ValidateEnemy() {
+    CEntity* e = (CEntity*)enemy;
+    if (e && (!InServerBucket(e) || e->number == -1 || !((CEntity*)enemy)->playerState))
+        enemy = 0;
+}
+
+void CIdealObjective::ValidateItem() {
+    CEntity* e = (CEntity*)item;
+    if (e && (!InServerBucket(e) || e->number == -1))
+        item = 0;
 }
 
 void CIdealObjective::RunEvent(void* event, CIdealInstructionObject*) {
@@ -233,11 +272,6 @@ struct CIdealOperationEntry {
     float score;
 };
 typedef char CheckOperationEntry[sizeof(CIdealOperationEntry) == 64 ? 1 : -1];
-struct IdealEventTarget {
-    char field00[0x3c];
-    CEntity* entity;
-    short type, index;
-};
 extern "C" CEntity** g_ppServer_entities;
 
 void CIdealSentence::QueueOperation(void* event, CIdealInstructionObject*, ShineIntrusiveLink* head) {
@@ -246,13 +280,13 @@ void CIdealSentence::QueueOperation(void* event, CIdealInstructionObject*, Shine
         CIdealOperationEntry* op = world->CreateIdealOperationEntry(event, this, 0, 3, 0, 0, 0, 0, 0);
         if (op) {
             op->child.InsertAfter(head);
-            IdealEventTarget* target = (IdealEventTarget*)event;
-            if (target->entity) {
-                CEntity* entity = g_ppServer_entities[target->index];
-                if (entity == target->entity && !entity->removedOrInvalid &&
-                    entity->entityType == target->type) {
-                    op->target = target->entity;
-                    op->entityIndex = target->entity->number;
+            IdealEventRecord* record = (IdealEventRecord*)event;
+            if (record->target) {
+                CEntity* entity = g_ppServer_entities[record->targetNumber];
+                if (entity == record->target && !entity->removedOrInvalid &&
+                    entity->entityType == record->targetType) {
+                    op->target = record->target;
+                    op->entityIndex = record->target->number;
                 }
             }
         }

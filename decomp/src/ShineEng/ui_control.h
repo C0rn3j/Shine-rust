@@ -24,6 +24,11 @@ struct UIImageDescriptor {
 // Shared prefix of child controls and windows. Their fields diverge at +130.
 struct UIControl {
     UIControl() throw();
+#ifdef SHINE_UI_NOTHROW_CONTROL_DTOR
+    // The list and binding destructors assume that the base vtable reset
+    // cannot throw. VC6 does not infer that across translation units.
+    __declspec(nothrow)
+#endif
     virtual ~UIControl();
     virtual void Draw();
     virtual void PointerMove(int x, int y);
@@ -128,7 +133,13 @@ struct UICursorManager {
     UICursorManager();
     virtual void Move(int x, int y);
     virtual void Update();
-    char fields04[0x1548];
+    void Add(const UIImageDescriptor* image, const UIImageDescriptor* shadow);
+    void Draw();
+    UIImageDescriptor images[30], shadows[30], extra;
+    int trailX[5], trailY[5];
+    float trailAlpha[5];
+    int current, count, x, y;
+    bool trail;
 };
 
 // The startup unit owns the container layout. This view adds no storage:

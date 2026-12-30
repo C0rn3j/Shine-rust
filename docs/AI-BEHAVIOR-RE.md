@@ -105,6 +105,19 @@ and type. A five-bit call counter defers object deletion across callbacks.
 reinserts future work, clears a due deadline before calling the procedure,
 and queues the object again if the callback scheduled another think.
 
+The [world's event list](../decomp/src/ShineEng/ideal_world.cpp) reserves
+slot zero. With 63 slots in use, `AllocateIdealEventSlot` rejects an event
+whose expiry precedes the tail's expiry. Otherwise it removes the tail
+and reuses its index. This fixed list is separate from the variable-sized
+[event heap](SAVEGAME-RE.md).
+
+The action step at `0x100ea320` constructs an event of type 27 and subtype
+zero. The callback receives the command and a borrowed buffer. The caller
+clears the buffer pointer before the event destructor runs. The objective's
+target checks (`0x100eaff0`, `0x100eb050`) first look up the pointer in the
+server's hash buckets before reading its entity number. The enemy check
+also requires a player state.
+
 ### Movement call order (static analysis)
 
 1. `CSVPIdealBotObject::ThinkBotObject` (`0x100f6850`) checks `pszAiFile` and calls `ThinkIdealWorldFrame` (`0x100cd300`) on the embedded world at bot `+0x524`. The next think is scheduled 0.1 seconds later. The frame clears 32 marked-node slots and budgets `nLastThinkPass / 3 + 1` navigation passes for nonnegative limits.

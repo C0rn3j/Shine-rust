@@ -64,6 +64,12 @@ struct UITextImageControl : UIChild {
     void (*onClick)();
 };
 
+struct UIFramePart {
+    UIImageDescriptor image;
+    float target, initial;
+    UIRect rect;
+};
+
 struct UIScrollbar : UIChild {
     UIScrollbar(int orientation);
     virtual ~UIScrollbar();
@@ -92,7 +98,9 @@ struct UIScrollbar : UIChild {
     bool hovering;
     int trackWidth, trackHeight, trackX, trackY;
     void (*onChange)();
-    char fields194[0x22c];
+    UIImageDescriptor thumbImage;
+    UIFramePart track, leading, trailing, backing;
+    UIChild* owner;
 };
 
 struct UIImageControl : UIChild {
@@ -138,6 +146,10 @@ struct UITextEdit : UIChild {
     virtual void Attached();
     virtual bool CanFocus();
     void SetBackground(const UIImageDescriptor* source);
+    int FindEnd(int first);
+    void UpdateViewport();
+    void SetSupplemental(const char* value);
+    void SetText(const char* value);
     char text[255], visibleText[255], supplemental[255];
     int caret, start, end;
     bool showSupplemental;
@@ -146,12 +158,6 @@ struct UITextEdit : UIChild {
     int field50c;
     UIRect caretRect;
     int field524;
-};
-
-struct UIFramePart {
-    UIImageDescriptor image;
-    float target, initial;
-    UIRect rect;
 };
 
 struct UIFrameWindow : UIWindow {

@@ -32,7 +32,7 @@ struct ShineEngineHost {
     virtual void StartupConfig();
     virtual void LogMessage();
     virtual unsigned GetTimeMs();
-    virtual void AppendConsoleEdit();
+    virtual int AppendConsoleEdit(const char* fmt, ...);
     virtual void PrintFormatted(int level, const char* fmt, ...);
     virtual void ErrorFormatted(const char* fmt, ...);
     virtual void ReportContext(const char* fmt, ...);

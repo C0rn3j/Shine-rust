@@ -30,6 +30,7 @@ struct NetworkCvar {
     char* stringValue;
     CvarLink registry, modified;
 
+    int GetInteger() const { return integerValue; }
     void ConsoleVariableRegister();
     void ConsoleVariableSetFloatValue(float);
     void ConsoleVariableSetStringValue(char*);

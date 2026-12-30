@@ -21,6 +21,15 @@ Each `slot<N>/` directory contains:
 2. **`EventHeap.sve` + `Events.map`** — Written by `CWorldEventHeap::SaveEventHeapFile` (`0x100fb070`) / `SaveEventHeapMapFile` (`0x100fb260`):
    - `EventHeap.sve`: 4 integer lines (`nTotalAllocated`, `nMaxUsedIndex`, `nPoolCapacity`, `nFreeStackTop`).
    - `Events.map`: `{ ... }` block records for active event heap entries (`IdealEventRecord::WriteIdealMapHeaderFile`).
+   - [Load](../decomp/src/ShineEng/world_events.cpp) (`0x100fb140`) reads the
+     four counters and then resets the pool, clearing the high-water mark
+     and stack position. `0x100fb330` uses the `Num` key to select a record
+     for each block. `0x100fb440` counts records with a nonzero state byte
+     and writes their indices starting at that count. This is the observed
+     code path; successful restoration of a running game is untested.
+   - The descriptor table repeats `event_type`. The block parser
+     (`0x1011e5a0`) consumes both tokens for keys beginning with `_` but
+     leaves those pairs out of the result.
 3. **`CServer.sve`** — Versioned text metadata file (`version == 2`):
    - On version mismatch, `ServerLoadSaveGameFiles` closes the file and prints `"Savegame is version %i, not %i\n"`.
    - Sequential fields:

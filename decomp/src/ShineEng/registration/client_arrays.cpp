@@ -1,4 +1,5 @@
 #include "../startup.h"
+#include "../sound_dispatch.h"
 
 ShineArray g_materials;
 UiComposite g_uiComposite;
@@ -12,17 +13,5 @@ ShineArray g_skinDefinitions;
 ShineArray g_creditsStrings;
 UiOwnedList g_uiOwnedList;
 ShineArray g_soundEntries;
-
-struct CSound {
-    void* backend;
-    int cvarsRegistered;
-    char device[64];
-    int suppressed, initialized;
-
-    CSound() {
-        backend = 0;
-        cvarsRegistered = initialized = 0;
-    }
-};
 
 CSound g_sound;

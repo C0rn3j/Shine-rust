@@ -31,6 +31,45 @@ All sound-related structs and globals in `/ShineEng.dll` are documented under
   - `SoundEmitterInitOnSpawn` (`0x1014b500`), `SoundEmitterThink` (`0x1014b6b0`), `SoundEmitterSelectWeightedSound` (`0x1014b720`)
   - `UpdateSoundChannelVolume` (`0x1012e720`) — linear distance attenuation (`1.0 - dist / 1000.0`, `g_flSound_nominal_clip_dist`)
 
+### Backend selection and mixing (static analysis)
+
+[Sound initialization](../decomp/src/ShineEng/sound_dispatch.cpp) at
+`0x10047200` tries A3D, DirectSound3D, DirectSound and finally WaveOut for
+`AudioDevice=auto`. An explicit device selection gets one attempt. `wavemap`
+is accepted even though the unsupported-driver message omits it. The code
+clamps `s_Channels` to 8–100. It reads `s_Loadas8bit` during conversion but
+skips it in the registration sequence at `0x100470d0`.
+
+The PCM converter (`0x10047a80`) advances through input frames with eight
+fractional bits. It rescales the frame count and loop start, but retains the
+input channel count when converting between mono and stereo.
+
+The [software mixer](../decomp/src/ShineEng/sound_mixer.cpp) reserves
+slots 32–127 for persistent loops (`0x1012e870`). Refreshing the same
+entity and sound updates the last frame without restarting playback.
+For positional stereo sounds, the dot product with the listener's right
+vector scales the two sides by `1 - dot` and `1 + dot`. Each side is
+clamped to zero after distance attenuation. Local player sounds bypass
+that calculation.
+
+### DirectSound software mixing
+
+[The non-3D DirectSound backend](../decomp/src/ShineEng/sound_direct.cpp)
+shares the software mixer with WaveOut. `InitializeDirectSoundDevice`
+(`0x10134490`) rejects an emulated driver when `ds_OnlyHW` is set. It uses
+the primary buffer only if setting its format succeeds and either
+`ds_PrimaryBuffer` or `-primarysound` requests it. `-snoforceformat`
+skips that attempt, so the device creates a 64 KiB secondary buffer.
+
+`DirectSoundBackendUpdate` (`0x10134bb0`) limits `ds_MixAhead` to one
+buffer, restores a lost buffer and restarts looping playback when needed.
+`DirectSoundBackendTransferPaintBuffer` (`0x10134de0`) takes an end time
+in frames. Stereo 16-bit output uses the shared clip-and-pack routine;
+the other formats use a scalar loop. Both paths lock the whole buffer
+from offset zero and use only the first returned region. A lost-buffer
+lock gets up to 10,000 retries before the backend recreates the device.
+Other lock errors trigger immediate recreation.
+
 ---
 
 ## 2. `ShineNative` Audio Implementation

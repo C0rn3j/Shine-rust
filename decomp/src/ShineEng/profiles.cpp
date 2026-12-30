@@ -11,18 +11,6 @@ char* __cdecl strcpy(char*, const char*);
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 }
 
-// The by-value handle has an empty destructor, also used by both unwind paths.
-struct NameHandle {
-    int index;
-    NameHandle(const char*, int);
-    ~NameHandle() {}
-
-    const char* Text() const {
-        // The interned spelling follows the entry's 12-byte header.
-        return ((char**)NameTable::entries.data)[index] + 12;
-    }
-};
-
 struct ProfileString {
     int index;
     char* value;

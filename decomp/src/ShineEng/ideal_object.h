@@ -4,6 +4,7 @@
 #include "registry.h"
 #include "shine_object.h"
 #include "ideal_subscriptions.h"
+#include "world_events.h"
 
 struct CIdealObject;
 struct CIdealObjective;
@@ -25,17 +26,37 @@ struct CIdealExtendedData : CShineObject {
 typedef char CheckIdealExtendedData[sizeof(CIdealExtendedData) == 0x70 ? 1 : -1];
 
 struct IdealObjectCacheBase;
+struct CWaypointNode;
+struct IdealStringPage;
+struct IdealTraceEntry;
+struct IdealEventSlot {
+    ShineIntrusiveLink link;
+    IdealEventRecord* event;
+    float expires;
+    int index;
+};
+
 struct CIdealWorld {
-    char prefix[0xc8];
+    char prefix[0x88];
+    unsigned char eventIndices[64];
     unsigned short hashSlots[256];
-    char field2c8[0x140c - 0x2c8];
+    short templateHashSlots[256];
+    short usedEvents, markedCount;
+    CWaypointNode* markedNodes[32];
+    char field54c[0x140c - 0x54c];
     ShineIntrusiveLink buckets[11];
     ShineIntrusiveLink templates[11];
     CIdealObjective* mainObjective;
     char field14c0[0x14f0 - 0x14c0];
     ShineIntrusiveLink pendingOps;
     ShineIntrusiveLink pending;
-    char field1500[0x558];
+    char field1500[12];
+    int eventCount;
+    IdealEventSlot eventSlots[64];
+    ShineIntrusiveLink eventList;
+    CWorldEventHeap eventHeap;
+    CEntity* owner;
+    char* aiFile;
     unsigned short* freeIndices;
     char field1a5c[8];
     short freeCount;
@@ -50,10 +71,16 @@ struct CIdealWorld {
     char field1a88[0x1aac - 0x1a88];
     CIdealWorldBuckets events;
     CIdealBucketTable sentences;
-    char field1c64[0x2280 - 0x1c64];
+    int visibleCount, field1c68;
+    CWaypointNode* visibleOrigin;
+    CWaypointNode* visibleNodes[256];
+    unsigned char visibleHops[256];
+    IdealStringPage* pages[64];
+    int nextObjectId;
+    IdealTraceEntry* trace;
+    int traceCount, stringCount;
     char* strings[512];
-    _iobuf *log, *log2;
-    int field2a88;
+    _iobuf *log, *log2, *outputFile;
 
     void InsertIdealObjectThinkNodeSorted(CIdealObject*);
     bool IsIdealObjectActiveInBucket(CIdealObject*, int);
@@ -67,6 +94,38 @@ struct CIdealWorld {
     CIdealObject* FindIdealObjectByName(char*, CEntity*, int);
     CIdealOperationEntry* CreateIdealOperationEntry(void*, CIdealObject*, CIdealObject*,
                                                    unsigned, CEntity*, int, int, int, int);
+    CIdealObject* FindIdealObjectTemplateByName(int, char*);
+    void InitializeIdealDebugLogDirectory(int);
+    void DumpIdealWorldStateToLogFile(char*, int);
+    CIdealObject* FindOrCreateIdealObjectByTypeName(char*);
+    int SpawnIdealObjectFromKeyValues(char*, int);
+    IdealEventSlot* AllocateIdealEventSlot(float);
+    void ResetIdealEventAndBucketState();
+    int GetIdealWorldMemorySize();
+    void RefreshBotVisibleWaypoints();
+    CIdealObject* FindIdealOperationByNameAndType(char*, int, unsigned char);
+    bool AddIdealObjectUniqueEntry(CWaypointNode*);
+    void StampMarkedWaypointGeneration();
+    void ForwardToFunc100f8020(char*, int);
+    char* AllocateIdealStringPage(int);
+    char* FindIdealInternedString(char*);
+    short RegisterIdealStringPagePointer(char*);
+    int InternIdealString(char*);
+    void AllocateIdealWorldTraceBuffer();
+    void FreeIdealWorldTraceBuffer();
+    IdealTraceEntry* AllocateIdealScratchEntry();
+    void CountActiveIdealObjects();
+    int FlushIdealWorldDebugLogs();
+    void FlushIdealDebugCounterLog();
+    void GetBotLogPath(char*);
+    void WriteBotIdealDebugLogHeader();
+    void OpenBotIdealDebugLogFile();
+    void EnsureIdealDebugLogFileOpen();
+    void EnsureIdealTraceLogFileOpen();
+    void CloseIdealWorldLogFiles();
+    int GetIndexedClampedDigitFromAIString(int);
+    bool CheckBotCanRocketJump();
+    float CalculateBotRocketJumpScore(float*, float*);
 };
 
 struct IdealNamedFloatEntry {

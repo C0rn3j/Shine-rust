@@ -45,6 +45,16 @@ the thumb before invoking the callback. The position calculation
 (`0x1003d990`) scales the absolute value by the available travel divided
 by `maximum - minimum`, so a nonzero minimum shifts the thumb.
 
+### Multi-column lists
+
+The [list controls](../decomp/src/ShineEng/ui_lists.cpp) use three different
+terminators. `AddColumns` reads horizontal positions through `-1`. `Append`
+copies cell strings until a null pointer and creates a separate color palette
+for each row. When attached, appending resets the first visible row to zero.
+`SetLastRowColors` (`0x100445a0`) consumes normal, hover and pressed colors
+for each column. It reads a full final triplet and stops when the normal
+color's alpha is `-1`. `SetCell` ignores null and empty replacements.
+
 ## `ShineNative` Implementation
 
 - [`src/frontend/sdl3_window/settings/`](../src/frontend/sdl3_window/settings/) — `Interface.ini` / `SingleRules.scr` / `credits.ini` loaders, options persistence, and controls layout

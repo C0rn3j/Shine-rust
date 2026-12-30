@@ -16,7 +16,7 @@ void* ghWnd;
 void* g_hInstance;
 int g_nCmdShow;
 char* g_lpCmdLine;
-static void* exceptionInfo;
+void* exceptionInfo;
 static int argc;
 static char* argv[50];
 static char* programName = g_szEmptyString;

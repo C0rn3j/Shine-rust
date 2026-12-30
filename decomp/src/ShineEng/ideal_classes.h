@@ -75,6 +75,10 @@ struct CIdealObjective : CIdealObject {
     virtual int Slot2c();
     virtual int Slot30();
     void RunFrameProcedure();
+    void RunAutorun();
+    void RunActionStep(int, void*);
+    void ValidateEnemy();
+    void ValidateItem();
     void RunEvent(void*, CIdealInstructionObject*);
 
     CIdealObject* eventEntry;

@@ -1,24 +1,5 @@
 #include "startup.h"
 
-struct IdealEventRecord : CShineObject {
-    float rangeA, rangeB, weight;
-    short poolIndex;
-    unsigned char state, flags;
-    ShineIntrusiveLink link;
-    unsigned char type, subtype, unknown1e, option;
-    float createdAt, paramA, paramB, center[3];
-    unsigned unknown38;
-    CEntity* target;
-    unsigned short targetType;
-    short targetNumber;
-    CEntity* source;
-    unsigned short sourceType;
-    short sourceNumber;
-    int param;
-    void* extraData;
-    unsigned extra54, extra58;
-};
-typedef char CheckEventSize[sizeof(IdealEventRecord) == 0x5c ? 1 : -1];
 extern "C" float g_flServer_game_time;
 
 IdealEventRecord* CEntity::QueueEvent(CWorldEventHeap* heap, unsigned char type, unsigned char subtype,

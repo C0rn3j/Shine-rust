@@ -5,11 +5,15 @@ struct _iobuf;
 struct ShineClassHierarchyNode;
 
 struct CSObjectParser {
-    void* vtable;
+    CSObjectParser();
+    virtual ~CSObjectParser();
+    char* Parse(char*);
+    void Reset();
     int count;
     char className[256];
     struct { char key[256], value[256]; } pairs[128];
 };
+typedef char CheckObjectParser[sizeof(CSObjectParser) == 0x10108 ? 1 : -1];
 
 struct ShineTypedFieldDescriptor {
     char* name;

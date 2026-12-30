@@ -42,6 +42,24 @@ struct ResourceCacheSlot {
 struct NameTable {
     static ShineArray entries, freeList;
 };
+
+struct NameEntry;
+
+// The by-value handle has an empty destructor, also used by profile unwind paths.
+struct NameHandle {
+    int index;
+    NameHandle(const char*, int);
+    ~NameHandle() {}
+
+    const char* Text() const {
+        // The interned spelling follows the entry's 12-byte header.
+        return ((char**)NameTable::entries.data)[index] + 12;
+    }
+
+    void Initialize();
+    void InsertStaticEntry(NameEntry* entry);
+};
+
 struct StringTable {
     static ShineArray entries;
 };

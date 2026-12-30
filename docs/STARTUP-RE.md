@@ -312,10 +312,18 @@ models the return-one +`0x14` stub. It then samples `timeGetTime` on Windows
 This does not seed the host CRT or model CRT thread-local state and has not
 been compared against the DLL's runtime. The DLL calls
 `NameTableFindOrAdd("Shine", 1)` (`1014c9f0`), lazily initializing its table
-from the static `None` entry (ID 0, flag 1), then validates it. The owned
-model starts with that entry, inserts `Shine`, and supports bounded ASCII
-case-insensitive lookup and insertion modes; its unique-entry invariant covers
-the initial validation path. It does not emulate hash buckets, ID reuse,
+from the static `None` entry (ID 0, flag 1), then validates it.
+The DLL hashes uppercased bytes into 8,192 buckets and uses `_stricmp` for
+lookup. Its 64-byte `strncpy` can leave the search key unterminated. On a
+miss, mode 0 returns ID 0. Other modes reuse the last free ID or append a
+slot and copy the original string. Mode 2 sets flag 1 only on new entries.
+`NameTableValidate` (`1014cdc0`) checks the count and duplicate ID marker,
+then compares adjacent names in each bucket chain. `NameSubsystemShutdown`
+(`1014ce80`) frees only entries with flag 1 clear.
+
+The owned model starts with `None`, inserts `Shine`, and supports bounded
+ASCII case-insensitive lookup and insertion modes. Its unique-entry invariant
+covers the initial validation path. It does not emulate hash buckets, ID reuse,
 locale, allocator, pre-existing DLL state, or original ABI. Empty, long and
 non-ASCII names are rejected rather than approximated.
 `LocalizationLoadDefaultFile` (`10127bd0`) requests `Strings.ini`; the
@@ -666,6 +674,26 @@ checking four patterns and aligned/unaligned receivers. Four direct calls are
 default-on with binary and call-site guards; `SHINE_REPLACE_RECORD_5C=0`
 retains the original. Aliasing, concurrent observation and indirect coverage
 are not established.
+
+## System diagnostics and timing (static)
+
+`SystemPrintFormatted` (`10148640`, host slot `+0x3c`) routes the result of
+`vsprintf` by print level. The edit control, in-game console and file are
+separate destinations. Level 5 falls back to the edit control on a dedicated
+server or before console initialization. Level 14 uses the in-game console
+only when `Developer` is nonzero and the console is initialized. Levels 1
+and 2 both take the fatal cleanup path, including the call from
+`SystemPrintWarningFormatted` (`10148600`). Some destinations interpret the
+formatted buffer as a format string again.
+
+`FormatVariadicString101480e0` appends contexts separated by `<-`.
+`FormatCriticalErrorWithHistory` (`10148180`) appends its own context,
+walks the history backwards, adds exception details when available and
+sends the report to level 15. `ShineLogWriteFormatted` (`10148ab0`) checks
+for a length above 65,536 bytes only on opening `ShineLog.txt`; a later
+flush does not repeat the check. `GetCurrentTimeMilliseconds` (`10148b90`,
+system interface slot `+0x34`) returns the low 32 bits of `_ftime` wall-clock
+seconds times 1,000 plus the millisecond field.
 
 ## Console, command and client initialization
 

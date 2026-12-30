@@ -7,6 +7,7 @@
 #include "static_arrays.h"
 #include "pointer_array.h"
 #include "factories/entity.h"
+#include "world_events.h"
 
 struct ClientSpriteObject : ShineIntrusiveLink {
     unsigned char state[0x12c];
@@ -61,6 +62,7 @@ struct ClientEffectGroup {
 struct ClientRuntime {
     ClientRuntime();
     ~ClientRuntime();
+    void ClientDisconnectAndReset(const char* reason, int notify);
     int enabled;
     unsigned char state[0x92cb4 - 4];
     ClientEffectGroup effects;
@@ -104,14 +106,6 @@ struct UiOwnedList {
     struct List* list;
 };
 
-struct CWorldEventHeap {
-    CWorldEventHeap();
-    ~CWorldEventHeap();
-    IdealEventRecord* AllocateEventHeapRecord();
-    void LinkEventHeapNodeToFreeList(int);
-    unsigned char state[0x38];
-};
-
 struct WorldState {
     WorldState();
     ~WorldState();
@@ -132,7 +126,9 @@ struct CServer {
     virtual ~CServer();
     CEntity* ServerAllocateIndexedObjectByType(int type, int subtype, int spawnParam);
     CEntity* ServerFindLiveObjectById(int);
-    unsigned char state[0x834];
+    unsigned char state[0x24];
+    ShineIntrusiveLink objectBuckets[256];
+    unsigned char field828[0x10];
     CEntity** objectTable;
     unsigned char field83c[0x902e8 - 0x83c];
     int edictCount;
