@@ -1695,7 +1695,11 @@
     "??_C@_0ED@JJKL@CResFile?3?3mfFileRead2?5?9?5Error?5re@": "0x200adddc",
     "??_C@_0EA@DACP@CResFile?3?3mfFileRead2?5?9?5error?5fi@": "0x200add9c",
     "??_C@_0BB@IADM@new?5CREPolyBlend?$AA@": "0x200a3fbc",
-    "??_C@_0BF@HABE@new?5CREAnimPolyBlend?$AA@": "0x200a3f94"
+    "??_C@_0BF@HABE@new?5CREAnimPolyBlend?$AA@": "0x200a3f94",
+    "??_C@_0DA@JLMD@WARNING?3?5DestroyWindow?5?9?5wglMake@": "0x200abbc4",
+    "??_C@_0DC@IPE@WARNING?3?5DestroyWindow?5?9?5wglDele@": "0x200abb90",
+    "??_C@_0CL@NOEF@WARNING?3?5DestroyWindow?5?9?5Release@": "0x200abb64",
+    "??_C@_0CB@OFPM@CRender3DOpenGL?3?3mfDestroyWindow@": "0x200954e8"
   },
   "overrides": {
     "0x2000107b": "0x2008f218",

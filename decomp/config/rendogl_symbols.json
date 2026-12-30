@@ -11899,6 +11899,56 @@
           "end_va": "0x20041a17"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/terrain_spatial.cpp",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTerrain::TraverseTerrainSpatialTreeVisible",
+          "symbol": "?TraverseTerrainSpatialTreeVisible@OGLTerrain@@QAEXPAUOGLTerrainSpatialNode@@I@Z",
+          "va": "0x200269b0",
+          "end_va": "0x20026a8a"
+        },
+        {
+          "name": "OGLTerrainSector::PropagateTerrainNeighborLod",
+          "symbol": "?PropagateTerrainNeighborLod@OGLTerrainSector@@QAEXE@Z",
+          "va": "0x20026a90",
+          "end_va": "0x20026b87"
+        },
+        {
+          "name": "OGLTerrain::AdjustVisibleTerrainNeighborLods",
+          "symbol": "?AdjustVisibleTerrainNeighborLods@OGLTerrain@@QAEXXZ",
+          "va": "0x20026b90",
+          "end_va": "0x20026c6e"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/window_destroy.cpp",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLRenderer::DestroyWindowsRendererWindowAndContext",
+          "symbol": "?DestroyWindowsRendererWindowAndContext@OGLRenderer@@QAEXXZ",
+          "va": "0x20079f90",
+          "end_va": "0x2007a0c6"
+        }
+      ]
     }
   ]
 }

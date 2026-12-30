@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "2c8db05ba7103df54a3b89b419528cf890c7cfb2",
+  "revision": "c7437469f656b237426e8e8eed953a213ee230cb",
   "targets": [
     {
       "name": "RendOGL",
@@ -13881,8 +13881,8 @@
               "end_va": "0x2004b7ec",
               "orig_bytes": 396,
               "comp_bytes": 396,
-              "raw_matched_bytes": 99,
-              "masked_matched_bytes": 170,
+              "raw_matched_bytes": 101,
+              "masked_matched_bytes": 172,
               "reloc_bytes": 88,
               "exact": false,
               "status": "diff"
@@ -21035,6 +21035,82 @@
               "raw_matched_bytes": 219,
               "masked_matched_bytes": 231,
               "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_spatial.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTerrain::TraverseTerrainSpatialTreeVisible",
+              "va": "0x200269b0",
+              "end_va": "0x20026a8a",
+              "orig_bytes": 218,
+              "comp_bytes": 218,
+              "raw_matched_bytes": 170,
+              "masked_matched_bytes": 218,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTerrainSector::PropagateTerrainNeighborLod",
+              "va": "0x20026a90",
+              "end_va": "0x20026b87",
+              "orig_bytes": 247,
+              "comp_bytes": 247,
+              "raw_matched_bytes": 227,
+              "masked_matched_bytes": 247,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTerrain::AdjustVisibleTerrainNeighborLods",
+              "va": "0x20026b90",
+              "end_va": "0x20026c6e",
+              "orig_bytes": 222,
+              "comp_bytes": 222,
+              "raw_matched_bytes": 206,
+              "masked_matched_bytes": 222,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/window_destroy.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::DestroyWindowsRendererWindowAndContext",
+              "va": "0x20079f90",
+              "end_va": "0x2007a0c6",
+              "orig_bytes": 310,
+              "comp_bytes": 310,
+              "raw_matched_bytes": 232,
+              "masked_matched_bytes": 310,
+              "reloc_bytes": 92,
               "exact": true,
               "status": "match"
             }

@@ -69,6 +69,7 @@ struct OGLTerrainSector {
     void DeleteTerrainSectorDisplayLists();
     void LinkTerrainSectorToSpatialNode();
     void BuildTerrainSectorTextureTile();
+    void PropagateTerrainNeighborLod(uchar neighbor_lod);
 };
 typedef char CheckTerrainSectorSize[sizeof(OGLTerrainSector) == 120 ? 1 : -1];
 
@@ -144,6 +145,9 @@ struct OGLTerrain : OGLClientEffect {
     int LoadTerrainMaterialIndexMap();
     void LoadAndSmoothTerrainMaps();
     void LoadTerrainAuxiliaryTextures();
+    void TraverseTerrainSpatialTreeVisible(OGLTerrainSpatialNode* node, uint mask);
+    void AdjustVisibleTerrainNeighborLods();
+    void CollectVisibleTerrainNodeSectors(OGLTerrainSpatialNode* node);
 };
 typedef char CheckTerrainSize[sizeof(OGLTerrain) == 4400 ? 1 : -1];
 

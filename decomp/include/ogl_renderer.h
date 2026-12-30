@@ -187,6 +187,7 @@ struct OGLRenderer : OGLRendererBase {
     void CaptureAndValidateDeviceGammaRamp();
     void SetDeviceGammaRampFromByteTables(uchar* red, uchar* green, uchar* blue);
     void UpdateRendererGammaTables();
+    void DestroyWindowsRendererWindowAndContext();
 };
 typedef char CheckRendererSize[sizeof(OGLRenderer) == 0x4cc4 ? 1 : -1];
 
