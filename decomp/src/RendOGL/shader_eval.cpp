@@ -4,12 +4,11 @@ extern "C" {
 
 // External CRT import from MSVCRT.DLL.
 __declspec(dllimport) double __cdecl ceil(double x);
-
-// External engine functions.
-float __cdecl EvaluateEffectorWaveformAtGlobalTime(OGLEffectorWaveform* pWaveform);
-float __cdecl EvaluateEffectorWaveformAtInput(OGLEffectorWaveform* pWaveform, float flInput);
+double __cdecl pow(double x, double y);
+#pragma intrinsic(pow)
 
 // External globals.
+extern OGLEngineImport* g_pEngine_import;
 extern OGLSceneRenderEntry* g_pCurrent_render_entity;
 extern int g_nScript_color_bgr_swap;
 extern void* g_pBatch_vertex_buffer;
@@ -30,6 +29,23 @@ extern float g_flRender_frame_delta;
 extern float g_cvar_r_WaveScale_value;
 extern int g_cvar_r_FogNoTess_value;
 extern float g_aWave_sin_table[1024];
+extern float g_aWave_square_table[1024];
+extern float g_aWave_triangle_table[1024];
+extern float g_aWave_sawtooth_table[1024];
+extern float g_aWave_inv_sawtooth_table[1024];
+extern float g_aWave_hill_table[1024];
+extern float g_flSpecular_pow_exponent;
+extern float g_aflSpecular_pow_table[16384];
+extern uint g_dwRenderFrameFlags;
+extern OGLDynamicLight* g_pActiveDlights;
+extern int g_nActive_dlight_count;
+extern float g_flSampled_ambient_r;
+extern float g_flSampled_ambient_g;
+extern float g_flSampled_ambient_b;
+extern uint g_dwSampled_ambient_rgba;
+extern float g_flSampled_direct_r;
+extern float g_flSampled_direct_g;
+extern float g_flSampled_direct_b;
 extern uint g_aFast_sqrt_table[65536];
 extern float g_aFog_table[256];
 extern float g_vDeform_center[3];
@@ -37,6 +53,11 @@ extern float g_vDeform_center[3];
 static __forceinline int QRound(float x) {
     double d = (double)(x + 4503601774854144.0f);
     return *(int*)&d;
+}
+
+static __forceinline int QRoundSigned(float x) {
+    double d = (double)(x + 4503601774854144.0f);
+    return (*(int*)&d) + (int)0x80000000;
 }
 
 static __forceinline float FastSqrtRaw(float x) {
@@ -65,6 +86,424 @@ static __forceinline float LookupFogFactorImpl(float s, float t) {
     if (f > 1.0f)
         f = 1.0f;
     return g_aFog_table[-(int)(f * -255.0f)];
+}
+
+// 0x20041e30: EvaluateEffectorWaveformAtGlobalTime
+float __cdecl EvaluateEffectorWaveformAtGlobalTime(OGLEffectorWaveform* waveform) {
+    switch (waveform->kind) {
+    case OGL_WAVE_INVALID:
+        g_pEngine_import->Printf("EvalWaveForm called with 'EWF_None' in Effector '%s'\n", g_pCurrent_batch_effector->name);
+        return 1.0f;
+    case OGL_WAVE_SIN: {
+        int idx = QRound((float)((g_flRender_frame_delta * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+        return g_aWave_sin_table[idx] * waveform->amplitude + waveform->base;
+    }
+    case OGL_WAVE_SAWTOOTH: {
+        int idx = QRound((float)((g_flRender_frame_delta * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+        return g_aWave_sawtooth_table[idx] * waveform->amplitude + waveform->base;
+    }
+    case OGL_WAVE_INVERSE_SAWTOOTH: {
+        int idx = QRound((float)((g_flRender_frame_delta * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+        return g_aWave_inv_sawtooth_table[idx] * waveform->amplitude + waveform->base;
+    }
+    case OGL_WAVE_SQUARE: {
+        int idx = QRound((float)((g_flRender_frame_delta * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+        return g_aWave_square_table[idx] * waveform->amplitude + waveform->base;
+    }
+    case OGL_WAVE_TRIANGLE: {
+        int idx = QRound((float)((g_flRender_frame_delta * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+        return g_aWave_triangle_table[idx] * waveform->amplitude + waveform->base;
+    }
+    case OGL_WAVE_HILL: {
+        int idx = QRound((float)((g_flRender_frame_delta * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+        return g_aWave_hill_table[idx] * waveform->amplitude + waveform->base;
+    }
+    case OGL_WAVE_INVERSE_HILL: {
+        int idx = QRound((float)((g_flRender_frame_delta * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+        return (1.0f - g_aWave_hill_table[idx]) * waveform->amplitude + waveform->base;
+    }
+    default:
+        g_pEngine_import->Printf("EvalWaveForm: bad EWF '%d' in Effector '%s'\n", waveform->kind, g_pCurrent_batch_effector->name);
+        return 1.0f;
+    }
+}
+
+// 0x20042050: EvaluateEffectorWaveformAtInput
+float __cdecl EvaluateEffectorWaveformAtInput(OGLEffectorWaveform* waveform, float input) {
+    if (waveform->clamp_mode == 0) {
+        switch (waveform->kind) {
+        case OGL_WAVE_INVALID:
+            g_pEngine_import->Printf("EvalWaveForm2 called with 'EWF_None' in Effector '%s'\n", g_pCurrent_batch_effector->name);
+            return 1.0f;
+        case OGL_WAVE_SIN: {
+            int idx = QRound((float)((input * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+            return g_aWave_sin_table[idx] * waveform->amplitude + waveform->base;
+        }
+        case OGL_WAVE_SAWTOOTH: {
+            int idx = QRound((float)((input * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+            return g_aWave_sawtooth_table[idx] * waveform->amplitude + waveform->base;
+        }
+        case OGL_WAVE_INVERSE_SAWTOOTH: {
+            int idx = QRound((float)((input * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+            return g_aWave_inv_sawtooth_table[idx] * waveform->amplitude + waveform->base;
+        }
+        case OGL_WAVE_SQUARE: {
+            int idx = QRound((float)((input * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+            return g_aWave_square_table[idx] * waveform->amplitude + waveform->base;
+        }
+        case OGL_WAVE_TRIANGLE: {
+            int idx = QRound((float)((input * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+            return g_aWave_triangle_table[idx] * waveform->amplitude + waveform->base;
+        }
+        case OGL_WAVE_HILL: {
+            int idx = QRound((float)((input * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+            return g_aWave_hill_table[idx] * waveform->amplitude + waveform->base;
+        }
+        case OGL_WAVE_INVERSE_HILL: {
+            int idx = QRound((float)((input * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
+            return (1.0f - g_aWave_hill_table[idx]) * waveform->amplitude + waveform->base;
+        }
+        default:
+            g_pEngine_import->Printf("EvalWaveForm2: bad EWF '%d' in Effector '%s'\n", waveform->kind, g_pCurrent_batch_effector->name);
+            return 1.0f;
+        }
+    } else {
+        switch (waveform->kind) {
+        case OGL_WAVE_INVALID:
+            g_pEngine_import->Printf("EvalWaveForm2 called with 'EWF_None' in Effector '%s'\n", g_pCurrent_batch_effector->name);
+            return 1.0f;
+        case OGL_WAVE_SIN: {
+            int idx = QRoundSigned((float)((input * waveform->frequency + waveform->phase) * 1024.0));
+            if (idx > 0x3ff)
+                idx = 0x3ff;
+            return g_aWave_sin_table[idx] * waveform->amplitude + waveform->base;
+        }
+        case OGL_WAVE_SAWTOOTH: {
+            int idx = QRoundSigned((float)((input * waveform->frequency + waveform->phase) * 1024.0));
+            if (idx > 0x3ff)
+                idx = 0x3ff;
+            return g_aWave_sawtooth_table[idx] * waveform->amplitude + waveform->base;
+        }
+        case OGL_WAVE_INVERSE_SAWTOOTH: {
+            int idx = QRoundSigned((float)((input * waveform->frequency + waveform->phase) * 1024.0));
+            if (idx > 0x3ff)
+                idx = 0x3ff;
+            return g_aWave_inv_sawtooth_table[idx] * waveform->amplitude + waveform->base;
+        }
+        case OGL_WAVE_SQUARE: {
+            int idx = QRoundSigned((float)((input * waveform->frequency + waveform->phase) * 1024.0));
+            if (idx > 0x3ff)
+                idx = 0x3ff;
+            return g_aWave_square_table[idx] * waveform->amplitude + waveform->base;
+        }
+        case OGL_WAVE_TRIANGLE: {
+            int idx = QRoundSigned((float)((input * waveform->frequency + waveform->phase) * 1024.0));
+            if (idx > 0x3ff)
+                idx = 0x3ff;
+            return g_aWave_triangle_table[idx] * waveform->amplitude + waveform->base;
+        }
+        case OGL_WAVE_HILL: {
+            int idx = QRoundSigned((float)((input * waveform->frequency + waveform->phase) * 1024.0));
+            if (idx > 0x3ff)
+                idx = 0x3ff;
+            return g_aWave_hill_table[idx] * waveform->amplitude + waveform->base;
+        }
+        case OGL_WAVE_INVERSE_HILL: {
+            int idx = QRoundSigned((float)((input * waveform->frequency + waveform->phase) * 1024.0));
+            if (idx > 0x3ff)
+                idx = 0x3ff;
+            return (1.0f - g_aWave_hill_table[idx]) * waveform->amplitude + waveform->base;
+        }
+        default:
+            g_pEngine_import->Printf("EvalWaveForm2: bad EWF '%d' in Effector '%s'\n", waveform->kind, g_pCurrent_batch_effector->name);
+            return 1.0f;
+        }
+    }
+}
+
+// 0x20042460: ComputeVertexSpecularAlpha
+void __cdecl ComputeVertexSpecularAlpha(void) {
+    float* pos = (float*)g_pBatch_vertex_buffer;
+    for (int i = 0; i < g_render_batch_vertex_count; i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride)) {
+        float* n = g_pBatch_vertex_buffer_base + i * 4;
+        float d = g_OGLObjectTransformState.aLocal_sun_dir[1] * n[1] +
+                  g_OGLObjectTransformState.aLocal_sun_dir[2] * n[2] +
+                  g_OGLObjectTransformState.aLocal_sun_dir[0] * n[0];
+        float r[3];
+        r[0] = (d * n[0] + d * n[0]) - g_OGLObjectTransformState.aLocal_sun_dir[0];
+        r[1] = (d * n[1] + d * n[1]) - g_OGLObjectTransformState.aLocal_sun_dir[1];
+        r[2] = (d * n[2] + d * n[2]) - g_OGLObjectTransformState.aLocal_sun_dir[2];
+        float vx = g_OGLObjectTransformState.aLocal_view_origin[0] - pos[0];
+        float vy = g_OGLObjectTransformState.aLocal_view_origin[1] - pos[1];
+        float vz = g_OGLObjectTransformState.aLocal_view_origin[2] - pos[2];
+        float len2 = vz * vz + vy * vy + vx * vx;
+        float xhalf = len2 * 0.5f;
+        uint bits = 0x5f3759dfu - (*(uint*)&len2 >> 1);
+        float inv = *(float*)&bits;
+        inv = (1.5f - (xhalf * inv * inv)) * inv;
+        if (inv != 0.0f) {
+            vx *= inv;
+            vy *= inv;
+            vz *= inv;
+        }
+        float spec = vz * r[2] + vy * r[1] + vx * r[0];
+        int val;
+        if (spec < 0.0f) {
+            val = 0;
+        } else {
+            float p = (spec > 1.0f) ? (float)pow((double)spec, (double)g_flSpecular_pow_exponent) : g_aflSpecular_pow_table[-(int)(spec * -16383.0f)];
+            val = QRoundSigned(p * 255.0f);
+            if (val > 255)
+                val = 255;
+        }
+        ((uchar*)pos)[0xf] = (uchar)val;
+    }
+}
+
+// 0x20042840: AccumulatePointLightSpecularAlpha
+void __cdecl AccumulatePointLightSpecularAlpha(float* pLightPos, float flRadiusSq) {
+    float invRadiusSq = 1.0f / flRadiusSq;
+    float* pos = (float*)g_pBatch_vertex_buffer;
+    for (int i = 0; i < g_render_batch_vertex_count; i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride)) {
+        float lx = pLightPos[0] - pos[0];
+        float ly = pLightPos[1] - pos[1];
+        float lz = pLightPos[2] - pos[2];
+        float len2 = lz * lz + ly * ly + lx * lx;
+        float xhalf = len2 * 0.5f;
+        uint bits = 0x5f3759dfu - (*(uint*)&len2 >> 1);
+        float inv = *(float*)&bits;
+        inv = (1.5f - (xhalf * inv * inv)) * inv;
+        if (inv == 0.0f) {
+            len2 = 0.0f;
+        } else {
+            len2 *= inv;
+            lx *= inv;
+            ly *= inv;
+            lz *= inv;
+        }
+        if (len2 <= flRadiusSq) {
+            float atten = (flRadiusSq - len2) * invRadiusSq;
+            float* n = g_pBatch_vertex_buffer_base + i * 4;
+            float d = lx * n[0] + lz * n[2] + ly * n[1];
+            float rx = (d * n[0] + d * n[0]) - lx;
+            float ry = (d * n[1] + d * n[1]) - ly;
+            float rz = (d * n[2] + d * n[2]) - lz;
+            float vx = g_OGLObjectTransformState.aLocal_view_origin[0] - pos[0];
+            float vy = g_OGLObjectTransformState.aLocal_view_origin[1] - pos[1];
+            float vz = g_OGLObjectTransformState.aLocal_view_origin[2] - pos[2];
+            float vlen2 = vz * vz + vy * vy + vx * vx;
+            float vhalf = vlen2 * 0.5f;
+            uint vbits = 0x5f3759dfu - (*(uint*)&vlen2 >> 1);
+            float vinv = *(float*)&vbits;
+            vinv = (1.5f - (vhalf * vinv * vinv)) * vinv;
+            if (vinv != 0.0f) {
+                vx *= vinv;
+                vy *= vinv;
+                vz *= vinv;
+            }
+            float spec = vz * rz + vy * ry + vx * rx;
+            if (spec >= 0.0f) {
+                float p;
+                if (spec > 1.0f)
+                    p = (float)pow((double)spec, (double)g_flSpecular_pow_exponent);
+                else
+                    p = g_aflSpecular_pow_table[-(int)(spec * -16383.0f)];
+                int add = (int)(p * atten * 255.0f);
+                if ((int)(((uchar*)pos)[0xf]) + add > 255)
+                    ((uchar*)pos)[0xf] = 0xff;
+                else
+                    ((uchar*)pos)[0xf] = (uchar)(((uchar*)pos)[0xf] + add);
+            }
+        }
+    }
+}
+
+// 0x20042610: ComputeVertexSpecularAlphaWithPointLights
+void __cdecl ComputeVertexSpecularAlphaWithPointLights(void) {
+    if ((g_dwRenderFrameFlags & RFI_DISABLE_SUN_SPECULAR) == 0) {
+        float* pos = (float*)g_pBatch_vertex_buffer;
+        for (int i = 0; i < g_render_batch_vertex_count; i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride)) {
+            float* n = g_pBatch_vertex_buffer_base + i * 4;
+            float d = g_OGLObjectTransformState.aLocal_sun_dir[1] * n[1] +
+                      g_OGLObjectTransformState.aLocal_sun_dir[2] * n[2] +
+                      g_OGLObjectTransformState.aLocal_sun_dir[0] * n[0];
+            float r[3];
+            r[0] = (d * n[0] + d * n[0]) - g_OGLObjectTransformState.aLocal_sun_dir[0];
+            r[1] = (d * n[1] + d * n[1]) - g_OGLObjectTransformState.aLocal_sun_dir[1];
+            r[2] = (d * n[2] + d * n[2]) - g_OGLObjectTransformState.aLocal_sun_dir[2];
+            float vx = g_OGLObjectTransformState.aLocal_view_origin[0] - pos[0];
+            float vy = g_OGLObjectTransformState.aLocal_view_origin[1] - pos[1];
+            float vz = g_OGLObjectTransformState.aLocal_view_origin[2] - pos[2];
+            float len2 = vz * vz + vy * vy + vx * vx;
+            float xhalf = len2 * 0.5f;
+            uint bits = 0x5f3759dfu - (*(uint*)&len2 >> 1);
+            float inv = *(float*)&bits;
+            inv = (1.5f - (xhalf * inv * inv)) * inv;
+            if (inv != 0.0f) {
+                vx *= inv;
+                vy *= inv;
+                vz *= inv;
+            }
+            float spec = vz * r[2] + vy * r[1] + vx * r[0];
+            int val;
+            if (spec < 0.0f) {
+                val = 0;
+            } else {
+                float p = (spec > 1.0f) ? (float)pow((double)spec, (double)g_flSpecular_pow_exponent) : g_aflSpecular_pow_table[-(int)(spec * -16383.0f)];
+                val = QRoundSigned(p * 255.0f);
+                if (val > 255)
+                    val = 255;
+            }
+            ((uchar*)pos)[0xf] = (uchar)val;
+        }
+    } else {
+        uchar* dst = (uchar*)g_pBatch_vertex_buffer + g_batch_color_field_offset + 3;
+        for (int i = 0; i < g_render_batch_vertex_count; i++, dst += g_batch_vertex_stride) {
+            *dst = 0;
+        }
+    }
+    for (int i = 0; i < g_nActive_dlight_count; i++) {
+        if ((g_pActiveDlights[i].flags & 1) == 0) {
+            AccumulatePointLightSpecularAlpha(g_pActiveDlights[i].local_position, g_pActiveDlights[i].flRadiusSq);
+        }
+    }
+}
+
+// 0x20042aa0: ComputeVertexSpecularRgb
+void __cdecl ComputeVertexSpecularRgb(void) {
+    int ar = (int)g_OGLObjectTransformState.aSun_color[0] >> 2;
+    int ag = (int)g_OGLObjectTransformState.aSun_color[1] >> 2;
+    int ab = (int)g_OGLObjectTransformState.aSun_color[2] >> 2;
+    float* pos = (float*)g_pBatch_vertex_buffer;
+    uchar* dst = (uchar*)g_pBatch_vertex_buffer + g_batch_color_field_offset;
+    for (int i = 0; i < g_render_batch_vertex_count; i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride), dst += g_batch_vertex_stride) {
+        float* n = g_pBatch_vertex_buffer_base + i * 4;
+        float d = g_OGLObjectTransformState.aLocal_sun_dir[0] * n[0] +
+                  g_OGLObjectTransformState.aLocal_sun_dir[2] * n[2] +
+                  g_OGLObjectTransformState.aLocal_sun_dir[1] * n[1];
+        float rx = (d * n[0] + d * n[0]) - g_OGLObjectTransformState.aLocal_sun_dir[0];
+        float ry = (d * n[1] + d * n[1]) - g_OGLObjectTransformState.aLocal_sun_dir[1];
+        float rz = (d * n[2] + d * n[2]) - g_OGLObjectTransformState.aLocal_sun_dir[2];
+        float vx = g_OGLObjectTransformState.aLocal_view_origin[0] - pos[0];
+        float vy = g_OGLObjectTransformState.aLocal_view_origin[1] - pos[1];
+        float vz = g_OGLObjectTransformState.aLocal_view_origin[2] - pos[2];
+        float len2 = vz * vz + vy * vy + vx * vx;
+        float xhalf = len2 * 0.5f;
+        uint bits = 0x5f3759dfu - (*(uint*)&len2 >> 1);
+        float inv = *(float*)&bits;
+        inv = (1.5f - (xhalf * inv * inv)) * inv;
+        if (inv != 0.0f) {
+            vx *= inv;
+            vy *= inv;
+            vz *= inv;
+        }
+        float spec = vz * rz + vy * ry + vx * rx;
+        int val;
+        if (spec < 0.0f) {
+            val = 0;
+        } else {
+            val = QRoundSigned(spec * spec * spec * spec * 255.0f);
+            if (val > 255)
+                val = 255;
+        }
+        uchar cr = (uchar)ar;
+        uchar cg = (uchar)ag;
+        uchar cb = (uchar)ab;
+        uchar cv = (uchar)val;
+        dst[0] = (uchar)(cv + cr);
+        dst[1] = (uchar)(cg + cv);
+        dst[2] = (uchar)(cb + cv);
+    }
+}
+
+// 0x20042c70: ComputeDirectionalVertexColor
+void __cdecl ComputeDirectionalVertexColor(void) {
+    float amb[3];
+    float dir[3];
+    amb[0] = g_flSampled_ambient_r;
+    amb[1] = g_flSampled_ambient_g;
+    amb[2] = g_flSampled_ambient_b;
+    dir[0] = g_flSampled_direct_r;
+    dir[1] = g_flSampled_direct_g;
+    dir[2] = g_flSampled_direct_b;
+    float lx, ly, lz;
+    if (g_pCurrent_render_entity != 0) {
+        lx = g_pCurrent_render_entity->aLocal_shadow_light_dir[0];
+        ly = g_pCurrent_render_entity->aLocal_shadow_light_dir[1];
+        lz = g_pCurrent_render_entity->aLocal_shadow_light_dir[2];
+    } else {
+        lx = 1.0f;
+        ly = 0.0f;
+        lz = 0.0f;
+    }
+    uint* dst = (uint*)((uchar*)g_pBatch_vertex_buffer + g_batch_color_field_offset);
+    uint amb_rgba = g_dwSampled_ambient_rgba;
+    for (int i = 0; i < g_render_batch_vertex_count; i++, dst = (uint*)((uchar*)dst + g_batch_vertex_stride)) {
+        float* n = g_pBatch_vertex_buffer_base + i * 4;
+        float dot = lz * n[2] + ly * n[1] + lx * n[0];
+        if (dot < 0.0f) {
+            *dst = amb_rgba;
+        } else {
+            uint r = (uint)QRoundSigned(dot * dir[0] + amb[0]);
+            if (r > 0xffu)
+                r = 0xffu;
+            ((uchar*)dst)[0] = (uchar)r;
+            uint g = (uint)QRoundSigned(dot * dir[1] + amb[1]);
+            if (g > 0xffu)
+                g = 0xffu;
+            ((uchar*)dst)[1] = (uchar)g;
+            uint b = (uint)QRoundSigned(dot * dir[2] + amb[2]);
+            if (b > 0xffu)
+                b = 0xffu;
+            ((uchar*)dst)[2] = (uchar)b;
+            ((uchar*)dst)[3] = 0xff;
+        }
+    }
+}
+
+// 0x20042df0: ComputeDirectionalVertexColorVariant
+void __cdecl ComputeDirectionalVertexColorVariant(void) {
+    float amb[3];
+    float dir[3];
+    amb[0] = g_flSampled_ambient_r;
+    amb[1] = g_flSampled_ambient_g;
+    amb[2] = g_flSampled_ambient_b;
+    dir[0] = g_flSampled_direct_r;
+    dir[1] = g_flSampled_direct_g;
+    dir[2] = g_flSampled_direct_b;
+    float lx, ly, lz;
+    if (g_pCurrent_render_entity != 0) {
+        lx = g_pCurrent_render_entity->aLocal_shadow_light_dir[0];
+        ly = g_pCurrent_render_entity->aLocal_shadow_light_dir[1];
+        lz = g_pCurrent_render_entity->aLocal_shadow_light_dir[2];
+    } else {
+        lx = 1.0f;
+        ly = 0.0f;
+        lz = 0.0f;
+    }
+    uint* dst = (uint*)((uchar*)g_pBatch_vertex_buffer + g_batch_color_field_offset);
+    uint amb_rgba = g_dwSampled_ambient_rgba;
+    for (int i = 0; i < g_render_batch_vertex_count; i++, dst = (uint*)((uchar*)dst + g_batch_vertex_stride)) {
+        float* n = g_pBatch_vertex_buffer_base + i * 4;
+        float dot = lz * n[2] + ly * n[1] + lx * n[0];
+        if (dot < 0.0f) {
+            *dst = amb_rgba;
+        } else {
+            uint r = (uint)QRoundSigned(dot * dir[0] + amb[0]);
+            if (r > 0xffu)
+                r = 0xffu;
+            ((uchar*)dst)[0] = (uchar)r;
+            uint g = (uint)QRoundSigned(dot * dir[1] + amb[1]);
+            if (g > 0xffu)
+                g = 0xffu;
+            ((uchar*)dst)[1] = (uchar)g;
+            uint b = (uint)QRoundSigned(dot * dir[2] + amb[2]);
+            if (b > 0xffu)
+                b = 0xffu;
+            ((uchar*)dst)[2] = (uchar)b;
+            ((uchar*)dst)[3] = 0xff;
+        }
+    }
 }
 
 // 0x20042f70: BatchColorFillFromEntityRgba
