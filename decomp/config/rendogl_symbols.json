@@ -8,47 +8,3225 @@
     {
       "source": "src/RendOGL/math_util.cpp",
       "compiler": "msvc6.4",
-      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
       "functions": [
-        { "name": "ExtractMatrixTransformComponents",  "va": "0x20001970", "end_va": "0x20001a18" },
-        { "name": "FindBestNormalTableIndex",          "va": "0x20001a20", "end_va": "0x20001a79" },
-        { "name": "RotateVectorAroundAxis",            "va": "0x20001a80", "end_va": "0x20001ce1" },
-        { "name": "SubtractScaledAxisComponent",       "va": "0x20001cf0", "end_va": "0x20001d79" },
-        { "name": "BuildPerpendicularVectorCandidate", "va": "0x20001d80", "end_va": "0x20001e45" },
-        { "name": "MultiplyMatrix3x3",                 "va": "0x20001e50", "end_va": "0x20001f37" },
-        { "name": "ClassifyBoundsAgainstPlane",        "va": "0x20001f40", "end_va": "0x20002168" },
-        { "name": "FindPositiveUnitNormalAxis",        "va": "0x20002170", "end_va": "0x200021b7" },
-        { "name": "SetPlaneNormalSignBits",            "va": "0x200021c0", "end_va": "0x200021f3" },
-        { "name": "RoundUpPowerOfTwoPositive",         "va": "0x20002200", "end_va": "0x20002229" },
-        { "name": "InvertMatrix4x4",                   "va": "0x20002230", "end_va": "0x2000277a" },
-        { "name": "MultiplyMatrix4x4",                 "va": "0x20002780", "end_va": "0x20002828" },
-        { "name": "OGLVec3::SetThreeWordComponents",   "symbol": "?SetThreeWordComponents@OGLVec3@@QAEAAU1@MMM@Z", "va": "0x20002830", "end_va": "0x20002849" },
-        { "name": "AnglesToDirectionVectors",          "va": "0x20002850", "end_va": "0x2000293d" }
+        {
+          "name": "ExtractMatrixTransformComponents",
+          "va": "0x20001970",
+          "end_va": "0x20001a18"
+        },
+        {
+          "name": "FindBestNormalTableIndex",
+          "va": "0x20001a20",
+          "end_va": "0x20001a79"
+        },
+        {
+          "name": "RotateVectorAroundAxis",
+          "va": "0x20001a80",
+          "end_va": "0x20001ce1"
+        },
+        {
+          "name": "SubtractScaledAxisComponent",
+          "va": "0x20001cf0",
+          "end_va": "0x20001d79"
+        },
+        {
+          "name": "BuildPerpendicularVectorCandidate",
+          "va": "0x20001d80",
+          "end_va": "0x20001e45"
+        },
+        {
+          "name": "MultiplyMatrix3x3",
+          "va": "0x20001e50",
+          "end_va": "0x20001f37"
+        },
+        {
+          "name": "ClassifyBoundsAgainstPlane",
+          "va": "0x20001f40",
+          "end_va": "0x20002168"
+        },
+        {
+          "name": "FindPositiveUnitNormalAxis",
+          "va": "0x20002170",
+          "end_va": "0x200021b7"
+        },
+        {
+          "name": "SetPlaneNormalSignBits",
+          "va": "0x200021c0",
+          "end_va": "0x200021f3"
+        },
+        {
+          "name": "RoundUpPowerOfTwoPositive",
+          "va": "0x20002200",
+          "end_va": "0x20002229"
+        },
+        {
+          "name": "InvertMatrix4x4",
+          "va": "0x20002230",
+          "end_va": "0x2000277a"
+        },
+        {
+          "name": "MultiplyMatrix4x4",
+          "va": "0x20002780",
+          "end_va": "0x20002828"
+        },
+        {
+          "name": "OGLVec3::SetThreeWordComponents",
+          "symbol": "?SetThreeWordComponents@OGLVec3@@QAEAAU1@MMM@Z",
+          "va": "0x20002830",
+          "end_va": "0x20002849"
+        },
+        {
+          "name": "AnglesToDirectionVectors",
+          "va": "0x20002850",
+          "end_va": "0x2000293d"
+        }
       ]
     },
     {
       "source": "src/RendOGL/proc_base.cpp",
       "compiler": "msvc6.4",
-      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
       "functions": [
-        { "name": "ClearProcedureRegistryTexturePointers",              "va": "0x20002ae0", "end_va": "0x20002b07" },
-        { "name": "OGLTextureProcedure::FormatTextureProcedureLabel",   "symbol": "?FormatTextureProcedureLabel@OGLTextureProcedure@@UAEXPAD@Z", "va": "0x20002b10", "end_va": "0x20002b7c" },
-        { "name": "UnregisterAndDeleteTextureProcedure",                "symbol": "@UnregisterAndDeleteTextureProcedure@4", "va": "0x20002f20", "end_va": "0x20002f3c" },
-        { "name": "OGLTextureProcedure::DestroyTextureProcedureBase",   "symbol": "?DestroyTextureProcedureBase@OGLTextureProcedure@@QAEPAU1@E@Z", "va": "0x20003170", "end_va": "0x20003190" },
-        { "name": "OGLTextureProcedure::InitTextureProcedureBase",      "symbol": "??0OGLTextureProcedure@@QAE@XZ", "va": "0x20003190", "end_va": "0x200031bc" },
-        { "name": "OGLTextureProcedure::InitTextureProcedureDimensions","symbol": "?InitTextureProcedureDimensions@OGLTextureProcedure@@UAEXXZ", "va": "0x20003400", "end_va": "0x2000349e" },
-        { "name": "OGLTextureProcedure::StepTextureProcedureOnSchedule","symbol": "?StepTextureProcedureOnSchedule@OGLTextureProcedure@@UAEXM@Z", "va": "0x20003580", "end_va": "0x200036c6" },
-        { "name": "IgnoreTextureProcedureCallbackStub",                 "symbol": "?IgnoreCallbackStub@OGLStubHelper@@QAEXH@Z", "va": "0x200036d0", "end_va": "0x200036d3" },
-        { "name": "OGLTextureProcedure::DeleteTextureProcedureBase",    "symbol": "?DeleteTextureProcedureBase@OGLTextureProcedure@@QAEPAXE@Z", "va": "0x20003760", "end_va": "0x2000377e" },
-        { "name": "OGLTextureProcedure::DestructTextureProcedureBase",  "symbol": "?DestructTextureProcedureBase@OGLTextureProcedure@@QAEXXZ", "va": "0x20003780", "end_va": "0x20003787" },
-        { "name": "IgnoreTextureProcedureUpdateStub",                   "symbol": "?IgnoreUpdateStub@OGLStubHelper@@QAEXHHH@Z", "va": "0x20003790", "end_va": "0x20003793" },
-        { "name": "InitProcedureSharedLookupTables",                    "va": "0x200037b0", "end_va": "0x20003876" },
-        { "name": "OGLWaterProcedure::WriteWaterProcedureHeightSample", "symbol": "?WriteWaterProcedureHeightSample@OGLWaterProcedure@@QAEXHHM@Z", "va": "0x200039c0", "end_va": "0x200039e6" },
-        { "name": "OGLWaterProcedure::ResetWaterSimulationState",       "symbol": "?ResetWaterSimulationState@OGLWaterProcedure@@QAEXE@Z", "va": "0x20003c70", "end_va": "0x20003cbd" },
-        { "name": "DispatchWaterSimulationKernel",                      "va": "0x20005990", "end_va": "0x200059ef" },
-        { "name": "IgnoreTextureProcedureResetStub",                    "symbol": "?IgnoreResetStub@OGLStubHelper@@QAEXHH@Z", "va": "0x20005aa0", "end_va": "0x20005aa3" },
-        { "name": "OGLSparksProcedure::WriteSparkProcedurePixel",       "symbol": "?WriteSparkProcedurePixel@OGLSparksProcedure@@QAEXHHM@Z", "va": "0x20007190", "end_va": "0x200071b8" },
-        { "name": "OGLSparksProcedure::ResetSparkProcedureFlag",        "symbol": "?ResetSparkProcedureFlag@OGLSparksProcedure@@QAEXE@Z", "va": "0x200071c0", "end_va": "0x200071d8" }
+        {
+          "name": "ClearProcedureRegistryTexturePointers",
+          "va": "0x20002ae0",
+          "end_va": "0x20002b07"
+        },
+        {
+          "name": "OGLTextureProcedure::FormatTextureProcedureLabel",
+          "symbol": "?FormatTextureProcedureLabel@OGLTextureProcedure@@UAEXPAD@Z",
+          "va": "0x20002b10",
+          "end_va": "0x20002b7c"
+        },
+        {
+          "name": "UnregisterAndDeleteTextureProcedure",
+          "symbol": "@UnregisterAndDeleteTextureProcedure@4",
+          "va": "0x20002f20",
+          "end_va": "0x20002f3c"
+        },
+        {
+          "name": "OGLTextureProcedure::DestroyTextureProcedureBase",
+          "symbol": "?DestroyTextureProcedureBase@OGLTextureProcedure@@QAEPAU1@E@Z",
+          "va": "0x20003170",
+          "end_va": "0x20003190"
+        },
+        {
+          "name": "OGLTextureProcedure::InitTextureProcedureBase",
+          "symbol": "??0OGLTextureProcedure@@QAE@XZ",
+          "va": "0x20003190",
+          "end_va": "0x200031bc"
+        },
+        {
+          "name": "OGLTextureProcedure::InitTextureProcedureDimensions",
+          "symbol": "?InitTextureProcedureDimensions@OGLTextureProcedure@@UAEXXZ",
+          "va": "0x20003400",
+          "end_va": "0x2000349e"
+        },
+        {
+          "name": "OGLTextureProcedure::StepTextureProcedureOnSchedule",
+          "symbol": "?StepTextureProcedureOnSchedule@OGLTextureProcedure@@UAEXM@Z",
+          "va": "0x20003580",
+          "end_va": "0x200036c6"
+        },
+        {
+          "name": "IgnoreTextureProcedureCallbackStub",
+          "symbol": "?IgnoreCallbackStub@OGLStubHelper@@QAEXH@Z",
+          "va": "0x200036d0",
+          "end_va": "0x200036d3"
+        },
+        {
+          "name": "OGLTextureProcedure::DeleteTextureProcedureBase",
+          "symbol": "?DeleteTextureProcedureBase@OGLTextureProcedure@@QAEPAXE@Z",
+          "va": "0x20003760",
+          "end_va": "0x2000377e"
+        },
+        {
+          "name": "OGLTextureProcedure::DestructTextureProcedureBase",
+          "symbol": "?DestructTextureProcedureBase@OGLTextureProcedure@@QAEXXZ",
+          "va": "0x20003780",
+          "end_va": "0x20003787"
+        },
+        {
+          "name": "IgnoreTextureProcedureUpdateStub",
+          "symbol": "?IgnoreUpdateStub@OGLStubHelper@@QAEXHHH@Z",
+          "va": "0x20003790",
+          "end_va": "0x20003793"
+        },
+        {
+          "name": "InitProcedureSharedLookupTables",
+          "va": "0x200037b0",
+          "end_va": "0x20003876"
+        },
+        {
+          "name": "OGLWaterProcedure::WriteWaterProcedureHeightSample",
+          "symbol": "?WriteWaterProcedureHeightSample@OGLWaterProcedure@@QAEXHHM@Z",
+          "va": "0x200039c0",
+          "end_va": "0x200039e6"
+        },
+        {
+          "name": "OGLWaterProcedure::ResetWaterSimulationState",
+          "symbol": "?ResetWaterSimulationState@OGLWaterProcedure@@QAEXE@Z",
+          "va": "0x20003c70",
+          "end_va": "0x20003cbd"
+        },
+        {
+          "name": "DispatchWaterSimulationKernel",
+          "va": "0x20005990",
+          "end_va": "0x200059ef"
+        },
+        {
+          "name": "IgnoreTextureProcedureResetStub",
+          "symbol": "?IgnoreResetStub@OGLStubHelper@@QAEXHH@Z",
+          "va": "0x20005aa0",
+          "end_va": "0x20005aa3"
+        },
+        {
+          "name": "OGLSparksProcedure::WriteSparkProcedurePixel",
+          "symbol": "?WriteSparkProcedurePixel@OGLSparksProcedure@@QAEXHHM@Z",
+          "va": "0x20007190",
+          "end_va": "0x200071b8"
+        },
+        {
+          "name": "OGLSparksProcedure::ResetSparkProcedureFlag",
+          "symbol": "?ResetSparkProcedureFlag@OGLSparksProcedure@@QAEXE@Z",
+          "va": "0x200071c0",
+          "end_va": "0x200071d8"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/qgl_log.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "LogGlAccum",
+          "symbol": "_LogGlAccum@8",
+          "va": "0x20060a80",
+          "end_va": "0x20060b08"
+        },
+        {
+          "name": "LogGlAlphaFunc",
+          "symbol": "_LogGlAlphaFunc@8",
+          "va": "0x20060b10",
+          "end_va": "0x20060bb8"
+        },
+        {
+          "name": "LogGlAreTexturesResident",
+          "symbol": "_LogGlAreTexturesResident@12",
+          "va": "0x20060bc0",
+          "end_va": "0x20060bf0"
+        },
+        {
+          "name": "LogGlArrayElement",
+          "symbol": "_LogGlArrayElement@4",
+          "va": "0x20060bf0",
+          "end_va": "0x20060c19"
+        },
+        {
+          "name": "LogGlBegin",
+          "symbol": "_LogGlBegin@4",
+          "va": "0x20060c20",
+          "end_va": "0x20060cc8"
+        },
+        {
+          "name": "LogGlBindTexture",
+          "symbol": "_LogGlBindTexture@8",
+          "va": "0x20060cd0",
+          "end_va": "0x20060d01"
+        },
+        {
+          "name": "LogGlBitmap",
+          "symbol": "_LogGlBitmap@28",
+          "va": "0x20060d10",
+          "end_va": "0x20060d54"
+        },
+        {
+          "name": "LogGlBlendFunc",
+          "symbol": "_LogGlBlendFunc@8",
+          "va": "0x20060d60",
+          "end_va": "0x20060ed8"
+        },
+        {
+          "name": "LogGlCallList",
+          "symbol": "_LogGlCallList@4",
+          "va": "0x20060ee0",
+          "end_va": "0x20060f09"
+        },
+        {
+          "name": "LogGlCallLists",
+          "symbol": "_LogGlCallLists@12",
+          "va": "0x20060f10",
+          "end_va": "0x20060f40"
+        },
+        {
+          "name": "LogGlClear",
+          "symbol": "_LogGlClear@4",
+          "va": "0x20060f40",
+          "end_va": "0x20060f69"
+        },
+        {
+          "name": "LogGlClearAccum",
+          "symbol": "_LogGlClearAccum@16",
+          "va": "0x20060f70",
+          "end_va": "0x20060fcd"
+        },
+        {
+          "name": "LogGlClearColor",
+          "symbol": "_LogGlClearColor@16",
+          "va": "0x20060fd0",
+          "end_va": "0x2006102d"
+        },
+        {
+          "name": "LogGlClearDepth",
+          "symbol": "_LogGlClearDepth@8",
+          "va": "0x20061030",
+          "end_va": "0x20061061"
+        },
+        {
+          "name": "LogGlClearIndex",
+          "symbol": "_LogGlClearIndex@4",
+          "va": "0x20061070",
+          "end_va": "0x20061096"
+        },
+        {
+          "name": "LogGlClearStencil",
+          "symbol": "_LogGlClearStencil@4",
+          "va": "0x200610a0",
+          "end_va": "0x200610c6"
+        },
+        {
+          "name": "LogGlClipPlane",
+          "symbol": "_LogGlClipPlane@8",
+          "va": "0x200610d0",
+          "end_va": "0x200610fb"
+        },
+        {
+          "name": "LogGlColor3b",
+          "symbol": "_LogGlColor3b@12",
+          "va": "0x20061100",
+          "end_va": "0x20061130"
+        },
+        {
+          "name": "LogGlColor3bv",
+          "symbol": "_LogGlColor3bv@4",
+          "va": "0x20061130",
+          "end_va": "0x20061156"
+        },
+        {
+          "name": "LogGlColor3d",
+          "symbol": "_LogGlColor3d@24",
+          "va": "0x20061160",
+          "end_va": "0x2006119f"
+        },
+        {
+          "name": "LogGlColor3dv",
+          "symbol": "_LogGlColor3dv@4",
+          "va": "0x200611a0",
+          "end_va": "0x200611c6"
+        },
+        {
+          "name": "LogGlColor3f",
+          "symbol": "_LogGlColor3f@12",
+          "va": "0x200611d0",
+          "end_va": "0x2006121e"
+        },
+        {
+          "name": "LogGlColor3fv",
+          "symbol": "_LogGlColor3fv@4",
+          "va": "0x20061220",
+          "end_va": "0x20061246"
+        },
+        {
+          "name": "LogGlColor3i",
+          "symbol": "_LogGlColor3i@12",
+          "va": "0x20061250",
+          "end_va": "0x20061280"
+        },
+        {
+          "name": "LogGlColor3iv",
+          "symbol": "_LogGlColor3iv@4",
+          "va": "0x20061280",
+          "end_va": "0x200612a6"
+        },
+        {
+          "name": "LogGlColor3s",
+          "symbol": "_LogGlColor3s@12",
+          "va": "0x200612b0",
+          "end_va": "0x200612e0"
+        },
+        {
+          "name": "LogGlColor3sv",
+          "symbol": "_LogGlColor3sv@4",
+          "va": "0x200612e0",
+          "end_va": "0x20061306"
+        },
+        {
+          "name": "LogGlColor3ub",
+          "symbol": "_LogGlColor3ub@12",
+          "va": "0x20061310",
+          "end_va": "0x20061340"
+        },
+        {
+          "name": "LogGlColor3ubv",
+          "symbol": "_LogGlColor3ubv@4",
+          "va": "0x20061340",
+          "end_va": "0x20061366"
+        },
+        {
+          "name": "LogGlColor3ui",
+          "symbol": "_LogGlColor3ui@12",
+          "va": "0x20061370",
+          "end_va": "0x200613a0"
+        },
+        {
+          "name": "LogGlColor3uiv",
+          "symbol": "_LogGlColor3uiv@4",
+          "va": "0x200613a0",
+          "end_va": "0x200613c6"
+        },
+        {
+          "name": "LogGlColor3us",
+          "symbol": "_LogGlColor3us@12",
+          "va": "0x200613d0",
+          "end_va": "0x20061400"
+        },
+        {
+          "name": "LogGlColor3usv",
+          "symbol": "_LogGlColor3usv@4",
+          "va": "0x20061400",
+          "end_va": "0x20061426"
+        },
+        {
+          "name": "LogGlColor4b",
+          "symbol": "_LogGlColor4b@16",
+          "va": "0x20061430",
+          "end_va": "0x20061465"
+        },
+        {
+          "name": "LogGlColor4bv",
+          "symbol": "_LogGlColor4bv@4",
+          "va": "0x20061470",
+          "end_va": "0x20061496"
+        },
+        {
+          "name": "LogGlColor4d",
+          "symbol": "_LogGlColor4d@32",
+          "va": "0x200614a0",
+          "end_va": "0x200614e9"
+        },
+        {
+          "name": "LogGlColor4dv",
+          "symbol": "_LogGlColor4dv@4",
+          "va": "0x200614f0",
+          "end_va": "0x20061516"
+        },
+        {
+          "name": "LogGlColor4f",
+          "symbol": "_LogGlColor4f@16",
+          "va": "0x20061520",
+          "end_va": "0x2006157d"
+        },
+        {
+          "name": "LogGlColor4fv",
+          "symbol": "_LogGlColor4fv@4",
+          "va": "0x20061580",
+          "end_va": "0x200615a6"
+        },
+        {
+          "name": "LogGlColor4i",
+          "symbol": "_LogGlColor4i@16",
+          "va": "0x200615b0",
+          "end_va": "0x200615e5"
+        },
+        {
+          "name": "LogGlColor4iv",
+          "symbol": "_LogGlColor4iv@4",
+          "va": "0x200615f0",
+          "end_va": "0x20061616"
+        },
+        {
+          "name": "LogGlColor4s",
+          "symbol": "_LogGlColor4s@16",
+          "va": "0x20061620",
+          "end_va": "0x20061655"
+        },
+        {
+          "name": "LogGlColor4sv",
+          "symbol": "_LogGlColor4sv@4",
+          "va": "0x20061660",
+          "end_va": "0x20061686"
+        },
+        {
+          "name": "LogGlColor4ub",
+          "symbol": "_LogGlColor4ub@16",
+          "va": "0x20061690",
+          "end_va": "0x200616c5"
+        },
+        {
+          "name": "LogGlColor4ubv",
+          "symbol": "_LogGlColor4ubv@4",
+          "va": "0x200616d0",
+          "end_va": "0x200616f6"
+        },
+        {
+          "name": "LogGlColor4ui",
+          "symbol": "_LogGlColor4ui@16",
+          "va": "0x20061700",
+          "end_va": "0x20061735"
+        },
+        {
+          "name": "LogGlColor4uiv",
+          "symbol": "_LogGlColor4uiv@4",
+          "va": "0x20061740",
+          "end_va": "0x20061766"
+        },
+        {
+          "name": "LogGlColor4us",
+          "symbol": "_LogGlColor4us@16",
+          "va": "0x20061770",
+          "end_va": "0x200617a5"
+        },
+        {
+          "name": "LogGlColor4usv",
+          "symbol": "_LogGlColor4usv@4",
+          "va": "0x200617b0",
+          "end_va": "0x200617d6"
+        },
+        {
+          "name": "LogGlColorMask",
+          "symbol": "_LogGlColorMask@16",
+          "va": "0x200617e0",
+          "end_va": "0x20061840"
+        },
+        {
+          "name": "LogGlColorMaterial",
+          "symbol": "_LogGlColorMaterial@8",
+          "va": "0x20061840",
+          "end_va": "0x2006186b"
+        },
+        {
+          "name": "LogGlColorPointer",
+          "symbol": "_LogGlColorPointer@16",
+          "va": "0x20061870",
+          "end_va": "0x2006192c"
+        },
+        {
+          "name": "LogGlCopyPixels",
+          "symbol": "_LogGlCopyPixels@20",
+          "va": "0x20061930",
+          "end_va": "0x2006196a"
+        },
+        {
+          "name": "LogGlCopyTexImage1D",
+          "symbol": "_LogGlCopyTexImage1D@28",
+          "va": "0x20061970",
+          "end_va": "0x200619b4"
+        },
+        {
+          "name": "LogGlCopyTexImage2D",
+          "symbol": "_LogGlCopyTexImage2D@32",
+          "va": "0x200619c0",
+          "end_va": "0x20061a09"
+        },
+        {
+          "name": "LogGlCopyTexSubImage1D",
+          "symbol": "_LogGlCopyTexSubImage1D@24",
+          "va": "0x20061a10",
+          "end_va": "0x20061a4f"
+        },
+        {
+          "name": "LogGlCopyTexSubImage2D",
+          "symbol": "_LogGlCopyTexSubImage2D@32",
+          "va": "0x20061a50",
+          "end_va": "0x20061a99"
+        },
+        {
+          "name": "LogGlCullFace",
+          "symbol": "_LogGlCullFace@4",
+          "va": "0x20061aa0",
+          "end_va": "0x20061af4"
+        },
+        {
+          "name": "LogGlDeleteLists",
+          "symbol": "_LogGlDeleteLists@8",
+          "va": "0x20061b00",
+          "end_va": "0x20061b2b"
+        },
+        {
+          "name": "LogGlDeleteTextures",
+          "symbol": "_LogGlDeleteTextures@8",
+          "va": "0x20061b30",
+          "end_va": "0x20061b5e"
+        },
+        {
+          "name": "LogGlDepthFunc",
+          "symbol": "_LogGlDepthFunc@4",
+          "va": "0x20061b60",
+          "end_va": "0x20061bf8"
+        },
+        {
+          "name": "LogGlDepthMask",
+          "symbol": "_LogGlDepthMask@4",
+          "va": "0x20061c00",
+          "end_va": "0x20061c31"
+        },
+        {
+          "name": "LogGlDepthRange",
+          "symbol": "_LogGlDepthRange@16",
+          "va": "0x20061c40",
+          "end_va": "0x20061c81"
+        },
+        {
+          "name": "LogGlDisable",
+          "symbol": "_LogGlDisable@4",
+          "va": "0x20061c90",
+          "end_va": "0x20061cc2"
+        },
+        {
+          "name": "GetGlCapabilityName",
+          "symbol": "GetGlCapabilityName",
+          "va": "0x20061cd0",
+          "end_va": "0x20061f8c"
+        },
+        {
+          "name": "LogGlDisableClientState",
+          "symbol": "_LogGlDisableClientState@4",
+          "va": "0x20061f90",
+          "end_va": "0x20062007"
+        },
+        {
+          "name": "LogGlDrawArrays",
+          "symbol": "_LogGlDrawArrays@12",
+          "va": "0x20062010",
+          "end_va": "0x20062040"
+        },
+        {
+          "name": "LogGlDrawBuffer",
+          "symbol": "_LogGlDrawBuffer@4",
+          "va": "0x20062040",
+          "end_va": "0x20062066"
+        },
+        {
+          "name": "LogGlDrawElements",
+          "symbol": "_LogGlDrawElements@16",
+          "va": "0x20062070",
+          "end_va": "0x200621a8"
+        },
+        {
+          "name": "LogGlDrawPixels",
+          "symbol": "_LogGlDrawPixels@20",
+          "va": "0x200621b0",
+          "end_va": "0x200621ea"
+        },
+        {
+          "name": "LogGlEdgeFlag",
+          "symbol": "_LogGlEdgeFlag@4",
+          "va": "0x200621f0",
+          "end_va": "0x20062216"
+        },
+        {
+          "name": "LogGlEdgeFlagPointer",
+          "symbol": "_LogGlEdgeFlagPointer@8",
+          "va": "0x20062220",
+          "end_va": "0x2006224b"
+        },
+        {
+          "name": "LogGlEdgeFlagv",
+          "symbol": "_LogGlEdgeFlagv@4",
+          "va": "0x20062250",
+          "end_va": "0x20062276"
+        },
+        {
+          "name": "LogGlEnable",
+          "symbol": "_LogGlEnable@4",
+          "va": "0x20062280",
+          "end_va": "0x200622b2"
+        },
+        {
+          "name": "LogGlEnableClientState",
+          "symbol": "_LogGlEnableClientState@4",
+          "va": "0x200622c0",
+          "end_va": "0x20062337"
+        },
+        {
+          "name": "LogGlEnd",
+          "symbol": "_LogGlEnd@0",
+          "va": "0x20062340",
+          "end_va": "0x2006235e"
+        },
+        {
+          "name": "LogGlEndList",
+          "symbol": "_LogGlEndList@0",
+          "va": "0x20062360",
+          "end_va": "0x2006237e"
+        },
+        {
+          "name": "LogGlEvalCoord1d",
+          "symbol": "_LogGlEvalCoord1d@8",
+          "va": "0x20062380",
+          "end_va": "0x200623ab"
+        },
+        {
+          "name": "LogGlEvalCoord1dv",
+          "symbol": "_LogGlEvalCoord1dv@4",
+          "va": "0x200623b0",
+          "end_va": "0x200623d6"
+        },
+        {
+          "name": "LogGlEvalCoord1f",
+          "symbol": "_LogGlEvalCoord1f@4",
+          "va": "0x200623e0",
+          "end_va": "0x20062406"
+        },
+        {
+          "name": "LogGlEvalCoord1fv",
+          "symbol": "_LogGlEvalCoord1fv@4",
+          "va": "0x20062410",
+          "end_va": "0x20062436"
+        },
+        {
+          "name": "LogGlEvalCoord2d",
+          "symbol": "_LogGlEvalCoord2d@16",
+          "va": "0x20062440",
+          "end_va": "0x20062475"
+        },
+        {
+          "name": "LogGlEvalCoord2dv",
+          "symbol": "_LogGlEvalCoord2dv@4",
+          "va": "0x20062480",
+          "end_va": "0x200624a6"
+        },
+        {
+          "name": "LogGlEvalCoord2f",
+          "symbol": "_LogGlEvalCoord2f@8",
+          "va": "0x200624b0",
+          "end_va": "0x200624db"
+        },
+        {
+          "name": "LogGlEvalCoord2fv",
+          "symbol": "_LogGlEvalCoord2fv@4",
+          "va": "0x200624e0",
+          "end_va": "0x20062506"
+        },
+        {
+          "name": "LogGlEvalMesh1",
+          "symbol": "_LogGlEvalMesh1@12",
+          "va": "0x20062510",
+          "end_va": "0x20062540"
+        },
+        {
+          "name": "LogGlEvalMesh2",
+          "symbol": "_LogGlEvalMesh2@20",
+          "va": "0x20062540",
+          "end_va": "0x2006257a"
+        },
+        {
+          "name": "LogGlEvalPoint1",
+          "symbol": "_LogGlEvalPoint1@4",
+          "va": "0x20062580",
+          "end_va": "0x200625a6"
+        },
+        {
+          "name": "LogGlEvalPoint2",
+          "symbol": "_LogGlEvalPoint2@8",
+          "va": "0x200625b0",
+          "end_va": "0x200625db"
+        },
+        {
+          "name": "LogGlFeedbackBuffer",
+          "symbol": "_LogGlFeedbackBuffer@12",
+          "va": "0x200625e0",
+          "end_va": "0x20062610"
+        },
+        {
+          "name": "LogGlFinish",
+          "symbol": "_LogGlFinish@0",
+          "va": "0x20062610",
+          "end_va": "0x2006262e"
+        },
+        {
+          "name": "LogGlFlush",
+          "symbol": "_LogGlFlush@0",
+          "va": "0x20062630",
+          "end_va": "0x2006264e"
+        },
+        {
+          "name": "LogGlFogf",
+          "symbol": "_LogGlFogf@8",
+          "va": "0x20062650",
+          "end_va": "0x2006267b"
+        },
+        {
+          "name": "LogGlFogfv",
+          "symbol": "_LogGlFogfv@8",
+          "va": "0x20062680",
+          "end_va": "0x200626ab"
+        },
+        {
+          "name": "LogGlFogi",
+          "symbol": "_LogGlFogi@8",
+          "va": "0x200626b0",
+          "end_va": "0x200626db"
+        },
+        {
+          "name": "LogGlFogiv",
+          "symbol": "_LogGlFogiv@8",
+          "va": "0x200626e0",
+          "end_va": "0x2006270b"
+        },
+        {
+          "name": "LogGlFrontFace",
+          "symbol": "_LogGlFrontFace@4",
+          "va": "0x20062710",
+          "end_va": "0x20062736"
+        },
+        {
+          "name": "LogGlFrustum",
+          "symbol": "_LogGlFrustum@48",
+          "va": "0x20062740",
+          "end_va": "0x2006279d"
+        },
+        {
+          "name": "LogGlGenLists",
+          "symbol": "_LogGlGenLists@4",
+          "va": "0x200627a0",
+          "end_va": "0x200627c6"
+        },
+        {
+          "name": "LogGlGenTextures",
+          "symbol": "_LogGlGenTextures@8",
+          "va": "0x200627d0",
+          "end_va": "0x200627fb"
+        },
+        {
+          "name": "LogGlGetBooleanv",
+          "symbol": "_LogGlGetBooleanv@8",
+          "va": "0x20062800",
+          "end_va": "0x2006282b"
+        },
+        {
+          "name": "LogGlGetClipPlane",
+          "symbol": "_LogGlGetClipPlane@8",
+          "va": "0x20062830",
+          "end_va": "0x2006285b"
+        },
+        {
+          "name": "LogGlGetDoublev",
+          "symbol": "_LogGlGetDoublev@8",
+          "va": "0x20062860",
+          "end_va": "0x2006288b"
+        },
+        {
+          "name": "LogGlGetError",
+          "symbol": "_LogGlGetError@0",
+          "va": "0x20062890",
+          "end_va": "0x200628ae"
+        },
+        {
+          "name": "LogGlGetFloatv",
+          "symbol": "_LogGlGetFloatv@8",
+          "va": "0x200628b0",
+          "end_va": "0x200628db"
+        },
+        {
+          "name": "LogGlGetIntegerv",
+          "symbol": "_LogGlGetIntegerv@8",
+          "va": "0x200628e0",
+          "end_va": "0x2006290b"
+        },
+        {
+          "name": "LogGlGetLightfv",
+          "symbol": "_LogGlGetLightfv@12",
+          "va": "0x20062910",
+          "end_va": "0x20062940"
+        },
+        {
+          "name": "LogGlGetLightiv",
+          "symbol": "_LogGlGetLightiv@12",
+          "va": "0x20062940",
+          "end_va": "0x20062970"
+        },
+        {
+          "name": "LogGlGetMapdv",
+          "symbol": "_LogGlGetMapdv@12",
+          "va": "0x20062970",
+          "end_va": "0x200629a0"
+        },
+        {
+          "name": "LogGlGetMapfv",
+          "symbol": "_LogGlGetMapfv@12",
+          "va": "0x200629a0",
+          "end_va": "0x200629d0"
+        },
+        {
+          "name": "LogGlGetMapiv",
+          "symbol": "_LogGlGetMapiv@12",
+          "va": "0x200629d0",
+          "end_va": "0x20062a00"
+        },
+        {
+          "name": "LogGlGetMaterialfv",
+          "symbol": "_LogGlGetMaterialfv@12",
+          "va": "0x20062a00",
+          "end_va": "0x20062a30"
+        },
+        {
+          "name": "LogGlGetMaterialiv",
+          "symbol": "_LogGlGetMaterialiv@12",
+          "va": "0x20062a30",
+          "end_va": "0x20062a60"
+        },
+        {
+          "name": "LogGlGetPixelMapfv",
+          "symbol": "_LogGlGetPixelMapfv@8",
+          "va": "0x20062a60",
+          "end_va": "0x20062a8b"
+        },
+        {
+          "name": "LogGlGetPixelMapuiv",
+          "symbol": "_LogGlGetPixelMapuiv@8",
+          "va": "0x20062a90",
+          "end_va": "0x20062abb"
+        },
+        {
+          "name": "LogGlGetPixelMapusv",
+          "symbol": "_LogGlGetPixelMapusv@8",
+          "va": "0x20062ac0",
+          "end_va": "0x20062aeb"
+        },
+        {
+          "name": "LogGlGetPointerv",
+          "symbol": "_LogGlGetPointerv@8",
+          "va": "0x20062af0",
+          "end_va": "0x20062b1b"
+        },
+        {
+          "name": "LogGlGetPolygonStipple",
+          "symbol": "_LogGlGetPolygonStipple@4",
+          "va": "0x20062b20",
+          "end_va": "0x20062b46"
+        },
+        {
+          "name": "LogGlGetString",
+          "symbol": "_LogGlGetString@4",
+          "va": "0x20062b50",
+          "end_va": "0x20062b76"
+        },
+        {
+          "name": "LogGlGetTexEnvfv",
+          "symbol": "_LogGlGetTexEnvfv@12",
+          "va": "0x20062b80",
+          "end_va": "0x20062bb0"
+        },
+        {
+          "name": "LogGlGetTexEnviv",
+          "symbol": "_LogGlGetTexEnviv@12",
+          "va": "0x20062bb0",
+          "end_va": "0x20062be0"
+        },
+        {
+          "name": "LogGlGetTexGendv",
+          "symbol": "_LogGlGetTexGendv@12",
+          "va": "0x20062be0",
+          "end_va": "0x20062c10"
+        },
+        {
+          "name": "LogGlGetTexGenfv",
+          "symbol": "_LogGlGetTexGenfv@12",
+          "va": "0x20062c10",
+          "end_va": "0x20062c40"
+        },
+        {
+          "name": "LogGlGetTexGeniv",
+          "symbol": "_LogGlGetTexGeniv@12",
+          "va": "0x20062c40",
+          "end_va": "0x20062c70"
+        },
+        {
+          "name": "LogGlGetTexImage",
+          "symbol": "_LogGlGetTexImage@20",
+          "va": "0x20062c70",
+          "end_va": "0x20062caa"
+        },
+        {
+          "name": "LogGlGetTexLevelParameterfv",
+          "symbol": "_LogGlGetTexLevelParameterfv@16",
+          "va": "0x20062cb0",
+          "end_va": "0x20062ce5"
+        },
+        {
+          "name": "LogGlGetTexLevelParameteriv",
+          "symbol": "_LogGlGetTexLevelParameteriv@16",
+          "va": "0x20062cf0",
+          "end_va": "0x20062d25"
+        },
+        {
+          "name": "LogGlGetTexParameterfv",
+          "symbol": "_LogGlGetTexParameterfv@12",
+          "va": "0x20062d30",
+          "end_va": "0x20062d60"
+        },
+        {
+          "name": "LogGlGetTexParameteriv",
+          "symbol": "_LogGlGetTexParameteriv@12",
+          "va": "0x20062d60",
+          "end_va": "0x20062d90"
+        },
+        {
+          "name": "LogGlHint",
+          "symbol": "_LogGlHint@8",
+          "va": "0x20062d90",
+          "end_va": "0x20062dbb"
+        },
+        {
+          "name": "LogGlIndexMask",
+          "symbol": "_LogGlIndexMask@4",
+          "va": "0x20062dc0",
+          "end_va": "0x20062de6"
+        },
+        {
+          "name": "LogGlIndexPointer",
+          "symbol": "_LogGlIndexPointer@12",
+          "va": "0x20062df0",
+          "end_va": "0x20062e20"
+        },
+        {
+          "name": "LogGlIndexd",
+          "symbol": "_LogGlIndexd@8",
+          "va": "0x20062e20",
+          "end_va": "0x20062e4b"
+        },
+        {
+          "name": "LogGlIndexdv",
+          "symbol": "_LogGlIndexdv@4",
+          "va": "0x20062e50",
+          "end_va": "0x20062e76"
+        },
+        {
+          "name": "LogGlIndexf",
+          "symbol": "_LogGlIndexf@4",
+          "va": "0x20062e80",
+          "end_va": "0x20062ea6"
+        },
+        {
+          "name": "LogGlIndexfv",
+          "symbol": "_LogGlIndexfv@4",
+          "va": "0x20062eb0",
+          "end_va": "0x20062ed6"
+        },
+        {
+          "name": "LogGlIndexi",
+          "symbol": "_LogGlIndexi@4",
+          "va": "0x20062ee0",
+          "end_va": "0x20062f06"
+        },
+        {
+          "name": "LogGlIndexiv",
+          "symbol": "_LogGlIndexiv@4",
+          "va": "0x20062f10",
+          "end_va": "0x20062f36"
+        },
+        {
+          "name": "LogGlIndexs",
+          "symbol": "_LogGlIndexs@4",
+          "va": "0x20062f40",
+          "end_va": "0x20062f66"
+        },
+        {
+          "name": "LogGlIndexsv",
+          "symbol": "_LogGlIndexsv@4",
+          "va": "0x20062f70",
+          "end_va": "0x20062f96"
+        },
+        {
+          "name": "LogGlIndexub",
+          "symbol": "_LogGlIndexub@4",
+          "va": "0x20062fa0",
+          "end_va": "0x20062fc6"
+        },
+        {
+          "name": "LogGlIndexubv",
+          "symbol": "_LogGlIndexubv@4",
+          "va": "0x20062fd0",
+          "end_va": "0x20062ff6"
+        },
+        {
+          "name": "LogGlInitNames",
+          "symbol": "_LogGlInitNames@0",
+          "va": "0x20063000",
+          "end_va": "0x2006301e"
+        },
+        {
+          "name": "LogGlInterleavedArrays",
+          "symbol": "_LogGlInterleavedArrays@12",
+          "va": "0x20063020",
+          "end_va": "0x20063050"
+        },
+        {
+          "name": "LogGlIsEnabled",
+          "symbol": "_LogGlIsEnabled@4",
+          "va": "0x20063050",
+          "end_va": "0x20063076"
+        },
+        {
+          "name": "LogGlIsList",
+          "symbol": "_LogGlIsList@4",
+          "va": "0x20063080",
+          "end_va": "0x200630a6"
+        },
+        {
+          "name": "LogGlIsTexture",
+          "symbol": "_LogGlIsTexture@4",
+          "va": "0x200630b0",
+          "end_va": "0x200630d6"
+        },
+        {
+          "name": "LogGlLightModelf",
+          "symbol": "_LogGlLightModelf@8",
+          "va": "0x200630e0",
+          "end_va": "0x2006310b"
+        },
+        {
+          "name": "LogGlLightModelfv",
+          "symbol": "_LogGlLightModelfv@8",
+          "va": "0x20063110",
+          "end_va": "0x2006313b"
+        },
+        {
+          "name": "LogGlLightModeli",
+          "symbol": "_LogGlLightModeli@8",
+          "va": "0x20063140",
+          "end_va": "0x2006316b"
+        },
+        {
+          "name": "LogGlLightModeliv",
+          "symbol": "_LogGlLightModeliv@8",
+          "va": "0x20063170",
+          "end_va": "0x2006319b"
+        },
+        {
+          "name": "LogGlLightf",
+          "symbol": "_LogGlLightf@12",
+          "va": "0x200631a0",
+          "end_va": "0x200631d0"
+        },
+        {
+          "name": "LogGlLightfv",
+          "symbol": "_LogGlLightfv@12",
+          "va": "0x200631d0",
+          "end_va": "0x20063200"
+        },
+        {
+          "name": "LogGlLighti",
+          "symbol": "_LogGlLighti@12",
+          "va": "0x20063200",
+          "end_va": "0x20063230"
+        },
+        {
+          "name": "LogGlLightiv",
+          "symbol": "_LogGlLightiv@12",
+          "va": "0x20063230",
+          "end_va": "0x20063260"
+        },
+        {
+          "name": "LogGlLineStipple",
+          "symbol": "_LogGlLineStipple@8",
+          "va": "0x20063260",
+          "end_va": "0x2006328b"
+        },
+        {
+          "name": "LogGlLineWidth",
+          "symbol": "_LogGlLineWidth@4",
+          "va": "0x20063290",
+          "end_va": "0x200632b6"
+        },
+        {
+          "name": "LogGlListBase",
+          "symbol": "_LogGlListBase@4",
+          "va": "0x200632c0",
+          "end_va": "0x200632e6"
+        },
+        {
+          "name": "LogGlLoadIdentity",
+          "symbol": "_LogGlLoadIdentity@0",
+          "va": "0x200632f0",
+          "end_va": "0x2006330e"
+        },
+        {
+          "name": "LogGlLoadMatrixd",
+          "symbol": "_LogGlLoadMatrixd@4",
+          "va": "0x20063310",
+          "end_va": "0x20063336"
+        },
+        {
+          "name": "LogGlLoadMatrixf",
+          "symbol": "_LogGlLoadMatrixf@4",
+          "va": "0x20063340",
+          "end_va": "0x20063366"
+        },
+        {
+          "name": "LogGlLoadName",
+          "symbol": "_LogGlLoadName@4",
+          "va": "0x20063370",
+          "end_va": "0x20063396"
+        },
+        {
+          "name": "LogGlLogicOp",
+          "symbol": "_LogGlLogicOp@4",
+          "va": "0x200633a0",
+          "end_va": "0x200633c6"
+        },
+        {
+          "name": "LogGlMap1d",
+          "symbol": "_LogGlMap1d@32",
+          "va": "0x200633d0",
+          "end_va": "0x20063419"
+        },
+        {
+          "name": "LogGlMap1f",
+          "symbol": "_LogGlMap1f@24",
+          "va": "0x20063420",
+          "end_va": "0x2006345f"
+        },
+        {
+          "name": "LogGlMap2d",
+          "symbol": "_LogGlMap2d@56",
+          "va": "0x20063460",
+          "end_va": "0x200634c7"
+        },
+        {
+          "name": "LogGlMap2f",
+          "symbol": "_LogGlMap2f@40",
+          "va": "0x200634d0",
+          "end_va": "0x20063523"
+        },
+        {
+          "name": "LogGlMapGrid1d",
+          "symbol": "_LogGlMapGrid1d@20",
+          "va": "0x20063530",
+          "end_va": "0x2006356a"
+        },
+        {
+          "name": "LogGlMapGrid1f",
+          "symbol": "_LogGlMapGrid1f@12",
+          "va": "0x20063570",
+          "end_va": "0x200635a0"
+        },
+        {
+          "name": "LogGlMapGrid2d",
+          "symbol": "_LogGlMapGrid2d@40",
+          "va": "0x200635a0",
+          "end_va": "0x200635f3"
+        },
+        {
+          "name": "LogGlMapGrid2f",
+          "symbol": "_LogGlMapGrid2f@24",
+          "va": "0x20063600",
+          "end_va": "0x2006363f"
+        },
+        {
+          "name": "LogGlMaterialf",
+          "symbol": "_LogGlMaterialf@12",
+          "va": "0x20063640",
+          "end_va": "0x20063670"
+        },
+        {
+          "name": "LogGlMaterialfv",
+          "symbol": "_LogGlMaterialfv@12",
+          "va": "0x20063670",
+          "end_va": "0x200636a0"
+        },
+        {
+          "name": "LogGlMateriali",
+          "symbol": "_LogGlMateriali@12",
+          "va": "0x200636a0",
+          "end_va": "0x200636d0"
+        },
+        {
+          "name": "LogGlMaterialiv",
+          "symbol": "_LogGlMaterialiv@12",
+          "va": "0x200636d0",
+          "end_va": "0x20063700"
+        },
+        {
+          "name": "LogGlMatrixMode",
+          "symbol": "_LogGlMatrixMode@4",
+          "va": "0x20063700",
+          "end_va": "0x20063752"
+        },
+        {
+          "name": "LogGlMultMatrixd",
+          "symbol": "_LogGlMultMatrixd@4",
+          "va": "0x20063760",
+          "end_va": "0x20063786"
+        },
+        {
+          "name": "LogGlMultMatrixf",
+          "symbol": "_LogGlMultMatrixf@4",
+          "va": "0x20063790",
+          "end_va": "0x200637b6"
+        },
+        {
+          "name": "FormatGlListModeName",
+          "symbol": "_FormatGlListModeName@8",
+          "va": "0x200637c0",
+          "end_va": "0x20063810"
+        },
+        {
+          "name": "LogGlNormal3b",
+          "symbol": "_LogGlNormal3b@12",
+          "va": "0x20063810",
+          "end_va": "0x20063840"
+        },
+        {
+          "name": "LogGlNormal3bv",
+          "symbol": "_LogGlNormal3bv@4",
+          "va": "0x20063840",
+          "end_va": "0x20063866"
+        },
+        {
+          "name": "LogGlNormal3d",
+          "symbol": "_LogGlNormal3d@24",
+          "va": "0x20063870",
+          "end_va": "0x200638c7"
+        },
+        {
+          "name": "LogGlNormal3dv",
+          "symbol": "_LogGlNormal3dv@4",
+          "va": "0x200638d0",
+          "end_va": "0x200638f6"
+        },
+        {
+          "name": "LogGlNormal3f",
+          "symbol": "_LogGlNormal3f@12",
+          "va": "0x20063900",
+          "end_va": "0x2006394e"
+        },
+        {
+          "name": "LogGlNormal3fv",
+          "symbol": "_LogGlNormal3fv@4",
+          "va": "0x20063950",
+          "end_va": "0x20063976"
+        },
+        {
+          "name": "LogGlNormal3i",
+          "symbol": "_LogGlNormal3i@12",
+          "va": "0x20063980",
+          "end_va": "0x200639b0"
+        },
+        {
+          "name": "LogGlNormal3iv",
+          "symbol": "_LogGlNormal3iv@4",
+          "va": "0x200639b0",
+          "end_va": "0x200639d6"
+        },
+        {
+          "name": "LogGlNormal3s",
+          "symbol": "_LogGlNormal3s@12",
+          "va": "0x200639e0",
+          "end_va": "0x20063a10"
+        },
+        {
+          "name": "LogGlNormal3sv",
+          "symbol": "_LogGlNormal3sv@4",
+          "va": "0x20063a10",
+          "end_va": "0x20063a36"
+        },
+        {
+          "name": "FormatGlPixelTypeName",
+          "symbol": "_FormatGlPixelTypeName@12",
+          "va": "0x20063a40",
+          "end_va": "0x20063af4"
+        },
+        {
+          "name": "LogGlOrtho",
+          "symbol": "_LogGlOrtho@48",
+          "va": "0x20063b00",
+          "end_va": "0x20063b5d"
+        },
+        {
+          "name": "LogGlPassThrough",
+          "symbol": "_LogGlPassThrough@4",
+          "va": "0x20063b60",
+          "end_va": "0x20063b86"
+        },
+        {
+          "name": "LogGlPixelMapfv",
+          "symbol": "_LogGlPixelMapfv@12",
+          "va": "0x20063b90",
+          "end_va": "0x20063bc0"
+        },
+        {
+          "name": "LogGlPixelMapuiv",
+          "symbol": "_LogGlPixelMapuiv@12",
+          "va": "0x20063bc0",
+          "end_va": "0x20063bf0"
+        },
+        {
+          "name": "LogGlPixelMapusv",
+          "symbol": "_LogGlPixelMapusv@12",
+          "va": "0x20063bf0",
+          "end_va": "0x20063c20"
+        },
+        {
+          "name": "LogGlPixelStoref",
+          "symbol": "_LogGlPixelStoref@8",
+          "va": "0x20063c20",
+          "end_va": "0x20063c4b"
+        },
+        {
+          "name": "LogGlPixelStorei",
+          "symbol": "_LogGlPixelStorei@8",
+          "va": "0x20063c50",
+          "end_va": "0x20063c7b"
+        },
+        {
+          "name": "LogGlPixelTransferf",
+          "symbol": "_LogGlPixelTransferf@8",
+          "va": "0x20063c80",
+          "end_va": "0x20063cab"
+        },
+        {
+          "name": "LogGlPixelTransferi",
+          "symbol": "_LogGlPixelTransferi@8",
+          "va": "0x20063cb0",
+          "end_va": "0x20063cdb"
+        },
+        {
+          "name": "LogGlPixelZoom",
+          "symbol": "_LogGlPixelZoom@8",
+          "va": "0x20063ce0",
+          "end_va": "0x20063d0b"
+        },
+        {
+          "name": "LogGlPointSize",
+          "symbol": "_LogGlPointSize@4",
+          "va": "0x20063d10",
+          "end_va": "0x20063d36"
+        },
+        {
+          "name": "LogGlPolygonMode",
+          "symbol": "_LogGlPolygonMode@8",
+          "va": "0x20063d40",
+          "end_va": "0x20063d6b"
+        },
+        {
+          "name": "LogGlPolygonOffset",
+          "symbol": "_LogGlPolygonOffset@8",
+          "va": "0x20063d70",
+          "end_va": "0x20063daf"
+        },
+        {
+          "name": "LogGlPolygonStipple",
+          "symbol": "_LogGlPolygonStipple@4",
+          "va": "0x20063db0",
+          "end_va": "0x20063dd6"
+        },
+        {
+          "name": "LogGlPopAttrib",
+          "symbol": "_LogGlPopAttrib@0",
+          "va": "0x20063de0",
+          "end_va": "0x20063dfe"
+        },
+        {
+          "name": "LogGlPopClientAttrib",
+          "symbol": "_LogGlPopClientAttrib@0",
+          "va": "0x20063e00",
+          "end_va": "0x20063e1e"
+        },
+        {
+          "name": "LogGlPopMatrix",
+          "symbol": "_LogGlPopMatrix@0",
+          "va": "0x20063e20",
+          "end_va": "0x20063e3e"
+        },
+        {
+          "name": "LogGlPopName",
+          "symbol": "_LogGlPopName@0",
+          "va": "0x20063e40",
+          "end_va": "0x20063e5e"
+        },
+        {
+          "name": "LogGlPrioritizeTextures",
+          "symbol": "_LogGlPrioritizeTextures@12",
+          "va": "0x20063e60",
+          "end_va": "0x20063e90"
+        },
+        {
+          "name": "LogGlPushAttrib",
+          "symbol": "_LogGlPushAttrib@4",
+          "va": "0x20063e90",
+          "end_va": "0x20063eb6"
+        },
+        {
+          "name": "LogGlPushClientAttrib",
+          "symbol": "_LogGlPushClientAttrib@4",
+          "va": "0x20063ec0",
+          "end_va": "0x20063ee6"
+        },
+        {
+          "name": "LogGlPushMatrix",
+          "symbol": "_LogGlPushMatrix@0",
+          "va": "0x20063ef0",
+          "end_va": "0x20063f0e"
+        },
+        {
+          "name": "LogGlPushName",
+          "symbol": "_LogGlPushName@4",
+          "va": "0x20063f10",
+          "end_va": "0x20063f36"
+        },
+        {
+          "name": "LogGlRasterPos2d",
+          "symbol": "_LogGlRasterPos2d@16",
+          "va": "0x20063f40",
+          "end_va": "0x20063f75"
+        },
+        {
+          "name": "LogGlRasterPos2dv",
+          "symbol": "_LogGlRasterPos2dv@4",
+          "va": "0x20063f80",
+          "end_va": "0x20063fa6"
+        },
+        {
+          "name": "LogGlRasterPos2f",
+          "symbol": "_LogGlRasterPos2f@8",
+          "va": "0x20063fb0",
+          "end_va": "0x20063fdb"
+        },
+        {
+          "name": "LogGlRasterPos2fv",
+          "symbol": "_LogGlRasterPos2fv@4",
+          "va": "0x20063fe0",
+          "end_va": "0x20064006"
+        },
+        {
+          "name": "LogGlRasterPos2i",
+          "symbol": "_LogGlRasterPos2i@8",
+          "va": "0x20064010",
+          "end_va": "0x2006403b"
+        },
+        {
+          "name": "LogGlRasterPos2iv",
+          "symbol": "_LogGlRasterPos2iv@4",
+          "va": "0x20064040",
+          "end_va": "0x20064066"
+        },
+        {
+          "name": "LogGlRasterPos2s",
+          "symbol": "_LogGlRasterPos2s@8",
+          "va": "0x20064070",
+          "end_va": "0x2006409b"
+        },
+        {
+          "name": "LogGlRasterPos2sv",
+          "symbol": "_LogGlRasterPos2sv@4",
+          "va": "0x200640a0",
+          "end_va": "0x200640c6"
+        },
+        {
+          "name": "LogGlRasterPos3d",
+          "symbol": "_LogGlRasterPos3d@24",
+          "va": "0x200640d0",
+          "end_va": "0x2006410f"
+        },
+        {
+          "name": "LogGlRasterPos3dv",
+          "symbol": "_LogGlRasterPos3dv@4",
+          "va": "0x20064110",
+          "end_va": "0x20064136"
+        },
+        {
+          "name": "LogGlRasterPos3f",
+          "symbol": "_LogGlRasterPos3f@12",
+          "va": "0x20064140",
+          "end_va": "0x20064170"
+        },
+        {
+          "name": "LogGlRasterPos3fv",
+          "symbol": "_LogGlRasterPos3fv@4",
+          "va": "0x20064170",
+          "end_va": "0x20064196"
+        },
+        {
+          "name": "LogGlRasterPos3i",
+          "symbol": "_LogGlRasterPos3i@12",
+          "va": "0x200641a0",
+          "end_va": "0x200641d0"
+        },
+        {
+          "name": "LogGlRasterPos3iv",
+          "symbol": "_LogGlRasterPos3iv@4",
+          "va": "0x200641d0",
+          "end_va": "0x200641f6"
+        },
+        {
+          "name": "LogGlRasterPos3s",
+          "symbol": "_LogGlRasterPos3s@12",
+          "va": "0x20064200",
+          "end_va": "0x20064230"
+        },
+        {
+          "name": "LogGlRasterPos3sv",
+          "symbol": "_LogGlRasterPos3sv@4",
+          "va": "0x20064230",
+          "end_va": "0x20064256"
+        },
+        {
+          "name": "LogGlRasterPos4d",
+          "symbol": "_LogGlRasterPos4d@32",
+          "va": "0x20064260",
+          "end_va": "0x200642a9"
+        },
+        {
+          "name": "LogGlRasterPos4dv",
+          "symbol": "_LogGlRasterPos4dv@4",
+          "va": "0x200642b0",
+          "end_va": "0x200642d6"
+        },
+        {
+          "name": "LogGlRasterPos4f",
+          "symbol": "_LogGlRasterPos4f@16",
+          "va": "0x200642e0",
+          "end_va": "0x20064315"
+        },
+        {
+          "name": "LogGlRasterPos4fv",
+          "symbol": "_LogGlRasterPos4fv@4",
+          "va": "0x20064320",
+          "end_va": "0x20064346"
+        },
+        {
+          "name": "LogGlRasterPos4i",
+          "symbol": "_LogGlRasterPos4i@16",
+          "va": "0x20064350",
+          "end_va": "0x20064385"
+        },
+        {
+          "name": "LogGlRasterPos4iv",
+          "symbol": "_LogGlRasterPos4iv@4",
+          "va": "0x20064390",
+          "end_va": "0x200643b6"
+        },
+        {
+          "name": "LogGlRasterPos4s",
+          "symbol": "_LogGlRasterPos4s@16",
+          "va": "0x200643c0",
+          "end_va": "0x200643f5"
+        },
+        {
+          "name": "LogGlRasterPos4sv",
+          "symbol": "_LogGlRasterPos4sv@4",
+          "va": "0x20064400",
+          "end_va": "0x20064426"
+        },
+        {
+          "name": "LogGlReadBuffer",
+          "symbol": "_LogGlReadBuffer@4",
+          "va": "0x20064430",
+          "end_va": "0x20064456"
+        },
+        {
+          "name": "LogGlReadPixels",
+          "symbol": "_LogGlReadPixels@28",
+          "va": "0x20064460",
+          "end_va": "0x200644a4"
+        },
+        {
+          "name": "LogGlRectd",
+          "symbol": "_LogGlRectd@32",
+          "va": "0x200644b0",
+          "end_va": "0x200644f9"
+        },
+        {
+          "name": "LogGlRectdv",
+          "symbol": "_LogGlRectdv@8",
+          "va": "0x20064500",
+          "end_va": "0x2006452b"
+        },
+        {
+          "name": "LogGlRectf",
+          "symbol": "_LogGlRectf@16",
+          "va": "0x20064530",
+          "end_va": "0x20064565"
+        },
+        {
+          "name": "LogGlRectfv",
+          "symbol": "_LogGlRectfv@8",
+          "va": "0x20064570",
+          "end_va": "0x2006459b"
+        },
+        {
+          "name": "LogGlRecti",
+          "symbol": "_LogGlRecti@16",
+          "va": "0x200645a0",
+          "end_va": "0x200645d5"
+        },
+        {
+          "name": "LogGlRectiv",
+          "symbol": "_LogGlRectiv@8",
+          "va": "0x200645e0",
+          "end_va": "0x2006460b"
+        },
+        {
+          "name": "LogGlRects",
+          "symbol": "_LogGlRects@16",
+          "va": "0x20064610",
+          "end_va": "0x20064645"
+        },
+        {
+          "name": "LogGlRectsv",
+          "symbol": "_LogGlRectsv@8",
+          "va": "0x20064650",
+          "end_va": "0x2006467b"
+        },
+        {
+          "name": "LogGlRenderMode",
+          "symbol": "_LogGlRenderMode@4",
+          "va": "0x20064680",
+          "end_va": "0x200646a6"
+        },
+        {
+          "name": "LogGlRotated",
+          "symbol": "_LogGlRotated@32",
+          "va": "0x200646b0",
+          "end_va": "0x200646f9"
+        },
+        {
+          "name": "LogGlRotatef",
+          "symbol": "_LogGlRotatef@16",
+          "va": "0x20064700",
+          "end_va": "0x20064735"
+        },
+        {
+          "name": "LogGlScaled",
+          "symbol": "_LogGlScaled@24",
+          "va": "0x20064740",
+          "end_va": "0x20064797"
+        },
+        {
+          "name": "LogGlScalef",
+          "symbol": "_LogGlScalef@12",
+          "va": "0x200647a0",
+          "end_va": "0x200647ee"
+        },
+        {
+          "name": "LogGlScissor",
+          "symbol": "_LogGlScissor@16",
+          "va": "0x200647f0",
+          "end_va": "0x20064831"
+        },
+        {
+          "name": "LogGlSelectBuffer",
+          "symbol": "_LogGlSelectBuffer@8",
+          "va": "0x20064840",
+          "end_va": "0x2006486b"
+        },
+        {
+          "name": "LogGlShadeModel",
+          "symbol": "_LogGlShadeModel@4",
+          "va": "0x20064870",
+          "end_va": "0x20064896"
+        },
+        {
+          "name": "LogGlStencilFunc",
+          "symbol": "_LogGlStencilFunc@12",
+          "va": "0x200648a0",
+          "end_va": "0x20064948"
+        },
+        {
+          "name": "LogGlStencilMask",
+          "symbol": "_LogGlStencilMask@4",
+          "va": "0x20064950",
+          "end_va": "0x20064979"
+        },
+        {
+          "name": "LogGlStencilOp",
+          "symbol": "_LogGlStencilOp@12",
+          "va": "0x20064980",
+          "end_va": "0x20064a97"
+        },
+        {
+          "name": "LogGlTexCoord1d",
+          "symbol": "_LogGlTexCoord1d@8",
+          "va": "0x20064aa0",
+          "end_va": "0x20064acb"
+        },
+        {
+          "name": "LogGlTexCoord1dv",
+          "symbol": "_LogGlTexCoord1dv@4",
+          "va": "0x20064ad0",
+          "end_va": "0x20064af6"
+        },
+        {
+          "name": "LogGlTexCoord1f",
+          "symbol": "_LogGlTexCoord1f@4",
+          "va": "0x20064b00",
+          "end_va": "0x20064b26"
+        },
+        {
+          "name": "LogGlTexCoord1fv",
+          "symbol": "_LogGlTexCoord1fv@4",
+          "va": "0x20064b30",
+          "end_va": "0x20064b56"
+        },
+        {
+          "name": "LogGlTexCoord1i",
+          "symbol": "_LogGlTexCoord1i@4",
+          "va": "0x20064b60",
+          "end_va": "0x20064b86"
+        },
+        {
+          "name": "LogGlTexCoord1iv",
+          "symbol": "_LogGlTexCoord1iv@4",
+          "va": "0x20064b90",
+          "end_va": "0x20064bb6"
+        },
+        {
+          "name": "LogGlTexCoord1s",
+          "symbol": "_LogGlTexCoord1s@4",
+          "va": "0x20064bc0",
+          "end_va": "0x20064be6"
+        },
+        {
+          "name": "LogGlTexCoord1sv",
+          "symbol": "_LogGlTexCoord1sv@4",
+          "va": "0x20064bf0",
+          "end_va": "0x20064c16"
+        },
+        {
+          "name": "LogGlTexCoord2d",
+          "symbol": "_LogGlTexCoord2d@16",
+          "va": "0x20064c20",
+          "end_va": "0x20064c55"
+        },
+        {
+          "name": "LogGlTexCoord2dv",
+          "symbol": "_LogGlTexCoord2dv@4",
+          "va": "0x20064c60",
+          "end_va": "0x20064c86"
+        },
+        {
+          "name": "LogGlTexCoord2f",
+          "symbol": "_LogGlTexCoord2f@8",
+          "va": "0x20064c90",
+          "end_va": "0x20064ccf"
+        },
+        {
+          "name": "LogGlTexCoord2fv",
+          "symbol": "_LogGlTexCoord2fv@4",
+          "va": "0x20064cd0",
+          "end_va": "0x20064cf6"
+        },
+        {
+          "name": "LogGlTexCoord2i",
+          "symbol": "_LogGlTexCoord2i@8",
+          "va": "0x20064d00",
+          "end_va": "0x20064d2b"
+        },
+        {
+          "name": "LogGlTexCoord2iv",
+          "symbol": "_LogGlTexCoord2iv@4",
+          "va": "0x20064d30",
+          "end_va": "0x20064d56"
+        },
+        {
+          "name": "LogGlTexCoord2s",
+          "symbol": "_LogGlTexCoord2s@8",
+          "va": "0x20064d60",
+          "end_va": "0x20064d8b"
+        },
+        {
+          "name": "LogGlTexCoord2sv",
+          "symbol": "_LogGlTexCoord2sv@4",
+          "va": "0x20064d90",
+          "end_va": "0x20064db6"
+        },
+        {
+          "name": "LogGlTexCoord3d",
+          "symbol": "_LogGlTexCoord3d@24",
+          "va": "0x20064dc0",
+          "end_va": "0x20064dff"
+        },
+        {
+          "name": "LogGlTexCoord3dv",
+          "symbol": "_LogGlTexCoord3dv@4",
+          "va": "0x20064e00",
+          "end_va": "0x20064e26"
+        },
+        {
+          "name": "LogGlTexCoord3f",
+          "symbol": "_LogGlTexCoord3f@12",
+          "va": "0x20064e30",
+          "end_va": "0x20064e60"
+        },
+        {
+          "name": "LogGlTexCoord3fv",
+          "symbol": "_LogGlTexCoord3fv@4",
+          "va": "0x20064e60",
+          "end_va": "0x20064e86"
+        },
+        {
+          "name": "LogGlTexCoord3i",
+          "symbol": "_LogGlTexCoord3i@12",
+          "va": "0x20064e90",
+          "end_va": "0x20064ec0"
+        },
+        {
+          "name": "LogGlTexCoord3iv",
+          "symbol": "_LogGlTexCoord3iv@4",
+          "va": "0x20064ec0",
+          "end_va": "0x20064ee6"
+        },
+        {
+          "name": "LogGlTexCoord3s",
+          "symbol": "_LogGlTexCoord3s@12",
+          "va": "0x20064ef0",
+          "end_va": "0x20064f20"
+        },
+        {
+          "name": "LogGlTexCoord3sv",
+          "symbol": "_LogGlTexCoord3sv@4",
+          "va": "0x20064f20",
+          "end_va": "0x20064f46"
+        },
+        {
+          "name": "LogGlTexCoord4d",
+          "symbol": "_LogGlTexCoord4d@32",
+          "va": "0x20064f50",
+          "end_va": "0x20064f99"
+        },
+        {
+          "name": "LogGlTexCoord4dv",
+          "symbol": "_LogGlTexCoord4dv@4",
+          "va": "0x20064fa0",
+          "end_va": "0x20064fc6"
+        },
+        {
+          "name": "LogGlTexCoord4f",
+          "symbol": "_LogGlTexCoord4f@16",
+          "va": "0x20064fd0",
+          "end_va": "0x20065005"
+        },
+        {
+          "name": "LogGlTexCoord4fv",
+          "symbol": "_LogGlTexCoord4fv@4",
+          "va": "0x20065010",
+          "end_va": "0x20065036"
+        },
+        {
+          "name": "LogGlTexCoord4i",
+          "symbol": "_LogGlTexCoord4i@16",
+          "va": "0x20065040",
+          "end_va": "0x20065075"
+        },
+        {
+          "name": "LogGlTexCoord4iv",
+          "symbol": "_LogGlTexCoord4iv@4",
+          "va": "0x20065080",
+          "end_va": "0x200650a6"
+        },
+        {
+          "name": "LogGlTexCoord4s",
+          "symbol": "_LogGlTexCoord4s@16",
+          "va": "0x200650b0",
+          "end_va": "0x200650e5"
+        },
+        {
+          "name": "LogGlTexCoord4sv",
+          "symbol": "_LogGlTexCoord4sv@4",
+          "va": "0x200650f0",
+          "end_va": "0x20065116"
+        },
+        {
+          "name": "LogGlTexCoordPointer",
+          "symbol": "_LogGlTexCoordPointer@16",
+          "va": "0x20065120",
+          "end_va": "0x200651dc"
+        },
+        {
+          "name": "LogGlTexEnvf",
+          "symbol": "_LogGlTexEnvf@12",
+          "va": "0x200651e0",
+          "end_va": "0x20065210"
+        },
+        {
+          "name": "LogGlTexEnvfv",
+          "symbol": "_LogGlTexEnvfv@12",
+          "va": "0x20065210",
+          "end_va": "0x20065240"
+        },
+        {
+          "name": "LogGlTexEnvi",
+          "symbol": "_LogGlTexEnvi@12",
+          "va": "0x20065240",
+          "end_va": "0x20065270"
+        },
+        {
+          "name": "LogGlTexEnviv",
+          "symbol": "_LogGlTexEnviv@12",
+          "va": "0x20065270",
+          "end_va": "0x200652a0"
+        },
+        {
+          "name": "LogGlTexGend",
+          "symbol": "_LogGlTexGend@16",
+          "va": "0x200652a0",
+          "end_va": "0x200652d5"
+        },
+        {
+          "name": "LogGlTexGendv",
+          "symbol": "_LogGlTexGendv@12",
+          "va": "0x200652e0",
+          "end_va": "0x20065310"
+        },
+        {
+          "name": "LogGlTexGenf",
+          "symbol": "_LogGlTexGenf@12",
+          "va": "0x20065310",
+          "end_va": "0x20065340"
+        },
+        {
+          "name": "LogGlTexGenfv",
+          "symbol": "_LogGlTexGenfv@12",
+          "va": "0x20065340",
+          "end_va": "0x20065370"
+        },
+        {
+          "name": "LogGlTexGeni",
+          "symbol": "_LogGlTexGeni@12",
+          "va": "0x20065370",
+          "end_va": "0x200653a0"
+        },
+        {
+          "name": "LogGlTexGeniv",
+          "symbol": "_LogGlTexGeniv@12",
+          "va": "0x200653a0",
+          "end_va": "0x200653d0"
+        },
+        {
+          "name": "LogGlTexImage1D",
+          "symbol": "_LogGlTexImage1D@32",
+          "va": "0x200653d0",
+          "end_va": "0x20065419"
+        },
+        {
+          "name": "LogGlTexImage2D",
+          "symbol": "_LogGlTexImage2D@36",
+          "va": "0x20065420",
+          "end_va": "0x2006546e"
+        },
+        {
+          "name": "LogGlTexParameterf",
+          "symbol": "_LogGlTexParameterf@12",
+          "va": "0x20065470",
+          "end_va": "0x200654a0"
+        },
+        {
+          "name": "LogGlTexParameterfv",
+          "symbol": "_LogGlTexParameterfv@12",
+          "va": "0x200654a0",
+          "end_va": "0x200654d0"
+        },
+        {
+          "name": "LogGlTexParameteri",
+          "symbol": "_LogGlTexParameteri@12",
+          "va": "0x200654d0",
+          "end_va": "0x20065500"
+        },
+        {
+          "name": "LogGlTexParameteriv",
+          "symbol": "_LogGlTexParameteriv@12",
+          "va": "0x20065500",
+          "end_va": "0x20065530"
+        },
+        {
+          "name": "LogGlTexSubImage1D",
+          "symbol": "_LogGlTexSubImage1D@28",
+          "va": "0x20065530",
+          "end_va": "0x20065574"
+        },
+        {
+          "name": "LogGlTexSubImage2D",
+          "symbol": "_LogGlTexSubImage2D@36",
+          "va": "0x20065580",
+          "end_va": "0x200655ce"
+        },
+        {
+          "name": "LogGlTranslated",
+          "symbol": "_LogGlTranslated@24",
+          "va": "0x200655d0",
+          "end_va": "0x2006560f"
+        },
+        {
+          "name": "LogGlTranslatef",
+          "symbol": "_LogGlTranslatef@12",
+          "va": "0x20065610",
+          "end_va": "0x20065640"
+        },
+        {
+          "name": "LogGlVertex2d",
+          "symbol": "_LogGlVertex2d@16",
+          "va": "0x20065640",
+          "end_va": "0x20065675"
+        },
+        {
+          "name": "LogGlVertex2dv",
+          "symbol": "_LogGlVertex2dv@4",
+          "va": "0x20065680",
+          "end_va": "0x200656a6"
+        },
+        {
+          "name": "LogGlVertex2f",
+          "symbol": "_LogGlVertex2f@8",
+          "va": "0x200656b0",
+          "end_va": "0x200656db"
+        },
+        {
+          "name": "LogGlVertex2fv",
+          "symbol": "_LogGlVertex2fv@4",
+          "va": "0x200656e0",
+          "end_va": "0x20065706"
+        },
+        {
+          "name": "LogGlVertex2i",
+          "symbol": "_LogGlVertex2i@8",
+          "va": "0x20065710",
+          "end_va": "0x2006573b"
+        },
+        {
+          "name": "LogGlVertex2iv",
+          "symbol": "_LogGlVertex2iv@4",
+          "va": "0x20065740",
+          "end_va": "0x20065766"
+        },
+        {
+          "name": "LogGlVertex2s",
+          "symbol": "_LogGlVertex2s@8",
+          "va": "0x20065770",
+          "end_va": "0x2006579b"
+        },
+        {
+          "name": "LogGlVertex2sv",
+          "symbol": "_LogGlVertex2sv@4",
+          "va": "0x200657a0",
+          "end_va": "0x200657c6"
+        },
+        {
+          "name": "LogGlVertex3d",
+          "symbol": "_LogGlVertex3d@24",
+          "va": "0x200657d0",
+          "end_va": "0x2006580f"
+        },
+        {
+          "name": "LogGlVertex3dv",
+          "symbol": "_LogGlVertex3dv@4",
+          "va": "0x20065810",
+          "end_va": "0x20065836"
+        },
+        {
+          "name": "LogGlVertex3f",
+          "symbol": "_LogGlVertex3f@12",
+          "va": "0x20065840",
+          "end_va": "0x20065870"
+        },
+        {
+          "name": "LogGlVertex3fv",
+          "symbol": "_LogGlVertex3fv@4",
+          "va": "0x20065870",
+          "end_va": "0x20065896"
+        },
+        {
+          "name": "LogGlVertex3i",
+          "symbol": "_LogGlVertex3i@12",
+          "va": "0x200658a0",
+          "end_va": "0x200658d0"
+        },
+        {
+          "name": "LogGlVertex3iv",
+          "symbol": "_LogGlVertex3iv@4",
+          "va": "0x200658d0",
+          "end_va": "0x200658f6"
+        },
+        {
+          "name": "LogGlVertex3s",
+          "symbol": "_LogGlVertex3s@12",
+          "va": "0x20065900",
+          "end_va": "0x20065930"
+        },
+        {
+          "name": "LogGlVertex3sv",
+          "symbol": "_LogGlVertex3sv@4",
+          "va": "0x20065930",
+          "end_va": "0x20065956"
+        },
+        {
+          "name": "LogGlVertex4d",
+          "symbol": "_LogGlVertex4d@32",
+          "va": "0x20065960",
+          "end_va": "0x200659a9"
+        },
+        {
+          "name": "LogGlVertex4dv",
+          "symbol": "_LogGlVertex4dv@4",
+          "va": "0x200659b0",
+          "end_va": "0x200659d6"
+        },
+        {
+          "name": "LogGlVertex4f",
+          "symbol": "_LogGlVertex4f@16",
+          "va": "0x200659e0",
+          "end_va": "0x20065a15"
+        },
+        {
+          "name": "LogGlVertex4fv",
+          "symbol": "_LogGlVertex4fv@4",
+          "va": "0x20065a20",
+          "end_va": "0x20065a46"
+        },
+        {
+          "name": "LogGlVertex4i",
+          "symbol": "_LogGlVertex4i@16",
+          "va": "0x20065a50",
+          "end_va": "0x20065a85"
+        },
+        {
+          "name": "LogGlVertex4iv",
+          "symbol": "_LogGlVertex4iv@4",
+          "va": "0x20065a90",
+          "end_va": "0x20065ab6"
+        },
+        {
+          "name": "LogGlVertex4s",
+          "symbol": "_LogGlVertex4s@16",
+          "va": "0x20065ac0",
+          "end_va": "0x20065af5"
+        },
+        {
+          "name": "LogGlVertex4sv",
+          "symbol": "_LogGlVertex4sv@4",
+          "va": "0x20065b00",
+          "end_va": "0x20065b26"
+        },
+        {
+          "name": "LogGlVertexPointer",
+          "symbol": "_LogGlVertexPointer@16",
+          "va": "0x20065b30",
+          "end_va": "0x20065bec"
+        },
+        {
+          "name": "LogGlViewport",
+          "symbol": "_LogGlViewport@16",
+          "va": "0x20065bf0",
+          "end_va": "0x20065c31"
+        },
+        {
+          "name": "LogWglCopyContext",
+          "symbol": "_LogWglCopyContext@12",
+          "va": "0x20065c40",
+          "end_va": "0x20065c70"
+        },
+        {
+          "name": "LogWglCreateContext",
+          "symbol": "_LogWglCreateContext@4",
+          "va": "0x20065c70",
+          "end_va": "0x20065c96"
+        },
+        {
+          "name": "LogWglCreateLayerContext",
+          "symbol": "_LogWglCreateLayerContext@4",
+          "va": "0x20065ca0",
+          "end_va": "0x20065cc6"
+        },
+        {
+          "name": "LogWglDeleteContext",
+          "symbol": "_LogWglDeleteContext@4",
+          "va": "0x20065cd0",
+          "end_va": "0x20065cf6"
+        },
+        {
+          "name": "LogWglGetCurrentContext",
+          "symbol": "_LogWglGetCurrentContext@0",
+          "va": "0x20065d00",
+          "end_va": "0x20065d1e"
+        },
+        {
+          "name": "LogWglGetCurrentDC",
+          "symbol": "_LogWglGetCurrentDC@0",
+          "va": "0x20065d20",
+          "end_va": "0x20065d3e"
+        },
+        {
+          "name": "LogWglGetProcAddress",
+          "symbol": "_LogWglGetProcAddress@4",
+          "va": "0x20065d40",
+          "end_va": "0x20065d66"
+        },
+        {
+          "name": "LogWglMakeCurrent",
+          "symbol": "_LogWglMakeCurrent@8",
+          "va": "0x20065d70",
+          "end_va": "0x20065d9b"
+        },
+        {
+          "name": "LogWglShareLists",
+          "symbol": "_LogWglShareLists@8",
+          "va": "0x20065da0",
+          "end_va": "0x20065dcb"
+        },
+        {
+          "name": "LogWglChoosePixelFormat",
+          "symbol": "_LogWglChoosePixelFormat@8",
+          "va": "0x20065dd0",
+          "end_va": "0x20065dfb"
+        },
+        {
+          "name": "LogWglDescribePixelFormat",
+          "symbol": "_LogWglDescribePixelFormat@16",
+          "va": "0x20065e00",
+          "end_va": "0x20065e35"
+        },
+        {
+          "name": "LogWglSetPixelFormat",
+          "symbol": "_LogWglSetPixelFormat@12",
+          "va": "0x20065e40",
+          "end_va": "0x20065e70"
+        },
+        {
+          "name": "LogWglSwapBuffers",
+          "symbol": "_LogWglSwapBuffers@4",
+          "va": "0x20065e70",
+          "end_va": "0x20065e96"
+        },
+        {
+          "name": "LogWglChoosePixelFormat_20065ea0",
+          "symbol": "_LogWglChoosePixelFormat_20065ea0@8",
+          "va": "0x20065ea0",
+          "end_va": "0x20065ecb"
+        },
+        {
+          "name": "LogWglDescribePixelFormat_20065ed0",
+          "symbol": "_LogWglDescribePixelFormat_20065ed0@16",
+          "va": "0x20065ed0",
+          "end_va": "0x20065f05"
+        },
+        {
+          "name": "LogWglGetPixelFormat",
+          "symbol": "_LogWglGetPixelFormat@4",
+          "va": "0x20065f10",
+          "end_va": "0x20065f36"
+        },
+        {
+          "name": "LogWglSetPixelFormat_20065f40",
+          "symbol": "_LogWglSetPixelFormat_20065f40@12",
+          "va": "0x20065f40",
+          "end_va": "0x20065f70"
+        },
+        {
+          "name": "LogWglSwapBuffers_20065f70",
+          "symbol": "_LogWglSwapBuffers_20065f70@4",
+          "va": "0x20065f70",
+          "end_va": "0x20065f96"
+        },
+        {
+          "name": "LogGlColorTableEXT",
+          "symbol": "_LogGlColorTableEXT@24",
+          "va": "0x20065fa0",
+          "end_va": "0x20065fdf"
+        },
+        {
+          "name": "LogGlColorSubTableEXT",
+          "symbol": "_LogGlColorSubTableEXT@24",
+          "va": "0x20065fe0",
+          "end_va": "0x2006601f"
+        },
+        {
+          "name": "LogGlGetColorTableEXT",
+          "symbol": "_LogGlGetColorTableEXT@16",
+          "va": "0x20066020",
+          "end_va": "0x20066055"
+        },
+        {
+          "name": "LogGlGetColorTableParameterivEXT",
+          "symbol": "_LogGlGetColorTableParameterivEXT@12",
+          "va": "0x20066060",
+          "end_va": "0x20066090"
+        },
+        {
+          "name": "LogGlGetColorTableParameterfvEXT",
+          "symbol": "_LogGlGetColorTableParameterfvEXT@12",
+          "va": "0x20066090",
+          "end_va": "0x200660c0"
+        },
+        {
+          "name": "LogGlCompressedTexImage3DARB",
+          "symbol": "_LogGlCompressedTexImage3DARB@36",
+          "va": "0x200660c0",
+          "end_va": "0x2006610e"
+        },
+        {
+          "name": "LogGlCompressedTexImage2DARB",
+          "symbol": "_LogGlCompressedTexImage2DARB@32",
+          "va": "0x20066110",
+          "end_va": "0x20066159"
+        },
+        {
+          "name": "LogGlCompressedTexImage1DARB",
+          "symbol": "_LogGlCompressedTexImage1DARB@28",
+          "va": "0x20066160",
+          "end_va": "0x200661a4"
+        },
+        {
+          "name": "LogGlCompressedTexSubImage3DARB",
+          "symbol": "_LogGlCompressedTexSubImage3DARB@44",
+          "va": "0x200661b0",
+          "end_va": "0x20066208"
+        },
+        {
+          "name": "LogGlCompressedTexSubImage2DARB",
+          "symbol": "_LogGlCompressedTexSubImage2DARB@36",
+          "va": "0x20066210",
+          "end_va": "0x2006625e"
+        },
+        {
+          "name": "LogGlCompressedTexSubImage1DARB",
+          "symbol": "_LogGlCompressedTexSubImage1DARB@28",
+          "va": "0x20066260",
+          "end_va": "0x200662a4"
+        },
+        {
+          "name": "LogGlGetCompressedTexImageARB",
+          "symbol": "_LogGlGetCompressedTexImageARB@12",
+          "va": "0x200662b0",
+          "end_va": "0x200662e0"
+        },
+        {
+          "name": "LogGlLockArraysEXT",
+          "symbol": "_LogGlLockArraysEXT@8",
+          "va": "0x200662e0",
+          "end_va": "0x20066311"
+        },
+        {
+          "name": "LogGlUnlockArraysEXT",
+          "symbol": "_LogGlUnlockArraysEXT@0",
+          "va": "0x20066320",
+          "end_va": "0x2006633e"
+        },
+        {
+          "name": "LogWglSwapIntervalEXT",
+          "symbol": "_LogWglSwapIntervalEXT@4",
+          "va": "0x20066340",
+          "end_va": "0x20066369"
+        },
+        {
+          "name": "LogGlMultiTexCoord1fARB",
+          "symbol": "_LogGlMultiTexCoord1fARB@8",
+          "va": "0x20066370",
+          "end_va": "0x2006639b"
+        },
+        {
+          "name": "LogGlMultiTexCoord2fARB",
+          "symbol": "_LogGlMultiTexCoord2fARB@12",
+          "va": "0x200663a0",
+          "end_va": "0x200663d0"
+        },
+        {
+          "name": "LogGlMultiTexCoord3fARB",
+          "symbol": "_LogGlMultiTexCoord3fARB@16",
+          "va": "0x200663d0",
+          "end_va": "0x20066405"
+        },
+        {
+          "name": "LogGlMultiTexCoord4fARB",
+          "symbol": "_LogGlMultiTexCoord4fARB@20",
+          "va": "0x20066410",
+          "end_va": "0x2006644a"
+        },
+        {
+          "name": "LogGlMultiTexCoord1fvARB",
+          "symbol": "_LogGlMultiTexCoord1fvARB@8",
+          "va": "0x20066450",
+          "end_va": "0x2006647b"
+        },
+        {
+          "name": "LogGlMultiTexCoord2fvARB",
+          "symbol": "_LogGlMultiTexCoord2fvARB@12",
+          "va": "0x20066480",
+          "end_va": "0x200664b0"
+        },
+        {
+          "name": "LogGlMultiTexCoord3fvARB",
+          "symbol": "_LogGlMultiTexCoord3fvARB@16",
+          "va": "0x200664b0",
+          "end_va": "0x200664e5"
+        },
+        {
+          "name": "LogGlMultiTexCoord4fvARB",
+          "symbol": "_LogGlMultiTexCoord4fvARB@20",
+          "va": "0x200664f0",
+          "end_va": "0x2006652a"
+        },
+        {
+          "name": "LogGlActiveTextureARB",
+          "symbol": "_LogGlActiveTextureARB@4",
+          "va": "0x20066530",
+          "end_va": "0x2006659c"
+        },
+        {
+          "name": "LogGlClientActiveTextureARB",
+          "symbol": "_LogGlClientActiveTextureARB@4",
+          "va": "0x200665a0",
+          "end_va": "0x2006660c"
+        },
+        {
+          "name": "LogGlPointParameterfEXT",
+          "symbol": "_LogGlPointParameterfEXT@8",
+          "va": "0x20066610",
+          "end_va": "0x2006663b"
+        },
+        {
+          "name": "LogGlPointParameterfvEXT",
+          "symbol": "_LogGlPointParameterfvEXT@8",
+          "va": "0x20066640",
+          "end_va": "0x2006666b"
+        },
+        {
+          "name": "LogWglGetDeviceGammaRamp3DFX",
+          "symbol": "_LogWglGetDeviceGammaRamp3DFX@8",
+          "va": "0x20066670",
+          "end_va": "0x2006669b"
+        },
+        {
+          "name": "LogWglSetDeviceGammaRamp3DFX",
+          "symbol": "_LogWglSetDeviceGammaRamp3DFX@8",
+          "va": "0x200666a0",
+          "end_va": "0x200666cb"
+        },
+        {
+          "name": "LogGlCullParameterdvSGI",
+          "symbol": "_LogGlCullParameterdvSGI@8",
+          "va": "0x200666d0",
+          "end_va": "0x200666fb"
+        },
+        {
+          "name": "LogGlCullParameterfvSGI",
+          "symbol": "_LogGlCullParameterfvSGI@8",
+          "va": "0x20066700",
+          "end_va": "0x2006672b"
+        },
+        {
+          "name": "LogGlVertexArrayRangeNV",
+          "symbol": "_LogGlVertexArrayRangeNV@8",
+          "va": "0x20066730",
+          "end_va": "0x2006675b"
+        },
+        {
+          "name": "LogGlFlushVertexArrayRangeNV",
+          "symbol": "_LogGlFlushVertexArrayRangeNV@0",
+          "va": "0x20066760",
+          "end_va": "0x2006677e"
+        },
+        {
+          "name": "LogWglAllocateMemoryNV",
+          "symbol": "_LogWglAllocateMemoryNV@16",
+          "va": "0x20066780",
+          "end_va": "0x200667b5"
+        },
+        {
+          "name": "LogWglFreeMemoryNV",
+          "symbol": "_LogWglFreeMemoryNV@4",
+          "va": "0x200667c0",
+          "end_va": "0x200667e6"
+        },
+        {
+          "name": "LogGlDeleteFencesNV",
+          "symbol": "_LogGlDeleteFencesNV@8",
+          "va": "0x200667f0",
+          "end_va": "0x2006681b"
+        },
+        {
+          "name": "LogGlGenFencesNV",
+          "symbol": "_LogGlGenFencesNV@8",
+          "va": "0x20066820",
+          "end_va": "0x2006684b"
+        },
+        {
+          "name": "LogGlIsFenceNV",
+          "symbol": "_LogGlIsFenceNV@4",
+          "va": "0x20066850",
+          "end_va": "0x20066876"
+        },
+        {
+          "name": "LogGlTestFenceNV",
+          "symbol": "_LogGlTestFenceNV@4",
+          "va": "0x20066880",
+          "end_va": "0x200668a6"
+        },
+        {
+          "name": "LogGlGetFenceivNV",
+          "symbol": "_LogGlGetFenceivNV@12",
+          "va": "0x200668b0",
+          "end_va": "0x200668e0"
+        },
+        {
+          "name": "LogGlFinishFenceNV",
+          "symbol": "_LogGlFinishFenceNV@4",
+          "va": "0x200668e0",
+          "end_va": "0x20066909"
+        },
+        {
+          "name": "FormatGlFenceConditionName",
+          "symbol": "_FormatGlFenceConditionName@8",
+          "va": "0x20066910",
+          "end_va": "0x20066953"
+        },
+        {
+          "name": "LogGlSecondaryColor3bEXT",
+          "symbol": "_LogGlSecondaryColor3bEXT@12",
+          "va": "0x20066960",
+          "end_va": "0x20066990"
+        },
+        {
+          "name": "LogGlSecondaryColor3bvEXT",
+          "symbol": "_LogGlSecondaryColor3bvEXT@4",
+          "va": "0x20066990",
+          "end_va": "0x200669b6"
+        },
+        {
+          "name": "LogGlSecondaryColor3dEXT",
+          "symbol": "_LogGlSecondaryColor3dEXT@24",
+          "va": "0x200669c0",
+          "end_va": "0x200669ff"
+        },
+        {
+          "name": "LogGlSecondaryColor3dvEXT",
+          "symbol": "_LogGlSecondaryColor3dvEXT@4",
+          "va": "0x20066a00",
+          "end_va": "0x20066a26"
+        },
+        {
+          "name": "LogGlSecondaryColor3fEXT",
+          "symbol": "_LogGlSecondaryColor3fEXT@12",
+          "va": "0x20066a30",
+          "end_va": "0x20066a60"
+        },
+        {
+          "name": "LogGlSecondaryColor3fvEXT",
+          "symbol": "_LogGlSecondaryColor3fvEXT@4",
+          "va": "0x20066a60",
+          "end_va": "0x20066a86"
+        },
+        {
+          "name": "LogGlSecondaryColor3iEXT",
+          "symbol": "_LogGlSecondaryColor3iEXT@12",
+          "va": "0x20066a90",
+          "end_va": "0x20066ac0"
+        },
+        {
+          "name": "LogGlSecondaryColor3ivEXT",
+          "symbol": "_LogGlSecondaryColor3ivEXT@4",
+          "va": "0x20066ac0",
+          "end_va": "0x20066ae6"
+        },
+        {
+          "name": "LogGlSecondaryColor3sEXT",
+          "symbol": "_LogGlSecondaryColor3sEXT@12",
+          "va": "0x20066af0",
+          "end_va": "0x20066b20"
+        },
+        {
+          "name": "LogGlSecondaryColor3svEXT",
+          "symbol": "_LogGlSecondaryColor3svEXT@4",
+          "va": "0x20066b20",
+          "end_va": "0x20066b46"
+        },
+        {
+          "name": "LogGlSecondaryColor3ubEXT",
+          "symbol": "_LogGlSecondaryColor3ubEXT@12",
+          "va": "0x20066b50",
+          "end_va": "0x20066b80"
+        },
+        {
+          "name": "LogGlSecondaryColor3ubvEXT",
+          "symbol": "_LogGlSecondaryColor3ubvEXT@4",
+          "va": "0x20066b80",
+          "end_va": "0x20066ba6"
+        },
+        {
+          "name": "LogGlSecondaryColor3uiEXT",
+          "symbol": "_LogGlSecondaryColor3uiEXT@12",
+          "va": "0x20066bb0",
+          "end_va": "0x20066be0"
+        },
+        {
+          "name": "LogGlSecondaryColor3uivEXT",
+          "symbol": "_LogGlSecondaryColor3uivEXT@4",
+          "va": "0x20066be0",
+          "end_va": "0x20066c06"
+        },
+        {
+          "name": "LogGlSecondaryColor3usEXT",
+          "symbol": "_LogGlSecondaryColor3usEXT@12",
+          "va": "0x20066c10",
+          "end_va": "0x20066c40"
+        },
+        {
+          "name": "LogGlSecondaryColor3usvEXT",
+          "symbol": "_LogGlSecondaryColor3usvEXT@4",
+          "va": "0x20066c40",
+          "end_va": "0x20066c66"
+        },
+        {
+          "name": "LogGlSecondaryColorPointerEXT",
+          "symbol": "_LogGlSecondaryColorPointerEXT@16",
+          "va": "0x20066c70",
+          "end_va": "0x20066ca5"
+        },
+        {
+          "name": "LogGlCombinerParameterfvNV",
+          "symbol": "_LogGlCombinerParameterfvNV@8",
+          "va": "0x20066cb0",
+          "end_va": "0x20066cdb"
+        },
+        {
+          "name": "LogGlCombinerStageParameterfvNV",
+          "symbol": "_LogGlCombinerStageParameterfvNV@12",
+          "va": "0x20066ce0",
+          "end_va": "0x20066d10"
+        },
+        {
+          "name": "LogGlCombinerParameterfNV",
+          "symbol": "_LogGlCombinerParameterfNV@8",
+          "va": "0x20066d10",
+          "end_va": "0x20066d3b"
+        },
+        {
+          "name": "LogGlCombinerParameterivNV",
+          "symbol": "_LogGlCombinerParameterivNV@8",
+          "va": "0x20066d40",
+          "end_va": "0x20066d6b"
+        },
+        {
+          "name": "LogGlCombinerParameteriNV",
+          "symbol": "_LogGlCombinerParameteriNV@8",
+          "va": "0x20066d70",
+          "end_va": "0x20066d9b"
+        },
+        {
+          "name": "LogGlCombinerInputNV",
+          "symbol": "_LogGlCombinerInputNV@24",
+          "va": "0x20066da0",
+          "end_va": "0x20066ddf"
+        },
+        {
+          "name": "LogGlCombinerOutputNV",
+          "symbol": "_LogGlCombinerOutputNV@40",
+          "va": "0x20066de0",
+          "end_va": "0x20066e33"
+        },
+        {
+          "name": "LogGlFinalCombinerInputNV",
+          "symbol": "_LogGlFinalCombinerInputNV@16",
+          "va": "0x20066e40",
+          "end_va": "0x20066e75"
+        },
+        {
+          "name": "LogGlGetCombinerInputParameterfvNV",
+          "symbol": "_LogGlGetCombinerInputParameterfvNV@20",
+          "va": "0x20066e80",
+          "end_va": "0x20066eba"
+        },
+        {
+          "name": "LogGlGetCombinerStageParameterfvNV",
+          "symbol": "_LogGlGetCombinerStageParameterfvNV@12",
+          "va": "0x20066ec0",
+          "end_va": "0x20066ef0"
+        },
+        {
+          "name": "LogGlGetCombinerInputParameterivNV",
+          "symbol": "_LogGlGetCombinerInputParameterivNV@20",
+          "va": "0x20066ef0",
+          "end_va": "0x20066f2a"
+        },
+        {
+          "name": "LogGlGetCombinerOutputParameterfvNV",
+          "symbol": "_LogGlGetCombinerOutputParameterfvNV@16",
+          "va": "0x20066f30",
+          "end_va": "0x20066f65"
+        },
+        {
+          "name": "LogGlGetCombinerOutputParameterivNV",
+          "symbol": "_LogGlGetCombinerOutputParameterivNV@16",
+          "va": "0x20066f70",
+          "end_va": "0x20066fa5"
+        },
+        {
+          "name": "LogGlGetFinalCombinerInputParameterfvNV",
+          "symbol": "_LogGlGetFinalCombinerInputParameterfvNV@12",
+          "va": "0x20066fb0",
+          "end_va": "0x20066fe0"
+        },
+        {
+          "name": "LogGlGetFinalCombinerInputParameterivNV",
+          "symbol": "_LogGlGetFinalCombinerInputParameterivNV@12",
+          "va": "0x20066fe0",
+          "end_va": "0x20067010"
+        },
+        {
+          "name": "LogGlAreProgramsResidentNV",
+          "symbol": "_LogGlAreProgramsResidentNV@12",
+          "va": "0x20067010",
+          "end_va": "0x20067040"
+        },
+        {
+          "name": "LogGlBindProgramNV",
+          "symbol": "_LogGlBindProgramNV@8",
+          "va": "0x20067040",
+          "end_va": "0x2006706b"
+        },
+        {
+          "name": "LogGlDeleteProgramsNV",
+          "symbol": "_LogGlDeleteProgramsNV@8",
+          "va": "0x20067070",
+          "end_va": "0x2006709b"
+        },
+        {
+          "name": "LogGlExecuteProgramNV",
+          "symbol": "_LogGlExecuteProgramNV@12",
+          "va": "0x200670a0",
+          "end_va": "0x200670d0"
+        },
+        {
+          "name": "LogGlGenProgramsNV",
+          "symbol": "_LogGlGenProgramsNV@8",
+          "va": "0x200670d0",
+          "end_va": "0x200670fb"
+        },
+        {
+          "name": "LogGlGetProgramParameterdvNV",
+          "symbol": "_LogGlGetProgramParameterdvNV@16",
+          "va": "0x20067100",
+          "end_va": "0x20067135"
+        },
+        {
+          "name": "LogGlGetProgramParameterfvNV",
+          "symbol": "_LogGlGetProgramParameterfvNV@16",
+          "va": "0x20067140",
+          "end_va": "0x20067175"
+        },
+        {
+          "name": "LogGlGetProgramivNV",
+          "symbol": "_LogGlGetProgramivNV@12",
+          "va": "0x20067180",
+          "end_va": "0x200671b0"
+        },
+        {
+          "name": "LogGlGetProgramStringNV",
+          "symbol": "_LogGlGetProgramStringNV@12",
+          "va": "0x200671b0",
+          "end_va": "0x200671e0"
+        },
+        {
+          "name": "LogGlGetTrackMatrixivNV",
+          "symbol": "_LogGlGetTrackMatrixivNV@16",
+          "va": "0x200671e0",
+          "end_va": "0x20067215"
+        },
+        {
+          "name": "LogGlGetVertexAttribdvNV",
+          "symbol": "_LogGlGetVertexAttribdvNV@12",
+          "va": "0x20067220",
+          "end_va": "0x20067250"
+        },
+        {
+          "name": "LogGlGetVertexAttribfvNV",
+          "symbol": "_LogGlGetVertexAttribfvNV@12",
+          "va": "0x20067250",
+          "end_va": "0x20067280"
+        },
+        {
+          "name": "LogGlGetVertexAttribivNV",
+          "symbol": "_LogGlGetVertexAttribivNV@12",
+          "va": "0x20067280",
+          "end_va": "0x200672b0"
+        },
+        {
+          "name": "LogGlIsProgramNV",
+          "symbol": "_LogGlIsProgramNV@4",
+          "va": "0x200672b0",
+          "end_va": "0x200672d6"
+        },
+        {
+          "name": "LogGlLoadProgramNV",
+          "symbol": "_LogGlLoadProgramNV@16",
+          "va": "0x200672e0",
+          "end_va": "0x20067315"
+        },
+        {
+          "name": "LogGlProgramParameter4dNV",
+          "symbol": "_LogGlProgramParameter4dNV@40",
+          "va": "0x20067320",
+          "end_va": "0x20067373"
+        },
+        {
+          "name": "LogGlProgramParameter4dvNV",
+          "symbol": "_LogGlProgramParameter4dvNV@12",
+          "va": "0x20067380",
+          "end_va": "0x200673b0"
+        },
+        {
+          "name": "LogGlProgramParameter4fNV",
+          "symbol": "_LogGlProgramParameter4fNV@24",
+          "va": "0x200673b0",
+          "end_va": "0x200673ef"
+        },
+        {
+          "name": "LogGlProgramParameter4fvNV",
+          "symbol": "_LogGlProgramParameter4fvNV@12",
+          "va": "0x200673f0",
+          "end_va": "0x20067420"
+        },
+        {
+          "name": "LogGlProgramParameters4dvNV",
+          "symbol": "_LogGlProgramParameters4dvNV@16",
+          "va": "0x20067420",
+          "end_va": "0x20067455"
+        },
+        {
+          "name": "LogGlProgramParameters4fvNV",
+          "symbol": "_LogGlProgramParameters4fvNV@16",
+          "va": "0x20067460",
+          "end_va": "0x20067495"
+        },
+        {
+          "name": "LogGlRequestResidentProgramsNV",
+          "symbol": "_LogGlRequestResidentProgramsNV@8",
+          "va": "0x200674a0",
+          "end_va": "0x200674cb"
+        },
+        {
+          "name": "LogGlTrackMatrixNV",
+          "symbol": "_LogGlTrackMatrixNV@16",
+          "va": "0x200674d0",
+          "end_va": "0x20067505"
+        },
+        {
+          "name": "LogGlVertexAttribPointerNV",
+          "symbol": "_LogGlVertexAttribPointerNV@20",
+          "va": "0x20067510",
+          "end_va": "0x2006754a"
+        },
+        {
+          "name": "LogGlVertexAttrib1dNV",
+          "symbol": "_LogGlVertexAttrib1dNV@12",
+          "va": "0x20067550",
+          "end_va": "0x20067580"
+        },
+        {
+          "name": "LogGlVertexAttrib1dvNV",
+          "symbol": "_LogGlVertexAttrib1dvNV@8",
+          "va": "0x20067580",
+          "end_va": "0x200675ab"
+        },
+        {
+          "name": "LogGlVertexAttrib1fNV",
+          "symbol": "_LogGlVertexAttrib1fNV@8",
+          "va": "0x200675b0",
+          "end_va": "0x200675db"
+        },
+        {
+          "name": "LogGlVertexAttrib1fvNV",
+          "symbol": "_LogGlVertexAttrib1fvNV@8",
+          "va": "0x200675e0",
+          "end_va": "0x2006760b"
+        },
+        {
+          "name": "LogGlVertexAttrib1sNV",
+          "symbol": "_LogGlVertexAttrib1sNV@8",
+          "va": "0x20067610",
+          "end_va": "0x2006763b"
+        },
+        {
+          "name": "LogGlVertexAttrib1svNV",
+          "symbol": "_LogGlVertexAttrib1svNV@8",
+          "va": "0x20067640",
+          "end_va": "0x2006766b"
+        },
+        {
+          "name": "LogGlVertexAttrib2dNV",
+          "symbol": "_LogGlVertexAttrib2dNV@20",
+          "va": "0x20067670",
+          "end_va": "0x200676aa"
+        },
+        {
+          "name": "LogGlVertexAttrib2dvNV",
+          "symbol": "_LogGlVertexAttrib2dvNV@8",
+          "va": "0x200676b0",
+          "end_va": "0x200676db"
+        },
+        {
+          "name": "LogGlVertexAttrib2fNV",
+          "symbol": "_LogGlVertexAttrib2fNV@12",
+          "va": "0x200676e0",
+          "end_va": "0x20067710"
+        },
+        {
+          "name": "LogGlVertexAttrib2fvNV",
+          "symbol": "_LogGlVertexAttrib2fvNV@8",
+          "va": "0x20067710",
+          "end_va": "0x2006773b"
+        },
+        {
+          "name": "LogGlVertexAttrib2sNV",
+          "symbol": "_LogGlVertexAttrib2sNV@12",
+          "va": "0x20067740",
+          "end_va": "0x20067770"
+        },
+        {
+          "name": "LogGlVertexAttrib2svNV",
+          "symbol": "_LogGlVertexAttrib2svNV@8",
+          "va": "0x20067770",
+          "end_va": "0x2006779b"
+        },
+        {
+          "name": "LogGlVertexAttrib3dNV",
+          "symbol": "_LogGlVertexAttrib3dNV@28",
+          "va": "0x200677a0",
+          "end_va": "0x200677e4"
+        },
+        {
+          "name": "LogGlVertexAttrib3dvNV",
+          "symbol": "_LogGlVertexAttrib3dvNV@8",
+          "va": "0x200677f0",
+          "end_va": "0x2006781b"
+        },
+        {
+          "name": "LogGlVertexAttrib3fNV",
+          "symbol": "_LogGlVertexAttrib3fNV@16",
+          "va": "0x20067820",
+          "end_va": "0x20067855"
+        },
+        {
+          "name": "LogGlVertexAttrib3fvNV",
+          "symbol": "_LogGlVertexAttrib3fvNV@8",
+          "va": "0x20067860",
+          "end_va": "0x2006788b"
+        },
+        {
+          "name": "LogGlVertexAttrib3sNV",
+          "symbol": "_LogGlVertexAttrib3sNV@16",
+          "va": "0x20067890",
+          "end_va": "0x200678c5"
+        },
+        {
+          "name": "LogGlVertexAttrib3svNV",
+          "symbol": "_LogGlVertexAttrib3svNV@8",
+          "va": "0x200678d0",
+          "end_va": "0x200678fb"
+        },
+        {
+          "name": "LogGlVertexAttrib4dNV",
+          "symbol": "_LogGlVertexAttrib4dNV@36",
+          "va": "0x20067900",
+          "end_va": "0x2006794e"
+        },
+        {
+          "name": "LogGlVertexAttrib4dvNV",
+          "symbol": "_LogGlVertexAttrib4dvNV@8",
+          "va": "0x20067950",
+          "end_va": "0x2006797b"
+        },
+        {
+          "name": "LogGlVertexAttrib4fNV",
+          "symbol": "_LogGlVertexAttrib4fNV@20",
+          "va": "0x20067980",
+          "end_va": "0x200679ba"
+        },
+        {
+          "name": "LogGlVertexAttrib4fvNV",
+          "symbol": "_LogGlVertexAttrib4fvNV@8",
+          "va": "0x200679c0",
+          "end_va": "0x200679eb"
+        },
+        {
+          "name": "LogGlVertexAttrib4sNV",
+          "symbol": "_LogGlVertexAttrib4sNV@20",
+          "va": "0x200679f0",
+          "end_va": "0x20067a2a"
+        },
+        {
+          "name": "LogGlVertexAttrib4svNV",
+          "symbol": "_LogGlVertexAttrib4svNV@8",
+          "va": "0x20067a30",
+          "end_va": "0x20067a5b"
+        },
+        {
+          "name": "LogGlVertexAttrib4ubvNV",
+          "symbol": "_LogGlVertexAttrib4ubvNV@8",
+          "va": "0x20067a60",
+          "end_va": "0x20067a8b"
+        },
+        {
+          "name": "LogGlVertexAttribs1dvNV",
+          "symbol": "_LogGlVertexAttribs1dvNV@12",
+          "va": "0x20067a90",
+          "end_va": "0x20067ac0"
+        },
+        {
+          "name": "LogGlVertexAttribs1fvNV",
+          "symbol": "_LogGlVertexAttribs1fvNV@12",
+          "va": "0x20067ac0",
+          "end_va": "0x20067af0"
+        },
+        {
+          "name": "LogGlVertexAttribs1svNV",
+          "symbol": "_LogGlVertexAttribs1svNV@12",
+          "va": "0x20067af0",
+          "end_va": "0x20067b20"
+        },
+        {
+          "name": "LogGlVertexAttribs2dvNV",
+          "symbol": "_LogGlVertexAttribs2dvNV@12",
+          "va": "0x20067b20",
+          "end_va": "0x20067b50"
+        },
+        {
+          "name": "LogGlVertexAttribs2fvNV",
+          "symbol": "_LogGlVertexAttribs2fvNV@12",
+          "va": "0x20067b50",
+          "end_va": "0x20067b80"
+        },
+        {
+          "name": "LogGlVertexAttribs2svNV",
+          "symbol": "_LogGlVertexAttribs2svNV@12",
+          "va": "0x20067b80",
+          "end_va": "0x20067bb0"
+        },
+        {
+          "name": "LogGlVertexAttribs3dvNV",
+          "symbol": "_LogGlVertexAttribs3dvNV@12",
+          "va": "0x20067bb0",
+          "end_va": "0x20067be0"
+        },
+        {
+          "name": "LogGlVertexAttribs3fvNV",
+          "symbol": "_LogGlVertexAttribs3fvNV@12",
+          "va": "0x20067be0",
+          "end_va": "0x20067c10"
+        },
+        {
+          "name": "LogGlVertexAttribs3svNV",
+          "symbol": "_LogGlVertexAttribs3svNV@12",
+          "va": "0x20067c10",
+          "end_va": "0x20067c40"
+        },
+        {
+          "name": "LogGlVertexAttribs4dvNV",
+          "symbol": "_LogGlVertexAttribs4dvNV@12",
+          "va": "0x20067c40",
+          "end_va": "0x20067c70"
+        },
+        {
+          "name": "LogGlVertexAttribs4fvNV",
+          "symbol": "_LogGlVertexAttribs4fvNV@12",
+          "va": "0x20067c70",
+          "end_va": "0x20067ca0"
+        },
+        {
+          "name": "LogGlVertexAttribs4svNV",
+          "symbol": "_LogGlVertexAttribs4svNV@12",
+          "va": "0x20067ca0",
+          "end_va": "0x20067cd0"
+        },
+        {
+          "name": "LogGlVertexAttribs4ubvNV",
+          "symbol": "_LogGlVertexAttribs4ubvNV@12",
+          "va": "0x20067cd0",
+          "end_va": "0x20067d00"
+        },
+        {
+          "name": "LogWglGetPixelFormatAttribivARB",
+          "symbol": "_LogWglGetPixelFormatAttribivARB@24",
+          "va": "0x20067d00",
+          "end_va": "0x20067d3f"
+        },
+        {
+          "name": "LogWglGetPixelFormatAttribfvARB",
+          "symbol": "_LogWglGetPixelFormatAttribfvARB@24",
+          "va": "0x20067d40",
+          "end_va": "0x20067d7f"
+        },
+        {
+          "name": "LogWglChoosePixelFormatARB",
+          "symbol": "_LogWglChoosePixelFormatARB@24",
+          "va": "0x20067d80",
+          "end_va": "0x20067dbf"
+        },
+        {
+          "name": "LogWglMakeContextCurrentARB",
+          "symbol": "_LogWglMakeContextCurrentARB@12",
+          "va": "0x20067dc0",
+          "end_va": "0x20067df0"
+        },
+        {
+          "name": "LogWglGetCurrentReadDCARB",
+          "symbol": "_LogWglGetCurrentReadDCARB@0",
+          "va": "0x20067df0",
+          "end_va": "0x20067e0e"
+        },
+        {
+          "name": "LogWglCreatePbufferARB",
+          "symbol": "_LogWglCreatePbufferARB@20",
+          "va": "0x20067e10",
+          "end_va": "0x20067e4a"
+        },
+        {
+          "name": "LogWglGetPbufferDCARB",
+          "symbol": "_LogWglGetPbufferDCARB@4",
+          "va": "0x20067e50",
+          "end_va": "0x20067e76"
+        },
+        {
+          "name": "LogWglReleasePbufferDCARB",
+          "symbol": "_LogWglReleasePbufferDCARB@8",
+          "va": "0x20067e80",
+          "end_va": "0x20067eab"
+        },
+        {
+          "name": "LogWglDestroyPbufferARB",
+          "symbol": "_LogWglDestroyPbufferARB@4",
+          "va": "0x20067eb0",
+          "end_va": "0x20067ed6"
+        },
+        {
+          "name": "LogWglQueryPbufferARB",
+          "symbol": "_LogWglQueryPbufferARB@12",
+          "va": "0x20067ee0",
+          "end_va": "0x20067f10"
+        },
+        {
+          "name": "SetOpenGLCallLoggingEnabled",
+          "symbol": "_SetOpenGLCallLoggingEnabled@4",
+          "va": "0x20067f10",
+          "end_va": "0x2006bf01"
+        }
       ]
     }
   ]

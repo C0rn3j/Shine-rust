@@ -55,7 +55,7 @@ def compile_unit(unit: dict, env: dict, keep_wine: bool = False) -> Path:
         text=True,
         stdin=subprocess.DEVNULL,
         capture_output=True,
-        timeout=30,
+        timeout=90,
     )
     # Filter noisy Mesa/DRI lines from headless Wine output.
     for line in (res.stdout + res.stderr).splitlines():

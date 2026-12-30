@@ -555,8 +555,9 @@ th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;a
                     f'{fn["reloc_bytes"]:,}',
                     badge,
                 ))
+            open_attr = " open" if len(u["functions"]) <= 50 else ""
             parts.append(
-                f'<details open><summary>{summary_label}</summary>'
+                f'<details{open_attr}><summary>{summary_label}</summary>'
                 + table(["Function", "VA", "Orig B", "Comp B", "Masked match", "Reloc B", "Status"], rows)
                 + "</details>"
             )

@@ -110,6 +110,12 @@ def main() -> int:
     parser.add_argument("--config", type=Path, default=CONFIG_PATH)
     parser.add_argument("--verbose", "-v", action="store_true", help="Dump hex bytes on mismatch")
     parser.add_argument(
+        "--only-diffs",
+        "-q",
+        action="store_true",
+        help="Suppress [MATCH] lines (print headers, diffs, and totals only)",
+    )
+    parser.add_argument(
         "--write-progress",
         nargs="?",
         const=DEFAULT_PROGRESS_PATH,
@@ -199,11 +205,12 @@ def main() -> int:
                 exact_bytes += len(orig)
 
             status = "MATCH" if is_exact else "DIFF "
-            print(
-                f"  [{status}] {name:34s} orig={len(orig):3d}B comp={len(comp):3d}B "
-                f"raw={raw_count:3d} masked={m_count:3d}/{len(orig):3d} ({pct:5.1f}%) "
-                f"reloc={len(mask)}B"
-            )
+            if not (args.only_diffs and is_exact):
+                print(
+                    f"  [{status}] {name:34s} orig={len(orig):3d}B comp={len(comp):3d}B "
+                    f"raw={raw_count:3d} masked={m_count:3d}/{len(orig):3d} ({pct:5.1f}%) "
+                    f"reloc={len(mask)}B"
+                )
             if not is_exact:
                 summary = first_diff_summary(orig, comp, mask)
                 if summary:
