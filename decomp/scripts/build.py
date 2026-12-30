@@ -22,9 +22,19 @@ TARGET_CONFIGS = {
     "RendD3D8": DECOMP_ROOT / "config" / "rendd3d8_symbols.json",
 }
 DEFAULT_FLAGS = ["/nologo", "/c", "/O2", "/G5"]
+DEFAULT_ASM_FLAGS = ["/nologo", "/c", "/coff", "/Cx"]
 DEFAULT_BATCH_SIZE = 32
 _INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.MULTILINE)
+_ASM_INCLUDE_RE = re.compile(r'^\s*include\s+([^\s;]+)', re.IGNORECASE | re.MULTILINE)
 _STAMP_LOCK = threading.Lock()
+
+
+def is_asm_unit(unit: dict) -> bool:
+    return Path(unit["source"]).suffix.lower() == ".asm"
+
+
+def default_flags_for(unit: dict) -> list[str]:
+    return DEFAULT_ASM_FLAGS if is_asm_unit(unit) else DEFAULT_FLAGS
 
 
 def obj_path_for(unit: dict) -> Path:
@@ -80,7 +90,10 @@ def _parse_includes(path: Path, cache: dict) -> list[str]:
     except OSError:
         includes: list[str] = []
     else:
-        includes = _INCLUDE_RE.findall(text)
+        if resolved.suffix.lower() in (".asm", ".inc"):
+            includes = [m.strip('"<>') for m in _ASM_INCLUDE_RE.findall(text)]
+        else:
+            includes = _INCLUDE_RE.findall(text)
     cache[key] = includes
     return includes
 
@@ -113,7 +126,7 @@ def _collect_local_includes(src_path: Path, inc_dir: Path, cache: dict) -> list[
 def _unit_fingerprint(unit: dict, inc_dir: Path, cache: dict) -> dict:
     src_path = DECOMP_ROOT / unit["source"]
     compiler = unit.get("compiler", "msvc6.4")
-    flags = list(unit.get("flags", DEFAULT_FLAGS))
+    flags = list(unit.get("flags", default_flags_for(unit)))
     deps = _collect_local_includes(src_path, inc_dir, cache)
     files: list[list[object]] = []
     for dep in deps:
@@ -158,15 +171,28 @@ def _filter_wine_lines(output: str) -> list[str]:
 
 def compile_unit(unit: dict, env: dict, keep_wine: bool = False) -> Path:
     compiler = unit.get("compiler", "msvc6.4")
-    cl_path = TOOLS_DIR / compiler / "Bin" / "CL.EXE"
-    if not cl_path.exists():
-        raise FileNotFoundError(f"Compiler not found: {cl_path}")
+    asm = is_asm_unit(unit)
+    bin_dir = TOOLS_DIR / compiler / "Bin"
+    if asm:
+        tool_path = bin_dir / "ml.exe"
+        if not tool_path.exists():
+            tool_path = bin_dir / "ML.EXE"
+        if not tool_path.exists():
+            raise FileNotFoundError(f"Assembler not found: {bin_dir / 'ml.exe'}")
+        log_name = "ml.log"
+        tmp_prefix = "vc6-asm-"
+    else:
+        tool_path = bin_dir / "CL.EXE"
+        if not tool_path.exists():
+            raise FileNotFoundError(f"Compiler not found: {tool_path}")
+        log_name = "cl.log"
+        tmp_prefix = "vc6-unit-"
 
     src_path = DECOMP_ROOT / unit["source"]
     obj_path = obj_path_for(unit)
     obj_path.parent.mkdir(parents=True, exist_ok=True)
 
-    flags = list(unit.get("flags", DEFAULT_FLAGS))
+    flags = list(unit.get("flags", default_flags_for(unit)))
     inc_dir = DECOMP_ROOT / "include"
     if inc_dir.is_dir():
         flags.append(f"/I{win_path(inc_dir)}")
@@ -174,11 +200,11 @@ def compile_unit(unit: dict, env: dict, keep_wine: bool = False) -> Path:
     flags.append(f"/Fo{win_path(obj_path)}")
     flags.append(win_path(src_path))
 
-    cmd = ["wine", str(cl_path), *flags]
+    cmd = ["wine", str(tool_path), *flags]
     print(f"[{compiler}] {unit['source']} -> {obj_path.relative_to(DECOMP_ROOT)}", flush=True)
-    with tempfile.TemporaryDirectory(prefix="vc6-unit-") as tmp_dir:
+    with tempfile.TemporaryDirectory(prefix=tmp_prefix) as tmp_dir:
         tmp_path = Path(tmp_dir)
-        log_path = tmp_path / "cl.log"
+        log_path = tmp_path / log_name
         unit_env = env.copy()
         win_tmp = win_path(tmp_path)
         unit_env["TMP"] = win_tmp
@@ -212,7 +238,7 @@ def group_units_for_batch(units: list[dict], batch_size: int = DEFAULT_BATCH_SIZ
     for unit in units:
         src_path = DECOMP_ROOT / unit["source"]
         obj_path = obj_path_for(unit)
-        if obj_path.stem != src_path.stem:
+        if is_asm_unit(unit) or obj_path.stem != src_path.stem:
             singles.append([unit])
             continue
         key = (

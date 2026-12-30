@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "c8faa4901adbf7d18ea18cc7f8f69ed13f8884f6",
+  "revision": "969b49ff1d7fa57b07c52ff78ceaa5e42010b481",
   "targets": [
     {
       "name": "RendOGL",
@@ -60659,6 +60659,42 @@
               "raw_matched_bytes": 2361,
               "masked_matched_bytes": 5245,
               "reloc_bytes": 2888,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/sound_mixa.asm",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/coff",
+            "/Cx"
+          ],
+          "functions": [
+            {
+              "name": "MixAndClampSoftwareSoundChannel",
+              "va": "0x101388f0",
+              "end_va": "0x101389d8",
+              "orig_bytes": 232,
+              "comp_bytes": 232,
+              "raw_matched_bytes": 176,
+              "masked_matched_bytes": 232,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClipAndPackStereoSoundSamples16",
+              "va": "0x101389d8",
+              "end_va": "0x10138a54",
+              "orig_bytes": 124,
+              "comp_bytes": 124,
+              "raw_matched_bytes": 108,
+              "masked_matched_bytes": 124,
+              "reloc_bytes": 16,
               "exact": true,
               "status": "match"
             }

@@ -4,7 +4,8 @@ import unittest
 
 from verify_shineeng import (
     bind, check_exports, check_order, check_section_sites, covered_bytes, highlow_sites,
-    initializer_targets, unit_addresses, verify_data, verify_unwind,
+    initializer_targets, unit_addresses, validate_shared_code_sections, verify_data,
+    verify_function, verify_unwind,
 )
 
 
@@ -158,6 +159,55 @@ class ShineEngChecks(unittest.TestCase):
         for invalid in [definition.replace(" DATA", ""), definition.replace("@1", "@2")]:
             with self.assertRaises(ValueError):
                 check_exports(*args, invalid)
+
+    def test_shared_code_section_verification(self):
+        # Two functions packed into one COFF .text section; second has dir32 at offset +1.
+        code = b"\x55\x90\x90\xc3" + b"\xa1\x00\x00\x00\x00\xc3"
+        records = [(5, 3, 6)]
+        symbols = {
+            0: (".text", 1, 0),
+            1: ("_first", 1, 0),
+            2: ("_second", 1, 4),
+            3: ("_global", 0, 0),
+        }
+        obj = ({1: (code, records)}, symbols)
+        unit = {
+            "source": "mix.asm",
+            "functions": [
+                {"name": "first", "symbol": "_first", "va": "0x1000", "end_va": "0x1004"},
+                {"name": "second", "symbol": "_second", "va": "0x1004", "end_va": "0x100a"},
+            ],
+        }
+        image = bytearray(b"\x55\x90\x90\xc3" + b"\xa1" + struct.pack("<I", 0x2000) + b"\xc3")
+        local = {"_global": 0x2000}
+        shared = validate_shared_code_sections(unit, obj)
+        self.assertEqual(shared, {1: 0x1000})
+        self.assertEqual(
+            verify_function(unit["functions"][0], obj, local, image, 0x1000, [0x1005], shared),
+            (4, 0),
+        )
+        self.assertEqual(
+            verify_function(unit["functions"][1], obj, local, image, 0x1000, [0x1005], shared),
+            (6, 1),
+        )
+        self.assertEqual(verify_unwind(unit["functions"][1], obj, local, image, 0x1000), (0, 0))
+        # Extra HIGHLOW site fails.
+        with self.assertRaises(ValueError):
+            verify_function(unit["functions"][1], obj, local, image, 0x1000, [0x1005, 0x1008], shared)
+        # Byte mismatch fails.
+        image[9] ^= 1
+        with self.assertRaises(ValueError):
+            verify_function(unit["functions"][1], obj, local, image, 0x1000, [0x1005], shared)
+        # Gap between functions fails validation.
+        gapped = {
+            "source": "mix.asm",
+            "functions": [
+                {"name": "first", "symbol": "_first", "va": "0x1000", "end_va": "0x1003"},
+                {"name": "second", "symbol": "_second", "va": "0x1004", "end_va": "0x100a"},
+            ],
+        }
+        with self.assertRaisesRegex(ValueError, "noncontiguous"):
+            validate_shared_code_sections(gapped, obj)
 
 
 if __name__ == "__main__":

@@ -792,8 +792,6 @@
     "?UnlockAndResetWaveOutDevice@CSoundBackend@@UAEXH@Z": "0x1003c0c0",
     "__purecall": "0x10150ba4",
     "_g_soundViewOrigin": "0x101ea794",
-    "_MixAndClampSoftwareSoundChannel": "0x101388f0",
-    "_ClipAndPackStereoSoundSamples16": "0x101389d8",
     "_g_cvar_s_SfxVolume": "0x10172d90",
     "_g_ppClientMoveObjects": "0x101d0820",
     "_g_nClient_player_entity_num": "0x101e7e24",

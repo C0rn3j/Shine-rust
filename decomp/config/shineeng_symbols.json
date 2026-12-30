@@ -34090,6 +34090,30 @@
       ]
     },
     {
+      "source": "src/ShineEng/sound_mixa.asm",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/coff",
+        "/Cx"
+      ],
+      "functions": [
+        {
+          "name": "MixAndClampSoftwareSoundChannel",
+          "symbol": "_MixAndClampSoftwareSoundChannel",
+          "va": "0x101388f0",
+          "end_va": "0x101389d8"
+        },
+        {
+          "name": "ClipAndPackStereoSoundSamples16",
+          "symbol": "_ClipAndPackStereoSoundSamples16",
+          "va": "0x101389d8",
+          "end_va": "0x10138a54"
+        }
+      ]
+    },
+    {
       "source": "src/ShineEng/server_movement.cpp",
       "compiler": "msvc6.4",
       "flags": [

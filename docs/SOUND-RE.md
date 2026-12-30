@@ -150,7 +150,8 @@ vector scales the two sides by `1 - dot` and `1 + dot`. Each side is
 clamped to zero after distance attenuation. Local player sounds bypass
 that calculation.
 
-Two contiguous routines (`0x101388f0` and `0x101389d8`) closely follow
+Two contiguous routines (`0x101388f0` and `0x101389d8`, reconstructed in
+[`sound_mixa.asm`](../decomp/src/ShineEng/sound_mixa.asm)) closely follow
 the [QuakeWorld x86 mixer](https://github.com/id-Software/Quake/blob/bf4ac424ce754894ac8f1dae6a3981954bc9852d/QW/client/snd_mixa.asm#L235-L344).
 The instruction order, explicit DS overrides on stack arguments and
 unaligned second entry strongly suggest an assembly source. The first

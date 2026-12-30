@@ -100,12 +100,47 @@ class BuildScriptTests(unittest.TestCase):
             {"source": "src/ShineEng/d.cpp", "compiler": "msvc6.4", "flags": ["/O1"]},
             {"source": "src/ShineEng/sub/e.cpp", "compiler": "msvc6.4", "flags": ["/O2"]},
             {"source": "src/ShineEng/f.cpp", "compiler": "msvc6.5", "flags": ["/O2"]},
+            {"source": "src/ShineEng/m1.asm", "compiler": "msvc6.4", "flags": ["/c", "/coff"]},
+            {"source": "src/ShineEng/m2.asm", "compiler": "msvc6.4", "flags": ["/c", "/coff"]},
         ]
         batches = build.group_units_for_batch(units, batch_size=2)
         sizes = sorted(len(b) for b in batches)
-        self.assertEqual(sizes, [1, 1, 1, 1, 2])
+        self.assertEqual(sizes, [1, 1, 1, 1, 1, 1, 2])
         flattened = sorted(u["source"] for b in batches for u in b)
         self.assertEqual(flattened, sorted(u["source"] for u in units))
+        for b in batches:
+            if any(build.is_asm_unit(u) for u in b):
+                self.assertEqual(len(b), 1)
+
+    def test_asm_stamp_and_includes(self):
+        inc = self.inc / "defs.inc"
+        inc.write_text("FOO equ 1\n", encoding="utf-8")
+        asm = self.src / "mix.asm"
+        asm.write_text('include "defs.inc"\ninclude <missing.inc>\n', encoding="utf-8")
+        unit = {"source": "src/ShineEng/mix.asm", "compiler": "msvc6.4"}
+        self.assertTrue(build.is_asm_unit(unit))
+        self.assertEqual(build.default_flags_for(unit), build.DEFAULT_ASM_FLAGS)
+
+        deps = build._collect_local_includes(asm, self.inc, {})
+        self.assertEqual(deps, sorted([asm.resolve(), inc.resolve()]))
+
+        obj = build.obj_path_for(unit)
+        obj.parent.mkdir(parents=True, exist_ok=True)
+        obj.write_bytes(b"obj")
+        build._write_stamp(unit, self.inc, {})
+        self.assertTrue(build._is_up_to_date(unit, self.inc, {}))
+
+        # Included .inc change invalidates stamp.
+        inc.write_text("FOO equ 2\n", encoding="utf-8")
+        st = inc.stat()
+        os.utime(inc, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
+        self.assertFalse(build._is_up_to_date(unit, self.inc, {}))
+
+        # Explicit flags differing from DEFAULT_ASM_FLAGS invalidate stamp.
+        build._write_stamp(unit, self.inc, {})
+        self.assertTrue(build._is_up_to_date(unit, self.inc, {}))
+        changed = {**unit, "flags": ["/nologo", "/c", "/coff"]}
+        self.assertFalse(build._is_up_to_date(changed, self.inc, {}))
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ class Image(vc6_link.Image):
         super().__init__(pe.BASE, pe.SECTIONS)
         self.data_starts = {}
         self.data_ends = {}
+        self.asm_code_ends = []
 
     def record_data(self, path, headers, sec, pos, va, size, symbol):
         """Track the original COFF alignment of each mapped data contribution."""
@@ -114,14 +115,37 @@ def link_unit(image, unit, known, guards):
     defined = {n: (s, v) for n, s, v in symbols.values() if s > 0}
     kinds = {s: n for n, s, _ in symbols.values() if n.startswith(".")}
     code = {}
+    by_body = {}
     for fn in unit["functions"]:
         body, offset = defined[fn["symbol"]]
-        va = int(fn["va"], 16)
-        length = int(fn["end_va"], 16) - va
+        by_body.setdefault(body, []).append((offset, fn))
+    is_asm = unit["source"].lower().endswith(".asm")
+    for body, entries in by_body.items():
         raw = sections[body][0]
-        if offset or length <= 0 or len(raw) < length or raw[length:].strip(b"\x90"):
-            raise ValueError(f"Unexpected function extent at {va:#x}")
-        code[body] = va
+        if len(entries) == 1 and entries[0][0] == 0:
+            offset, fn = entries[0]
+            va = int(fn["va"], 16)
+            length = int(fn["end_va"], 16) - va
+            if offset or length <= 0 or len(raw) < length or raw[length:].strip(b"\x90"):
+                raise ValueError(f"Unexpected function extent at {va:#x}")
+            code[body] = va
+        else:
+            entries.sort(key=lambda item: item[0])
+            sec_va = int(entries[0][1]["va"], 16)
+            if entries[0][0] != 0:
+                raise ValueError(f"Shared code section {body} starts at offset {entries[0][0]:#x}")
+            prev_end = 0
+            for offset, fn in entries:
+                va = int(fn["va"], 16)
+                length = int(fn["end_va"], 16) - va
+                if length <= 0 or offset != prev_end or va != sec_va + offset:
+                    raise ValueError(f"Unexpected shared function extent at {va:#x}")
+                if "eh" in fn:
+                    raise ValueError(f"Exception handler unsupported in shared section at {va:#x}")
+                prev_end = offset + length
+            if len(raw) < prev_end or raw[prev_end:].strip(b"\x90"):
+                raise ValueError(f"Unexpected shared section extent at {sec_va:#x}")
+            code[body] = sec_va
 
     def referenced_section(source, kind):
         refs = {symbols[i][1] for _, i, reloc in sections[source][1]
@@ -129,8 +153,14 @@ def link_unit(image, unit, known, guards):
         (target,) = refs
         return target
 
-    for fn in unit["functions"]:
-        body, _ = defined[fn["symbol"]]
+    for body, entries in by_body.items():
+        if len(entries) > 1 or entries[0][0] != 0:
+            sec_va = code[body]
+            image.section(obj, weak, body, sec_va, local, {body: sec_va})
+            if is_asm and (sec_va + len(sections[body][0])) % 16:
+                image.asm_code_ends.append(sec_va + len(sections[body][0]))
+            continue
+        _, fn = entries[0]
         locations = {body: code[body]}
         if "eh" in fn:
             thunk = referenced_section(body, ".text$x")
@@ -144,6 +174,8 @@ def link_unit(image, unit, known, guards):
                 image.align_contribution(".text$x", address - pe.BASE, len(sections[section][0]))
             elif section == body and fn["symbol"].startswith("??_E") and "@@W" in fn["symbol"]:
                 image.align_contribution("adjustor thunk", address - pe.BASE, len(sections[body][0]))
+        if is_asm and (code[body] + len(sections[body][0])) % 16:
+            image.asm_code_ends.append(code[body] + len(sections[body][0]))
     ranges = []
     for item in unit.get("data", []):
         sec, start = defined[item["symbol"]]
@@ -264,6 +296,9 @@ def link(config, layout, root=DECOMP_ROOT, crt_library=None):
     image.place(image.offset(first, 4 * len(initializers)), struct.pack("<450I", *initializers))
     image.sites.update(first + 4 * i for i in range(len(initializers)))
     image.align_data_contributions(known.values())
+    for end_va in image.asm_code_ends:
+        start = end_va - pe.BASE
+        align_crt_code(image, start, pe.align(start, 16), 16)
     # The import library emits word-aligned, six-byte i386 jumps. The
     # preceding C filter is byte-aligned; chkstk.obj requires 16 bytes.
     filter_end, = (int(f["end_va"], 16) for unit in config["units"] for f in unit["functions"]

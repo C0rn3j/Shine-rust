@@ -4,11 +4,15 @@
 import hashlib
 import json
 import struct
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 import shineeng_pe as pe
 from diff_func import DECOMP_ROOT
-from link_shineeng import Image, align_crt_code, compare, link_crt_sentinels, link_import_thunks
+import link_shineeng
+from link_shineeng import Image, align_crt_code, compare, link_crt_sentinels, link_import_thunks, link_unit
 from shineeng_crt import members
 from pe_relocations import highlow_sites
 from verify_shineeng import global_addresses
@@ -188,6 +192,44 @@ class LinkTests(unittest.TestCase):
             "<IIHHIIHH", 0x2000, 12, 0x3008, 0x3040, 0x3000, 12, 0x3008, 0))
         with self.assertRaisesRegex(ValueError, "Duplicate relocation"):
             pe.relocations(sites * 2)
+
+    def test_shared_asm_section_linking_and_alignment(self):
+        # Build a minimal COFF object with two functions in one .text section (len 10).
+        code = b"\x55\x90\x90\xc3" + b"\xa1\x00\x00\x00\x00\xc3"
+        sec_hdr = struct.pack("<8sIIIIIIHHI", b".text\0\0\0", 0, 0, len(code), 60, 60 + len(code), 0, 1, 0, 0x60300020)
+        reloc = struct.pack("<IIH", 5, 3, 6)
+        strtab = b"_global\0"
+        symtab = (
+            struct.pack("<8sIhHBB", b".text\0\0\0", 0, 1, 0, 3, 0) +
+            struct.pack("<8sIhHBB", b"_first\0\0", 0, 1, 0x20, 2, 0) +
+            struct.pack("<8sIhHBB", b"_second\0", 4, 1, 0x20, 2, 0) +
+            struct.pack("<8sIhHBB", b"\0\0\0\0" + struct.pack("<I", 4), 0, 0, 0, 2, 0)
+        )
+        hdr = struct.pack("<HHIIIHH", 0x14C, 1, 0, 60 + len(code) + len(reloc), 4, 0, 0)
+        coff = hdr + sec_hdr + code + reloc + symtab + struct.pack("<I", 4 + len(strtab)) + strtab
+        with tempfile.TemporaryDirectory() as tmp:
+            obj_path = Path(tmp) / "mix.obj"
+            obj_path.write_bytes(coff)
+            unit = {
+                "source": "src/ShineEng/mix.asm",
+                "functions": [
+                    {"name": "first", "symbol": "_first", "va": hex(pe.BASE + 0x1000), "end_va": hex(pe.BASE + 0x1004)},
+                    {"name": "second", "symbol": "_second", "va": hex(pe.BASE + 0x1004), "end_va": hex(pe.BASE + 0x100a)},
+                ],
+            }
+            image = Image()
+            with patch.object(link_shineeng, "obj_path_for", return_value=obj_path):
+                inits = link_unit(image, unit, {"_global": pe.BASE + 0x168000}, {})
+            self.assertEqual(inits, [])
+            self.assertEqual(image.asm_code_ends, [pe.BASE + 0x100a])
+            self.assertEqual(image.sites, {pe.BASE + 0x1005})
+            # Missing next-function boundary fails alignment.
+            with self.assertRaisesRegex(ValueError, "Missing adjacent"):
+                align_crt_code(image, 0x100a, 0x1010, 16)
+            # Placing the next boundary byte lets 16-byte INT3 alignment succeed.
+            image.place(0x1010, b"\xc3")
+            align_crt_code(image, 0x100a, 0x1010, 16)
+            self.assertEqual(image.content[0x100a:0x1010], b"\xcc" * 6)
 
 
 class ReferenceTests(unittest.TestCase):

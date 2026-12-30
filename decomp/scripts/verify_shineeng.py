@@ -65,8 +65,17 @@ def verify_unwind(fn, obj, local, image, base, sites=None):
     """Resolve the VC6 function's .text$x and .xdata$x, including cleanup calls."""
     sections, symbols = obj
     names = {sec: name for name, sec, _ in symbols.values() if name.startswith(".")}
-    (body,) = [sec for name, sec, value in symbols.values()
-               if name == fn["symbol"] and sec > 0 and not value]
+    (body, entry_offset), = [(sec, value) for name, sec, value in symbols.values()
+                             if name == fn["symbol"] and sec > 0]
+    if entry_offset:
+        if "eh" in fn:
+            raise ValueError(f"{fn['va']}: exception handler unsupported in shared section")
+        length = int(fn["end_va"], 16) - int(fn["va"], 16)
+        for pos, i, kind in sections[body][1]:
+            if (entry_offset <= pos < entry_offset + length and kind == 6
+                    and names.get(symbols[i][1]) == ".text$x"):
+                raise ValueError(f"{fn['va']}: missing exception handler metadata")
+        return 0, 0
     handlers = {symbols[i] for _, i, kind in sections[body][1]
                 if kind == 6 and names.get(symbols[i][1]) == ".text$x"}
     if not handlers and "eh" not in fn:
@@ -215,6 +224,89 @@ def covered_bytes(ranges, *, allow_overlap=False):
     return total
 
 
+def validate_shared_code_sections(unit, obj):
+    """Validate multi-function COFF sections (e.g. MASM .text) and return their base VAs."""
+    sections, symbols = obj
+    by_section = {}
+    for fn in unit["functions"]:
+        name = fn.get("symbol", fn["name"])
+        matches = [(s, v) for n, s, v in symbols.values() if s > 0 and n in (name, "_" + name)]
+        if len(matches) != 1:
+            raise ValueError(f"{unit['source']} {fn['va']}: {name}: missing or ambiguous code symbol")
+        sec, off = matches[0]
+        by_section.setdefault(sec, []).append((off, int(fn["va"], 16), int(fn["end_va"], 16), fn))
+    shared = {}
+    for sec, entries in by_section.items():
+        if len(entries) == 1 and entries[0][0] == 0:
+            continue
+        entries.sort(key=lambda item: (item[0], item[1]))
+        first_off, sec_base, _, _ = entries[0]
+        if first_off != 0:
+            raise ValueError(f"{unit['source']}: shared section {sec} starts at offset {first_off:#x}")
+        prev_end = 0
+        for off, va, end_va, fn in entries:
+            if end_va <= va or off != prev_end or va != sec_base + off:
+                raise ValueError(f"{unit['source']} {fn['va']}: noncontiguous shared section layout")
+            if "eh" in fn:
+                raise ValueError(f"{unit['source']} {fn['va']}: exception handler unsupported in shared section")
+            prev_end = off + (end_va - va)
+        raw = sections[sec][0]
+        if len(raw) < prev_end or raw[prev_end:].strip(b"\x90"):
+            raise ValueError(f"{unit['source']}: unexpected shared section size {len(raw)} vs {prev_end}")
+        shared[sec] = sec_base
+    return shared
+
+
+def verify_function(fn, obj, local, image, base, sites=None, shared_sections=None):
+    """Verify one function, supporting both VC6 COMDATs and shared MASM .text sections."""
+    sections, symbols = obj
+    name = fn.get("symbol", fn["name"])
+    va, end = int(fn["va"], 16), int(fn["end_va"], 16)
+    matches = [(s, v) for n, s, v in symbols.values() if s > 0 and n in (name, "_" + name)]
+    if len(matches) != 1:
+        raise ValueError(f"{name}: missing or ambiguous code range")
+    section, start = matches[0]
+    if start == 0 and section not in (shared_sections or ()):
+        length, records = verify(fn, obj, local, image, base)
+        if sites is not None:
+            check_section_sites(sites, va, length, sections[section][1], symbols)
+        return length, records
+    if not shared_sections or section not in shared_sections:
+        raise ValueError(f"{name}: non-zero entry offset {start:#x} outside shared section")
+    sec_base = shared_sections[section]
+    if va != sec_base + start:
+        raise ValueError(f"{name}: VA {va:#x} != section base {sec_base:#x} + {start:#x}")
+    expected = image[va - base:end - base]
+    code, records = sections[section]
+    if not expected or len(expected) != end - va or start + len(expected) > len(code):
+        raise ValueError(f"{name}: invalid shared section range")
+    linked = bytearray(code[start:start + len(expected)])
+    applied = 0
+    for pos, index, kind in records:
+        if not start <= pos < start + len(expected):
+            continue
+        sym, sec, value = symbols[index]
+        if kind not in (6, 20) or pos + 4 > start + len(expected):
+            raise ValueError(f"{name}+{pos - start:#x}: unsupported relocation {kind}")
+        addend, = struct.unpack_from("<I", code, pos)
+        if sec == section:
+            target = sec_base + value
+        elif sym in local:
+            target = local[sym]
+        else:
+            raise ValueError(f"{name}+{pos - start:#x}: unresolved {sym}")
+        if kind == 20:
+            target -= va + (pos - start) + 4
+        struct.pack_into("<I", linked, pos - start, (target + addend) & 0xFFFFFFFF)
+        applied += 1
+    if linked != expected:
+        pos = next(i for i, byte in enumerate(linked) if byte != expected[i])
+        raise ValueError(f"{name}+{pos:#x}: got {linked[pos]:02x}, expected {expected[pos]:02x}")
+    if sites is not None:
+        check_section_sites(sites, va, len(expected), records, symbols, start)
+    return len(linked), applied
+
+
 def main():
     config = json.loads((DECOMP_ROOT / "config/shineeng_symbols.json").read_text())
     layout = json.loads((DECOMP_ROOT / "config/shineeng_addresses.json").read_text())
@@ -229,8 +321,7 @@ def main():
     fixes = 0
     for unit in config["units"]:
         obj = read_coff(obj_path_for(unit))
-        sections, symbols = obj
-        bodies = {n: s for n, s, v in symbols.values() if s > 0 and not v}
+        shared = validate_shared_code_sections(unit, obj)
         local = unit_addresses(unit, obj, known, layout["destructor_guards"])
         if unit.get("data"):
             verify_data(unit, obj, local, image, base, obj_path_for(unit).read_bytes(), sites)
@@ -242,9 +333,7 @@ def main():
                 if cleanup:
                     unwind.append((int(fn["eh"]["code"], 16), cleanup))
                     data.append((int(fn["eh"]["data"], 16), metadata))
-                length, records = verify(fn, obj, local, image, base)
-                body = bodies[fn["symbol"]]
-                check_section_sites(sites, int(fn["va"], 16), length, sections[body][1], symbols)
+                length, records = verify_function(fn, obj, local, image, base, sites, shared)
             except ValueError as exc:
                 raise SystemExit(f"{unit['source']} {fn['va']}: {exc}") from exc
             code.append((int(fn["va"], 16), length))

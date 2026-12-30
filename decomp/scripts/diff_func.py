@@ -50,15 +50,18 @@ def parse_obj_functions(obj_path: Path) -> tuple[dict[str, bytes], dict[str, set
     raw_funcs: dict[str, bytearray] = {}
     raw_relocs: dict[str, set[int]] = {}
     cur: str | None = None
+    cur_base = 0
     for line in out.splitlines():
         if line.startswith("Disassembly of section "):
             cur = None
+            cur_base = 0
             continue
         if line.endswith(">:"):
             raw_name = line.split("<", 1)[1].split(">", 1)[0]
             if raw_name.startswith("$"):
                 # VC6 internal local label inside the current function (e.g. $L346).
                 continue
+            cur_base = int(line.split(None, 1)[0], 16)
             cur = raw_name
             raw_funcs[cur] = bytearray()
             raw_relocs[cur] = set()
@@ -67,7 +70,7 @@ def parse_obj_functions(obj_path: Path) -> tuple[dict[str, bytes], dict[str, set
             continue
         m_rel = re.match(r"\s*([0-9a-fA-F]+):\s+(dir32|REL32|DISP32)\s+", line)
         if m_rel:
-            off = int(m_rel.group(1), 16)
+            off = int(m_rel.group(1), 16) - cur_base
             for k in range(4):
                 raw_relocs[cur].add(off + k)
             continue
