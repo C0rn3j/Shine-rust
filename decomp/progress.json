@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "60c9d7de6a3f019f51d9cb9436ba140bce806566",
+  "revision": "65ac9820b112142c694b4b4694608943de5c6e06",
   "targets": [
     {
       "name": "RendOGL",
@@ -92314,6 +92314,44 @@
               "raw_matched_bytes": 1304,
               "masked_matched_bytes": 1511,
               "reloc_bytes": 236,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ai_baster_fighting.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_Baster_FightingEvas_GetTargetsFild",
+              "va": "0x100772a0",
+              "end_va": "0x100778ae",
+              "orig_bytes": 1550,
+              "comp_bytes": 1550,
+              "raw_matched_bytes": 1350,
+              "masked_matched_bytes": 1550,
+              "reloc_bytes": 220,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Baster_FightingPros_GetTargetsFild",
+              "va": "0x100778b0",
+              "end_va": "0x10077fba",
+              "orig_bytes": 1802,
+              "comp_bytes": 1802,
+              "raw_matched_bytes": 1560,
+              "masked_matched_bytes": 1802,
+              "reloc_bytes": 264,
               "exact": true,
               "status": "match"
             }

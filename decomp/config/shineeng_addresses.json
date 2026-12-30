@@ -2225,8 +2225,6 @@
     "?SetupIntermissionCameraView@@YAXXZ": "0x10114890",
     "?RespawnPlayerAtIntermissionCamera@@YAXPAUCClient@@@Z": "0x10114930",
     "??1RuleWorldState@@QAE@XZ": "0x10052f00",
-    "_AICallback_Baster_FightingEvas_GetTargetsFild": "0x100772a0",
-    "_AICallback_Baster_FightingPros_GetTargetsFild": "0x100778b0",
     "_g_cvar_cg_BrassTrail": "0x10169e98",
     "_g_cvar_cg_SmokeTrail": "0x10169ec0",
     "_g_cvar_cg_ShowEvents": "0x10169fd8",

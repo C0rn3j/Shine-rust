@@ -96591,6 +96591,179 @@
           "size": 4
         }
       ]
+    },
+    {
+      "source": "src/ShineEng/ai_baster_fighting.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "AICallback_Baster_FightingEvas_GetTargetsFild",
+          "symbol": "_AICallback_Baster_FightingEvas_GetTargetsFild",
+          "va": "0x100772a0",
+          "end_va": "0x100778ae"
+        },
+        {
+          "name": "AICallback_Baster_FightingPros_GetTargetsFild",
+          "symbol": "_AICallback_Baster_FightingPros_GetTargetsFild",
+          "va": "0x100778b0",
+          "end_va": "0x10077fba"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@8@3ffaccccccccccccd000",
+          "va": "0x10156838",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffaa3d70a3d70a3d800",
+          "va": "0x101597e8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4007fa00000000000000",
+          "va": "0x101566d0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c0088000000000000000",
+          "va": "0x101597f0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40088000000000000000",
+          "va": "0x10156740",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffd9999999999999800",
+          "va": "0x10156588",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4007e100000000000000",
+          "va": "0x101597f4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fff9999999999999800",
+          "va": "0x10156818",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40078000000000000000",
+          "va": "0x101569fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4004a000000000000000",
+          "va": "0x101565d8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006c800000000000000",
+          "va": "0x10156470",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4002a000000000000000",
+          "va": "0x101563f4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003a000000000000000",
+          "va": "0x1015646c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0M@GCI@C_ItemState?$AA@",
+          "va": "0x1017a93c",
+          "size": 12
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4008fa00000000000000",
+          "va": "0x10156620",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0P@NIIM@C_Nearst_Items?$AA@",
+          "va": "0x1017a948",
+          "size": 15
+        },
+        {
+          "symbol": "__real@4@4003f000000000000000",
+          "va": "0x10156410",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0P@NAEA@C_EnemyPredict?$AA@",
+          "va": "0x1017a92c",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0N@LFKO@C_EnemyState?$AA@",
+          "va": "0x1017a7f8",
+          "size": 13
+        },
+        {
+          "symbol": "__real@4@4006fa00000000000000",
+          "va": "0x101567ec",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fffc000000000000000",
+          "va": "0x10156a04",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffbccccccccccccd000",
+          "va": "0x10156418",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4007c800000000000000",
+          "va": "0x10157b18",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@400c9c40000000000000",
+          "va": "0x101597f8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40048000000000000000",
+          "va": "0x10156648",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4001a000000000000000",
+          "va": "0x101566a0",
+          "size": 4
+        }
+      ]
     }
   ]
 }

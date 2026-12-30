@@ -508,6 +508,14 @@ callbacks](../decomp/src/ShineEng/ai_decisions.cpp) also use profile-specific
 rules. In Mario's `TakeItem` rule a nested goal variable shadows the outer
 one, leaving the outer goal and distance at zero for the later check.
 
+[Baster's combat target selectors](../decomp/src/ShineEng/ai_baster_fighting.cpp)
+score visible waypoints and add positive item scores. Both search up to 256
+nodes within 12 hops of the enemy waypoint. Evasion (`100772a0`) gives
+nodes outside that search a 200-point bonus. Pursuit (`100778b0`) deducts
+400 there and favors approaches from the side or rear. When the enemy is
+out of sight, pursuit can use a five-second prediction, but still writes
+an uninitialized environment byte to enemy-state slot 14.
+
 The [candidate sorters](../decomp/src/ShineEng/ideal_actor_callbacks.cpp)
 reuse each entity's `chain` and store a squared distance. `100a56a0`
 scales the vertical delta by 1.25 for items. `100a5a50` scales it by 2
