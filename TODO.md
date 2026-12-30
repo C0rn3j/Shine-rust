@@ -9,6 +9,7 @@
 # ShineNative
 ## Bugs/Implementation
 - [ ] Icon missing on Plasma
+- [ ] 100% 1:1 decomp of ShineEng, RendOGL, RendD3D8, ShineMap v50, v51
 - [ ] UI player controls are not fully implemented
 - [ ] Optimize rendering and measure max FPS on various maps/positions? Probably wait until we decomp rendogl proper and have full demo playback parity
 - [ ] Console should give default value when querying a variable like Developer
@@ -34,19 +35,17 @@
 - [ ] Touch controls - without it the web version is sucky on mobile
 - [ ] AI behavior isn't perfect - should be raather close though
 - [ ] Verify if the Djikstra pathing makes more sense after OG AI behavior is fully&correctly implemented
-- [x] Fully working demo playback - very likely completely done
+- [ ] Pixel perfect demo render playback
 - [ ] Fully working demo recording
 - [ ] Extend projectile comparisons to firing offsets, moving platforms, actor hits, damage and knockback.
 - [ ] Elektra beam seems mildly off and does not render beam from enemy players - OG game has it weirdly off in a different way too - add player tests
 - [x] Elektra beam rendering is somewhat different from OG - maybe fixed
 - [x] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less - maybe implemented
-- [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
-- [x] On that 3th map the water animation is a bit off - maybe fixed
+- [ ] On that 3th map the pool water is brighter/darker than it should be and the middle of the underbridge is not rendering, seems to be some inverted render rule since it renders from within a wall
 - [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG
 - [ ] Re-encode the OST tracks from the original CD Audio to opus, should save a bunch of space, put a script in /scripts for it
 - [ ] Convert .wav to .flac losslessly, saves 7MiB
 - [ ] Swap Rust dep to `hasenbanck/sevenz-rust2` after a tag past v0.30.0 exists https://github.com/hasenbanck/sevenz-rust2/tags
-- [x] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment (Matched `PlayPlayerStandingWeaponAnim` `0x10115c00` and `PlayPlayerRunningWeaponAnim` `0x10115d40` in `bot_animation_slots` in `types.rs`.)
 - [x] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch (Matched `PickupWeaponItem` `0x1011a910` -> `SelectEntityNextWeapon` `0x1011ab90`: triggers `WeaponSwitchState::Holster` animation.)
 
 ## Notes
