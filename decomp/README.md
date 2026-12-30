@@ -120,7 +120,17 @@ reading `Bin/ShineEng.dll`. The comparison stage then checks every assigned
 byte and base relocation against that reference. The linker aligns pooled
 strings and static guard names to four bytes with zeros. Between `.text$x`
 handlers it aligns to 16 bytes with `INT3`, stopping at the virtual end
-of `.text`.
+of `.text`. Separate data contributions use the alignment encoded in their
+COFF section headers, reduced when a symbol starts partway through a section.
+
+The two i386 compiler helpers `__chkstk` and `__allmul` come from
+`vc98/lib/msvcrt.lib` in `VS6sp61.cab` (Visual Studio 6 Service Pack 6).
+Place this library in `tools/shineeng-crt/msvcrt.lib` or pass its path
+with `--crt-library`. The expected library SHA-256 is
+`3efc3ddf045a459a2b6403f0b821be2cb7c316ffca67dddddb346cea7a9e4f63`.
+The linker selects the two members by public symbol and links their
+complete code sections. They contribute to file coverage separately from
+the C++ function count. Partial links can run without the library.
 
 ```sh
 python3 scripts/link_shineeng.py --partial --gaps build/ShineEng/gaps.json

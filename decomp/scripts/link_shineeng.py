@@ -12,6 +12,7 @@ import struct
 from pathlib import Path
 
 import shineeng_pe as pe
+import shineeng_crt
 from diff_func import DECOMP_ROOT, obj_path_for
 import vc6_link
 from vc6_link import compare
@@ -21,6 +22,43 @@ from verify_shineeng import bind, data_start, global_addresses, initializer_targ
 class Image(vc6_link.Image):
     def __init__(self):
         super().__init__(pe.BASE, pe.SECTIONS)
+        self.data_starts = {}
+        self.data_ends = {}
+
+    def record_data(self, path, headers, sec, pos, va, size, symbol):
+        """Track the original COFF alignment of each mapped data contribution."""
+        flags, = struct.unpack_from("<I", headers, 20 + 40 * (sec - 1) + 36)
+        code = (flags >> 20) & 15
+        if code not in (3, 4):  # VC6 IMAGE_SCN_ALIGN_4BYTES / ALIGN_8BYTES
+            return
+        # A nonzero offset can reduce the symbol's guaranteed alignment.
+        alignment = 1 << (code - 1)
+        if pos:
+            alignment = min(alignment, pos & -pos)
+        offset = self.offset(va, size)
+        # A single reconstructed section may be split across multiple
+        # original objects. Equal displacement identifies an intact run.
+        run = (path, sec, va - pos)
+        if alignment >= 4 and not va % alignment:
+            self.data_starts.setdefault(offset, []).append((run, alignment))
+        end = offset + size
+        if symbol.startswith(("??_C@", "_?functionName@")):
+            end = pe.align(end, 4)
+        self.data_ends.setdefault(end, set()).add(run)
+
+    def align_data_contributions(self):
+        """Align distinct COFF runs after all pooled/overlapping data is placed."""
+        for start, end in self.holes():
+            if end - start >= 8 or start not in self.data_ends:
+                continue
+            for run, alignment in self.data_starts.get(end, ()):
+                if run in self.data_ends[start]:
+                    # Intra-section gaps require the stricter byte, symbol and
+                    # relocation checks in place_data_alignment.
+                    continue
+                if pe.align(start, alignment) == end:
+                    self.place(start, bytes(end - start))
+                    break
 
     def place_data_alignment(self, obj, ranges):
         """Retain VC6 alignment between adjacent globals in one COFF section."""
@@ -43,8 +81,11 @@ class Image(vc6_link.Image):
 
 def link_unit(image, unit, known, guards):
     weak = {}
-    obj = read_coff(obj_path_for(unit), weak)
+    path = obj_path_for(unit)
+    obj = read_coff(path, weak)
     sections, symbols = obj
+    with path.open("rb") as stream:
+        headers = stream.read(20 + 40 * len(sections))
     local = unit_addresses(unit, obj, known, guards)
     defined = {n: (s, v) for n, s, v in symbols.values() if s > 0}
     kinds = {s: n for n, s, _ in symbols.values() if n.startswith(".")}
@@ -85,6 +126,7 @@ def link_unit(image, unit, known, guards):
         start = data_start(item, start)
         address = int(item["va"], 16)
         image.section(obj, weak, sec, address, local, code, start, item["size"])
+        image.record_data(path, headers, sec, start, address, item["size"], item["symbol"])
         image.align_contribution(item["symbol"], address - pe.BASE, item["size"])
         if kinds[sec] in (".data", ".rdata"):
             ranges.append((sec, start, start + item["size"], address))
@@ -135,14 +177,25 @@ def link_import_thunks(image, known, imports):
         jump(rva, "MSVCRT.dll", name)
 
 
-def link(config, layout, root=DECOMP_ROOT):
+def align_crt_code(image, start, end, alignment):
+    if start >= end or pe.align(start, alignment) != end:
+        raise ValueError("Unexpected CRT code alignment")
+    if not image.assigned[start - 1] or not image.assigned[end]:
+        raise ValueError("Missing adjacent CRT code")
+    image.place(start, b"\xcc" * (end - start))
+
+
+def link(config, layout, root=DECOMP_ROOT, crt_library=None):
     image = Image()
     known = global_addresses(config, layout)
     iat, descriptors, pool, imports = pe.imports((root / "config/shineeng_imports.txt").read_text())
     pe.check_imports(known, imports)
     link_import_thunks(image, known, imports)
     image.place(pe.IAT, iat)
-    image.place(pe.IMPORTS, descriptors + iat + pool)
+    import_data = descriptors + iat + pool
+    if pe.align(pe.IMPORTS + len(import_data), 16) != pe.EXPORTS:
+        raise ValueError("Unexpected export directory alignment")
+    image.place(pe.IMPORTS, import_data.ljust(pe.EXPORTS - pe.IMPORTS, b"\0"))
     exports = pe.exports((root / "src/ShineEng/ShineEng.def").read_text(), known)
     image.place(pe.EXPORTS, exports)
     resources = pe.resources((root.parent / "shine.ico").read_bytes())
@@ -157,6 +210,16 @@ def link(config, layout, root=DECOMP_ROOT):
         raise ValueError("Unexpected CRT initializer count")
     image.place(0x168000, struct.pack("<452I", 0, *initializers, 0))
     image.sites.update(pe.BASE + 0x168004 + 4 * i for i in range(len(initializers)))
+    image.align_data_contributions()
+    # The import library emits word-aligned, six-byte i386 jumps. The
+    # preceding C filter is byte-aligned; chkstk.obj requires 16 bytes.
+    filter_end, = (int(f["end_va"], 16) for unit in config["units"] for f in unit["functions"]
+                   if f["symbol"] == "_FilterArrayException")
+    align_crt_code(image, filter_end - pe.BASE, known["__purecall"] - pe.BASE, 2)
+    if crt_library is not None:
+        shineeng_crt.link_helpers(image, known, crt_library)
+        align_crt_code(image, known["__CxxThrowException@8"] - pe.BASE + 6,
+                       known["__chkstk"] - pe.BASE, 16)
     # The original directory size is a layout constraint. A partial set of
     # sites cannot yet determine the offsets of subsequent relocation blocks.
     reloc_size = 0x1d128
@@ -182,10 +245,15 @@ def main():
     parser.add_argument("--gaps", type=Path, help="write unassigned file ranges as JSON")
     parser.add_argument("--output", type=Path, help="create a new DLL only after complete byte equality")
     parser.add_argument("--partial", action="store_true", help="allow missing ranges for development checks")
+    parser.add_argument("--crt-library", type=Path, help="VC98 SP6 msvcrt.lib containing the two i386 helpers")
     args = parser.parse_args()
     config = json.loads((DECOMP_ROOT / "config/shineeng_symbols.json").read_text())
     layout = json.loads((DECOMP_ROOT / "config/shineeng_addresses.json").read_text())
-    image = link(config, layout)
+    library = args.crt_library or DECOMP_ROOT / "tools/shineeng-crt/msvcrt.lib"
+    if args.partial and args.crt_library is None and not library.is_file():
+        print("VC98 msvcrt.lib unavailable; leaving __chkstk and __allmul unassigned")
+        library = None
+    image = link(config, layout, crt_library=library)
     original = (DECOMP_ROOT / config["binary"]).read_bytes()
     if hashlib.sha256(original).hexdigest() != config["sha256"]:
         raise SystemExit("Incorrect ShineEng reference image")

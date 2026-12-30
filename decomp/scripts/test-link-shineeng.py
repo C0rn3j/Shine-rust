@@ -8,7 +8,8 @@ import unittest
 
 import shineeng_pe as pe
 from diff_func import DECOMP_ROOT
-from link_shineeng import Image, compare, link_import_thunks
+from link_shineeng import Image, align_crt_code, compare, link_import_thunks
+from shineeng_crt import members
 from pe_relocations import highlow_sites
 from verify_shineeng import global_addresses
 
@@ -69,6 +70,58 @@ class LinkTests(unittest.TestCase):
             image.place(15, b"x")
         with self.assertRaisesRegex(ValueError, "Bad contribution"):
             image.place(-1, b"x")
+
+    def test_alignment_between_coff_runs(self):
+        start = 0x168000
+        for code, pos, path, expected in (
+                (4, 0, "other.obj", 4), (3, 0, "other.obj", 0),
+                (4, 4, "other.obj", 0), (4, 8, "other.obj", 4),
+                (4, 8, "same.obj", 0), (0, 0, "other.obj", 0)):
+            image = Image()
+            first = bytes(56) + struct.pack("<I", 4 << 20)
+            second = bytes(56) + struct.pack("<I", code << 20)
+            image.place(start, b"prev")
+            image.place(start + 8, b"next")
+            image.record_data("same.obj", first, 1, 0, pe.BASE + start, 4, "prev")
+            image.record_data(path, second, 1, pos, pe.BASE + start + 8, 4, "next")
+            image.align_data_contributions()
+            self.assertEqual(sum(image.assigned), 8 + expected)
+            self.assertEqual(image.content[start:start + 12], b"prev\0\0\0\0next")
+
+    def test_alignment_requires_both_boundaries(self):
+        image = Image()
+        start = 0x168000
+        image.place(start, b"prev")
+        image.place(start + 8, b"next")
+        headers = bytes(56) + struct.pack("<I", 4 << 20)
+        image.record_data("next.obj", headers, 1, 0, pe.BASE + start + 8, 4, "next")
+        image.align_data_contributions()
+        self.assertEqual(sum(image.assigned), 8)
+
+    def test_archive_members(self):
+        def member(name, data):
+            return (name.ljust(48) + str(len(data)).encode().ljust(10) +
+                    b"`\n" + data + b"\n" * (len(data) % 2))
+        index = struct.pack(">III", 2, 88, 88) + b"foo\0bar\0"
+        archive = b"!<arch>\n" + member(b"/", index) + member(b"test.obj/", b"obj")
+        self.assertEqual(members(archive, {"bar"})["bar"].read_bytes(), b"obj")
+        with self.assertRaisesRegex(ValueError, "Missing CRT"):
+            members(archive, {"absent"})
+        with self.assertRaisesRegex(ValueError, "length"):
+            members(archive[:-2], {"foo"})
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            members(archive.replace(b"bar", b"foo"), {"foo"})
+
+    def test_crt_alignment(self):
+        image = Image()
+        image.place(0x1509bd, b"x")
+        with self.assertRaisesRegex(ValueError, "Missing adjacent"):
+            align_crt_code(image, 0x1509be, 0x1509c0, 16)
+        image.place(0x1509c0, b"y")
+        align_crt_code(image, 0x1509be, 0x1509c0, 16)
+        self.assertEqual(image.content[0x1509bd:0x1509c1], b"x\xcc\xccy")
+        with self.assertRaisesRegex(ValueError, "Unexpected CRT"):
+            align_crt_code(image, 0x1509be, 0x1509d0, 16)
 
     def test_local_and_external_relocations(self):
         image = Image()
