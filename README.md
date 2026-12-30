@@ -81,8 +81,8 @@ The modified `Shine.exe`
   `SHINE_FIX_BUMP_HEIGHT=0` restores the DLL's original height grid fill.
 * Corrects the texture coordinate stride in the original OpenGL bump passes.
   `SHINE_FIX_BUMP_STRIDE=0` restores the DLL's original behavior for comparison.
-  Check `shine-rust.log` for `RendOGL first bump UV draw` to confirm the pass ran.
-  This does not enable missing NVIDIA extensions. Visual results on NVIDIA are unverified.
+* Fixes ultrafast animations (like the ceiling fan on Enter) in singleplayer after exiting the initial spectator mode
+  `SHINE_FIX_ROTATING_BRUSH_SPEED=0` restores the DLL's original behavior for comparison.
 * Fixes security vulnerabilities related to chat formatting
 * Fixes the `status` command - correctly shows active-player count and player-row output
 * Overrides some functions to use our reimplemented Rust ones - this is an artefact of early RE and isn't really needed

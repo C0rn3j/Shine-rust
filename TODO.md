@@ -8,10 +8,13 @@
 
 # ShineNative
 ## Bugs/Implementation
+- [ ] Icon missing on Plasma
+- [ ] UI player controls are not fully implemented
+- [ ] Optimize rendering and measure max FPS on various maps/positions? Probably wait until we decomp rendogl proper and have full demo playback parity
+- [ ] Console should give default value when querying a variable like Developer
 - [ ] ShineEd.exe - SMD/model animation editor
 - [ ] git filter out the mess out of the history when the project stabilizes
 - [ ] arm64 builds for Windows & Linux for everything
-- [ ] Fix OG bug swith mirrors darkening - we didn't have this one but more correct rendering parity introduced it - hide it behind a legacy flag
 - [ ] Test the easter egg mode implementation in shinenative
 - [ ] Investigate and implement `savegame` / `loadgame` in ShineNative. The original `save` / `load` commands are no-ops.
   - [ ] Test a save/load round trip in a staged copy of the original game. Verify which modes support it, what state survives and whether the menus expose it.
@@ -47,7 +50,9 @@
 - [x] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch (Matched `PickupWeaponItem` `0x1011a910` -> `SelectEntityNextWeapon` `0x1011ab90`: triggers `WeaponSwitchState::Holster` animation.)
 
 ## Notes
-- [ ] Shooting out screens does audio which the OG game does not do, but it sounds good, decide whether to keep it, if so, note it in Liberties Taken section
+- [ ] Fix OG bug swith mirrors darkening - we didn't have this one but more correct rendering parity introduced it - hide it behind a legacy flag
+- [ ] Being on the semi-secret ceiling railing on Enter and shooting at the rotating smg pickup deletes shadows for a couple seconds, this is an OG bug
+- [ ] Shooting out screens does audio which the OG game does not do, but it sounds good, decide whether to keep it, if so, note it in Liberties Taken section and make sure all displays have the sound
 - [x] Player shadows render mildly weirdly perhaps - maybe fixed and shadows are rather broken on OG
 - [x] SnowNO1/2 have a square box of light around them - an OG bug
 - [x] Ladder in The Metal Guards water closer to spawn is invisible from one side - this bug is present in the OG version too, probably a mapping mistake
