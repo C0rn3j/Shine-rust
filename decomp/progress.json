@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "30d9595492195a28751a58e5172b3b0a93f53ffc",
+  "revision": "f87bab56780a94dc5f537893e25a86787a313f25",
   "targets": [
     {
       "name": "RendOGL",
@@ -17472,6 +17472,7 @@
             "/c",
             "/O2",
             "/G5",
+            "/GX",
             "/Ob2"
           ],
           "functions": [
@@ -17504,12 +17505,12 @@
               "va": "0x20020260",
               "end_va": "0x20020450",
               "orig_bytes": 496,
-              "comp_bytes": 498,
-              "raw_matched_bytes": 295,
-              "masked_matched_bytes": 351,
+              "comp_bytes": 496,
+              "raw_matched_bytes": 440,
+              "masked_matched_bytes": 496,
               "reloc_bytes": 56,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLSmdAnimationResource::LoadSmaAnimationAction",
