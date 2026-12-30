@@ -225,8 +225,8 @@ struct MessageBlack : UIMessageColor {
     }
 };
 void CloseModalMessageDialogCallback();
-void UIBuildModalMessageDialog(int width, int height, const char* title, const char* message,
-                               void (*callback)(), int, int, UIMessageColor color, int);
+bool UIBuildModalMessageDialog(int width, int height, const char* title, const char* message,
+                               void (*callback)(), bool, bool, UIMessageColor color, bool);
 static inline CRealShineApp* Application() { return (CRealShineApp*)g_pRealShineApp; }
 static inline void ResetVideoFlags() {
     g_cvar_vid_Width.flags &= ~2;

@@ -32,11 +32,22 @@ def global_addresses(config, layout):
     return known
 
 
+def data_start(item, symbol_offset):
+    """With /GR the vftable points one word past its complete object locator."""
+    prefix = item.get("locator_size", 0)
+    if prefix and (prefix != 4 or not item["symbol"].startswith("??_7")
+                   or symbol_offset != prefix or item["size"] < 8):
+        raise ValueError(f"{item['symbol']}: invalid RTTI locator prefix")
+    return symbol_offset - prefix
+
+
 def unit_addresses(unit, obj, known, guards):
     _, symbols = obj
     local = known.copy()
-    for fn in unit["functions"] + unit.get("data", []):
+    for fn in unit["functions"]:
         bind(local, fn["symbol"], int(fn["va"], 16))
+    for item in unit.get("data", []):
+        bind(local, item["symbol"], int(item["va"], 16) + item.get("locator_size", 0))
     # VC6 numbers _$E helpers and _$S data independently in each .obj.
     # The guard is a byte in .bss; _$S also labels .CRT$XCU slots.
     source = unit["source"]
@@ -111,6 +122,8 @@ def verify_data(unit, obj, local, image, base, raw, sites=None):
     for item in unit["data"]:
         symbol = item["symbol"]
         (sec, start), = [(s, v) for n, s, v in symbols.values() if n == symbol and s > 0]
+        start = data_start(item, start)
+        address = local[symbol] - item.get("locator_size", 0)
         data, records = sections[sec]
         end = start + item["size"]
         if end > len(data):
@@ -134,11 +147,11 @@ def verify_data(unit, obj, local, image, base, raw, sites=None):
                 target = local[name]
             addend, = struct.unpack_from("<I", data, pos)
             struct.pack_into("<I", linked, pos - start, (target + addend) & 0xFFFFFFFF)
-        at = local[symbol] - base
+        at = address - base
         if at < 0 or image[at:at + len(linked)] != linked:
-            raise ValueError(f"{symbol}: data mismatch at {local[symbol]:#x}")
+            raise ValueError(f"{symbol}: data mismatch at {address:#x}")
         if sites is not None:
-            check_section_sites(sites, local[symbol], len(linked), records, symbols, start)
+            check_section_sites(sites, address, len(linked), records, symbols, start)
         total += len(linked)
     return total
 

@@ -218,6 +218,11 @@ struct CIdealWorld : CShineObject {
     int PrepareBotPathTransitions();
     void DumpIdealWorldStateDebug();
     void CheckBotStuckAndJump();
+    bool IsBotAirborneOrFalling();
+    void UpdateBotPredictedWaypoint();
+    bool PredictBotDescentAtHeight(float*, float, float*);
+    bool ApplyBotArrivalBraking();
+    bool CheckBotCanLandOnWaypoint(CWaypointNode*);
     float EvaluateIdealPerceptionScore(IdealEventRecord*);
     bool ValidateOperation(CIdealOperationEntry*);
     void ValidateOperations();

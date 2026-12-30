@@ -15,7 +15,7 @@ import shineeng_pe as pe
 from diff_func import DECOMP_ROOT, obj_path_for
 import vc6_link
 from vc6_link import compare
-from verify_shineeng import bind, global_addresses, initializer_targets, read_coff, unit_addresses
+from verify_shineeng import bind, data_start, global_addresses, initializer_targets, read_coff, unit_addresses
 
 
 class Image(vc6_link.Image):
@@ -63,6 +63,7 @@ def link_unit(image, unit, known, guards):
                 image.align_contribution("adjustor thunk", address - pe.BASE, len(sections[body][0]))
     for item in unit.get("data", []):
         sec, start = defined[item["symbol"]]
+        start = data_start(item, start)
         address = int(item["va"], 16)
         image.section(obj, weak, sec, address, local, code, start, item["size"])
         image.align_contribution(item["symbol"], address - pe.BASE, item["size"])

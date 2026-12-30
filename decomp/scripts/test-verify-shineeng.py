@@ -90,6 +90,23 @@ class ShineEngChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_data(*args)
 
+    def test_vtable_with_complete_object_locator(self):
+        name = "??_7type_info@@6B@"
+        item = {"symbol": name, "va": "0x2000", "size": 8, "locator_size": 4}
+        unit = {"source": "type.cpp", "functions": [], "data": [item]}
+        symbols = {0: (name, 1, 4), 1: ("locator", 2, 0), 2: ("destructor", 0, 0)}
+        obj = ({1: (bytes(8), [(0, 1, 6), (4, 2, 6)])}, symbols)
+        local = unit_addresses(unit, obj, {"locator": 0x2100, "destructor": 0x1200}, {})
+        self.assertEqual(local[name], 0x2004)
+        image = struct.pack("<II", 0x2100, 0x1200)
+        args = (unit, obj, local, image, 0x2000, bytes(80))
+        self.assertEqual(verify_data(*args, [0x2000, 0x2004]), 8)
+        with self.assertRaises(ValueError):
+            verify_data(*args, [0x2004])
+        symbols[0] = (name, 1, 0)
+        with self.assertRaisesRegex(ValueError, "locator prefix"):
+            verify_data(*args)
+
     def test_cpp_cleanup_and_unwind_map(self):
         fn = {"symbol": "_ctor", "va": "0x1000", "eh": {"code": "0x1010", "data": "0x1020"}}
         symbols = {0: ("_ctor", 1, 0), 1: (".text$x", 2, 0), 2: (".xdata$x", 3, 0),

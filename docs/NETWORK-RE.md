@@ -540,6 +540,18 @@ sound triggers registration and another lookup.
 
 ### Demo records and server snapshots
 
+The [server snapshot writer](../decomp/src/ShineEng/server_snapshot.cpp)
+(`0x10054c30`) sorts up to 1,024 entities and copies them into a 2,048-entry
+ring. It keeps 32 frames per client. A delta request 29 or more frames old,
+or one whose first entity is at least 2,048 records behind the next write,
+falls back to a full snapshot. Message 26 carries the frame sequence, server
+time, delta distance, flags, player and entity deltas, then the area mask.
+
+The collector (`0x10054720`) marks each object with the snapshot number
+before following portal views. It saves and restores the current leaf and
+both BSP scratch masks across recursion. Objects with server flag `0x40`
+use the hearability mask; ordinary visible objects use the visibility mask.
+
 The [client snapshot code](../decomp/src/ShineEng/client_snapshot.cpp) uses
 two 64-entry rings. `ClientBuildAndSendMoveCommands` (`0x1001a550`) looks up
 the command number sent `1 + cl_PacketDup` packets ago, clamping duplication

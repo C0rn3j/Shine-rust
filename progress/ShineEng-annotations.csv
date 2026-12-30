@@ -1393,6 +1393,7 @@ decompiler-warning,101509b8,Could not recover jumptable at 0x101509b8. Too many 
 decompiler-warning,101509b8,Subroutine does not return
 decompiler-warning,101509b8,Treating indirect jump as call
 decompiler-warning,101509c0,Unable to track spacebase fully for stack
+decompiler-warning,10150b8d,Subroutine does not return
 decompiler-warning,10150ba4,Could not recover jumptable at 0x10150ba4. Too many branches
 decompiler-warning,10150ba4,Treating indirect jump as call
 decompiler-warning,10150baa,Could not recover jumptable at 0x10150baa. Too many branches
@@ -1404,6 +1405,9 @@ decompiler-warning,10150d38,Could not recover jumptable at 0x10150d38. Too many 
 decompiler-warning,10150d38,Treating indirect jump as call
 decompiler-warning,10150d3e,Could not recover jumptable at 0x10150d3e. Too many branches
 decompiler-warning,10150d3e,Treating indirect jump as call
+decompiler-warning,10150d44,Could not recover jumptable at 0x10150d44. Too many branches
+decompiler-warning,10150d44,Subroutine does not return
+decompiler-warning,10150d44,Treating indirect jump as call
 decompiler-warning,10150d4a,Could not recover jumptable at 0x10150d4a. Too many branches
 decompiler-warning,10150d4a,Treating indirect jump as call
 decompiler-warning,10151396,Could not recover jumptable at 0x101509b2. Too many branches
@@ -1547,7 +1551,7 @@ register-or-stack,10026d70,unaff_EBX
 register-or-stack,10026e40,unaff_EBX
 register-or-stack,10026f10,unaff_EBX
 register-or-stack,10027010,unaff_EBX
-register-or-stack,10027120,extraout_EAX in_stack_00000008 in_stack_00000024
+register-or-stack,10027120,extraout_EAX in_stack_0000001d
 register-or-stack,10028460,unaff_FS_OFFSET
 register-or-stack,100293e0,extraout_var extraout_var_00
 register-or-stack,1002b5b0,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06 extraout_EAX_07 extraout_EAX_08 extraout_EAX_09 extraout_EAX_10 extraout_EAX_11 extraout_EAX_12 extraout_EAX_13 extraout_EAX_14 extraout_EAX_15 extraout_EAX_16 extraout_EAX_17 extraout_EAX_18 extraout_EAX_19 extraout_EAX_20 extraout_EAX_21 extraout_EAX_22 extraout_EAX_23 extraout_EAX_24 extraout_EAX_25 extraout_EAX_26 extraout_EAX_27 extraout_EAX_28 extraout_EAX_29 extraout_EAX_30 extraout_EAX_31 extraout_EAX_32 extraout_EAX_33 extraout_EAX_34
@@ -2101,6 +2105,7 @@ register-or-stack,1014d940,unaff_retaddr
 register-or-stack,101509c0,unaff_retaddr
 register-or-stack,10150a97,unaff_EBP
 register-or-stack,10150b17,unaff_EBP
+register-or-stack,10150b6b,unaff_EBP
 register-or-stack,10150c9b,extraout_EAX
 register-or-stack,10150e80,unaff_EBP
 register-or-stack,10150e8e,unaff_EBP
@@ -2631,6 +2636,7 @@ shared-stack-slot,10019c30,stack[-204] local _Str2:/char *@10019d3c; local arg3:
 shared-stack-slot,1001a550,stack[-20] local pszNewValue:/char *@1001a659; local value_00:/int@1001a6d6
 shared-stack-slot,1001a550,stack[0] local baseline:/ghidra-mcp/CUserCmd *@1001a700; local cmd:/ghidra-mcp/CUserCmd *@1001a5ad; local unaff_retaddr:/undefined1@1001a54f
 shared-stack-slot,10027120,stack[-60] local bAlign_flag:/undefined1@10027271; local pcVar12:/char *@100271bd
+shared-stack-slot,10027120,stack[-64] local pParent:/undefined1 *@100271bd; local pSkin:/char * *@10027252
 shared-stack-slot,10027ce0,stack[-28] local pcVar10:/char *@10027cfe; local uVar11:/undefined4@10027e5a
 shared-stack-slot,10035460,stack[-16] local flValue:/float@100356c0; local uVar1:/uint@1003548d
 shared-stack-slot,1004c5e0,stack[0] local fVar17:/float@1004c6b1; local unaff_retaddr:/undefined1@1004c5df

@@ -96,8 +96,8 @@ struct UIMessageColor {
     float r, g, b, a;
 };
 void CloseModalMessageDialogCallback();
-void UIBuildModalMessageDialog(int, int, const char*, const char*, void (*)(), int, int,
-                               UIMessageColor, int);
+bool UIBuildModalMessageDialog(int, int, const char*, const char*, void (*)(), bool, bool,
+                               UIMessageColor, bool);
 
 struct UILocalizedText {
     int fields00[3];

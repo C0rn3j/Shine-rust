@@ -1332,7 +1332,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158488,g_sCSBotObjectVtable,176,10158538,158538,100642a0,ReturnZeroEntityByte100642a0,byte __stdcall ReturnZeroEntityByte100642a0(int a1),False
 10158488,g_sCSBotObjectVtable,180,1015853c,15853c,100675b0,ReturnZeroEntityByte100675b0,byte __cdecl ReturnZeroEntityByte100675b0(void),False
 10158488,g_sCSBotObjectVtable,184,10158540,158540,10067380,ReturnZeroEntitySlot10067380,int __stdcall ReturnZeroEntitySlot10067380(int a1),False
-10158488,g_sCSBotObjectVtable,188,10158544,158544,100671f0,CEntity::TraceBotWeaponAimAndRecordHit,"int __thiscall TraceBotWeaponAimAndRecordHit(CEntity * this, CEntity * target, int flags)",False
+10158488,g_sCSBotObjectVtable,188,10158544,158544,100671f0,CSBotObject::TraceBotWeaponAimAndRecordHit,"bool __thiscall TraceBotWeaponAimAndRecordHit(CSBotObject * this, CEntity * target, int flags)",False
 10158488,g_sCSBotObjectVtable,192,10158548,158548,10067120,UpdateEntityTimedThink10067120,void __fastcall UpdateEntityTimedThink10067120(CSBotObject * entity),False
 10158554,g_sCSEntityObjectVtable,0,10158554,158554,1005c750,CEntity::ServerPrintObjectFieldDescriptors,"void __thiscall ServerPrintObjectFieldDescriptors(CEntity * this, FILE * file)",False
 10158554,g_sCSEntityObjectVtable,4,10158558,158558,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
@@ -3049,7 +3049,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b3d8,g_sIdealBotObjectVtable,176,1015b488,15b488,100642a0,ReturnZeroEntityByte100642a0,byte __stdcall ReturnZeroEntityByte100642a0(int a1),False
 1015b3d8,g_sIdealBotObjectVtable,180,1015b48c,15b48c,100675b0,ReturnZeroEntityByte100675b0,byte __cdecl ReturnZeroEntityByte100675b0(void),False
 1015b3d8,g_sIdealBotObjectVtable,184,1015b490,15b490,10067380,ReturnZeroEntitySlot10067380,int __stdcall ReturnZeroEntitySlot10067380(int a1),False
-1015b3d8,g_sIdealBotObjectVtable,188,1015b494,15b494,100671f0,CEntity::TraceBotWeaponAimAndRecordHit,"int __thiscall TraceBotWeaponAimAndRecordHit(CEntity * this, CEntity * target, int flags)",False
+1015b3d8,g_sIdealBotObjectVtable,188,1015b494,15b494,100671f0,CSBotObject::TraceBotWeaponAimAndRecordHit,"bool __thiscall TraceBotWeaponAimAndRecordHit(CSBotObject * this, CEntity * target, int flags)",False
 1015b3d8,g_sIdealBotObjectVtable,192,1015b498,15b498,100f67e0,CSVPIdealBotObject::ProcessBotClientMoveCommand,void __thiscall ProcessBotClientMoveCommand(CSVPIdealBotObject * this),False
 1015b49c,g_sCNavPathStateVtable,0,1015b49c,15b49c,100f6c90,CNavPathState::DeletingDestructTargetDescriptorList,"CNavPathState * __thiscall DeletingDestructTargetDescriptorList(CNavPathState * this, uint flags)",False
 1015b4a0,g_sCBotInputControllerVtable,0,1015b4a0,15b4a0,100f77c0,CBotInputController::DeletingDestructBotInputController,"CBotInputController * __thiscall DeletingDestructBotInputController(CBotInputController * this, uint flags)",False

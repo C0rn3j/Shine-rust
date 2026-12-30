@@ -72,6 +72,13 @@ right-foot sound index untouched.
 
 ### Child ownership and input
 
+The [modal dialog builder](../decomp/src/ShineEng/client_modal.cpp)
+(`0x10027120`) clears the modal flag before checking for an existing dialog.
+If one exists it returns false. Otherwise it centers a frame, adds the
+message and OK button, optionally adds Cancel, and assigns the destruction
+callback at `0x10027110`. The caller passes the four color floats by value
+and controls Escape handling separately from the Cancel button.
+
 `UpdateUIElementPulseSine` (`0x10039b50`) takes the sine of elapsed
 counter time in seconds. Once the interval exceeds `3.14`, it reads
 the counter again to set the start time and outputs zero for that call.

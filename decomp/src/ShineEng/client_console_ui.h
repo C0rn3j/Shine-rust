@@ -48,8 +48,8 @@ typedef char CheckWrappedList[sizeof(UIWrappedTextList) == 0x220 ? 1 : -1];
 struct UIMessageColor {
     float r, g, b, a;
 };
-void UIBuildModalMessageDialog(int, int, const char*, const char*, void (*)(), int, int,
-                               UIMessageColor, int);
+bool UIBuildModalMessageDialog(int, int, const char*, const char*, void (*)(), bool, bool,
+                               UIMessageColor, bool);
 struct MenuLocalizedText {
     int fields00[3];
     const char* text;

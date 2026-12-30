@@ -4477,7 +4477,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10158538,158538,aligned-word,,10158488,176,100642a0,ReturnZeroEntityByte100642a0,False
 1015853c,15853c,aligned-word,,10158488,180,100675b0,ReturnZeroEntityByte100675b0,False
 10158540,158540,aligned-word,,10158488,184,10067380,ReturnZeroEntitySlot10067380,False
-10158544,158544,aligned-word,,10158488,188,100671f0,CEntity::TraceBotWeaponAimAndRecordHit,False
+10158544,158544,aligned-word,,10158488,188,100671f0,CSBotObject::TraceBotWeaponAimAndRecordHit,False
 10158548,158548,aligned-word,,10158488,192,10067120,UpdateEntityTimedThink10067120,False
 10158554,158554,aligned-word,g_sCSEntityObjectVtable,10158554,0,1005c750,CEntity::ServerPrintObjectFieldDescriptors,False
 10158558,158558,aligned-word,,10158554,4,100f5580,GetIdealBucket4Capacity,False
@@ -6194,7 +6194,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b488,15b488,aligned-word,,1015b3d8,176,100642a0,ReturnZeroEntityByte100642a0,False
 1015b48c,15b48c,aligned-word,,1015b3d8,180,100675b0,ReturnZeroEntityByte100675b0,False
 1015b490,15b490,aligned-word,,1015b3d8,184,10067380,ReturnZeroEntitySlot10067380,False
-1015b494,15b494,aligned-word,,1015b3d8,188,100671f0,CEntity::TraceBotWeaponAimAndRecordHit,False
+1015b494,15b494,aligned-word,,1015b3d8,188,100671f0,CSBotObject::TraceBotWeaponAimAndRecordHit,False
 1015b498,15b498,aligned-word,,1015b3d8,192,100f67e0,CSVPIdealBotObject::ProcessBotClientMoveCommand,False
 1015b49c,15b49c,aligned-word,g_sCNavPathStateVtable,1015b49c,0,100f6c90,CNavPathState::DeletingDestructTargetDescriptorList,False
 1015b4a0,15b4a0,aligned-word,g_sCBotInputControllerVtable,1015b4a0,0,100f77c0,CBotInputController::DeletingDestructBotInputController,False
@@ -6820,7 +6820,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015cd50,15cd50,pointer,vftable,1015cd50,0,10150996,TypeInfoScalarDeletingDestructor,False
 1015cd60,15cd60,aligned-word,,,,10150a97,CrtArrayConstructorUnwind,False
 1015cd70,15cd70,aligned-word,,,,10150b17,CrtArrayDestructorUnwind,False
-1015cd7c,15cd7c,aligned-word,,,,10150b6b,,
+1015cd7c,15cd7c,aligned-word,,,,10150b6b,CheckArrayUnwindException,False
 1015cd80,15cd80,aligned-word,,,,10150b75,,
 1015ce84,15ce84,aligned-word,,,,10001c7c,Catch@10001c7c,False
 1015ce94,15ce94,aligned-word,,,,10001c90,Catch@10001c90,False

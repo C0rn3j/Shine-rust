@@ -129,6 +129,7 @@ struct UIToggle : UITextImageControl {
 };
 
 struct UICheckBox : UIToggle {
+    static void* operator new(unsigned size);
     UICheckBox(int x, int y, int width, int height, const char* text);
     virtual void Update();
     virtual void Draw();

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "4484fc5e0e5076dfac83da2fe63f615b35ecbd17",
+  "revision": "758505ef83dfe21d53e0dda49089472677a2f044",
   "targets": [
     {
       "name": "RendOGL",
@@ -85671,6 +85671,1182 @@
             "/GX"
           ],
           "functions": []
+        },
+        {
+          "source": "src/ShineEng/ai_item_scoring.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_Polish1C_Check",
+              "va": "0x100c0510",
+              "end_va": "0x100c06b8",
+              "orig_bytes": 424,
+              "comp_bytes": 424,
+              "raw_matched_bytes": 392,
+              "masked_matched_bytes": 424,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_SlimPolish_Think",
+              "va": "0x100c0a20",
+              "end_va": "0x100c0b92",
+              "orig_bytes": 370,
+              "comp_bytes": 370,
+              "raw_matched_bytes": 327,
+              "masked_matched_bytes": 370,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "HasEntityActiveWeaponAmmo",
+              "va": "0x100c0ba0",
+              "end_va": "0x100c0c7c",
+              "orig_bytes": 220,
+              "comp_bytes": 220,
+              "raw_matched_bytes": 180,
+              "masked_matched_bytes": 220,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetEntityUsableWeaponsMask",
+              "va": "0x100c0c80",
+              "end_va": "0x100c0d1e",
+              "orig_bytes": 158,
+              "comp_bytes": 158,
+              "raw_matched_bytes": 154,
+              "masked_matched_bytes": 158,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EvaluateBotItemGoalScore",
+              "va": "0x100c0d20",
+              "end_va": "0x100c11dd",
+              "orig_bytes": 1213,
+              "comp_bytes": 1213,
+              "raw_matched_bytes": 945,
+              "masked_matched_bytes": 1213,
+              "reloc_bytes": 268,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EvaluateEnemyThreatPower",
+              "va": "0x100c11e0",
+              "end_va": "0x100c1703",
+              "orig_bytes": 1315,
+              "comp_bytes": 1315,
+              "raw_matched_bytes": 1126,
+              "masked_matched_bytes": 1315,
+              "reloc_bytes": 200,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EvaluateBotCombatPower",
+              "va": "0x100c1710",
+              "end_va": "0x100c1b0b",
+              "orig_bytes": 1019,
+              "comp_bytes": 1019,
+              "raw_matched_bytes": 912,
+              "masked_matched_bytes": 1019,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetEnemyEstimatedEffectiveHealth",
+              "va": "0x100c1b10",
+              "end_va": "0x100c1b84",
+              "orig_bytes": 116,
+              "comp_bytes": 116,
+              "raw_matched_bytes": 98,
+              "masked_matched_bytes": 116,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_TakeItem",
+              "va": "0x100c23e0",
+              "end_va": "0x100c2678",
+              "orig_bytes": 664,
+              "comp_bytes": 664,
+              "raw_matched_bytes": 578,
+              "masked_matched_bytes": 664,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_BaseOrgCtrl",
+              "va": "0x100c2e60",
+              "end_va": "0x100c3113",
+              "orig_bytes": 691,
+              "comp_bytes": 691,
+              "raw_matched_bytes": 617,
+              "masked_matched_bytes": 691,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Fighting_Control",
+              "va": "0x100c3170",
+              "end_va": "0x100c331a",
+              "orig_bytes": 426,
+              "comp_bytes": 426,
+              "raw_matched_bytes": 354,
+              "masked_matched_bytes": 426,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Landing",
+              "va": "0x100c3370",
+              "end_va": "0x100c33d2",
+              "orig_bytes": 98,
+              "comp_bytes": 98,
+              "raw_matched_bytes": 86,
+              "masked_matched_bytes": 98,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_FightingPros",
+              "va": "0x100c3830",
+              "end_va": "0x100c3ac0",
+              "orig_bytes": 656,
+              "comp_bytes": 656,
+              "raw_matched_bytes": 547,
+              "masked_matched_bytes": 656,
+              "reloc_bytes": 112,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_FightingDuel",
+              "va": "0x100c3b10",
+              "end_va": "0x100c3db8",
+              "orig_bytes": 680,
+              "comp_bytes": 680,
+              "raw_matched_bytes": 564,
+              "masked_matched_bytes": 680,
+              "reloc_bytes": 120,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_S_Respawn",
+              "va": "0x100c45b0",
+              "end_va": "0x100c464e",
+              "orig_bytes": 158,
+              "comp_bytes": 158,
+              "raw_matched_bytes": 146,
+              "masked_matched_bytes": 158,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_S_TakeItem",
+              "va": "0x100c46a0",
+              "end_va": "0x100c484b",
+              "orig_bytes": 427,
+              "comp_bytes": 427,
+              "raw_matched_bytes": 376,
+              "masked_matched_bytes": 427,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_S_UpdateItem",
+              "va": "0x100c48a0",
+              "end_va": "0x100c4940",
+              "orig_bytes": 160,
+              "comp_bytes": 160,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 160,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeBotIdealDefaultStorage",
+              "va": "0x100c4990",
+              "end_va": "0x100c4a90",
+              "orig_bytes": 256,
+              "comp_bytes": 256,
+              "raw_matched_bytes": 185,
+              "masked_matched_bytes": 256,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TryRecordEnemyEventPosition",
+              "va": "0x100c4a90",
+              "end_va": "0x100c4b58",
+              "orig_bytes": 200,
+              "comp_bytes": 200,
+              "raw_matched_bytes": 157,
+              "masked_matched_bytes": 200,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordEnemyOriginSample",
+              "va": "0x100c4b60",
+              "end_va": "0x100c4be2",
+              "orig_bytes": 130,
+              "comp_bytes": 130,
+              "raw_matched_bytes": 106,
+              "masked_matched_bytes": 130,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CheckDistanceWithinSkillThreshold",
+              "va": "0x100c55f0",
+              "end_va": "0x100c5663",
+              "orig_bytes": 115,
+              "comp_bytes": 115,
+              "raw_matched_bytes": 87,
+              "masked_matched_bytes": 115,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_S_CheckAttack",
+              "va": "0x100c56c0",
+              "end_va": "0x100c5aa7",
+              "orig_bytes": 999,
+              "comp_bytes": 999,
+              "raw_matched_bytes": 894,
+              "masked_matched_bytes": 999,
+              "reloc_bytes": 120,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_S_Landing",
+              "va": "0x100c5b50",
+              "end_va": "0x100c5b8f",
+              "orig_bytes": 63,
+              "comp_bytes": 63,
+              "raw_matched_bytes": 49,
+              "masked_matched_bytes": 63,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_S_Walk",
+              "va": "0x100c5be0",
+              "end_va": "0x100c5c40",
+              "orig_bytes": 96,
+              "comp_bytes": 96,
+              "raw_matched_bytes": 82,
+              "masked_matched_bytes": 96,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_S_BeginNewFighting",
+              "va": "0x100c5c90",
+              "end_va": "0x100c5d6d",
+              "orig_bytes": 221,
+              "comp_bytes": 221,
+              "raw_matched_bytes": 173,
+              "masked_matched_bytes": 221,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_S_DuringSooting",
+              "va": "0x100c5dc0",
+              "end_va": "0x100c5f34",
+              "orig_bytes": 372,
+              "comp_bytes": 372,
+              "raw_matched_bytes": 259,
+              "masked_matched_bytes": 372,
+              "reloc_bytes": 116,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_S_NewLowFighting",
+              "va": "0x100c5f90",
+              "end_va": "0x100c6220",
+              "orig_bytes": 656,
+              "comp_bytes": 656,
+              "raw_matched_bytes": 507,
+              "masked_matched_bytes": 656,
+              "reloc_bytes": 156,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_S_UseMedipack",
+              "va": "0x100c6270",
+              "end_va": "0x100c6287",
+              "orig_bytes": 23,
+              "comp_bytes": 23,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 23,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ai_chat.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_Say_Init",
+              "va": "0x100c3e10",
+              "end_va": "0x100c3e5c",
+              "orig_bytes": 76,
+              "comp_bytes": 76,
+              "raw_matched_bytes": 69,
+              "masked_matched_bytes": 76,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SelectValueWithRandomProbability",
+              "va": "0x100c3e60",
+              "end_va": "0x100c3e8f",
+              "orig_bytes": 47,
+              "comp_bytes": 47,
+              "raw_matched_bytes": 39,
+              "masked_matched_bytes": 47,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SelectBotChatMessageForEvent",
+              "va": "0x100c3e90",
+              "end_va": "0x100c4052",
+              "orig_bytes": 450,
+              "comp_bytes": 450,
+              "raw_matched_bytes": 378,
+              "masked_matched_bytes": 450,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReturnZeroBotChatStubA",
+              "va": "0x100c4060",
+              "end_va": "0x100c4075",
+              "orig_bytes": 21,
+              "comp_bytes": 21,
+              "raw_matched_bytes": 21,
+              "masked_matched_bytes": 21,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReturnZeroBotChatStubB",
+              "va": "0x100c4080",
+              "end_va": "0x100c4087",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 7,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FormatBotChatTemplateString",
+              "va": "0x100c4090",
+              "end_va": "0x100c4247",
+              "orig_bytes": 439,
+              "comp_bytes": 439,
+              "raw_matched_bytes": 431,
+              "masked_matched_bytes": 439,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Say_event_entry",
+              "va": "0x100c42a0",
+              "end_va": "0x100c4481",
+              "orig_bytes": 481,
+              "comp_bytes": 481,
+              "raw_matched_bytes": 376,
+              "masked_matched_bytes": 481,
+              "reloc_bytes": 112,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_C_BotSay_Init",
+              "va": "0x100c4530",
+              "end_va": "0x100c455e",
+              "orig_bytes": 46,
+              "comp_bytes": 46,
+              "raw_matched_bytes": 35,
+              "masked_matched_bytes": 46,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_descent.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::IsBotAirborneOrFalling",
+              "va": "0x100da6c0",
+              "end_va": "0x100da90b",
+              "orig_bytes": 587,
+              "comp_bytes": 587,
+              "raw_matched_bytes": 522,
+              "masked_matched_bytes": 587,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::UpdateBotPredictedWaypoint",
+              "va": "0x100da910",
+              "end_va": "0x100da9ad",
+              "orig_bytes": 157,
+              "comp_bytes": 157,
+              "raw_matched_bytes": 126,
+              "masked_matched_bytes": 157,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::PredictBotDescentAtHeight",
+              "va": "0x100da9b0",
+              "end_va": "0x100daac8",
+              "orig_bytes": 280,
+              "comp_bytes": 280,
+              "raw_matched_bytes": 244,
+              "masked_matched_bytes": 280,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::ApplyBotArrivalBraking",
+              "va": "0x100dcaa0",
+              "end_va": "0x100dcf7c",
+              "orig_bytes": 1244,
+              "comp_bytes": 1244,
+              "raw_matched_bytes": 1096,
+              "masked_matched_bytes": 1244,
+              "reloc_bytes": 152,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::CheckBotCanLandOnWaypoint",
+              "va": "0x100dcf80",
+              "end_va": "0x100dd2a9",
+              "orig_bytes": 809,
+              "comp_bytes": 809,
+              "raw_matched_bytes": 721,
+              "masked_matched_bytes": 809,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ai_decisions.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_Baster_Fighting_Control_Think",
+              "va": "0x10075120",
+              "end_va": "0x1007548a",
+              "orig_bytes": 874,
+              "comp_bytes": 874,
+              "raw_matched_bytes": 738,
+              "masked_matched_bytes": 874,
+              "reloc_bytes": 164,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Baster_Fighting_Control_event_entry",
+              "va": "0x10075490",
+              "end_va": "0x100755a3",
+              "orig_bytes": 275,
+              "comp_bytes": 275,
+              "raw_matched_bytes": 216,
+              "masked_matched_bytes": 275,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Baster_Fighting_Check",
+              "va": "0x100755b0",
+              "end_va": "0x10075bcd",
+              "orig_bytes": 1565,
+              "comp_bytes": 1565,
+              "raw_matched_bytes": 1371,
+              "masked_matched_bytes": 1565,
+              "reloc_bytes": 220,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Baster_Fighting_GetTargetsFild",
+              "va": "0x10075bd0",
+              "end_va": "0x10075d5e",
+              "orig_bytes": 398,
+              "comp_bytes": 398,
+              "raw_matched_bytes": 348,
+              "masked_matched_bytes": 398,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BotSelectCombatWeapons_10075d60",
+              "va": "0x10075d60",
+              "end_va": "0x10076f62",
+              "orig_bytes": 4610,
+              "comp_bytes": 4610,
+              "raw_matched_bytes": 3733,
+              "masked_matched_bytes": 4610,
+              "reloc_bytes": 892,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Baster_Fighting_CheckChild",
+              "va": "0x10076f70",
+              "end_va": "0x1007729b",
+              "orig_bytes": 811,
+              "comp_bytes": 811,
+              "raw_matched_bytes": 703,
+              "masked_matched_bytes": 811,
+              "reloc_bytes": 120,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Baster_FightingDuel_GetTargetsFild",
+              "va": "0x10077fc0",
+              "end_va": "0x100786d6",
+              "orig_bytes": 1814,
+              "comp_bytes": 1814,
+              "raw_matched_bytes": 1602,
+              "masked_matched_bytes": 1814,
+              "reloc_bytes": 232,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ScoreBotItemGoalVariantA",
+              "va": "0x100786e0",
+              "end_va": "0x1007909c",
+              "orig_bytes": 2492,
+              "comp_bytes": 2492,
+              "raw_matched_bytes": 2000,
+              "masked_matched_bytes": 2492,
+              "reloc_bytes": 500,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Baster_TakeItem",
+              "va": "0x10079460",
+              "end_va": "0x10079843",
+              "orig_bytes": 995,
+              "comp_bytes": 995,
+              "raw_matched_bytes": 890,
+              "masked_matched_bytes": 995,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Baster_Fighting",
+              "va": "0x10079850",
+              "end_va": "0x1007a0f1",
+              "orig_bytes": 2209,
+              "comp_bytes": 2209,
+              "raw_matched_bytes": 1926,
+              "masked_matched_bytes": 2209,
+              "reloc_bytes": 296,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Baster_BaseOrgCtrl",
+              "va": "0x1007a100",
+              "end_va": "0x1007a37e",
+              "orig_bytes": 638,
+              "comp_bytes": 638,
+              "raw_matched_bytes": 587,
+              "masked_matched_bytes": 638,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Baster_Fighting_Control",
+              "va": "0x1007a380",
+              "end_va": "0x1007a502",
+              "orig_bytes": 386,
+              "comp_bytes": 386,
+              "raw_matched_bytes": 348,
+              "masked_matched_bytes": 386,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Baster_FightingPros",
+              "va": "0x1007a900",
+              "end_va": "0x1007abd8",
+              "orig_bytes": 728,
+              "comp_bytes": 728,
+              "raw_matched_bytes": 616,
+              "masked_matched_bytes": 728,
+              "reloc_bytes": 116,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Baster_FightingDuel",
+              "va": "0x1007abe0",
+              "end_va": "0x1007aeb4",
+              "orig_bytes": 724,
+              "comp_bytes": 724,
+              "raw_matched_bytes": 605,
+              "masked_matched_bytes": 724,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Mario_Fighting_Control_Think",
+              "va": "0x1007aec0",
+              "end_va": "0x1007b236",
+              "orig_bytes": 886,
+              "comp_bytes": 886,
+              "raw_matched_bytes": 750,
+              "masked_matched_bytes": 886,
+              "reloc_bytes": 164,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Mario_Fighting_Control_event_entry",
+              "va": "0x1007b240",
+              "end_va": "0x1007b34d",
+              "orig_bytes": 269,
+              "comp_bytes": 269,
+              "raw_matched_bytes": 210,
+              "masked_matched_bytes": 269,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Mario_FindItem_Think",
+              "va": "0x1007b350",
+              "end_va": "0x1007bf1b",
+              "orig_bytes": 3019,
+              "comp_bytes": 3019,
+              "raw_matched_bytes": 2511,
+              "masked_matched_bytes": 3019,
+              "reloc_bytes": 560,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Mario_Fighting_Check",
+              "va": "0x1007bf20",
+              "end_va": "0x1007c6d4",
+              "orig_bytes": 1972,
+              "comp_bytes": 1972,
+              "raw_matched_bytes": 1716,
+              "masked_matched_bytes": 1972,
+              "reloc_bytes": 284,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Mario_Fighting_GetTargetsFild",
+              "va": "0x1007c6e0",
+              "end_va": "0x1007c870",
+              "orig_bytes": 400,
+              "comp_bytes": 400,
+              "raw_matched_bytes": 353,
+              "masked_matched_bytes": 400,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BotSelectCombatWeapons_1007c870",
+              "va": "0x1007c870",
+              "end_va": "0x1007daa3",
+              "orig_bytes": 4659,
+              "comp_bytes": 4659,
+              "raw_matched_bytes": 3758,
+              "masked_matched_bytes": 4659,
+              "reloc_bytes": 916,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Mario_Fighting_CheckChild",
+              "va": "0x1007dab0",
+              "end_va": "0x1007dddb",
+              "orig_bytes": 811,
+              "comp_bytes": 811,
+              "raw_matched_bytes": 703,
+              "masked_matched_bytes": 811,
+              "reloc_bytes": 120,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Mario_FightingPros_GetTargetsFild",
+              "va": "0x1007e2b0",
+              "end_va": "0x1007e705",
+              "orig_bytes": 1109,
+              "comp_bytes": 1109,
+              "raw_matched_bytes": 957,
+              "masked_matched_bytes": 1109,
+              "reloc_bytes": 160,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Mario_FightingDuel_GetTargetsFild",
+              "va": "0x1007e710",
+              "end_va": "0x1007ebfc",
+              "orig_bytes": 1260,
+              "comp_bytes": 1260,
+              "raw_matched_bytes": 1107,
+              "masked_matched_bytes": 1260,
+              "reloc_bytes": 164,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ScoreBotItemGoalVariantB",
+              "va": "0x1007ec00",
+              "end_va": "0x1007f4d4",
+              "orig_bytes": 2260,
+              "comp_bytes": 2260,
+              "raw_matched_bytes": 1730,
+              "masked_matched_bytes": 2260,
+              "reloc_bytes": 536,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Mario_TakeItem",
+              "va": "0x1007f990",
+              "end_va": "0x1007fd21",
+              "orig_bytes": 913,
+              "comp_bytes": 913,
+              "raw_matched_bytes": 827,
+              "masked_matched_bytes": 913,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Mario_Fighting",
+              "va": "0x1007fd30",
+              "end_va": "0x10080615",
+              "orig_bytes": 2277,
+              "comp_bytes": 2277,
+              "raw_matched_bytes": 1979,
+              "masked_matched_bytes": 2277,
+              "reloc_bytes": 316,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/client_modal.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "BuildUIEditOrLabelControlFromConfig",
+              "va": "0x10026810",
+              "end_va": "0x100268fb",
+              "orig_bytes": 235,
+              "comp_bytes": 235,
+              "raw_matched_bytes": 153,
+              "masked_matched_bytes": 235,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UIBuildLabelFromConfig",
+              "va": "0x10026bc0",
+              "end_va": "0x10026d6a",
+              "orig_bytes": 426,
+              "comp_bytes": 426,
+              "raw_matched_bytes": 281,
+              "masked_matched_bytes": 426,
+              "reloc_bytes": 168,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClearModalMessageDialogState",
+              "va": "0x10027110",
+              "end_va": "0x1002711b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 7,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UIBuildModalMessageDialog",
+              "va": "0x10027120",
+              "end_va": "0x1002757f",
+              "orig_bytes": 1119,
+              "comp_bytes": 1119,
+              "raw_matched_bytes": 873,
+              "masked_matched_bytes": 1119,
+              "reloc_bytes": 284,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendDisconnectCommandOnClick",
+              "va": "0x10027580",
+              "end_va": "0x10027590",
+              "orig_bytes": 16,
+              "comp_bytes": 16,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 16,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UIConsoleAppendFormattedText",
+              "va": "0x10027590",
+              "end_va": "0x100275d4",
+              "orig_bytes": 68,
+              "comp_bytes": 68,
+              "raw_matched_bytes": 56,
+              "masked_matched_bytes": 68,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UpdateConsoleWindowChildLayout",
+              "va": "0x100275e0",
+              "end_va": "0x1002764e",
+              "orig_bytes": 110,
+              "comp_bytes": 110,
+              "raw_matched_bytes": 78,
+              "masked_matched_bytes": 110,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/server_snapshot.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "CServer::ServerQueueClientInitialState",
+              "va": "0x10053890",
+              "end_va": "0x10053d78",
+              "orig_bytes": 1256,
+              "comp_bytes": 1256,
+              "raw_matched_bytes": 847,
+              "masked_matched_bytes": 1256,
+              "reloc_bytes": 428,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ServerCollectVisibleSnapshotObjects",
+              "va": "0x10054720",
+              "end_va": "0x10054ae9",
+              "orig_bytes": 969,
+              "comp_bytes": 969,
+              "raw_matched_bytes": 872,
+              "masked_matched_bytes": 969,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ServerBuildClientSnapshot",
+              "va": "0x10054c30",
+              "end_va": "0x10055187",
+              "orig_bytes": 1367,
+              "comp_bytes": 1367,
+              "raw_matched_bytes": 1180,
+              "masked_matched_bytes": 1367,
+              "reloc_bytes": 204,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_world_dump.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::DumpIdealWorldStateToLogFile",
+              "va": "0x100d7b30",
+              "end_va": "0x100da49c",
+              "orig_bytes": 10604,
+              "comp_bytes": 10604,
+              "raw_matched_bytes": 8172,
+              "masked_matched_bytes": 10604,
+              "reloc_bytes": 2464,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/crt_type_info.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O1",
+            "/G5",
+            "/Gy",
+            "/GR"
+          ],
+          "functions": [
+            {
+              "name": "TypeInfoScalarDeletingDestructor",
+              "va": "0x10150996",
+              "end_va": "0x101509b2",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/crt_start.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O1",
+            "/G5",
+            "/Gy"
+          ],
+          "functions": [
+            {
+              "name": "RegisterDllExit",
+              "va": "0x101509ef",
+              "end_va": "0x10150a1b",
+              "orig_bytes": 44,
+              "comp_bytes": 44,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 44,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "atexit",
+              "va": "0x10150a1b",
+              "end_va": "0x10150a2d",
+              "orig_bytes": 18,
+              "comp_bytes": 18,
+              "raw_matched_bytes": 14,
+              "masked_matched_bytes": 18,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "_CRT_INIT",
+              "va": "0x10150bf0",
+              "end_va": "0x10150c9b",
+              "orig_bytes": 171,
+              "comp_bytes": 171,
+              "raw_matched_bytes": 108,
+              "masked_matched_bytes": 171,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "_DllMainCRTStartup",
+              "va": "0x10150c9b",
+              "end_va": "0x10150d38",
+              "orig_bytes": 157,
+              "comp_bytes": 157,
+              "raw_matched_bytes": 129,
+              "masked_matched_bytes": 157,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/crt_arrays.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O1",
+            "/G5",
+            "/Gy"
+          ],
+          "functions": [
+            {
+              "name": "ConstructArray",
+              "va": "0x10150a2d",
+              "end_va": "0x10150aaf",
+              "orig_bytes": 130,
+              "comp_bytes": 130,
+              "raw_matched_bytes": 121,
+              "masked_matched_bytes": 130,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyArray",
+              "va": "0x10150aaf",
+              "end_va": "0x10150b2f",
+              "orig_bytes": 128,
+              "comp_bytes": 128,
+              "raw_matched_bytes": 119,
+              "masked_matched_bytes": 128,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UnwindArray",
+              "va": "0x10150b2f",
+              "end_va": "0x10150b8d",
+              "orig_bytes": 94,
+              "comp_bytes": 94,
+              "raw_matched_bytes": 85,
+              "masked_matched_bytes": 94,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FilterArrayException",
+              "va": "0x10150b8d",
+              "end_va": "0x10150ba3",
+              "orig_bytes": 22,
+              "comp_bytes": 22,
+              "raw_matched_bytes": 20,
+              "masked_matched_bytes": 22,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },

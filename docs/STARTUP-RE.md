@@ -7,6 +7,20 @@ proof that all startup paths have been traced.
 
 ## Static registration before engine startup
 
+The [DLL entry point](../decomp/src/ShineEng/crt_start.cpp) (`10150c9b`)
+runs the optional raw hook and CRT setup before `DllMain` on attach.
+Process attach allocates an initial 32-slot exit table and calls `_initterm`.
+If `DllMain` rejects the attach, the entry point calls CRT teardown.
+On process detach the CRT walks the exit table backwards and frees it.
+
+The [array iterators](../decomp/src/ShineEng/crt_arrays.cpp) use SEH to
+destroy completed elements in reverse order when construction fails.
+`10150b6b` reads exception pointers from the parent frame. The filter
+(`10150b8d`) calls `terminate` for MSVC C++ exceptions during cleanup
+and continues the exception search for other codes. The [type information
+vtable](../decomp/src/ShineEng/crt_type_info.cpp) begins at `1015cd50`;
+the preceding word points to its complete object locator.
+
 The CRT initializer table has 450 non-null pointers at `10168004..10168708`.
 Of these, 435 call an initialization helper and tail-jump to a helper that
 registers cleanup through `RegisterExitCallback` (`10150a1b`). The other 15

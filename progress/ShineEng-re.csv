@@ -558,7 +558,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10026f10,BuildUIMessageReceiverFromConfig,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10027010,BuildUIMessageReceiverControlType1,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10027110,ClearModalMessageDialogState,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10027120,UIBuildModalMessageDialog,unclassified,False,candidate,review,register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-60] local bAlign_flag:/undefined1@10027271; local pcVar12:/char *@100271bd""]",{}
+10027120,UIBuildModalMessageDialog,unclassified,False,candidate,review,register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-60] local bAlign_flag:/undefined1@10027271; local pcVar12:/char *@100271bd"",""stack[-64] local pParent:/undefined1 *@100271bd; local pSkin:/char * *@10027252""]",{}
 10027580,AppendDisconnectCommandOnClick,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10027590,UIConsoleAppendFormattedText,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100275e0,UpdateConsoleWindowChildLayout,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2126,7 +2126,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10067090,CSBotObject::BotObjectDeletingDestructor,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100670b0,BotObjectDestruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10067120,UpdateEntityTimedThink10067120,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100671f0,CEntity::TraceBotWeaponAimAndRecordHit,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100671f0,CSBotObject::TraceBotWeaponAimAndRecordHit,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10067380,ReturnZeroEntitySlot10067380,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10067390,CEntity::BotTraceVisibilityToObject,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006755c,Catch@1006755c,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -6144,6 +6144,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10150aaf,CrtArrayDestructorIterator,crt-helper,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150b17,CrtArrayDestructorUnwind,crt-helper,False,unknown,context,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150b2f,CrtArrayDestructorLoop,crt-helper,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10150b6b,CheckArrayUnwindException,unclassified,False,unknown,high,no-references|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10150b8d,FilterArrayUnwindException,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150ba4,MSVCRT.DLL::_purecall,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150baa,MSVCRT.DLL::_CIpow,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150bb0,__allmul,arithmetic-helper,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -6152,6 +6154,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10150c9b,entry,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150d38,MSVCRT.DLL::type_info::~type_info,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150d3e,MSVCRT.DLL::__dllonexit,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10150d44,MSVCRT.DLL::terminate,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150d4a,MSVCRT.DLL::initterm,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150d60,Unwind@10150d60,unwind,False,unknown,context,undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150d6b,Unwind@10150d6b,unwind,False,unknown,context,undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

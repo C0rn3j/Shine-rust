@@ -558,7 +558,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10026f10,26f10,BuildUIMessageReceiverFromConfig,255,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EBX
 10027010,27010,BuildUIMessageReceiverControlType1,254,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EBX
 10027110,27110,ClearModalMessageDialogState,11,__cdecl,False,True,,
-10027120,27120,UIBuildModalMessageDialog,1119,__cdecl,False,True,register-or-stack|shared-stack-slot,extraout_EAX in_stack_00000008 in_stack_00000024
+10027120,27120,UIBuildModalMessageDialog,1119,__cdecl,False,True,register-or-stack|shared-stack-slot,extraout_EAX in_stack_0000001d
 10027580,27580,AppendDisconnectCommandOnClick,16,__cdecl,False,True,,
 10027590,27590,UIConsoleAppendFormattedText,68,__cdecl,False,True,,
 100275e0,275e0,UpdateConsoleWindowChildLayout,110,__cdecl,False,True,,
@@ -2126,7 +2126,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10067090,67090,CSBotObject::BotObjectDeletingDestructor,30,__thiscall,False,True,,
 100670b0,670b0,BotObjectDestruct,112,__fastcall,False,True,,
 10067120,67120,UpdateEntityTimedThink10067120,203,__fastcall,False,True,register-or-stack,unaff_ESI
-100671f0,671f0,CEntity::TraceBotWeaponAimAndRecordHit,395,__thiscall,False,True,decompiler-warning,
+100671f0,671f0,CSBotObject::TraceBotWeaponAimAndRecordHit,395,__thiscall,False,True,decompiler-warning,
 10067380,67380,ReturnZeroEntitySlot10067380,5,__stdcall,False,True,,
 10067390,67390,CEntity::BotTraceVisibilityToObject,481,__thiscall,False,True,decompiler-warning,
 1006755c,6755c,Catch@1006755c,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
@@ -6144,6 +6144,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10150aaf,150aaf,CrtArrayDestructorIterator,104,__stdcall,False,True,,
 10150b17,150b17,CrtArrayDestructorUnwind,24,__cdecl,False,True,register-or-stack,unaff_EBP
 10150b2f,150b2f,CrtArrayDestructorLoop,81,__stdcall,False,True,,
+10150b6b,150b6b,CheckArrayUnwindException,10,__cdecl,False,True,no-references|register-or-stack,unaff_EBP
+10150b8d,150b8d,FilterArrayUnwindException,22,__cdecl,False,True,decompiler-warning,
 10150ba4,150ba4,MSVCRT.DLL::_purecall,6,unknown,True,True,decompiler-warning,
 10150baa,150baa,MSVCRT.DLL::_CIpow,6,unknown,True,True,decompiler-warning,
 10150bb0,150bb0,__allmul,52,__stdcall,False,True,,
@@ -6152,6 +6154,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10150c9b,150c9b,entry,157,__stdcall,False,True,register-or-stack,extraout_EAX
 10150d38,150d38,MSVCRT.DLL::type_info::~type_info,6,__thiscall,True,True,decompiler-warning,
 10150d3e,150d3e,MSVCRT.DLL::__dllonexit,6,unknown,True,True,decompiler-warning,
+10150d44,150d44,MSVCRT.DLL::terminate,6,__cdecl,True,True,decompiler-warning,
 10150d4a,150d4a,MSVCRT.DLL::initterm,6,__cdecl,True,True,decompiler-warning,
 10150d60,150d60,Unwind@10150d60,11,unknown,False,True,undefined-return,
 10150d6b,150d6b,Unwind@10150d6b,11,unknown,False,True,undefined-return,

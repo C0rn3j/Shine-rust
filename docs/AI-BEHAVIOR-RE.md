@@ -45,6 +45,20 @@ Verified layout on `/ghidra-mcp/CIdealWorld` (size `10892` bytes):
 
 ### AI Registration & Dump Globals
 
+The [world dump](../decomp/src/ShineEng/ideal_world_dump.cpp) (`0x100d7b30`)
+writes `<netName><uniqueId>.aidump`. It traverses both subscription tables,
+counts occupied cache slots and reports queued events. The headings mix
+English and Windows-1251 Russian. The two flag labels `FL_JUMPRELEASED`
+and `FL_ONLADDER` both test `0x100000`.
+
+The [chat event handler](../decomp/src/ShineEng/ai_chat.cpp) (`0x100c42a0`)
+limits successful messages to three per five-second window, timed in tenths
+of a second from the first message. Event 6 selects a code based on the
+victim, source and team relationship. `C_BotSay` supplies the text and
+optional sound. The formatter (`0x100c4090`) substitutes `%ACT` for the
+target, `%OWN` for the source, `%BOT` for the speaker and `%LEV` for the
+world message. It preserves unknown percent sequences.
+
 - **AI callback registry (`0x10149ba0`):** Registers **170** script callbacks (**163 unique** `AICallback_*` functions across `CTF_*`, `DOM_*`, `ASS_*`, `C_*`, `GL_*`, `RL_*`, `OTHER_*`, `S_*`). Shared stub `0x100041f0` (`SPI_jnmInit`) is reused for 6 callbacks (`GL_Deviation_Check`, `RL_Deviation_Check`, `Debug_Proc`, `C_BotSay`, `S_FindItem`, `S_CheckCombat`).
 - **Entity factory registration (`0x1014a030`):** `ECX` points to the individual `ShineEntityFactory`. The registry argument selects `0x1033ccf8` for 101 server factories and `0x10342878` for 5 extended-data factories. The 106 creators use 28 allocation sizes (`0x284` `EnemyPredict` .. `0x487c` `BotSay`).
 - **Team / rule object registry:** `g_idealObjectRegistry` (`0x10342878`, `ShineDualIndexRegistry`) holds `CTF_TeamInfo`, `DOM_TeamInfo`, and `ASS_TeamInfo`.
@@ -238,6 +252,12 @@ signed bytes, and consumes the press edges for attack and jump.
 
 ### Movement call order (static analysis)
 
+[Descent prediction](../decomp/src/ShineEng/ideal_descent.cpp) (`0x100da9b0`)
+adds time to the apex and time falling to the requested height, then projects
+horizontal velocity over that interval. The arrival check (`0x100dcaa0`)
+tests waypoint and actor targets within 50 units. For an item it discounts
+up to 30 units of vertical separation before testing a 16-unit radius.
+
 1. `CSVPIdealBotObject::ThinkBotObject` (`0x100f6850`) checks `pszAiFile` and calls `ThinkIdealWorldFrame` (`0x100cd300`) on the embedded world at bot `+0x524`. The next think is scheduled 0.1 seconds later. The frame clears 32 marked-node slots and budgets `nLastThinkPass / 3 + 1` navigation passes for nonnegative limits.
 2. `StepBotNavigationPath` (`0x100d2a20`) consumes the current path. When it needs rebuilding, `UpdateBotIdealNavigationAndCombat` (`0x100cb570`) reads the low byte of objective `+0x78` as `EMoveToType`. Check direct travel first, then compare routed alternatives. `PrepareBotPathTransitions` (`0x100d7740`) edits descriptors in place and returns zero even when it changes the path.
 3. For graph search, start at `SearchWaypointPathRecursive` (`0x100d1f10`) and `SearchReachableWaypointGraph` (`0x1010d5e0`). The latter stamps targets and visited nodes with successive generations and alternates two 300-entry frontiers. Keep the separate marked generation at node `+4` distinct. `g_sBotWaypointGraph.aTrajectory` holds 256 samples of 80 bytes each, with up to ten candidate pointers per sample.
@@ -350,6 +370,12 @@ entries within 192 units when the cached score is zero, or 64 otherwise.
   - Reverses strafe side every `(10 - skill_digit_4) * 0.02 + 0.4` seconds (plus `±0.2s` jitter when skill `>= 8`) with `6.5%` chance, blends `+forward` (`> 180u`) or `-forward` (`< 100u` or `10%` random), and validates via `CheckBotEvasionStrafePosClear`.
 
 ## 7. Item Goal Scoring (`EvaluateBotItemGoalScore`, `0x100c0d20`)
+
+The [shared scorer](../decomp/src/ShineEng/ai_item_scoring.cpp) sits alongside
+the usable-weapon mask and combat power estimates. The [Baster and Mario
+callbacks](../decomp/src/ShineEng/ai_decisions.cpp) also use profile-specific
+rules. In Mario's `TakeItem` rule a nested goal variable shadows the outer
+one, leaving the outer goal and distance at zero for the later check.
 
 The [candidate sorters](../decomp/src/ShineEng/ideal_actor_callbacks.cpp)
 reuse each entity's `chain` and store a squared distance. `100a56a0`

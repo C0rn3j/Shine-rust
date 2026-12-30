@@ -209,6 +209,10 @@ struct WorldState {
 struct ServerEffector;
 struct CClientFrame;
 struct ServerRuleSet;
+struct ServerVisibleObjects {
+    int count;
+    CEntity* objects[1024];
+};
 struct ServerSnapshotEntity {
     int number;
     unsigned char fields04[0xb0 - 4];
@@ -259,6 +263,7 @@ struct CServer : CShineObject {
     char* GameRulesApplyCurrentMapsLoopEntry();
     void ServerInvokeActiveClientCallbacks();
     void ServerBuildClientSnapshot(CEntity*, ShineSizeBuffer*);
+    void ServerCollectVisibleSnapshotObjects(float*, CClientFrame*, ServerVisibleObjects*);
     void ServerFreeGameRulesAndObjectTables();
     void ClearObjectPointerTable();
     void ResetGameStateTables();
@@ -307,6 +312,7 @@ typedef char CheckServerSize[sizeof(CServer) == 0x95150 ? 1 : -1];
 struct RuleCvarList : ShineArray {
     RuleCvarList();
     ~RuleCvarList();
+    int Count() const { return count; }
 };
 
 struct InputBinding;
