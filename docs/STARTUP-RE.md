@@ -31,6 +31,24 @@ returns zero and leaves earlier function pointers in place. `1012f7a0`
 publishes the memory allocator pointer before installing the concrete pool
 vtable and jumping to `101306b0`.
 
+The [memory pool](../decomp/src/ShineEng/memory_pool.cpp) builds 49 size
+classes from 8 to 32768 bytes. It maps each request through 32768 to the
+first class that fits. Each class keeps separate lists of pools with and
+without free blocks. The last release in a pool frees the entire region.
+Larger allocations have their own page-rounded region. The top address byte
+selects one of 256 metadata pages; the next byte selects a 32-byte record.
+`CMemoryPool::GetAllocationSize` (`10130670`, slot +0x14) returns the class
+size for pooled blocks and the requested size for direct allocations. A
+direct allocation resized within its committed region keeps its address;
+`1012fd10` updates its requested size without adjusting the usage counters.
+
+The [allocation wrappers](../decomp/src/ShineEng/allocation.cpp) return
+null on size zero and ignore null on deletion. `AllocateTaggedMemory`
+(`1000cf40`) passes the caller's label to slot 0. In the VC6 catch blocks a
+`char*` exception is thrown again by value. Other exceptions log the context
+at host slot +0x44 and rethrow. These are static findings; allocator failure
+and exception propagation have not been tested under Wine.
+
 The calls distinguish 170 tagged AI registrations (`10149ba0`), 106 factories
 (`1014a030`), 100 hierarchy nodes (`1014c1c0`) and 28 named callbacks
 (`10112250`). The factory declarations pass `1033ccf8` for server objects

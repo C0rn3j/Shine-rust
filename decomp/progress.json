@@ -37583,6 +37583,332 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineEng/size_buffer.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "NetworkMessageParseDeltaObject",
+              "va": "0x10001600",
+              "end_va": "0x10001984",
+              "orig_bytes": 900,
+              "comp_bytes": 900,
+              "raw_matched_bytes": 693,
+              "masked_matched_bytes": 900,
+              "reloc_bytes": 208,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageWriteDeltaObject",
+              "va": "0x10001990",
+              "end_va": "0x10001c2a",
+              "orig_bytes": 666,
+              "comp_bytes": 666,
+              "raw_matched_bytes": 567,
+              "masked_matched_bytes": 666,
+              "reloc_bytes": 100,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkWritePlayerStateDelta",
+              "va": "0x10001cc0",
+              "end_va": "0x100020c8",
+              "orig_bytes": 1032,
+              "comp_bytes": 1032,
+              "raw_matched_bytes": 914,
+              "masked_matched_bytes": 1032,
+              "reloc_bytes": 120,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkReadPlayerStateDelta",
+              "va": "0x100020d0",
+              "end_va": "0x10002503",
+              "orig_bytes": 1075,
+              "comp_bytes": 1075,
+              "raw_matched_bytes": 815,
+              "masked_matched_bytes": 1075,
+              "reloc_bytes": 260,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkWriteCompactRecordDelta",
+              "va": "0x10002510",
+              "end_va": "0x100026ce",
+              "orig_bytes": 446,
+              "comp_bytes": 446,
+              "raw_matched_bytes": 262,
+              "masked_matched_bytes": 446,
+              "reloc_bytes": 184,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkReadCompactRecordDelta",
+              "va": "0x100026d0",
+              "end_va": "0x1000283c",
+              "orig_bytes": 364,
+              "comp_bytes": 364,
+              "raw_matched_bytes": 224,
+              "masked_matched_bytes": 364,
+              "reloc_bytes": 140,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CNetworkSubsystem::NetworkAllocateSocketRecord",
+              "va": "0x10002890",
+              "end_va": "0x10002a18",
+              "orig_bytes": 392,
+              "comp_bytes": 392,
+              "raw_matched_bytes": 378,
+              "masked_matched_bytes": 392,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CNetworkSubsystem::NetworkFreeSocketRecord",
+              "va": "0x10002a20",
+              "end_va": "0x10002a89",
+              "orig_bytes": 105,
+              "comp_bytes": 105,
+              "raw_matched_bytes": 97,
+              "masked_matched_bytes": 105,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkListenCommand",
+              "va": "0x10002a90",
+              "end_va": "0x10002b1f",
+              "orig_bytes": 143,
+              "comp_bytes": 143,
+              "raw_matched_bytes": 85,
+              "masked_matched_bytes": 143,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/allocation.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "EngineFreeWrapper_10001c30",
+              "va": "0x10001c30",
+              "end_va": "0x10001cb1",
+              "orig_bytes": 129,
+              "comp_bytes": 129,
+              "raw_matched_bytes": 99,
+              "masked_matched_bytes": 129,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EngineAllocateWrapper_10007b10",
+              "va": "0x10007b10",
+              "end_va": "0x10007ba6",
+              "orig_bytes": 150,
+              "comp_bytes": 150,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 150,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocateTaggedMemory",
+              "va": "0x1000cf40",
+              "end_va": "0x1000cfd5",
+              "orig_bytes": 149,
+              "comp_bytes": 149,
+              "raw_matched_bytes": 119,
+              "masked_matched_bytes": 149,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EngineFreeIfNonNull",
+              "va": "0x1000cfe0",
+              "end_va": "0x1000d061",
+              "orig_bytes": 129,
+              "comp_bytes": 129,
+              "raw_matched_bytes": 99,
+              "masked_matched_bytes": 129,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EngineAllocateWrapper_10019870",
+              "va": "0x10019870",
+              "end_va": "0x10019906",
+              "orig_bytes": 150,
+              "comp_bytes": 150,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 150,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/memory_pool.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CMemoryPool::MemoryPoolAllocate",
+              "va": "0x1012f7f0",
+              "end_va": "0x1012fbde",
+              "orig_bytes": 1006,
+              "comp_bytes": 1006,
+              "raw_matched_bytes": 852,
+              "masked_matched_bytes": 1006,
+              "reloc_bytes": 180,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FatalOutOfMemoryError",
+              "va": "0x1012fbe0",
+              "end_va": "0x1012fc61",
+              "orig_bytes": 129,
+              "comp_bytes": 129,
+              "raw_matched_bytes": 95,
+              "masked_matched_bytes": 129,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MemoryPoolAllocateMetadataPage",
+              "va": "0x1012fc70",
+              "end_va": "0x1012fd03",
+              "orig_bytes": 147,
+              "comp_bytes": 147,
+              "raw_matched_bytes": 113,
+              "masked_matched_bytes": 147,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CMemoryPool::MemoryPoolReallocate",
+              "va": "0x1012fd10",
+              "end_va": "0x1012ff47",
+              "orig_bytes": 567,
+              "comp_bytes": 567,
+              "raw_matched_bytes": 485,
+              "masked_matched_bytes": 567,
+              "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CMemoryPool::MemoryPoolFree",
+              "va": "0x1012ff50",
+              "end_va": "0x101301ec",
+              "orig_bytes": 668,
+              "comp_bytes": 668,
+              "raw_matched_bytes": 523,
+              "masked_matched_bytes": 668,
+              "reloc_bytes": 164,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CMemoryPool::DumpMemoryAllocationStatus",
+              "va": "0x101301f0",
+              "end_va": "0x101304dc",
+              "orig_bytes": 748,
+              "comp_bytes": 748,
+              "raw_matched_bytes": 628,
+              "masked_matched_bytes": 748,
+              "reloc_bytes": 136,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CMemoryPool::VerifyMemoryPoolFreeListLinks",
+              "va": "0x101304e0",
+              "end_va": "0x10130670",
+              "orig_bytes": 400,
+              "comp_bytes": 400,
+              "raw_matched_bytes": 294,
+              "masked_matched_bytes": 400,
+              "reloc_bytes": 120,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CMemoryPool::GetAllocationSize",
+              "va": "0x10130670",
+              "end_va": "0x101306a5",
+              "orig_bytes": 53,
+              "comp_bytes": 53,
+              "raw_matched_bytes": 53,
+              "masked_matched_bytes": 53,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CMemoryPool::InitializeVirtualMemoryPool",
+              "va": "0x101306b0",
+              "end_va": "0x10130860",
+              "orig_bytes": 432,
+              "comp_bytes": 432,
+              "raw_matched_bytes": 338,
+              "masked_matched_bytes": 432,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SharedNoOpReturn_10006a70",
+              "va": "0x10006a70",
+              "end_va": "0x10006a71",
+              "orig_bytes": 1,
+              "comp_bytes": 1,
+              "raw_matched_bytes": 1,
+              "masked_matched_bytes": 1,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },

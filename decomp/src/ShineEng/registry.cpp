@@ -49,7 +49,7 @@ void ShineAiCallbackRegistry::Insert(ShineAiCallbackRegistration* item) {
     for (; p != head; p = p->next) {
         ShineAiCallbackRegistration* other = (ShineAiCallbackRegistration*)((char*)p - 0x10);
         if (other->name && !_stricmp(other->name, item->name) && item->objectType == other->objectType) {
-            g_pEngineHost->vtable->PrintFormatted(g_pEngineHost, 3,
+            g_pEngineHost->PrintFormatted(3,
                 "Error!!! Double registration of AI function %s\n", item->name);
             return;
         }
@@ -145,7 +145,7 @@ void ShineDualIndexRegistry::Insert(ShineEntityFactory* item) {
         ShineEntityFactory* other = FromNameLink(p);
         if (other->name && !_stricmp(other->name, item->name) &&
             item->entityType == other->entityType && item->spawnParam == other->spawnParam) {
-            g_pEngineHost->vtable->PrintFormatted(g_pEngineHost, 3,
+            g_pEngineHost->PrintFormatted(3,
                 "Error!!! Double registration!!! classname = %s\n", item->name);
             return;
         }

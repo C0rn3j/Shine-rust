@@ -15,16 +15,28 @@ struct ShineSizeBuffer {
 // VC6-compatible compile-time size check for ShineSizeBuffer (32 bytes).
 typedef char ShineSizeBuffer_size_check[(sizeof(ShineSizeBuffer) == 32) ? 1 : -1];
 
-struct ShineEngineHostVtable {
-    void* _slots[15];
-    void (__cdecl* PrintFormatted)(void* self, int level, const char* fmt, ...);
-    void (__cdecl* ErrorFormatted)(void* self, const char* fmt, ...);
-    void* slot44;
-    void (__cdecl* ReportException)(void* self, const char* context, ...);
-};
-
+// The variadic members use the VC6 stack-based member calling convention.
+// Signatures preceding PrintFormatted remain provisional.
 struct ShineEngineHost {
-    ShineEngineHostVtable* vtable;
+    virtual ~ShineEngineHost();
+    virtual void InitDevices();
+    virtual void Slot08();
+    virtual void ConstructInput();
+    virtual void LoadInputConfig();
+    virtual void Slot14();
+    virtual void CopyOrFormatString();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void PumpFrame();
+    virtual void Slot28();
+    virtual void StartupConfig();
+    virtual void LogMessage();
+    virtual unsigned GetTimeMs();
+    virtual void AppendConsoleEdit();
+    virtual void PrintFormatted(int level, const char* fmt, ...);
+    virtual void ErrorFormatted(const char* fmt, ...);
+    virtual void ReportContext(const char* fmt, ...);
+    virtual void ReportException(const char* context, ...);
 };
 
 class CNet {

@@ -6442,7 +6442,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bd9c,15bd9c,aligned-word,,1015bd94,8,1012ff50,CMemoryPool::MemoryPoolFree,False
 1015bda0,15bda0,aligned-word,,1015bd94,12,101301f0,CMemoryPool::DumpMemoryAllocationStatus,False
 1015bda4,15bda4,aligned-word,,1015bd94,16,101304e0,CMemoryPool::VerifyMemoryPoolFreeListLinks,False
-1015bda8,15bda8,aligned-word,,1015bd94,20,10130670,GetInputKeySlotByIndex,False
+1015bda8,15bda8,aligned-word,,1015bd94,20,10130670,CMemoryPool::GetAllocationSize,False
 1015bdac,15bdac,aligned-word,,1015bd94,24,101306b0,CMemoryPool::InitializeVirtualMemoryPool,False
 1015bdb0,15bdb0,aligned-word,,1015bd94,28,10006a70,SharedNoOpReturn_10006a70,False
 1015be84,15be84,aligned-word,g_sEngineSystemBaseVtable,1015be84,0,10130ad0,DeletingDestructEngineSystemBase,False

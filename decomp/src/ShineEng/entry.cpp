@@ -62,7 +62,7 @@ void ShineRun() {
         }
         RunShineEngine(argc, argv);
     } __except (EngineExceptionFilter(_exception_code(), exceptionInfo = _exception_info())) {
-        g_pEngineHost->vtable->ReportException(g_pEngineHost, "RunShineEngine");
+        g_pEngineHost->ReportException("RunShineEngine");
     }
 }
 }

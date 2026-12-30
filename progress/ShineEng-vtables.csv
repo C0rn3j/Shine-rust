@@ -3297,7 +3297,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bd94,g_memory_pool_vtable,8,1015bd9c,15bd9c,1012ff50,CMemoryPool::MemoryPoolFree,"void __thiscall MemoryPoolFree(CMemoryPool * this, int * pBlock)",False
 1015bd94,g_memory_pool_vtable,12,1015bda0,15bda0,101301f0,CMemoryPool::DumpMemoryAllocationStatus,void __thiscall DumpMemoryAllocationStatus(CMemoryPool * this),False
 1015bd94,g_memory_pool_vtable,16,1015bda4,15bda4,101304e0,CMemoryPool::VerifyMemoryPoolFreeListLinks,void __thiscall VerifyMemoryPoolFreeListLinks(CMemoryPool * this),False
-1015bd94,g_memory_pool_vtable,20,1015bda8,15bda8,10130670,GetInputKeySlotByIndex,"void * __thiscall GetInputKeySlotByIndex(void * this, uint packed_handle)",False
+1015bd94,g_memory_pool_vtable,20,1015bda8,15bda8,10130670,CMemoryPool::GetAllocationSize,"uint __thiscall GetAllocationSize(CMemoryPool * this, uint address)",False
 1015bd94,g_memory_pool_vtable,24,1015bdac,15bdac,101306b0,CMemoryPool::InitializeVirtualMemoryPool,void __thiscall InitializeVirtualMemoryPool(CMemoryPool * this),False
 1015bd94,g_memory_pool_vtable,28,1015bdb0,15bdb0,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 1015be84,g_sEngineSystemBaseVtable,0,1015be84,15be84,10130ad0,DeletingDestructEngineSystemBase,"void * __thiscall DeletingDestructEngineSystemBase(void * this, uint flags)",False

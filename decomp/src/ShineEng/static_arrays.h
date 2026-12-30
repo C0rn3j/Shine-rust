@@ -1,9 +1,8 @@
 #ifndef SHINE_DECOMP_STATIC_ARRAYS_H
 #define SHINE_DECOMP_STATIC_ARRAYS_H
 
-// Only the third allocator method is used during static array destruction.
 struct ShineAllocator {
-    virtual void* Allocate(int, unsigned int) = 0;
+    virtual void* Allocate(unsigned int, unsigned int) = 0;
     virtual void* Reallocate(void*, unsigned int, unsigned int) = 0;
     virtual void Free(void*) = 0;
 };

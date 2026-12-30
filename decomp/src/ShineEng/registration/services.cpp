@@ -1,4 +1,4 @@
-#include "../static_arrays.h"
+#include "../memory_pool.h"
 
 struct CWorldCollision {
     unsigned char trace[0xb0];
@@ -52,39 +52,5 @@ extern "C" int __cdecl WinsockLoadFunctions();
 int g_lanSocketActive = WinsockLoadFunctions();
 
 ShineAllocator* g_pMemoryAllocator;
-
-struct MemoryPoolBase : ShineAllocator {
-    unsigned char buckets[0x2065c];
-    int initialized;
-    int stats[10];
-
-    MemoryPoolBase() {
-        g_pMemoryAllocator = this;
-        initialized = 0;
-        stats[0] = 0;
-        stats[1] = 0;
-        stats[2] = 0;
-        stats[3] = 0;
-        stats[4] = 0;
-        stats[5] = 0;
-        stats[7] = 0;
-        stats[8] = 0;
-    }
-};
-
-struct CMemoryPool : MemoryPoolBase {
-    virtual void* Allocate(int, unsigned int);
-    virtual void* Reallocate(void*, unsigned int, unsigned int);
-    virtual void Free(void*);
-    virtual void DumpStatus();
-    virtual void VerifyFreeList();
-    virtual void* GetSlot(unsigned int);
-    virtual void Initialize();
-    virtual void Shutdown();
-
-    CMemoryPool() {
-        Initialize();
-    }
-};
 
 CMemoryPool g_memoryPool;

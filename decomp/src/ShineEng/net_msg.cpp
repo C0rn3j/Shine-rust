@@ -31,8 +31,7 @@ void CNet::NetworkMessageWriteBits(ShineSizeBuffer* msg, int value, int num_bits
     }
 
     if (num_bits == 0 || num_bits < -31 || num_bits > 32) {
-        g_pEngineHost->vtable->ErrorFormatted(
-            g_pEngineHost,
+        g_pEngineHost->ErrorFormatted(
             "CNet::mfMSG_WriteBits: bad numbits: %i",
             num_bits
         );
@@ -107,8 +106,7 @@ void CNet::NetworkMessageWriteString(ShineSizeBuffer* msg, char* text) {
 
     int len = (int)strlen(text) + 1;
     if (len >= 0x800) {
-        g_pEngineHost->vtable->ErrorFormatted(
-            g_pEngineHost,
+        g_pEngineHost->ErrorFormatted(
             "CNet::mfMSG_WriteString: MAX_STRING_CHARS"
         );
     }

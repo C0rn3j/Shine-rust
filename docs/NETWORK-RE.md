@@ -586,8 +586,10 @@ and byte order, malformed inputs and other handshake paths remain open.
 | `100014a0`, `100014d0` | `NetworkMessageRead32`, `ReadFloat32` | Named wrappers; floating-point representation and failure paths need review. |
 | `10001510` | `NetworkMessageReadString` | Returns a shared static buffer, overwritten by subsequent calls; alignment adjustment and direct unchecked bit reads are important. |
 | `10001570` | `NetworkMessageReadFixed24` | Existing Ghidra analysis: signed 16-bit component plus unsigned byte / 256, returned via x87; component failure paths are independent. |
-| `10001600` | `NetworkMessageParseDeltaObject` | Delta-object parser; schema, bounds, and ownership unreviewed. |
-| `10001990` | `FUN_10001990` | Table-driven delta writer; see below. |
+| `10001600` | `NetworkMessageParseDeltaObject` | Reads a 176-byte entity state relative to the baseline. |
+| `10001990` | `NetworkMessageWriteDeltaObject` | Table-driven delta writer; see below. |
+| `10001cc0`, `100020d0` | `NetworkWritePlayerStateDelta`, `NetworkReadPlayerStateDelta` | 52 field descriptors followed by four change masks for 16-element arrays. |
+| `10002510`, `100026d0` | `NetworkWriteCompactRecordDelta`, `NetworkReadCompactRecordDelta` | Command deltas, with a choice of two time representations on read. |
 | `10002840` | `NetworkStoreCurrentTimestamp` | Startup timestamp helper; clock semantics require review. |
 
 These are known candidates, not a complete list. In particular client and
@@ -604,10 +606,17 @@ chooses a mask-table entry or selector `31` signals an explicit 54-bit mask
 offset, width and flags used for comparison and encoding. A zero width takes
 a float-like path with a one-bit selector and either a biased 13-bit integer
 or raw 32 bits. The parser copies 44 dwords for unchanged objects and clears
-44 dwords for removals. The writer's object-number validation differs in its
-upper-bound expression from the parser's; don't normalize that difference
-without assembly/oracle verification. Descriptor field names, lookup tables,
-writer/parser edge cases, and the full object schema remain open.
+44 dwords for removals. The writer accepts object number 1024 and reports
+the baseline number on error. The parser rejects 1024. The compact integer
+path for floats covers exact integers from −4095 through 4095.
+
+The [VC6 reconstruction](../decomp/src/ShineEng/size_buffer.cpp) includes
+the entity descriptors, 31 change-mask presets at `10168b98`, and player
+descriptors at `10168d10`. The latter address a 1660-byte baseline. With
+no baseline, the player reader and writer use zeroed state. Changed powerup
+times are compared as floats and sent as integers. See [SDM](file-formats/SDM.md)
+for the wire layout. This comparison checks compiled code and initial data;
+the live precache tables still depend on the session.
 
 ## Data structures
 

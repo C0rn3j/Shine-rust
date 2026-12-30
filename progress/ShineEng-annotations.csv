@@ -1495,7 +1495,6 @@ register-or-stack,1000c41f,unaff_EBP
 register-or-stack,1000c460,unaff_FS_OFFSET
 register-or-stack,1000c870,unaff_EBP
 register-or-stack,1000cbd9,unaff_EBP
-register-or-stack,1000cc10,extraout_EAX unaff_FS_OFFSET
 register-or-stack,1000cf02,unaff_EBP
 register-or-stack,1000cfa0,unaff_EBP
 register-or-stack,1000d02c,unaff_EBP
@@ -4004,7 +4003,6 @@ untyped-this,10126720,void * __thiscall BaseListNodeConstructNoOp(void * this)
 untyped-this,10126950,void __thiscall ConstructRootObjectBase(void * this)
 untyped-this,101277c0,"void __thiscall PrintTypedFieldDescriptors(void * this, FILE * file, ShineTypedFieldDescriptor * fields)"
 untyped-this,1012d2c0,void __thiscall WinsockDrainListenSocket(void * this)
-untyped-this,10130670,"void * __thiscall GetInputKeySlotByIndex(void * this, uint packed_handle)"
 untyped-this,10130ad0,"void * __thiscall DeletingDestructEngineSystemBase(void * this, uint flags)"
 untyped-this,10130af0,void __thiscall DestructEngineSystemBase(void * this)
 untyped-this,10130b10,"void __thiscall SystemArgumentCallbackForwarder(void * this, int nArgc, char * * ppArgv, int * pOutResult)"
@@ -4030,3 +4028,4 @@ untyped-this,10150510,"void * __thiscall ConstructNamedColorEntry(void * this, c
 untyped-this,10150540,"void * __thiscall ConstructColorRgba(void * this, float fR, float fG, float fB, float fA)"
 untyped-this,10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)"
 untyped-this,10150996,"void * __thiscall TypeInfoScalarDeletingDestructor(void * this, byte flags)"
+register-or-stack,1000cc10,unaff_FS_OFFSET

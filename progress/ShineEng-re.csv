@@ -201,7 +201,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1000cc10,ClientGameResetAndPrecache,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000cf02,Catch@1000cf02,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000cf16,Catch@1000cf16,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1000cf40,InvokeClientAllocatorMethod,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1000cf40,AllocateTaggedMemory,unclassified,False,unknown,none,,verified,unknown,unknown,unknown,verified,unknown,unknown,unknown,[],"{""identified"":""The two-argument VC6 operator new in decomp/src/ShineEng/allocation.cpp passes size and label to allocator slot 0"",""return_verified"":""Zero size returns the zero in EAX; the other path preserves EAX from allocator slot 0 through the exception frame epilogue""}"
 1000cfa0,Catch@1000cfa0,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000cfb4,Catch@1000cfb4,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000cfe0,EngineFreeIfNonNull,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5448,7 +5448,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 101304e0,CMemoryPool::VerifyMemoryPoolFreeListLinks,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10130621,Catch@10130621,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10130635,Catch@10130635,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10130670,GetInputKeySlotByIndex,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10130670,CMemoryPool::GetAllocationSize,unclassified,False,unknown,none,,verified,unknown,unknown,unknown,verified,unknown,verified,unknown,[],"{""behavior_understood"":""The 53-byte GetAllocationSize in decomp/src/ShineEng/memory_pool.cpp uses the large-allocation sentinel at this+0x250 and assumes valid metadata for nonzero addresses"",""identified"":""Slot 0x14 of 1015bd94 extracts the upper two address bytes and selects the allocation metadata used by 1012fd10 and 1012ff50"",""return_verified"":""EAX receives zero for null or the requested bytes for direct allocations or the block size at table +8 for pooled allocations""}"
 101306b0,CMemoryPool::InitializeVirtualMemoryPool,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013082b,Catch@1013082b,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013083f,Catch@1013083f,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

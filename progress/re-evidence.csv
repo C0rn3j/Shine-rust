@@ -6,6 +6,11 @@ ShineEng,1000a590,CLightStyle::InitializeLightStyleFrames,identified,1000a545 pa
 ShineEng,1000a590,CLightStyle::InitializeLightStyleFrames,boundary_verified,Constructor address at 1000a545 points to the 14 bytes ending in RET at 1000a59d followed by two NOPs before FreeArrayAtObject4
 ShineEng,1000a590,CLightStyle::InitializeLightStyleFrames,abi_verified,10150a66 passes the current element in ECX to the iterator callback; 1000a590 copies ECX to EAX and returns without stack arguments
 ShineEng,1000a590,CLightStyle::InitializeLightStyleFrames,behavior_understood,VC6 CLightStyle constructor in decomp/src/ShineEng/static_arrays.h clears only frame storage and capacity and count at +4/+c/+8
+ShineEng,1000cf40,AllocateTaggedMemory,identified,The two-argument VC6 operator new in decomp/src/ShineEng/allocation.cpp passes size and label to allocator slot 0
+ShineEng,1000cf40,AllocateTaggedMemory,return_verified,Zero size returns the zero in EAX; the other path preserves EAX from allocator slot 0 through the exception frame epilogue
+ShineEng,10130670,CMemoryPool::GetAllocationSize,identified,Slot 0x14 of 1015bd94 extracts the upper two address bytes and selects the allocation metadata used by 1012fd10 and 1012ff50
+ShineEng,10130670,CMemoryPool::GetAllocationSize,return_verified,EAX receives zero for null or the requested bytes for direct allocations or the block size at table +8 for pooled allocations
+ShineEng,10130670,CMemoryPool::GetAllocationSize,behavior_understood,The 53-byte GetAllocationSize in decomp/src/ShineEng/memory_pool.cpp uses the large-allocation sentinel at this+0x250 and assumes valid metadata for nonzero addresses
 ShineEng,1001a1f0,CClientEngineState::ClientShutdownSoundAndMemory,behavior_understood,docs/file-formats/SDM.md Game context: forwards the reset mode to ClearGameMemory when clearing a remote level
 ShineEng,1001af90,ClientStopDemoPlayback,behavior_understood,docs/file-formats/SDM.md Framing: closes the shared file and clears the playback flag
 ShineEng,1001b020,CClientEngineState::ClientWriteDemoMessage,behavior_understood,docs/file-formats/SDM.md Framing: writes length plus payload to the demo file and flushes
