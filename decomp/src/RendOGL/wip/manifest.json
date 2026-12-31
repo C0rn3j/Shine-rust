@@ -499,6 +499,95 @@
       "primary": false,
       "baseline_diffs": 1812,
       "notes": "1861/2014B (-153B, 10.0%); Q3 tr_curve.c R_SubdividePatchToGrid; includes dual OGL_CATCH handlers; initial WIP extraction."
+    },
+    {
+      "source": "window_mode_wip.cpp",
+      "name": "OGLRenderer::SetWindowsDisplayModeAndCreateWindow",
+      "va": "0x2007a720",
+      "end_va": "0x2007adcd",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "symbol": "?SetWindowsDisplayModeAndCreateWindow@OGLWindowModeRenderer@@QAEHHII@Z",
+      "primary": true,
+      "baseline_diffs": 1271,
+      "notes": "1222/1709B (-487B, 25.6%); Q2 VID_CreateWindow / Q3 GLW_SetMode + PrintCDSError (CRender3DOpenGL::mfCreateWindow); LogCDSError helper needs inlining/duplication in both switch blocks; includes dual OGL_CATCH handlers."
+    },
+    {
+      "source": "q3_renderer_wip.cpp",
+      "name": "DeformVerticesAlongNormalsWave",
+      "va": "0x200432f0",
+      "end_va": "0x200437fc",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "_DeformVerticesAlongNormalsWave",
+      "primary": true,
+      "baseline_diffs": 1104,
+      "notes": "712/1292B (-580B, 14.6%); Q3 tr_shade_calc.c RB_CalcDeformVertexes; table pointer factored instead of duplicated sin/square/triangle loops; initial WIP extraction."
+    },
+    {
+      "source": "q3_renderer_wip.cpp",
+      "name": "OGLRenderer::SampleWorldAndDynamicLightingAtPoint",
+      "va": "0x20049420",
+      "end_va": "0x20049c2c",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?SampleWorldAndDynamicLightingAtPoint@OGLQ3RendererHelpers@@QAEXPAM@Z",
+      "primary": false,
+      "baseline_diffs": 1426,
+      "notes": "2039/2060B (-21B, 30.8%); Q3 tr_light.c R_SetupEntityLightingGrid; initial WIP extraction."
+    },
+    {
+      "source": "q3_renderer_wip.cpp",
+      "name": "OGLRenderer::BuildPortalOrMirrorCoordinateFrames",
+      "va": "0x2004aa00",
+      "end_va": "0x2004aec1",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?BuildPortalOrMirrorCoordinateFrames@OGLQ3RendererHelpers@@QAEHPAUOGLClientEffect@@HPAUOGLPortalOrient@@1PAH@Z",
+      "primary": false,
+      "baseline_diffs": 975,
+      "notes": "1090/1217B (-127B, 19.9%); Q3 tr_main.c R_GetPortalOrientations; initial WIP extraction."
+    },
+    {
+      "source": "q3_renderer_wip.cpp",
+      "name": "OGLRenderer::BuildPortalViewState",
+      "va": "0x2004aed0",
+      "end_va": "0x2004b24a",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?BuildPortalViewState@OGLQ3RendererHelpers@@QAEHPAUOGLPortalSurfaceGroup@@HPAUOGLViewState@@1@Z",
+      "primary": false,
+      "baseline_diffs": 798,
+      "notes": "693/890B (-197B, 10.3%); Q3 tr_main.c R_MirrorViewBySurface; initial WIP extraction."
     }
   ]
 }
