@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "7a19b956b1beabbd9b8866543e05a5474f26f257",
+  "revision": "b0ea39fda95327a461832d776b365b40a61cbf8a",
   "targets": [
     {
       "name": "RendOGL",
@@ -21751,6 +21751,58 @@
               "raw_matched_bytes": 432,
               "masked_matched_bytes": 510,
               "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/object_lights.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "TransformDynamicLightsToObjectSpace",
+              "va": "0x20047be0",
+              "end_va": "0x20047c9e",
+              "orig_bytes": 190,
+              "comp_bytes": 190,
+              "raw_matched_bytes": 166,
+              "masked_matched_bytes": 190,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/effector_buffers.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "BeginEffectorRenderBuffers",
+              "va": "0x2006f980",
+              "end_va": "0x2006fbb2",
+              "orig_bytes": 562,
+              "comp_bytes": 562,
+              "raw_matched_bytes": 358,
+              "masked_matched_bytes": 562,
+              "reloc_bytes": 204,
               "exact": true,
               "status": "match"
             }

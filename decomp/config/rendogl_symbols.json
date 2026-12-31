@@ -12403,6 +12403,46 @@
           "end_va": "0x2007557e"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/object_lights.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "TransformDynamicLightsToObjectSpace",
+          "symbol": "_TransformDynamicLightsToObjectSpace",
+          "va": "0x20047be0",
+          "end_va": "0x20047c9e"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/effector_buffers.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "BeginEffectorRenderBuffers",
+          "symbol": "_BeginEffectorRenderBuffers",
+          "va": "0x2006f980",
+          "end_va": "0x2006fbb2"
+        }
+      ]
     }
   ]
 }
