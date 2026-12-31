@@ -1112,60 +1112,6 @@ extern "C" CEntity* SortEnemyEntitiesByDistance(float* pos, CEntity* self) {
 
 extern "C" NetworkCvar g_cvar_ai_trace_stats;
 void RecordStringAndValueOccurrence(char*, int);
-extern "C" float EvaluateBotDeviationStepCost(float* origin, float* step, CEntity* pass) {
-    float below[3], half[3], maxs[3], mins[3], end[3], start[3];
-    float gravity = g_cvar_sv_gravity.numericValue;
-    CopyPosition(start, origin);
-    start[2] += 18;
-    mins[0] = -16;
-    mins[1] = -16;
-    mins[2] = 0;
-    maxs[0] = 16;
-    maxs[1] = 16;
-    maxs[2] = 64;
-    half[0] = step[0] * 0.5f + start[0];
-    half[1] = step[1] * 0.5f + start[1];
-    half[2] = step[2] * 0.5f + start[2] - gravity * 0.125;
-    end[0] = start[0] + step[0];
-    end[1] = start[1] + step[1];
-    end[2] = start[2] + step[2];
-    end[2] -= gravity * 0.5;
-    CopyPosition(below, end);
-    below[2] -= 300;
-    char* file = "F:\\prejects\\shine2\\ShineDll\\engine\\server\\game\\gameobjects\\bots\\botaiprocedures\\DeviationFromRocketsOProcs.cpp";
-    if (g_cvar_ai_trace_stats.integerValue) RecordStringAndValueOccurrence(file, 1564);
-    ServerTraceResult trace = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(
-        start, mins, maxs, end, pass, 0x103, 0);
-    if (trace.startSolid || trace.fraction < 0.75) return 1000000;
-    if (g_cvar_ai_trace_stats.integerValue) RecordStringAndValueOccurrence(file, 1570);
-    trace = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(
-        half, mins, maxs, below, pass, 0x103, 0);
-    if (trace.startSolid || trace.fraction == 1) return 1000000;
-    float cost = 0;
-    CReferenceMap& graph = g_sServerCollisionWorld.waypointGraph;
-    graph.ScanNearbyNavigationTargets(origin, step, g_ppServer_entities[0]);
-    if (graph.sampleCount > 0) {
-        int visible = 0;
-        for (int i = 0; i < graph.sampleCount; ++i) {
-            CBotTrajectorySample* sample = &graph.trajectory[i];
-            if (origin[2] - 160 > sample->position[2]) {
-                if (!visible) cost += 6;
-                break;
-            }
-            if (sample->candidateCount <= 0) continue;
-            if (sample->candidates[0]->triggerCount && sample->candidates[0]->triggers[0]->className &&
-                !_stricmp(sample->candidates[0]->triggers[0]->className, "trigger_hurt")) {
-                cost += 1;
-                continue;
-            }
-            if (graph.CheckWaypointLineOfSightToPoint(sample->candidates[0]->origin, 0, 0)) {
-                if (sample->candidates[0]->hasWater) cost += 4;
-                ++visible;
-            }
-        }
-    }
-    return cost;
-}
 
 extern "C" void EvaluateGrenadeDeviationDistancesWithGravity(CIdealCircumstance*, float*, float, float*, float*, float*);
 extern "C" void EvaluateRocketDeviationDistancesWithGravity(CIdealCircumstance*, float*, float, float*, float*, float*);

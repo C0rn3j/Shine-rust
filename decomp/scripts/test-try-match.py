@@ -560,33 +560,48 @@ class TryMatchTests(unittest.TestCase):
         self.assertEqual(rep["unmatched_orig"][0]["orig_slot"], "[ebp-0x10]")
 
     def test_structural_score_and_stack_slots_real_wips(self):
-        wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"
-        step_src = wip_dir / "ideal_bot_step_wip.cpp"
+        src_dir = try_match.DECOMP_ROOT / "src" / "ShineEng"
+        wip_dir = src_dir / "wip"
+        step_src = src_dir / "ideal_bot_step.cpp"
         step_spec = try_match.resolve_target("ShineEng", va=0x100d2a20, end_va=0x100d6774)
         step_res = try_match.eval_variants(
             [("step", step_src)],
             step_spec,
             flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-            include_dirs=[wip_dir / "include"],
             score_mode="struct",
         )[0]
         self.assertIsNone(step_res.error)
-        self.assertEqual(step_res.masked_diffs, 44)
-        self.assertIsNotNone(step_res.struct_diffs)
-        self.assertLess(step_res.struct_diffs, step_res.masked_diffs)
-        self.assertGreater(step_res.struct_pct, 99.0)
+        self.assertEqual(step_res.masked_diffs, 0)
+        self.assertTrue(step_res.exact)
 
-        ai_src = wip_dir / "ai_other_deviation_wip.cpp"
+        adv_src = wip_dir / "ideal_bot_advance_wip.cpp"
+        adv_spec = try_match.resolve_target("ShineEng", va=0x100de9f0, end_va=0x100dff55)
+        adv_res = try_match.eval_variants(
+            [("advance", adv_src)],
+            adv_spec,
+            flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+            include_dirs=[wip_dir / "include"],
+            score_mode="struct",
+        )[0]
+        self.assertIsNone(adv_res.error)
+        self.assertIsNotNone(adv_res.struct_diffs)
+        self.assertLess(adv_res.struct_diffs, adv_res.masked_diffs)
+        self.assertGreater(adv_res.struct_pct, 97.0)
+
+        ai_src = src_dir / "ideal_other_deviation.cpp"
         ai_spec = try_match.resolve_target("ShineEng", va=0x100ac8a0, end_va=0x100add34)
         ai_flags = ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHc-"]
         with tempfile.TemporaryDirectory(prefix="test-stack-slots-") as td:
             ai_res = try_match.eval_variants(
                 [("ai_other", ai_src)],
                 ai_spec,
+                symbol="_AICallback_OTHER_Deviation_Think",
                 flags=ai_flags,
                 work_dir=Path(td),
             )[0]
             self.assertIsNone(ai_res.error)
+            self.assertEqual(ai_res.masked_diffs, 0)
+            self.assertTrue(ai_res.exact)
             cod = try_match.emit_facs(ai_src, flags=ai_flags, symbol_substr=ai_res.symbol)
             orig = try_match.load_target_bytes(ai_spec)
             funcs, relocs = diff_func.parse_obj_functions(Path(ai_res.obj_path))
@@ -599,13 +614,11 @@ class TryMatchTests(unittest.TestCase):
                 cod,
             )
             by_slot = {r["comp_slot"]: r for r in rep["slots"]}
-            self.assertEqual(by_slot["[ebp-0x44]"]["status"], "PERM")
-            self.assertEqual(by_slot["[ebp-0x44]"]["primary_orig"], "[ebp-0x40]")
-            var_names = [v["name"] for v in by_slot["[ebp-0x44]"]["vars"]]
+            self.assertEqual(rep["counts"]["perm"], 0)
+            self.assertEqual(rep["counts"]["split"], 0)
+            self.assertEqual(by_slot["[ebp-0x40]"]["status"], "MATCH")
+            var_names = [v["name"] for v in by_slot["[ebp-0x40]"]["vars"]]
             self.assertTrue(any("danger" in n for n in var_names), var_names)
-            self.assertEqual(by_slot["[ebp-0x30]"]["status"], "SPLIT")
-            split_vars = [v["name"] for v in by_slot["[ebp-0x30]"]["vars"]]
-            self.assertTrue(any(n.startswith("$T") for n in split_vars), split_vars)
 
 
 if __name__ == "__main__":

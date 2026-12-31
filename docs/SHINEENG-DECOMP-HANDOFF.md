@@ -10,17 +10,19 @@
   - MASM: `prod=0x000c build=7291` (`count=9`) -> `decomp/tools/msvc6.4/Bin/ml.exe` (MASM 6.15)
   - Other Rich entries: `prod=0x000b build=8797` (3), `prod=0x000e build=7299` (3), `prod=0x000a build=8797` (4), `prod=0x0004 build=8797` (2), `prod=0x001c build=8830` (2), `prod=0x0004 build=8168` (4), `prod=0x0013 build=8034` (17), `prod=0x0005 build=8447` (1), `prod=0x000a build=8799` (1), `prod=0x0006 build=1735` (1), `prod=0x0004 build=8447` (8)
 - **Verified metrics:**
-  - `diff_func.py --target ShineEng --write-progress --only-diffs`: **5,703/5,703** configured functions, **1,283,026/1,283,026 B (100.0%)**
-  - `verify_shineeng.py`: `5703 functions, 1283026 bytes identical after 64671 fixups; 13232 unwind code bytes, 263860 data bytes, 5 exports mapped; 450/450 CRT initializers in order; 56510/57762 PE HIGHLOW sites verified`
+  - `diff_func.py --target ShineEng --write-progress --only-diffs`: **5,705/5,705** configured functions, **1,303,994/1,303,994 B (100.0%)**
+  - `verify_shineeng.py`: `5705 functions, 1303994 bytes identical after 65327 fixups; 13252 unwind code bytes, 264160 data bytes, 5 exports mapped; 450/450 CRT initializers in order; 57047/57762 PE HIGHLOW sites verified`
   - `link_shineeng.py --partial`:
     - `.text`: `1,344,272 / 1,396,736` file bytes
     - `.rdata`: `72,880 / 73,728` file bytes
     - `.data`: `212,932 / 212,992` file bytes (**0 nonzero gaps remaining!** only the 3 zero-only holes = 60 B)
     - `.rsrc`: `8,192 / 8,192` file bytes
     - `.reloc`: `28,376 / 147,456` file bytes (reserved zero-filled space; encoder already verified 1:1 given the original 57,762 site list)
-    - **Total:** `1,670,748 / 1,843,200` file bytes (**90.6%**), `56,545 / 57,762` HIGHLOW sites, **31 gaps remaining**
-  - `python3 decomp/scripts/try_match.py --wip --check-regression`: **10/10 compiled, 0 ERR, 0 MATCH, 0 regression(s) vs baseline** (9 primary + 1 alt draft)
+    - **Total (latest):** `1,692,076 / 1,843,200` file bytes (**91.8%**), `57,082 / 57,762` HIGHLOW sites, **21 gaps remaining** (`.text` `1,365,296 / 1,396,736`, `.rdata` `73,184 / 73,728`; per-section lines above predate this)
+  - `python3 decomp/scripts/try_match.py --wip --check-regression`: **8/8 compiled, 0 ERR, 0 MATCH, 0 regression(s) vs baseline** (7 primary + 1 alt draft)
+  - **Latest integration:** `CIdealWorld::StepBotNavigationPath` (`src/ShineEng/ideal_bot_step.cpp`) and `AICallback_OTHER_Deviation_Think` + `EvaluateBotDeviationStepCost` (`src/ShineEng/ideal_other_deviation.cpp`, moved out of `ideal_actor_callbacks.cpp`, no `FpoContext0`). `ideal_object.h` gained `AdvanceBotWaypointIndex()`; that header change flipped a scheduling tie in `DumpIdealWorldStateToLogFile`, fixed by dropping the unused `network_schedule.h` include from `ideal_world_dump.cpp`.
 - **Recent commits** (`origin/main` is at `a2608621`; commits after it are local only, not pushed):
+  - `9cfbb341` `decomp: add stack/register structural diffing and /FAcs slot report` (`--score-mode`/`--diff-mode {raw,stack,struct}` in `try_match.py`/`auto_search.py`, PE/call/tail-jmp `orig` reloc masking, `decomp/scripts/stack_slots.py`, 5 new tests in `test-try-match.py` — 18/18 passing; uncommitted doc updates in `decomp/MSVC6-BEHAVIOR.md` and `docs/SHINEENG-DECOMP-HANDOFF.md`)
   - `e61f7488` `scripts: Update decomp` (`auto_search.py` + `try_match.py` default `jobs = os.cpu_count()`)
   - `18dc626d` `docs: Update docs`
   - `42fcc8fc` `docs: Update decomp docs`
@@ -47,6 +49,12 @@
   - `python3 decomp/scripts/try_match.py --wip --check-regression` runs all 14 drafts in `decomp/src/ShineEng/wip/manifest.json` and checks against recorded baselines.
   - `try_match.py --flags` **replaces** default flags — always pass the full flag string (e.g., `--flags "/nologo /c /O2 /G5 /GX /EHc-"`).
   - `try_match.py -I decomp/src/ShineEng/wip/include` builds a runtime overlay over live headers (only the modified `ideal_object.h` lives in `wip/include/`), taking priority over live `decomp/src/ShineEng` so quoted includes resolve transitively.
+  - **Structural/stack diff & `/FAcs` slot tooling (`9cfbb341`):**
+    - `try_match.py --score-mode {raw,stack,struct}` and `--diff-mode {raw,stack,struct}` normalize stack displacements, branch targets, and GP registers with offset-independent original PE HIGHLOW + `call rel32` + tail `jmp rel32` + `fs:0x0` masking (scores all 9 WIPs structurally in ~0.62s via `wibo`).
+    - `scripts/stack_slots.py` (also `try_match.py --stack-report [--all-slots]`) parses VC6 `/FAcs` listings, aligns compiled vs original stack slots, classifies `MATCH`/`PERM`/`SPLIT`/`MERGE`/`ONLY_COMP`/`ONLY_ORIG`, reports `Sz`/`Refs`/`Dens`/`Span`, and prints per-variable breakdowns (~0.2s/func).
+    - **2 small `try_match.py` bugs to fix next:**
+      1. Trailing 4-byte-aligned relocation-covered switch jump tables in `.text` (`+3d1c..+3d53` in `ideal_bot_step`, `+1468..+1493` in `ai_other_deviation`, `+0bd0..+0bfa` in `ai_rl_deviation`) are disassembled as bogus x86 instructions in `classify_diff` / `score_structural`, inflating `struct_diffs` (e.g. `struct=19` even on `exact=True` `ideal_bot_step`).
+      2. In `classify_diff`, `_mask_reloc_pair` runs at raw byte offsets even when `diff_mode in ("stack", "struct")` and `spec is not None`, corrupting `orig` masking whenever `comp` has a size delta (skip `_mask_reloc_pair` and rely on `apply_orig_reloc_mask` in `stack`/`struct` modes).
   - **Opt-in VC6 PCH support (`2eaee3bf`) + `wibo` runner + pure-Python COFF parser:** pass `--pch-stop <header>` on CLI or `pch_stop="<header>"` to `try_match.eval_variants(...)` for multi-variant sweeps sharing an identical preamble through a common header. `diff_func.parse_obj_functions` now parses COFF `.obj` files in pure Python (345/345 identical to `objdump`, `0.056s` single-core vs `0.559s` 16-core `objdump`), and `try_match.py`/`auto_search.py` default `--runner` (`DECOMP_RUNNER`) to `auto` (preferring `wibo`, capping `/Yu` PCH batches at `WIBO_MAX_PCH_BATCH = 16` for `decompals/wibo#186`, and caching `/Yc` PCHs across waves in `auto_search.py`). Measured 256-variant wave speedups: `rules` `107 -> 317 var/s` (71–80% CPU), `advance` `141 -> 437 var/s` (68–70% CPU), `walk` `213 -> 1,059 var/s` (45–58% CPU). `scripts/build.py` still uses `wine`.
   - `ERR` output now prints the first lines of `CL.EXE` diagnostics; `--end-va` warns on trailing `0x90` NOP padding (`ideal_bot_aim_wip.cpp` unpadded end is `0x100d1b1c` vs padded `0x100d1b20`).
   - **Python harness gotchas:**
@@ -59,9 +67,9 @@
   - Isolated snapshot: `/tmp/opencode/shineeng.VBQ8nA/repo/decomp/` (sync updated `shineeng_{symbols,addresses}.json` when integrating).
   - `decomp/tools/shineeng-crt/msvcrt.lib` is gitignored and present in both live and isolated trees.
 
-## 3. Complete Inventory of All 31 Remaining Linker Gaps
+## 3. Complete Inventory of Remaining Linker Gaps (21 as of latest link; sections below partly predate it)
 
-### 3.1 All 9 Remaining C++ Functions (8 `.text` gaps, `52,320` B incl. padding)
+### 3.1 Remaining C++ Functions (7 left; rows 5 and 6 below are now MATCHED & INTEGRATED)
 
 Ordered by proximity to exact match (verified live via `try_match.py --wip --check-regression`):
 
@@ -71,8 +79,8 @@ Ordered by proximity to exact match (verified live via `try_match.py --wip --che
 | 2 | `AICallback_RL_Deviation_Think` | `0x100ab380..0x100abf7c` (3,068 B) | **10** (99.7%) | `ai_rl_deviation_wip.cpp` | `/O2 /G5 /GX /EHc-` |
 | 3 | `CIdealWorld::FindBotPathToTargetList` | `0x100dbe50..0x100dc4a8` (1,624 B) | **13** (99.2%) vol; **19** plain | `ideal_bot_target_list_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154260`/`0x10163968` |
 | 4 | `ServerExtractMapNameAndIntermissionSpawn` | `0x10055b10..0x10055ef7` (999 B) | **19** (98.1%) | `server_map_extract_wip.cpp` | `/O2 /G5 /GX`, EH `0x10152ff0`/`0x10160640` |
-| 5 | `CIdealWorld::StepBotNavigationPath` | `0x100d2a20..0x100d6774` (15,700 B) | **44** (99.7%) | `ideal_bot_step_wip.cpp` (`-I decomp/src/ShineEng/wip/include`) | `/O2 /G5 /GX`, EH `0x10154210` |
-| 6 | `AICallback_OTHER_Deviation_Think` | `0x100ac8a0..0x100add34` (5,268 B) | **116** (97.8%, **exact size**) | `ai_other_deviation_wip.cpp` (requires `FpoContext0` helper) | `/O2 /G5 /GX /EHc-`, EH `0x10153c70`/`0x10162430` |
+| 5 | `CIdealWorld::StepBotNavigationPath` | `0x100d2a20..0x100d6774` (15,700 B) | **0 (100.0%, `MATCH`)** saved in WIP — ready to integrate! | `ideal_bot_step_wip.cpp` (`-I decomp/src/ShineEng/wip/include`) | `/O2 /G5 /GX`, EH `0x10154210` |
+| 6 | `AICallback_OTHER_Deviation_Think` | `0x100ac8a0..0x100add34` (5,268 B) | **0 (100.0%, `MATCH`)** saved in WIP — ready to integrate! | `ai_other_deviation_wip.cpp` (standalone uses `FpoContext0`; real TU replaces it with `EvaluateBotDeviationStepCost`) | `/O2 /G5 /GX /EHc-`, EH `0x10153c70`/`0x10162430` |
 | 7 | `CIdealWorld::AdvanceBotWaypointIndex` | `0x100de9f0..0x100dff55` (5,477 B) | **118** (97.8%) | `ideal_bot_advance_wip.cpp` (`-I decomp/src/ShineEng/wip/include`) | `/O2 /G5 /GX` |
 | 8 | `CIdealWorld::FindBotLedgeDropPath` | `0x100daad0..0x100dbe41` (4,977 B) | **3,109** (37.5%, **exact size**) | `ideal_bot_ledge_drop_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154240`/`0x101638f0` |
 | 9 | `CIdealWorld::UpdateBotMovementAndAimControls` | `0x100ce580..0x100d1b1c` (13,724 B unpadded; `0x100d1b20` incl. 4 `0x90` pad bytes) | **10,394** (24.3%, **exact size** unpadded); **11,687** (14.9%, `+4 B` alt) | `ideal_bot_aim_wip.cpp`; `ideal_bot_aim_exact_size_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154210` |
@@ -123,6 +131,7 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
    - Removing `static_cast<CIdealObject* volatile&>(obj)` at line 142 (`plain_head.cpp`) fixes the prologue 100%, leaving `+0000..+07d6` and `+0804..+0bcf` 100% exact, and isolates all 32 diffs (`first=+0x377`) to `+07d7..+0803`: VC6 inserts `mov ebx, [esp+0x6c]` on the fall-through edge before `cmp ebp, 1` (`hoist_candidate_reloads.c`) instead of keeping `obj` spilled and reloading `[esp+0x70]` into `edi` at `+07e6` and `+0809`.
    - Compared against 100%-matched sibling `AICallback_GL_Deviation_Think` in `src/ShineEng/ideal_evasion.cpp` (same flags `/O2 /G5 /GX /EHc-`, zero `volatile`, uses `goto apply;` on `action = 3` and inner `float blast, closest, delay;` declarations): removing both `volatile` casts gives `3060 B (-8 B), 760 diffs` (with or without inner decls), and adding `goto apply;` on `action = 3` gives `3072 B (+4 B), 1625 diffs`.
    - Exhausted: `msvc6.5`, `rl36.py` (2,049 variants), 24 variants in `rl_b1`, and 22 variants in `rl_b2` (inline/forceinline helpers with/without volatile, `action != 1`, delayed `volatile` inside `if (list)`, `delay = 2` after counter).
+   - **Latest `MSVC6-decomp` finding:** `a3_goto` (`if (blast > 200 && closest > 64) { action = 3; goto apply; }`) drops `StrDiff` from 39 → **15** (better than baseline's 18, though +4 B); full verified `volatile`/`sched_make_barrier`/`hoist_candidate_reloads` rules in [decomp/MSVC6-BEHAVIOR.md](../decomp/MSVC6-BEHAVIOR.md).
 
 4. **`FindBotPathToTargetList` (`0x100dbe50..0x100dc4a8`, 1,624 B, 13 diffs vol / 19 diffs plain):**
    - Current WIP draft (`ideal_bot_target_list_wip.cpp`, `1624/1624 B`, 13 diffs) uses `volatile int` cast:
@@ -136,6 +145,7 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
    - **New root-cause finding:** plain non-volatile `CWaypointNode* node = frontier[current][p];` (`plain_2d`) compiles to **exact `1624/1624 B (+0)` and 19 diffs** (`+0000..+011c` and `+013e..+0658` are 100% byte-for-byte exact; `SHINE_GUARD` EH already disables LICM, so `volatile` is NOT needed for LICM).
      - All 19 diffs (`+011d..+013d`) collapse to **one register choice**: `orig` copies `p` (`edi`) into **`eax`** (`mov eax, edi`), forcing `current * 75` into **`ecx`** (`lea ecx, [eax+eax*4]`), which via WAR dependencies locks `mov eax, edi; xor edi, edi` to `+0126..+0128` and leaves `eax` free for `+0134: xor eax, eax; mov al, [ebx+0xfd]; cmp edi, eax`. `plain_2d` copies `p` into `ecx` (`mov ecx, edi`).
    - Exhausted: `msvc6.5`, `be50_b1` (38), `be50_b2` (31), `be50_b3` (16), plus all non-volatile indexing forms (`plain_2d`, 1D, `row_ptr`, `struct Row`, `typedef Row`, `FrontierAt`, outer `j/p/node/other`, `while p`, `p++`, `unsigned current`, `n > p`, `neighborCount > j`, `c*75*4`, `c*15*20`, `c*3*25*4`, splicing into `ideal_descent_search.cpp`).
+   - **Latest `MSVC6-decomp` finding:** `g_local_rotation_cursor` resets once per function and advances on scaled `LEA`s (`[eax+eax*4]`), explaining the `{eax, ecx}` flip at `+0x11d..+0x136` (see [decomp/MSVC6-BEHAVIOR.md](../decomp/MSVC6-BEHAVIOR.md)).
 
 5. **`ServerExtractMapNameAndIntermissionSpawn` (`0x10055b10..0x10055ef7`, 999 B, 19 diffs):**
    - `server_map_extract_wip.cpp` (`999/999 B`, 19 diffs, improved `32 -> 26 -> 20 -> 19`).
@@ -146,42 +156,37 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
      - 2x2x2 matrix between `wip` (19 diffs, 999 B) and `map_w1vc_ftmx.cpp` (282 diffs, 995 B): `ReadMapEntity` + `char* volatile&` keeps `counts[3]=esi, current/_stricmp=edi` (`999 B`), while `while(1)` or non-volatile `text` swaps `esi<->edi` (`995 B`). Non-volatile `while (text)` reproduces `orig`'s exact `counts[0]=ebp` and `__$EHRec$` sharing `counts[3]`'s zero reg, plus callee-saved `text`, but inverts the loop test to the bottom (`991 B`).
    - Confirmed `memset(counts, 0, sizeof(counts))` is genuine (explicit `counts[0..3]=0` shrinks `-8 B` to `991 B`).
    - Exhausted: `msvc6.5`, all 24 `TYCF` decl/init perms, `split_text_*`, `allow_before_T_*`, `ReadMapEntity` pointer/ref/bool variants (`rme4_*`), `MapCursor`, `ReadNext`, `while(1)`/`for(;;)`/`do..while`/`while(char* cur=text)`/`register`, `vfound`/`vtypes`, splicing into `server_map_lifecycle.cpp`, `/EHc-`.
+   - **Latest `MSVC6-decomp` finding:** moving `text` after `found`/`types`/`counts` cuts `StrDiff` 4 → **2** (99.6%), leaving only `edi` vs `ebp` on `counts[0]` and `ebx` vs `esi` on `__$EHRec$ = 0` (`late_register_value_cse.c` LIFO value stack; see [decomp/MSVC6-BEHAVIOR.md](../decomp/MSVC6-BEHAVIOR.md)).
 
 6. **`AICallback_Walk_GetTargetsFild` (`0x100bb610..0x100bbcc8`, matched):**
    - `decomp/src/ShineEng/ai_walk_targets.cpp` selects the waypoint pointer inside each random-choice branch. Merging the branches on an integer index instead changes register allocation as early as `+0x4f`.
    - Copy the chosen origin through a three-float temporary, set `moveTo`, then copy to `point` and assign `waypoint`. Both copies use X/Y/Z order. The history shift uses ordinary integer locals. With `ideal_classes.h` and `guard.h`, VC6 also orders the fallback loads at `+0x2a5` and `+0x2a8` correctly.
 
-7. **`CIdealWorld::StepBotNavigationPath` (`0x100d2a20..0x100d6774`, 15,700 B, 44 diffs):**
-   - `ideal_bot_step_wip.cpp` requires `-I decomp/src/ShineEng/wip/include` (adds `bool AdvanceBotWaypointIndex();` to `ideal_object.h`).
-   - Exact size `15700/15700 (+0)`, 40 hunks (39 `stack-slot` + 1 `codegen` jump table at `+3d1c`).
-   - Original DLL has **0 refs** to `[ebp-0x34]`. Slot comparison:
-     - orig: `-0x14=inv@376`, `-0x18=midSpeed@303`, `-0x20=inv@306`, `-0x68=down`, `-0x6c=radius`, `-0x70=up`, `-0x74=step`, `-0x34=EMPTY`.
-     - `ideal_bot_step_wip.cpp`: `-0x68=midSpeed+up`, `-0x6c=down`, `-0x70=step`, `-0x74=radius`, `-0x18=inv@306`, `-0x20=inv@376`, `-0x34=EMPTY`.
-   - **Major breakthrough on `inv@375` (`+11dd..+1206`):**
-     - Disassembly of `ShineEng.dll` at `0x100d3bed..0x100d3c29` proved `orig` stores `_square` at `[ebp-0x14]`, `_bits` at `[ebp-0x20]` (`3 x fmul [ebp-0x20]`), and **`inv` at `[ebp-0x14]`** (`fst [ebp-0x14]; fld [ebp-0x14]; fmul [ebp-0x14]`), NOT `float& inv = *(float*)&bits;`.
-     - Changing `float& inv = *(float*)&bits;` to `float inv = *(float*)&bits;` (`split_vi`) immediately lands **all three upper slots 100% exact** (`-0x14=_inv$7428`, `-0x18=_midSpeed$6879`, `-0x20=_bits$7403+_bits$7427`), and `{down, radius, step}` in exact relative order.
-     - Only 2 remaining issues in `split_vi`:
-       1. `_up$7095` packs into `-0x34` alongside `_bits$7314, $T7332, $T7348, _inv$6867` (shifting `_firstPass` from `-0x31` to `-0x35` and `-0x48..-0x74` down 4 B). `mid_local_no_up` keeps them in `-0x18` alongside `_midSpeed$6879` with NO `-0x34`. Verified `case Point:` really constant-folds `18.0f` (`ds:0x10157e8c` at `0x100d5708/0x100d5787/0x100d5812`): replacing `dz < up` with `dz < 18` moves `up = 18` inside `case Environment:` (`-8 B`).
-       2. `float inv = *(float*)&bits;` adds `+2 B` (+2 B jump-table align = `+4 B`) ONLY at line 789 (`+38c5`, `case Jump:`), where `orig` emits `fld st(0); fmulp st(2), st; fmul [ebp-0xec]` instead of `fxch st(1); fmul st, st(1); fxch st(1); fld [ebp-0xec]; fmul st, st(1)`.
-   - **Follow-up `MSVC6-decomp/c2/frame/` contradictions confirmed:**
-     - Full `orig` `[ebp-0x10..-0x80]` instruction histogram: `-0x14: 102`, `-0x18: 74`, `-0x20: 35`, **`-0x34: 0`**, `-0x68 (down): 10`, `-0x6c (radius): 8`, `-0x70 (up): 6`, `-0x74 (step): 8`. (With `u_val`: `-0x18` drops from `73` to `58` because `_bits$7314, $T7332, $T7348, _inv$6867` [15 refs] scan backwards in `join_or_create_stack_slot.c` and hit `_up$7095` [6 refs] at `-0x34` before `_obstacle$6884` [7 refs] at `-0x18`.)
-     - Because `sort_stack_slots_by_density.c` sorts strictly descending by `(refs * 1000) / size` (`<` comparison, **before** `jump_optimize`/`late_register_value_cse` per `compile_functions.c:275-309`), a 4 B slot with `refs=6` (`up`) cannot sort ahead of `refs=8` (`step`) unless `_up`'s slot had `>= 8` IR refs at `stack_frame_layout_pass` (or `_step` had `<= 6`).
-     - Tested ~30 clean `FastNormalize`/`InverseLength` variants using `float inv = *(float*)&bits;`: `+0000..+38c5` (3,923 insns) and `-0x14/-0x18/-0x20` (`35/35` refs) match `orig`, but `+38c5` (`case Jump:`) always emits `fxch st(1); fmul st, st(1)` (`15704 B, +4 B`) or `-4 B` / `12,337 diffs`; only `float& inv = *(float*)&bits;` emits `orig`'s `fld st(0); fmulp st(2), st; fmul [ebp-0xec]` (`15700 B`). (`v_up_down_if_ladder_pt` hit `15700 B` only via unrelated `+2 B` growth in `case Point:`, `2768 diffs`, `first=0x1fa3`.)
-     - Tested 16+ `upLim` scope/ref-count variants (`top_decl`, `top_init`, `before_for`, `pt_if_grounded_up`, `down_neg_up_init`, `env_dup_up`, `env_swap_order`, `pt_all_up`, `up_eq_18_both`, `step_fn_top`, `up_set_18_in_env`, `up_set_18_in_pt`, `all_18_to_up`, `up_set_18_if_neg_g`) plus unfactored `case Environment:` (`+92 B`): none moved `_upLim` out of `-0x34` (`r_up_set_18_in_env` changed `221 -> 280` diffs with the exact same slot table).
-   - Exhausted: `step_b1` (38 decl perms), `step_b2` (21 local/reuse variants; `mid_eq_down` = 194 diffs), `step_b3` (25 `FastNormalize` variants), all decl orderings of `up/down/radius/step/midSpeed` (`top`/`for`/`before_for`/`at_retry`/`at_wait`/`at_mover`/`inv258_before_if`/`jump_uses_up_down`/`pt_neg_up`), `FastNormalize` without `sum` (`sub esp, 0x58c`, `12337 diffs`).
+7. **`CIdealWorld::StepBotNavigationPath` (`0x100d2a20..0x100d6774`, 15,700 B) — SOLVED 0 DIFFS (saved in `ideal_bot_step_wip.cpp`, ready to integrate!):**
+   - `ideal_bot_step_wip.cpp` now matches `15700/15700 B, 0 diffs, exact=True` (`145/145` stack slots exact, zero `volatile`, `/nologo /c /O2 /G5 /GX` + `-I decomp/src/ShineEng/wip/include`).
+   - **Applied 0-diff recipe:**
+     1. Remove function-top `float midSpeed;` (line 133) and make line 303 a block-local `float midSpeed = Length(owner->velocity);`.
+     2. Declare `float down, up;` immediately before `if (path.cursor > 0)` (lines 596–608) and assign `down = -64; up = 18;` on all 3 non-`break` paths (`!onGround && !inWater`, inner `else`, outer `else`), renaming `midSpeed` → `up` in `case Environment:` and `case Point:`. (`count_stack_object_references.c` counts 8 unweighted refs for `up` *before* `cross_jump` merges the 3 stores back to 1 with 0 extra bytes, packing `_up` ahead of `_obstacle` [7] and sorting at `[ebp-0x70]` between `_radius` [8] and `_step` [8].)
+     3. At line 375 (`dir[2] = 0; FastNormalize(dir);`), call a value-based helper `FastNormalizeHorizontal(float* v)`:
+        ```cpp
+        static inline void FastNormalizeHorizontal(float* v) {
+            float square = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            float half = square * 0.5f;
+            unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
+            float inv = *(float*)&bits;
+            float scale = inv * (1.5f - inv * (inv * half));
+            if (scale != 0) { v[0] *= scale; v[1] *= scale; v[2] *= scale; }
+        }
+        ```
+        This leaves all other `FastNormalize` call sites (including `case Jump:` `+38c5`) untouched with `float& inv = *(float*)&bits;`, avoiding the `+2 B` regression while landing `[ebp-0x14]`/`[ebp-0x20]` exact at line 375 (`+11ef..+1206`).
+   - **Integration checklist:** add `bool AdvanceBotWaypointIndex();` from `wip/include/ideal_object.h` into `src/ShineEng/ideal_object.h`, create `src/ShineEng/ideal_bot_step.cpp`, register in `config/shineeng_symbols.json`, remove `?StepBotNavigationPath@CIdealWorld@@QAEHXZ` from `config/shineeng_addresses.json`, and update `scripts/test-try-match.py:564` (which currently references `ideal_bot_step_wip.cpp`).
 
-8. **`AICallback_OTHER_Deviation_Think` (`0x100ac8a0..0x100add34`, 5,268 B, 116 diffs, exact size):**
-   - `ai_other_deviation_wip.cpp` (supersedes the old `+196 B` note) achieves **exact `5,268/5,268 B (+0)` and 116 diffs (97.8%)** with `/O2 /G5 /GX /EHc-` (requires the `FpoContext0` helper preceding the function).
-   - **Exact root causes:**
-     - **1:1 stack-slot identity (full `orig` vs `ours` histogram):** Every slot in `-0x14..-0x80` has identical ref counts (`_last/_pick/_delay`: 22, `_dir`: 20+37+29, `_i/_jump`: 25, `_x$9321..`: 14, `_bits/_side`: 16, `_step`: 8+8+16, `_danger`: 8, `_skill/_chance/_total`: 6, `_right`: 11, `_forward`: 11, `_value`: 5) **except** the 3 anonymous `GetIndexedFloat(3/5/4)` spill temps at `+04fc/+051b/+053a` (6 refs total):
-       - `ours`: `_action$9085` (2) + anonymous `cost` spill (10) = **`12`** at `-0x28`; `$T9427/$T9455/$T9483` (6) + `_weapon$9116` (3) + `3x GetIndexedFloat` (6) = **`15`** at `-0x30`.
-       - `orig`: `_action` + `cost` + `3x GetIndexedFloat` = **`18`** at `-0x24`; `$T9427.._weapon` = **`9`** at `-0x44`.
-       All 72 stack-slot hunks collapse to moving those 3 anonymous spill temps from `$T9427.._weapon` into `_action`+`cost` (and explaining why `orig`'s `-0x24` [18 refs] sorts ahead of `-0x28` [`_i/_jump`, 25 refs] in `sort_stack_slots_by_density.c`).
-     - **x87 isolation (`case 8` `+12d3` & `case 10` `+138d`):** Verified `bot->velocity[0]` in `case 8` (`+130f`) and `case 10` (`+13c9`) in `ours` **already match `orig`** (`fld st(0); fmul [ebp-0x60/-0x54]`). Only `ScalePoint(step, forward/right, gravity * ∓300)` immediately after `g_nAiOtherDeviationThinkLine = 0x7bf/0x7d5;` emits `fld [ebp-0x60/-0x54]; fmul st, st(1)` instead of `orig`'s `fld st(0); fmul [ebp-0x60/-0x54]`.
-     - **Owning TU confirmed:** `src/ShineEng/ideal_actor_callbacks.cpp` (right after `EvaluateBotDeviationStepCost`, `0x100ac560..0x100ac84c`). Splicing there without `FpoContext0` drops the standalone no-`FpoContext0` blowup from `5516 B (+248 B)` down to `5276 B (+8 B, 3416 diffs)` (real TU context naturally replaces `FpoContext0`, though its `InverseLength` differs slightly).
-   - Exhausted: reversing `ScalePoint` (`dir[0]*distance`), `ScaleDir`, moving `g_nAiOtherDeviationThinkLine` after `ScalePoint`/`step[2] += jump`, `NormalizeHorizontal` in cases 4–6 (`-32 B`), `NormalizeInline`, decl orderings of `action/i/step/weapon/danger/side/arrays`, `fpo_plus_invlen`, **plus 38 fresh PCH variants**:
-     - `GetIndexedFloat`/frame: `get_dbl_cast`, `get_top_decl`, `get_double` (`5268 B, 2051 diffs`), `get_expr_direct` (`-4 B`), `get_before_action`, `cost_top`, `cost_init_0`, `action_after_jump`, `action_at_if` (`5268 B, 236 diffs`, same slots), `action_after_if` (`-8 B`), `action_after_danger_chk` (`-16 B`), `action_before_switch` (`-2151 B`), `i_outside`, `i_fn_top`, `weapon_outside`, `weapon_short` (`+8 B`), `weapon_unsigned` (`+20 B`), `no_fpo` (`+248 B`), `fpo_2`.
-     - `case 8`/`case 10` x87: `scaledir`, `scaledir_step_only`, `neg_grav`, `line_after`, `inline_neg300_g`, `all_sp_dist_first`, `all_sp_dir_first`, `sp_dist_on_1`, `sp_const_dir`, `sp_forceinline`, `sp_g8_f300`, `c8_neg1`, `c8_minus_g`, `c8_scale_neg`, `paren_neg_g` (`420 diffs`), `inline_step_dist_first` (`+20 B`), `macro_g8_10` (`+20 B`), `local_d` (`+44 B`), `d_before_line` (`+44 B`), `sp_dbl_dist` (`-28 B`), `sp_local_s` (`-12 B`), `sp_swap_12` (`+24 B`), `sp_zyx` (`+64 B`), `c8_c10_no_line` (`-20 B`).
+8. **`AICallback_OTHER_Deviation_Think` (`0x100ac8a0..0x100add34`, 5,268 B) — SOLVED 0 DIFFS (saved in `ai_other_deviation_wip.cpp`, ready to integrate!):**
+   - `ai_other_deviation_wip.cpp` now matches `5268/5268 B, 0 diffs, exact=True` (standalone retains `FpoContext0`; real TU replaces it with `EvaluateBotDeviationStepCost` `748/748 B, 0 diffs, exact=True`, zero `volatile`, `/nologo /c /O2 /G5 /GX /EHc-`).
+   - **Applied 0-diff recipe:**
+     1. In `NormalizeProjectileDirection(float* dir)`, stage `float sq = dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0]; float scale = InverseLength(sq);` — eliminates all 108 stack-slot diffs (`116 → 8 diffs`, `first=+0x12d4`).
+     2. In `cases 7, 8, 9, 10`, replace `ScalePoint(step, forward/right, gravity * ±300);` with `CopyPosition(step, forward/right); ScaleVelocity(step, gravity * ±300);` — eliminates the remaining 8 x87 diffs (`8 → 0 diffs`, `exact=True`).
+     3. Move `EvaluateBotDeviationStepCost` (`0x100ac560..0x100ac84c`, keeping `g_cvar_ai_trace_stats` and `RecordStringAndValueOccurrence` decls in `ideal_actor_callbacks.cpp` for `ScoreGrenadeDeviationDirection`) into a new TU `src/ShineEng/ideal_other_deviation.cpp` directly before `AICallback_OTHER_Deviation_Think` (matching their adjacent order in original `DeviationFromRocketsOProcs.cpp`), compiled with `/nologo /c /O2 /G5 /GX /EHc-`. Delete `FpoContext0`, register both in `config/shineeng_symbols.json`, and update `scripts/test-try-match.py:579` (which currently references `ai_other_deviation_wip.cpp`).
 
 9. **`CIdealWorld::AdvanceBotWaypointIndex` (`0x100de9f0..0x100dff55`, 5,477 B, 118 diffs):**
    - `ideal_bot_advance_wip.cpp` (requires `-I decomp/src/ShineEng/wip/include`; improved `4225 -> 129 -> 123 -> 121 -> 118 diffs`, 97.8%).
@@ -255,18 +260,15 @@ Summarized in `decomp/AGENTS.md` alongside the new `auto_search.py` generic temp
 
 ### 3.3 Non-Code Gaps
 
-- **4 `.text$x` EH gaps (144 B):**
+- **3 `.text$x` EH gaps (112 B):**
   - `0x152ff0` (32 B) — `0x10055b10`
-  - `0x153c70` (16 B) — `0x100ac8a0`
-  - `0x154210` (32 B) — `0x100ce580` / `0x100d2a20`
+  - `0x154210` (16 B) — `0x100ce580`
   - `0x154240` (64 B) — `0x100daad0` / `0x100dbe50`
-- **15 `.rdata` gaps (848 B):**
-  - `0x10159ef4..0x10159f14` (32 B): `AIF_OBJ_OTHER_Deviation_Think`
-  - `0x10159f60..0x10159f6c` (12 B): literals for `0x100ac8a0`
-  - `0x1015a7fc..0x1015a83c` (64 B): `CIdeal_AI_World::mfKnockOnKeys` / `mfCheckTrace`
+- **8 `.rdata` gaps (544 B):**
+  - `0x1015a7fc..0x1015a81c` (32 B): `CIdeal_AI_World::mfKnockOnKeys`
   - `0x1015a888..0x1015a8e0` (88 B): `CIdeal_AI_World::mfBuildTraceWithDownwardsJumping` / target list
-  - `0x1015ab28..0x1015ab40` (24 B), `0x1015ab50..0x1015ab60` (16 B), `0x1015ab70` (`62500.0f`), `0x1015ab7c` (`double 0.00020996...`), `0x1015ab88` (`54.0f`), `0x1015ab90` (`86.0f`), `0x1015abc0` (`double 0.01`)
-  - EH data: `0x10160640` (40 B), `0x10162430` (104 B), `0x101637b8` (208 B), `0x101638f0` (232 B)
+  - `0x1015ab28..0x1015ab40` (24 B), `0x1015ab50..0x1015ab60` (16 B), `0x1015abc0..0x1015abc8` (`double 0.01`)
+  - EH data: `0x10160640` (40 B), `0x101637b8..0x10163820` (104 B), `0x101638f0..0x101639d8` (232 B)
 - **0 nonzero `.data` gaps** (all 4 gaps previously owned by `0x100516a0` are closed!)
 - **3 zero-only `.data` holes (60 B, verified 100% zero in `Bin/ShineEng.dll`; do NOT add artificial padding):**
   - `0x168718..0x168720` (8 B): before `g_discoverySendScheduledCallback` (`0x10168720`) in `network_schedule.cpp` (0 code refs).
@@ -284,6 +286,7 @@ Checked all other binaries in `/home/c0rn3j/_MOUNT_AI/HTT/` for PDBs, debug dire
   - `../Bin/Shine.exe` / `../htttest/Bin/Shine.exe`: tiny 28 KB launchers (3 C exports).
   - No `.pdb`, `.lib`, or source `.h` files exist outside `shine-rust` (`../Bin/srad/unnamed.map` is a Radiant level map).
   - Installers/patches also present under `../NMG-archive/` (`httdemo.exe`, `HTTPatch.exe`, `GameStar-2001-11/HTTGPatch2_102.EXE`) — not yet unpacked/inspected.
+  - **`../2000-12-27/`** (older Dec 2000 DLLs): inspected — no PDBs/debug info, earlier build like `HTTTEST`/`CZ_DISC`, no new exact-match codegen leverage for Nov 2001 `ShineEng.dll`.
 - **Two earlier `ShineEng.dll` builds on disk (useful for cross-version diffing vs target `../Bin/ShineEng.dll`, Nov 2001, `ts=0x3bf538f0`, VC6 SP4 `build=8799`):**
   - **`../Bin/ShineEng_original_CZ_disc.dll`** (`1,794,048 B`, March 2001, `ts=0x3aa4d76c`, VC6 SP4 `build=8799`, `D:\MyProj\Engine3D\Shine\MyGame\...`; no `VolumeBuhh` yet).
   - **`../htttest/Bin/ShineEng.dll`** (`1,380,352 B`, July 2000, `ts=0x3969c03c`, VC6 RTM `build=8168`, `D:\MyProj\Engine3D\Shine\MyGame\...`; has extra `SHINE_GUARD` names like `mfCheckObjectives`, `mfCreateProcedure`).
@@ -322,33 +325,36 @@ When a function reaches 0 diffs with `try_match.py`:
 
 ## 5. What We Are Getting Stuck On & What Could Help
 
-The remaining 9 functions fall into two distinct buckets:
+Two of the largest remaining functions (`StepBotNavigationPath` 15,700 B + `AICallback_OTHER_Deviation_Think` 5,268 B = **20,968 B, >40% of remaining unmatched code**) are now **solved at 0 diffs (`exact=True`) in-memory** and ready to integrate next session, leaving effectively **7 functions**:
 
-- **Bucket A — 7 near-exact functions (10–118 diffs, 97.8%–99.7%):**
-  `WorldClipBoxTraceToBrush` (10), `AICallback_RL_Deviation_Think` (10), `FindBotPathToTargetList` (13/19), `ServerExtractMapNameAndIntermissionSpawn` (19), `StepBotNavigationPath` (44), `AICallback_OTHER_Deviation_Think` (116), `AdvanceBotWaypointIndex` (118).
-  - Algorithm, CFG, and size (except `StepBotNavigationPath`'s `float inv` `+2 B` trade-off) are already solved.
-  - We are stuck on **VC6 SP4 `c2.dll` micro-tie-breaking**: register-coloring (`color()`) tie order, Pentium `/G5` instruction scheduler ties (e.g., `WorldClipBoxTraceToBrush` `+049a`), stack-slot coloring/packing order (`StepBotNavigationPath`, `OTHER_Deviation`), and `ADDRTAKEN` / `volatile` trade-offs (`RL_Deviation`, `FindBotPathToTargetList`, `ServerExtractMapNameAndIntermissionSpawn`).
+- **Bucket A — 4 tiny tie-breakers (10–19 diffs, 98.1%–99.7%):**
+  `WorldClipBoxTraceToBrush` (10), `AICallback_RL_Deviation_Think` (10), `FindBotPathToTargetList` (13/19), `ServerExtractMapNameAndIntermissionSpawn` (19).
+  - Algorithm, CFG, and size are already solved; save broad blind sweeps here until after the structural/stack functions below are closed.
+  - Blocked on **VC6 SP4 `c2.dll` micro-tie-breaking**: register-coloring (`color()`) / `g_local_rotation_cursor` tie order, Pentium `/G5` instruction scheduler ties (`WorldClipBoxTraceToBrush` `+049a`), and `ADDRTAKEN` / `volatile` trade-offs (`RL_Deviation`, `FindBotPathToTargetList`, `ServerExtractMapNameAndIntermissionSpawn`).
 
-- **Bucket B — 2 remaining functions (`FindBotLedgeDropPath` nearly solved!):**
-  - `CIdealWorld::FindBotLedgeDropPath` (baseline WIP `3,109 diffs`, **new `/tmp/sep_si.cpp` + `f_rep_all` draft: `4,999/4,977 B`, `+22 B`, 0 regalloc diffs, 0 stack-slot diffs**): `targets` stealing `ebx`, all stack slots, `+0000..+022f`, and `found >= 4` (`+1020..+10b8`) are now solved cleanly with zero `volatile` in `TRY_DROP`. Only 3 micro-diffs remain (`TRY_DROP` `+22 B` cross-jump, `+039a` SIB swap, `+128e` `add` reg swap), making it the closest near-exact candidate to finish next!
-  - `CIdealWorld::UpdateBotMovementAndAimControls` (10,398 / 11,683 diffs, 13,724 B unpadded): largest untouched structural diff.
+- **Bucket B — 3 remaining structural/stack functions:**
+  - `CIdealWorld::AdvanceBotWaypointIndex` (118 diffs, 5,477 B, 97.8%): single loop callee-saved reg-swap (`--i; --target;` already fixes `edi` + loop bottom).
+  - `CIdealWorld::FindBotLedgeDropPath` (baseline WIP `3,109 diffs`, **new `/tmp/sep_si.cpp` + `f_rep_all` draft: `4,999/4,977 B`, `+22 B`, 0 regalloc diffs, 0 stack-slot diffs**): only 3 micro-diffs remain (`TRY_DROP` `+22 B` cross-jump, `+039a` SIB swap, `+128e` `add` reg swap).
+  - `CIdealWorld::UpdateBotMovementAndAimControls` (10,394 / 11,687 diffs, 13,724 B unpadded): largest remaining structural diff.
 
-### Concrete Levers That Could Help the Next AI Break Through
+### Concrete Ordered Next Steps
 
-1. **Attack concrete structural levers first (highest expected ROI):**
-   - `FindBotLedgeDropPath` (closest to finishing — start here from `/tmp/sep_si.cpp` + `f_rep_all`!): diagnose why Case 0x40 (`0068e..006ad`) didn't cross-jump into Case 0x80 (`007f7..00816`) via `s_plus` / `/O1` `.text` around `fcomp 0.2` and `c2/postopt/{tuples_equal,cross_jump_pair,cross_jump_label_refs,jump_optimize}.c` (17-sweep cap, `jne` target label mismatch, `{ ... }` lexical-scope tuples `0x1bc`/`0x1bd`, or inline helper vs macro), check `c2/lower/pass_select_address_modes.c` for `+039a` (`[esi+ecx+0xda8]` vs `[ecx+esi+0xda8]`), and test `int offset = approach.count;` / `int count = path.count;` for `+128e`.
-   - `StepBotNavigationPath`: keep `split_vi` (`float inv = *(float*)&bits;`, which matches `-0x14`, `-0x18`, `-0x20` exact) and solve how to keep `_up$7095` out of `-0x34` AND recover the `fld st(0); fmulp st(2), st; fmul [ebp-0xec]` form at `case Jump:` (`+38c5`).
-   - `UpdateBotMovementAndAimControls`: has not been deeply swept with PCH yet; large surface area for real structural/CFG fixes.
-2. **Recover exact original C++ idioms & TU/class context:**
-   - Replace synthetic out-param helpers with real `Vector3` value-returning operators, `TArray<T>`/`TList<T>` templates or macros, member methods vs free functions, and exact class definitions — prior breakthroughs came from discovering missing TU-level context like `FpoContext0` in `OTHER_Deviation` and `#pragma inline_depth(3)` + `ServerRulesLoadScript` in `rules_profile.cpp`.
-   - Check sibling functions in the owning TUs (e.g., `engine_commands.cpp`, `client_console_ui.cpp`, `ai_weapon_helpers.cpp`, `rules_profile.cpp`, `ideal_descent_search.cpp`).
-3. **Use `.rdata`/`.data` string & float pool ordering in `Bin/ShineEng.dll`** to constrain exact lexical statement and inlining order (especially in `GameRulesUpdateMatchStateAndLimits`, and `OTHER_Deviation`).
-4. **Verify `msvc6.5` and exact `/O2` component flags** (`/Og /Oi /Ot /Oy /Ob1 /Gs /GF /Gy`) on functions where they haven't been tested cleanly (`UpdateBotMovementAndAimControls`, `FindBotLedgeDropPath`, `StepBotNavigationPath`, `AdvanceBotWaypointIndex`).
-5. **Run AST-guided automated search over clean C++ patterns with `pch_stop`:** now that `try_match.eval_variants(..., pch_stop=...)` compiles 100+ variants in seconds, systematically sweeping combinations of real C++ constructs (loop shape, operand order, temporary scoping, helper inlining, expression factoring) scored by `(len_delta, masked_diffs)` is far more productive than hand-guessing isolated single-line edits for the 6–33 diff tie-breakers.
+1. **Land the 2 verified `0-diff` matches immediately (`20,968 B`, >40% of remaining unmatched code):**
+   - Integrate `CIdealWorld::StepBotNavigationPath` (`src/ShineEng/ideal_bot_step.cpp`, add `AdvanceBotWaypointIndex` decl to `src/ShineEng/ideal_object.h`, update `shineeng_symbols.json`/`shineeng_addresses.json`, update `scripts/test-try-match.py:564`).
+   - Integrate `AICallback_OTHER_Deviation_Think` + `EvaluateBotDeviationStepCost` (`src/ShineEng/ideal_other_deviation.cpp`, no `FpoContext0`, update `shineeng_symbols.json`, update `scripts/test-try-match.py:579`).
+   - Run full verification: `build.py --target ShineEng`, `diff_func.py --target ShineEng --write-progress --only-diffs`, `verify_shineeng.py`, `link_shineeng.py --partial`.
+2. **Fix the 2 small `try_match.py` reporting bugs + unit tests:**
+   - Trim trailing 4-byte-aligned relocation-covered switch jump tables from `classify_diff` / `score_structural` disassembly.
+   - Skip `_mask_reloc_pair` in `stack`/`struct` modes when `spec is not None` (rely on `apply_orig_reloc_mask`).
+3. **Apply the proven `stack_slots.py` + `--diff-mode struct` + targeted `MSVC6-decomp` workflow (which cracked 21 KB in minutes) in order:**
+   - `FindBotLedgeDropPath` (3 micro-diffs left from `/tmp/sep_si.cpp` + `f_rep_all` — diagnose Case 0x40 cross-jump via `s_plus`/`.text` and `c2/postopt/`, check `pass_select_address_modes.c` for `+039a`, test `int offset = approach.count;` / `int count = path.count;` for `+128e`).
+   - `AdvanceBotWaypointIndex` (resolve the single callee-saved swap `i` `ebp↔ebx` / `target->node` `ebx↔ebp`).
+   - `UpdateBotMovementAndAimControls` (run `stack_slots.py` + structural diff + PCH structural sweeps).
+   - Finally, the 4 tiny tie-breakers (`WorldClipBoxTraceToBrush`, `AICallback_RL_Deviation_Think`, `FindBotPathToTargetList`, `ServerExtractMapNameAndIntermissionSpawn`).
 
 ## 6. WIP Drafts in the Repo
 
-All unmatched drafts live unregistered in `decomp/src/ShineEng/wip/` (not in `shineeng_symbols.json`, so the verified 5,703/5,703 build is unaffected) and are indexed in `decomp/src/ShineEng/wip/manifest.json`. Run all drafts and verify against recorded baselines with:
+All unmatched drafts live unregistered in `decomp/src/ShineEng/wip/` (not in `shineeng_symbols.json`, so the verified 5,705/5,705 build is unaffected) and are indexed in `decomp/src/ShineEng/wip/manifest.json`. Run all drafts and verify against recorded baselines with:
 
 ```bash
 python3 decomp/scripts/try_match.py --wip --check-regression

@@ -67,26 +67,6 @@
       "notes": "999/999 B (98.1%); setup only (+0x41..+0x83). The direct while (1) parser loop from engine_commands.cpp adds 9 B. Cursor wrappers, counter declaration permutations and caching entity->className did not improve the match."
     },
     {
-      "source": "ideal_bot_step_wip.cpp",
-      "name": "CIdealWorld::StepBotNavigationPath",
-      "va": "0x100d2a20",
-      "end_va": "0x100d6774",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX"
-      ],
-      "include_dirs": [
-        "include"
-      ],
-      "symbol": "?StepBotNavigationPath@CIdealWorld@@QAEHXZ",
-      "primary": true,
-      "baseline_diffs": 44,
-      "notes": "requires ideal_object.h override"
-    },
-    {
       "source": "ideal_bot_advance_wip.cpp",
       "name": "CIdealWorld::AdvanceBotWaypointIndex",
       "va": "0x100de9f0",
@@ -121,24 +101,6 @@
       "symbol": "?FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
       "primary": true,
       "baseline_diffs": 3109
-    },
-    {
-      "source": "ai_other_deviation_wip.cpp",
-      "name": "AICallback_OTHER_Deviation_Think",
-      "va": "0x100ac8a0",
-      "end_va": "0x100add34",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/EHc-"
-      ],
-      "symbol": "_AICallback_OTHER_Deviation_Think",
-      "primary": true,
-      "baseline_diffs": 116,
-      "notes": "FpoContext0 helper required"
     },
     {
       "source": "ideal_bot_aim_wip.cpp",

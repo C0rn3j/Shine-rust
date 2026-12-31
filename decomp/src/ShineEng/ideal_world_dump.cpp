@@ -5,7 +5,6 @@
 #include "path_host.h"
 #include "console_variables.h"
 #include "ideal_cache.h"
-#include "network_schedule.h"
 
 extern "C" {
 extern char g_szEmptyString[];

@@ -1362,7 +1362,6 @@
     "_g_Ideal_ai_event_heap": "0x1032c40c",
     "_g_byFastRandIndex": "0x1046cc40",
     "_g_aFastRandTable256": "0x1019a3e0",
-    "?StepBotNavigationPath@CIdealWorld@@QAEHXZ": "0x100d2a20",
     "__imp__isdigit": "0x10156140",
     "__imp__ceil": "0x10156154",
     "?g_idealCheckLine@@3HA": "0x10346fa8",
@@ -2987,7 +2986,10 @@
     "_g_flComment_one_left_red_timer": "0x102a7a9c",
     "_g_flComment_blue_leads_timer": "0x102a7aa0",
     "_g_flComment_red_leads_timer": "0x102a7aa4",
-    "_g_flComment_tie_nowin_timer": "0x102a7aa8"
+    "_g_flComment_tie_nowin_timer": "0x102a7aa8",
+    "?AdvanceBotWaypointIndex@CIdealWorld@@QAE_NXZ": "0x100de9f0",
+    "_g_nBotNav_debug_line": "0x10346ec0",
+    "_g_nAiOtherDeviationThinkLine": "0x10341fc0"
   },
   "destructor_guards": {
     "src/ShineEng/registration/CServer.cpp": "0x102a7b30",

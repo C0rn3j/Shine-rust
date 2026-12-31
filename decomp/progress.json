@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "e585ccd72bf8fce080c0bb720a7d7feb8b0f4aa2",
+  "revision": "a62b93ddc44c0cfebbf8a03869843612eda88a15",
   "targets": [
     {
       "name": "RendOGL",
@@ -82369,18 +82369,6 @@
               "status": "match"
             },
             {
-              "name": "EvaluateBotDeviationStepCost",
-              "va": "0x100ac560",
-              "end_va": "0x100ac84c",
-              "orig_bytes": 748,
-              "comp_bytes": 748,
-              "raw_matched_bytes": 614,
-              "masked_matched_bytes": 748,
-              "reloc_bytes": 140,
-              "exact": true,
-              "status": "match"
-            },
-            {
               "name": "AICallback_OTHER_Deviation_EventEntry",
               "va": "0x100add90",
               "end_va": "0x100ade47",
@@ -95009,6 +94997,69 @@
               "raw_matched_bytes": 1620,
               "masked_matched_bytes": 1845,
               "reloc_bytes": 232,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_bot_step.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::StepBotNavigationPath",
+              "va": "0x100d2a20",
+              "end_va": "0x100d6774",
+              "orig_bytes": 15700,
+              "comp_bytes": 15700,
+              "raw_matched_bytes": 14084,
+              "masked_matched_bytes": 15700,
+              "reloc_bytes": 1744,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_other_deviation.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "EvaluateBotDeviationStepCost",
+              "va": "0x100ac560",
+              "end_va": "0x100ac84c",
+              "orig_bytes": 748,
+              "comp_bytes": 748,
+              "raw_matched_bytes": 614,
+              "masked_matched_bytes": 748,
+              "reloc_bytes": 140,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_OTHER_Deviation_Think",
+              "va": "0x100ac8a0",
+              "end_va": "0x100add34",
+              "orig_bytes": 5268,
+              "comp_bytes": 5268,
+              "raw_matched_bytes": 4446,
+              "masked_matched_bytes": 5268,
+              "reloc_bytes": 880,
               "exact": true,
               "status": "match"
             }

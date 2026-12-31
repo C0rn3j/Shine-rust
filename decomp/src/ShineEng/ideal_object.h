@@ -207,6 +207,7 @@ struct CIdealWorld : CShineObject {
                                      CNavPathState*, int);
     void FindReachableWaypointsForTargetList(CWaypointNode*, CWaypointNode**, int, int, int,
                                             CNavPathState*, int);
+    bool AdvanceBotWaypointIndex();
     bool FindNearestBotRecoveryWaypoint();
     bool CheckBotNavigationObstacleAndTrace(float*, int, char);
     void UpdateBotAimAndMovementVectors();

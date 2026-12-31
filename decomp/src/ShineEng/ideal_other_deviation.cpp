@@ -1,11 +1,12 @@
-// WIP unmatched draft for AICallback_OTHER_Deviation_Think (0x100ac8a0): 5268/5268 B, 116 diffs
-// Flags: /nologo /c /O2 /G5 /GX /EHc-   (FpoContext0 helper below is required to reproduce this)
-// WIP unmatched draft for AICallback_OTHER_Deviation_Think (0x100ac8a0)
-// Flags: /nologo /c /O2 /G5 /GX /EHc-
 #include "ideal_actor_callbacks.h"
 #include "class_metadata.h"
 #include "entity_client.h"
 #include "guard.h"
+#include "server_trace.h"
+extern "C" {
+extern CEntity** g_ppServer_entities;
+__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
+}
 
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
@@ -88,10 +89,10 @@ static inline void ScalePoint(float* point, float* dir, float distance) {
 }
 
 extern int g_nAiOtherDeviationThinkLine;
-float EvaluateBotDeviationStepCost(float*, float*, CEntity*);
 
 static inline void NormalizeProjectileDirection(float* dir) {
-    float scale = InverseLength(dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0]);
+    float sq = dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0];
+    float scale = InverseLength(sq);
     if (scale != 0) {
         dir[0] = scale * dir[0];
         dir[1] = scale * dir[1];
@@ -127,7 +128,67 @@ static inline void NormalizeInline(float* dir) {
     }
 }
 
-float FpoContext0(float* v) { return NormalizeDistance(v); }
+} // extern "C"
+
+extern "C" NetworkCvar g_cvar_ai_trace_stats;
+void RecordStringAndValueOccurrence(char*, int);
+extern "C" float EvaluateBotDeviationStepCost(float* origin, float* step, CEntity* pass) {
+    float below[3], half[3], maxs[3], mins[3], end[3], start[3];
+    float gravity = g_cvar_sv_gravity.numericValue;
+    CopyPosition(start, origin);
+    start[2] += 18;
+    mins[0] = -16;
+    mins[1] = -16;
+    mins[2] = 0;
+    maxs[0] = 16;
+    maxs[1] = 16;
+    maxs[2] = 64;
+    half[0] = step[0] * 0.5f + start[0];
+    half[1] = step[1] * 0.5f + start[1];
+    half[2] = step[2] * 0.5f + start[2] - gravity * 0.125;
+    end[0] = start[0] + step[0];
+    end[1] = start[1] + step[1];
+    end[2] = start[2] + step[2];
+    end[2] -= gravity * 0.5;
+    CopyPosition(below, end);
+    below[2] -= 300;
+    char* file = "F:\\prejects\\shine2\\ShineDll\\engine\\server\\game\\gameobjects\\bots\\botaiprocedures\\DeviationFromRocketsOProcs.cpp";
+    if (g_cvar_ai_trace_stats.integerValue) RecordStringAndValueOccurrence(file, 1564);
+    ServerTraceResult trace = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(
+        start, mins, maxs, end, pass, 0x103, 0);
+    if (trace.startSolid || trace.fraction < 0.75) return 1000000;
+    if (g_cvar_ai_trace_stats.integerValue) RecordStringAndValueOccurrence(file, 1570);
+    trace = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(
+        half, mins, maxs, below, pass, 0x103, 0);
+    if (trace.startSolid || trace.fraction == 1) return 1000000;
+    float cost = 0;
+    CReferenceMap& graph = g_sServerCollisionWorld.waypointGraph;
+    graph.ScanNearbyNavigationTargets(origin, step, g_ppServer_entities[0]);
+    if (graph.sampleCount > 0) {
+        int visible = 0;
+        for (int i = 0; i < graph.sampleCount; ++i) {
+            CBotTrajectorySample* sample = &graph.trajectory[i];
+            if (origin[2] - 160 > sample->position[2]) {
+                if (!visible) cost += 6;
+                break;
+            }
+            if (sample->candidateCount <= 0) continue;
+            if (sample->candidates[0]->triggerCount && sample->candidates[0]->triggers[0]->className &&
+                !_stricmp(sample->candidates[0]->triggers[0]->className, "trigger_hurt")) {
+                cost += 1;
+                continue;
+            }
+            if (graph.CheckWaypointLineOfSightToPoint(sample->candidates[0]->origin, 0, 0)) {
+                if (sample->candidates[0]->hasWater) cost += 4;
+                ++visible;
+            }
+        }
+    }
+    return cost;
+}
+
+extern "C" {
+
 void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
     SHINE_GUARD("AIF_OBJ_OTHER_Deviation_Think") {
         CEntity* bot = obj->world->owner;
@@ -438,7 +499,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 break;
             }
             case 7: {
-                ScalePoint(step, forward, gravity * 300);
+                CopyPosition(step, forward); ScaleVelocity(step, gravity * 300);
                 step[2] += jump;
                 cost = EvaluateBotDeviationStepCost(bot->origin, step, bot);
                 if (cost == 0) {
@@ -450,7 +511,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
             }
             case 8: {
                 g_nAiOtherDeviationThinkLine = 0x7bf;
-                ScalePoint(step, forward, gravity * -300);
+                CopyPosition(step, forward); ScaleVelocity(step, gravity * -300);
                 step[2] += jump;
                 cost = EvaluateBotDeviationStepCost(bot->origin, step, bot);
                 if (cost == 0) {
@@ -461,7 +522,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 break;
             }
             case 9: {
-                ScalePoint(step, right, gravity * -300);
+                CopyPosition(step, right); ScaleVelocity(step, gravity * -300);
                 step[2] += jump;
                 cost = EvaluateBotDeviationStepCost(bot->origin, step, bot);
                 if (cost == 0) {
@@ -473,7 +534,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
             }
             case 10: {
                 g_nAiOtherDeviationThinkLine = 0x7d5;
-                ScalePoint(step, right, gravity * 300);
+                CopyPosition(step, right); ScaleVelocity(step, gravity * 300);
                 step[2] += jump;
                 cost = EvaluateBotDeviationStepCost(bot->origin, step, bot);
                 if (cost == 0) {

@@ -62,6 +62,14 @@ static inline float Normalize(float* v) {
     v[2] *= inv;
     return length;
 }
+static inline void FastNormalizeHorizontal(float* v) {
+    float square = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    float half = square * 0.5f;
+    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
+    float inv = *(float*)&bits;
+    float scale = inv * (1.5f - inv * (inv * half));
+    if (scale != 0) { v[0] *= scale; v[1] *= scale; v[2] *= scale; }
+}
 static inline void FastNormalize(float* v) {
     float sum = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     float square = sum;
@@ -130,7 +138,6 @@ int CIdealWorld::StepBotNavigationPath() {
         char overrideMode;
         Vector3 ladderDir;
         float speed;
-        float midSpeed;
         if (owner->health <= 0) goto stop;
         if (path.creationTime < g_flServer_game_time && debugSubindex > 0) {
             if (path.stuck) return 0;
@@ -300,7 +307,7 @@ retry:
                     dir[2] = 0;
                     FastNormalize(dir);
                     Scale(dir, 40);
-                    midSpeed = Length(owner->velocity);
+                    float midSpeed = Length(owner->velocity);
                     if (midSpeed < 40) midSpeed = 40;
                     owner->velocity[0] += dir[0];
                     owner->velocity[1] += dir[1];
@@ -373,7 +380,7 @@ stop:
                             dir[0] = target[0] - owner->origin[0]; dir[1] = target[1] - owner->origin[1]; dir[2] = target[2] - owner->origin[2];
                             if (dir[2] - 23 < 0) {
                                 dir[2] = 0;
-                                FastNormalize(dir);
+                                FastNormalizeHorizontal(dir);
                                 if ((dir[0] * ladderDir[0] + dir[1] * ladderDir[1] + dir[2] * ladderDir[2]) < 0 && fabs(tr.plane.normal[2]) >= 0.7)
                                     ignore = true;
                             }
@@ -593,6 +600,7 @@ advance:
             for (;;) {
                 const int index = path.cursor;
                 float radius = 24;
+                float down, up;
                 if (path.cursor > 0) {
                     bool onGround = false;
                     if (owner->flags & Grounded) onGround = true;
@@ -602,9 +610,14 @@ advance:
                     if (owner->flags & OnLadder) climbing = true;
                     if (!onGround && !inWater) {
                         if (climbing && CURRENT.node->poiType != Ladder && PREVIOUS.node->poiType == Ladder) break;
-                    } else if (!climbing && CURRENT.node->poiType == Ladder && PREVIOUS.node->poiType != Ladder) break;
+                        down = -64; up = 18;
+                    } else {
+                        if (!climbing && CURRENT.node->poiType == Ladder && PREVIOUS.node->poiType != Ladder) break;
+                        down = -64; up = 18;
+                    }
+                } else {
+                    down = -64; up = 18;
                 }
-                float down = -64; midSpeed = 18;
                 if (owner->flags & 0x400) radius = 11;
                 CWaypointNode* node = CURRENT.node;
                 switch (CURRENT.type) {
@@ -635,23 +648,23 @@ advance:
                     }
                     pos[2] -= 30;
                     if (path.cursor < path.count - 1 && NEXT.type == Environment &&
-                        node->origin[2] < NEXT.node->origin[2]) midSpeed = 15;
-                    if (grounded) down = -midSpeed;
-                    if (ladder) { down = -48; midSpeed = 48; }
+                        node->origin[2] < NEXT.node->origin[2]) up = 15;
+                    if (grounded) down = -up;
+                    if (ladder) { down = -48; up = 48; }
                     float height;
                     if (InsideXY(owner->origin, pos, radius)) height = pos[2];
                     else if (InsideXY(previous, pos, radius * 0.6)) height = previous[2];
                     else if (InsideXY(recent, pos, radius * 0.8)) height = recent[2];
                     else if ((node->envFlags[CURRENT.subIndex] & 3) && InsideXY(soon, pos, radius * 0.8)) {
                         float dz = soon[2] - owner->origin[2];
-                        if (dz < midSpeed && dz > down) {
+                        if (dz < up && dz > down) {
                             owner->currentWaypoint = node;
                             ++path.cursor;
                         }
                         break;
                     } else break;
                     float dz = height - owner->origin[2];
-                    if (dz < midSpeed && dz > down) {
+                    if (dz < up && dz > down) {
                         owner->currentWaypoint = node;
                         ++path.cursor;
                     }
@@ -667,13 +680,13 @@ advance:
                     bool reached = false;
                     if (InsideXY(owner->origin, pos, speed)) {
                         float dz = pos[2] - owner->origin[2];
-                        if (dz < midSpeed && dz > down) reached = true;
+                        if (dz < up && dz > down) reached = true;
                     } else if (InsideXY(previous, pos, speed)) {
                         float dz = previous[2] - owner->origin[2];
-                        if (dz < midSpeed && dz > down) reached = true;
+                        if (dz < up && dz > down) reached = true;
                     } else if (InsideXY(recent, pos, 10)) {
                         float dz = recent[2] - owner->origin[2];
-                        if (dz < midSpeed && dz > down) reached = true;
+                        if (dz < up && dz > down) reached = true;
                     }
                     if (reached) {
                         if (grounded && (CURRENT.flags & 0x20)) {
