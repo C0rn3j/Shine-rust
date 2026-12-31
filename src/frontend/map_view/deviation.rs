@@ -204,6 +204,11 @@ impl MapWorld {
             return false;
         }
         let landing = from_fn(|i| end[i] + floor.fraction * (below[i] - end[i]));
+        // `EvaluateBotDeviationStepCost` (`ideal_actor_callbacks.cpp:1150`): reject
+        // deviation jumps whose landing drops more than 160u below takeoff origin.
+        if landing[2] < feet[2] - 160.0 {
+            return false;
+        }
         self.safe_landing(landing)
     }
 
@@ -244,7 +249,11 @@ impl MapWorld {
         bot.deviation.elapsed += dt;
         bot.deviation.remaining -= dt;
         if bot.deviation.remaining > 0.0001 {
-            return bot.deviation.held.map(|dir| (dir, false));
+            // `OTHER_Deviation_Think` (`ai_other_deviation_wip.cpp:350-485`) and
+            // `GL/RL_Deviation_Think` (`ideal_evasion.cpp:270-335`) only nudge
+            // `velocity` and raise `actionButtons |= 0x800` on the decision tick;
+            // they do not hijack `wish` during the cooldown window.
+            return None;
         }
         // Keep fractional time on high-refresh displays; never catch up by
         // rolling multiple decisions on one slow frame.
@@ -257,7 +266,7 @@ impl MapWorld {
         if !shots.is_empty()
             && let Some((dir, jump)) = self.projectile_dodge(bot, shots, wish)
         {
-            bot.deviation.held = Some(dir);
+            bot.deviation.held = None;
             // `GL/RL_Deviation_Think`: invalidate stale nav path on dodge override.
             bot.active_nav_path.clear();
             bot.nav_path_cursor = 0;
@@ -410,7 +419,7 @@ impl MapWorld {
             state.remaining = 0.3;
         }
         let jump = choice >= 2;
-        state.held = Some(dir);
+        state.held = None;
         Some((dir, jump))
     }
 }
@@ -790,14 +799,14 @@ mod tests {
         p.jump_backward_weight = 0.0;
         p.jump_forward_weight = 1.0;
         let mut fast_rand_idx = 0u8;
-        let (jump_dir, jump) = map
+        let (_jump_dir, jump) = map
             .bot_deviation(&mut bot, 0, dir, 5.0, 0.1, &mut fast_rand_idx, || &[])
             .unwrap();
         assert_eq!(fast_rand_idx, 1, "weighted choice must advance g_byFastRandIndex");
         assert!(jump);
         assert_eq!(
             map.bot_deviation(&mut bot, 0, dir, 5.0, 0.05, &mut fast_rand_idx, || &[]),
-            Some((jump_dir, false))
+            None
         );
         map.hurts.push(HurtTrigger {
             bypass_armor: false,
