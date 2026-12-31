@@ -6,6 +6,7 @@ ShineLog.txt
 PII_*.pcapng
 captures/crash*
 captures/hosting*.pcapng.zst
+captures/slot*
 screenshots/*_OG*
 screenshots/*_Native*
 screenshots/WIP*
