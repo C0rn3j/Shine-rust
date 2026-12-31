@@ -104,6 +104,234 @@ Other handlers to verify against original behavior: `quit`, `version`,
 In particular, test these in the relevant client/server modes and check demo
 interoperability.
 
+## Unfinished Cvars Checklist (Non-D3D8)
+
+Of **460 original non-D3D8 cvars** (`329` `ShineEng.dll` + `82` shared `r_*` + `49` `RendOGL.dll` `gl_*`), **261** have live dispatch handlers and **199** remain below. The 27 Direct3D 8 cvars (`d3d8_*`) are out of scope and will not be implemented.
+
+### Actionable / Wireable in `ShineNative` (43 cvars)
+
+Console, HUD, window, input & general engine (14):
+- [ ] `cg_ShowEvents` (default `0`)
+- [ ] `con_Enable` (default `0`)
+- [ ] `con_predict` (default `2`)
+- [ ] `con_ScreenStatFont` (default `0`)
+- [ ] `FilterTime` (default `0`)
+- [ ] `hostname` (default `UNNAMED`)
+- [ ] `in_initmouse` (default `1`)
+- [ ] `NoExit` (default `0`)
+- [ ] `scr_printrenderstatus` (default `0`)
+- [ ] `ShowActivate` (default `0`)
+- [ ] `TeamPlay` (default `0`)
+- [ ] `temp1` (default `0`)
+- [ ] `vid_XPos` (default `0`)
+- [ ] `vid_YPos` (default `0`)
+
+Mover default sounds & remaining movement physics (10):
+- [ ] `g_DefaultDoorBlockSound` (default ``)
+- [ ] `g_DefaultDoorRunSound` (default `elevator/fast_platf_go.wav`)
+- [ ] `g_DefaultDoorStaiSound` (default ``)
+- [ ] `g_DefaultDoorStartSound` (default `elevator/fast_platf_start.wav`)
+- [ ] `g_DefaultDoorStopSound` (default `elevator/fast_platf_end.wav`)
+- [ ] `g_usedefaultMGMsounds` (default `1`)
+- [ ] `pl_ladder_h_deccel` (default `150`)
+- [ ] `pl_smooth_move` (default `1`)
+- [ ] `sv_floor_stopvelocity` (default `100`)
+- [ ] `sv_laddercontrol` (default `0.33`)
+
+Renderer (`r_*`) & OpenGL (`gl_*`) (19):
+- [ ] `GL_EXT_texture_filter_anisotropic` (default `0`)
+- [ ] `gl_BumpMode` (default `1`)
+- [ ] `gl_BumpShadowing` (default `0`)
+- [ ] `gl_Ignore_Errors` (default `0`)
+- [ ] `gl_Log` (default `0`)
+- [ ] `gl_MaxTextureSize` (default `0`)
+- [ ] `gl_NoHWfog` (default `0`)
+- [ ] `r_BorderTexture` (default `Detail/darkgrn`)
+- [ ] `r_Custom_Offs_Viewmodel` (default `0`)
+- [ ] `r_DetailDefault` (default `Detail/dirty`)
+- [ ] `r_Intensity` (default `1`)
+- [ ] `r_LogUsedTextures` (default `0`)
+- [ ] `r_MotModelLodBias` (default `250`)
+- [ ] `r_MotModelNoDeform` (default `0`)
+- [ ] `r_OverbrightBits` (default `1`)
+- [ ] `r_Shininess` (default `15`)
+- [ ] `r_ShowLightInfo` (default `0`)
+- [ ] `r_Terrains` (default `1`)
+- [ ] `r_VertexLight` (default `0`)
+
+### Deferred / Blocked on Subsystems or Legacy Hardware (156 cvars)
+
+Multiplayer networking & prediction (18):
+- [ ] `cg_ErrorDecay`
+- [ ] `cg_NoPredict`
+- [ ] `cg_NoPredictItems`
+- [ ] `cl_MaxPackets`
+- [ ] `cl_PacketDup`
+- [ ] `cl_ShowNet`
+- [ ] `net_crypt`
+- [ ] `net_publishmystatus`
+- [ ] `net_showObjsEfficiency`
+- [ ] `Rate`
+- [ ] `scr_GraphNet`
+- [ ] `scr_GraphNetScale`
+- [ ] `Snaps`
+- [ ] `sv_Inactivity`
+- [ ] `sv_loadtimeout`
+- [ ] `sv_maxRate`
+- [ ] `sv_numplayers`
+- [ ] `sv_timeout`
+
+AI debug & tracing (13):
+- [ ] `ai_accuracy_correct`
+- [ ] `ai_besttrace`
+- [ ] `ai_create_debug_markers`
+- [ ] `ai_create_MGM_links`
+- [ ] `ai_event_logout`
+- [ ] `ai_fasttrace`
+- [ ] `ai_objective_logout`
+- [ ] `ai_ophistory`
+- [ ] `ai_sentence_logout`
+- [ ] `ai_trace_stats`
+- [ ] `ai_write_bot_errors`
+- [ ] `ai_write_bot_log`
+- [ ] `ai_write_bot_output`
+
+Legacy audio backends & hardware mixer (37):
+- [ ] `a3d_Bloat`
+- [ ] `a3d_Distance`
+- [ ] `a3d_DopplerFactor`
+- [ ] `a3d_FogEq`
+- [ ] `a3d_Geometry`
+- [ ] `a3d_HardwareOnly`
+- [ ] `a3d_MaxDistance`
+- [ ] `a3d_MinDistance`
+- [ ] `a3d_NumPolys`
+- [ ] `a3d_Occ_Eq`
+- [ ] `a3d_OccFactor`
+- [ ] `a3d_PolyKeep`
+- [ ] `a3d_PolyReflectSize`
+- [ ] `a3d_PolySize`
+- [ ] `a3d_RefDelay`
+- [ ] `a3d_RefGain`
+- [ ] `a3d_RollOffFactor`
+- [ ] `a3d_UseOcclusions`
+- [ ] `a3d_UseReflections`
+- [ ] `a3d_WaterEq`
+- [ ] `ds3d_DistanceFactor`
+- [ ] `ds3d_DopplerFactor`
+- [ ] `ds3d_EAXEnvironment`
+- [ ] `ds3d_MaxDistance`
+- [ ] `ds3d_MinDistance`
+- [ ] `ds3d_RolloffFactor`
+- [ ] `ds3d_UseEAX`
+- [ ] `ds_MixAhead`
+- [ ] `ds_OnlyHW`
+- [ ] `ds_PrimaryBuffer`
+- [ ] `s_Bits`
+- [ ] `s_Channels`
+- [ ] `s_Frequency`
+- [ ] `s_MusBits`
+- [ ] `s_MusFrequency`
+- [ ] `s_StereoMusic`
+- [ ] `swave_MixAhead`
+
+Joystick, VR tracker & VirtuSphere hardware (28):
+- [ ] `in_InitJoystick`
+- [ ] `joy_Advanced`
+- [ ] `joy_advaxisr`
+- [ ] `joy_advaxisu`
+- [ ] `joy_advaxisv`
+- [ ] `joy_advaxisx`
+- [ ] `joy_advaxisy`
+- [ ] `joy_advaxisz`
+- [ ] `joy_ForwardSensitivity`
+- [ ] `joy_ForwardThreshold`
+- [ ] `joy_Name`
+- [ ] `joy_Pitch`
+- [ ] `joy_PitchSensitivity`
+- [ ] `joy_PitchThreshold`
+- [ ] `joy_SideSensitivity`
+- [ ] `joy_SideThreshold`
+- [ ] `joy_wwhack1`
+- [ ] `joy_wwhack2`
+- [ ] `joy_YawSensitivity`
+- [ ] `VirtuSphere`
+- [ ] `VirtuSphere_go_forward`
+- [ ] `VirtuSphere_smooth_move`
+- [ ] `vr_InitTracker`
+- [ ] `vr_tracker_dll_name`
+- [ ] `vr_tracker_head_port_name`
+- [ ] `vr_tracker_server_name`
+- [ ] `vr_tracker_weapon_port_name`
+- [ ] `vr_WeaponTracker`
+
+Legacy OpenGL 1.x vendor extensions, WGL & fixed-buffer caps (35):
+- [ ] `GL_3DFX_gamma_control`
+- [ ] `gl_AllowSoftware`
+- [ ] `GL_ARB_multitexture`
+- [ ] `GL_ARB_pbuffer`
+- [ ] `GL_ARB_pixel_format`
+- [ ] `GL_ARB_texture_compression`
+- [ ] `gl_DrawBuffer`
+- [ ] `gl_Driver`
+- [ ] `GL_EXT_bgra`
+- [ ] `GL_EXT_Compiled_Vertex_Array`
+- [ ] `GL_EXT_paletted_texture`
+- [ ] `GL_EXT_secondary_color`
+- [ ] `GL_EXT_separate_specular_color`
+- [ ] `GL_EXT_texture_cube_map`
+- [ ] `GL_EXT_texture_env_add`
+- [ ] `gl_MipProcedures`
+- [ ] `GL_NV_fence`
+- [ ] `GL_NV_register_combiners`
+- [ ] `GL_NV_texgen_emboss`
+- [ ] `GL_NV_texgen_reflection`
+- [ ] `GL_NV_texture_env_combine4`
+- [ ] `GL_NV_texture_rectangle`
+- [ ] `GL_NV_texture_shader`
+- [ ] `GL_NV_vertex_array_range`
+- [ ] `GL_NV_vertex_program`
+- [ ] `gl_PreBuildGeometry`
+- [ ] `gl_Primitives`
+- [ ] `gl_RB_Tris`
+- [ ] `gl_RB_Verts`
+- [ ] `gl_Round_Down`
+- [ ] `GL_SGIX_depth_texture`
+- [ ] `GL_SGIX_shadow`
+- [ ] `gl_SquareTextures`
+- [ ] `gl_Stereo`
+- [ ] `gl_UseExtensions`
+
+Legacy display-mode, fixed-pipeline & Win32 diagnostics (25):
+- [ ] `cl_Stereo_Separation`
+- [ ] `fpu_precision`
+- [ ] `Log`
+- [ ] `new_game_test`
+- [ ] `r_displayRefresh`
+- [ ] `r_MeasureOverdraw`
+- [ ] `r_MotModelRenderType`
+- [ ] `r_NoHWgamma`
+- [ ] `r_PalettedTextures`
+- [ ] `r_QuantizeDither`
+- [ ] `r_RB_AlwaysColors`
+- [ ] `r_TexResampleType`
+- [ ] `r_TextureBits`
+- [ ] `r_UseHWEffectors`
+- [ ] `r_UseMultitexture`
+- [ ] `registered`
+- [ ] `ShowTrace`
+- [ ] `sv_PrecacheModels`
+- [ ] `v_writeavi`
+- [ ] `vid_AlphaDepth`
+- [ ] `vid_ColorDepth`
+- [ ] `vid_StencilDepth`
+- [ ] `vid_ZDepth`
+- [ ] `w_volume_buhh_write_debud_tga`
+- [ ] `write_orgs`
+
+Direct3D 8 (27 cvars — out of scope, will not be implemented):
+- `d3d8_*` (see [Original Direct3D 8 CVars](#original-direct3d-8-cvars-rendd3d8dll--27-cvars)).
+
 ## Console Shortcuts
 - `Ctrl+V` / `Shift+Insert` (macOS `Cmd+V`): Paste sanitized clipboard text at the cursor (max 256 characters; multi-line text joins non-empty lines with `; `).
 - `Ctrl+C` / `Ctrl+Insert` (macOS `Cmd+C`): Copy the current console input line, or the last non-empty output line when the input is empty.
