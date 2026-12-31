@@ -52,16 +52,31 @@ const RVA_GPF_SHUTDOWN_CALL: usize = 0x1486f5;
 const EXPECTED_GPF_SHUTDOWN_CALL: [u8; 5] = [0xe8, 0x86, 0x3e, 0xff, 0xff];
 const RVA_SHUTDOWN_SERVER_CLIENTS: usize = 0x13c580;
 
+const RVA_INIT_CONNECTED_CLIENT: usize = 0x53ec0;
+const RVA_INIT_CONNECTED_CLIENT_CALL_1: usize = 0x541d0;
+const EXPECTED_INIT_CONNECTED_CLIENT_CALL_1: [u8; 5] = [0xe8, 0xeb, 0xfc, 0xff, 0xff];
+const RVA_INIT_CONNECTED_CLIENT_CALL_2: usize = 0x5678e;
+const EXPECTED_INIT_CONNECTED_CLIENT_CALL_2: [u8; 5] = [0xe8, 0x2d, 0xd7, 0xff, 0xff];
+
 const RVA_G_SERVER_ACTIVE: usize = 0x3379f8;
 const RVA_G_SERVER_CLIENTS: usize = 0x2a7b98;
 const RVA_G_SERVER_MAX_CLIENTS: usize = 0x2a7b90;
+const RVA_G_OBJECT_TABLE: usize = 0x2a83c0;
+const RVA_G_MAX_SERVER_ENTITIES: usize = 0x337e74;
+const CSERVER_OFF_LOADING_SAVE: usize = 0x8fe78;
 const CCLIENT_STRIDE: usize = 0xf6f8;
 const CCLIENT_OFF_CONNECTION: usize = 0x20;
+const CCLIENT_OFF_ALLOCATED_PLAYER: usize = 0x2044;
+const CCLIENT_OFF_PLAYER_STATE: usize = 0x2048;
+const CENTITY_OFF_PLAYER_STATE: usize = 0x358;
+const CENTITY_OFF_CLIENT: usize = 0x35c;
+const CPLAYERSTATE_OFF_ENTITY_INDEX: usize = 0x20;
 const LIGHTSTYLE_BUF_CAP: usize = 1024;
 const GPF_BUF_CAP: usize = 2048;
 
 type CommandArgByIndexFn = unsafe extern "thiscall" fn(*mut c_void, i32) -> *const c_char;
 type ShutdownServerClientsFn = unsafe extern "thiscall" fn(*mut c_void, i32);
+type InitConnectedClientFn = unsafe extern "thiscall" fn(*mut u8, i32);
 type FscanfIntFn = unsafe extern "C" fn(*mut c_void, *const c_char, *mut i32) -> i32;
 type FgetcFn = unsafe extern "C" fn(*mut c_void) -> i32;
 
@@ -204,6 +219,57 @@ unsafe fn server_clients_look_sane(base: usize) -> bool {
     true
 }
 
+unsafe extern "thiscall" fn init_connected_client_fix(this: *mut u8, client_index: i32) {
+    let base = ENGINE_BASE.load(Ordering::Relaxed);
+    if base == 0 {
+        return;
+    }
+    let mut restored_loading_save: Option<i32> = None;
+    if !this.is_null() && client_index >= 0 {
+        let loading_save = *(this.add(CSERVER_OFF_LOADING_SAVE) as *const i32);
+        let clients = *((base + RVA_G_SERVER_CLIENTS) as *const *mut u8);
+        let max_clients = *((base + RVA_G_SERVER_MAX_CLIENTS) as *const i32);
+        if loading_save != 0 && !clients.is_null() && client_index < max_clients {
+            let client = clients.add(client_index as usize * CCLIENT_STRIDE);
+            let cur_ps = *(client.add(CCLIENT_OFF_PLAYER_STATE) as *const usize);
+            if cur_ps == 0 {
+                let ent_idx = (client_index + 1) as usize;
+                let max_ents = *((base + RVA_G_MAX_SERVER_ENTITIES) as *const i32);
+                let obj_table = *((base + RVA_G_OBJECT_TABLE) as *const *mut *mut u8);
+                let mut relinked = false;
+                if !obj_table.is_null() && (ent_idx as i32) < max_ents {
+                    let ent = *obj_table.add(ent_idx);
+                    if !ent.is_null() {
+                        let ent_ps = *(ent.add(CENTITY_OFF_PLAYER_STATE) as *const usize);
+                        if ent_ps != 0 {
+                            *(client.add(CCLIENT_OFF_ALLOCATED_PLAYER) as *mut usize) = ent_ps;
+                            *(client.add(CCLIENT_OFF_PLAYER_STATE) as *mut usize) = ent_ps;
+                            *(ent.add(CENTITY_OFF_CLIENT) as *mut usize) = client as usize;
+                            *((ent_ps + CPLAYERSTATE_OFF_ENTITY_INDEX) as *mut i32) = ent_idx as i32;
+                            relinked = true;
+                            log(&format!(
+                                "savegame_fix: relinked playerState={ent_ps:#x} for client {client_index} from entity {ent_idx}"
+                            ));
+                        }
+                    }
+                }
+                if !relinked {
+                    log(&format!(
+                        "savegame_fix: client {client_index} had null playerState with loadingSave={loading_save}; falling back to entity init"
+                    ));
+                    restored_loading_save = Some(loading_save);
+                    *(this.add(CSERVER_OFF_LOADING_SAVE) as *mut i32) = 0;
+                }
+            }
+        }
+    }
+    let orig: InitConnectedClientFn = std::mem::transmute(base + RVA_INIT_CONNECTED_CLIENT);
+    orig(this, client_index);
+    if let Some(prev) = restored_loading_save {
+        *(this.add(CSERVER_OFF_LOADING_SAVE) as *mut i32) = prev;
+    }
+}
+
 unsafe extern "thiscall" fn gpf_shutdown_server_clients_hook(
     this: *mut c_void,
     reason: i32,
@@ -284,6 +350,20 @@ pub(super) unsafe fn install(engine: Handle) {
         gpf_shutdown_server_clients_hook as *const (),
     ) {
         log(&format!("savegame_fix: GPF ShutdownServerClients hook not installed: {err}"));
+    }
+
+    for (rva, expected) in [
+        (RVA_INIT_CONNECTED_CLIENT_CALL_1, EXPECTED_INIT_CONNECTED_CLIENT_CALL_1),
+        (RVA_INIT_CONNECTED_CLIENT_CALL_2, EXPECTED_INIT_CONNECTED_CLIENT_CALL_2),
+    ] {
+        if let Err(err) = install_call_hook(
+            engine,
+            rva,
+            expected,
+            init_connected_client_fix as *const (),
+        ) {
+            log(&format!("savegame_fix: connect playerState hook at {rva:#x} not installed: {err}"));
+        }
     }
 
     let msvcrt = GetModuleHandleA(b"msvcrt.dll\0".as_ptr().cast());
