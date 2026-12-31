@@ -167,6 +167,42 @@ function body:
   python3 scripts/try_match.py --wip --check-regression
   ```
 
+## Park unfinished drafts in `wip/`
+
+Every target (`ShineEng`, `RendOGL`, and any future DLL) keeps unfinished
+scratch drafts in `src/<target>/wip/`, never loose in `src/<target>/` (which
+`build.py` compiles and `diff_func.py` scores) and never in `/tmp` (lost work).
+
+- **When to park:** a draft that compiles but plateaus below 100% after a few
+  focused iterations, or work interrupted before a milestone commit. Matched
+  functions move to a real unit in `src/<target>/`; abandoned ideas with no
+  value are deleted.
+- **Layout:** one draft per file named `<stem>_wip.cpp`, self-contained with
+  the TU context it needs (local helper structs, derived classes, externs,
+  pragmas). Put only modified override headers in `src/<target>/wip/include/`
+  and list them in `include_dirs`.
+- **Manifest:** register each draft in `src/<target>/wip/manifest.json`
+  (`{"target": "<Target>", "entries": [...]}`). Each entry records `source`,
+  `name`, `va`, `end_va`, the full `flags` list, mangled `symbol`, `primary`,
+  verified `baseline_diffs` (as reported by `try_match.py`), optional
+  `include_dirs`, and `notes` (size, match %, nature of remaining diff, and
+  variants already tried so nobody repeats them).
+- **Check before committing** any change to shared headers or a draft:
+
+  ```sh
+  python3 scripts/try_match.py --target <Target> --wip --check-regression
+  ```
+
+  A draft whose diff count rises is a regression; fix it or update
+  `baseline_diffs` only with a stated reason. Lower the baseline when a draft
+  improves.
+- **Promotion:** when a draft reaches `100.0%` MATCH at exact size, move it to
+  `src/<target>/<stem>.cpp`, register it in `config/<target>_symbols.json`
+  (plus literals/verifier addresses as needed), remove its manifest entry and
+  any `auto_search.py` profile, and commit them together.
+- Commit `wip/` drafts and the manifest alongside milestones; they are part of
+  the tree, not throwaway files.
+
 ## Coordinate parallel work
 
 For multi-unit requests, delegate independent units when subagents are available.
