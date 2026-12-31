@@ -1037,13 +1037,11 @@ def _render_map_extract(base_src: str, g: dict[str, str]) -> str:
             s = must_replace(s, "    CSObjectParser parser;\n", "    CSObjectParser parser;\n    CEntity* entity;\n", "rme ent2")
 
     if g["cls_cache"] == "local_cls":
-        old_if = '        if (entity->className && !_stricmp(entity->className, "worldspawn")) {'
-        new_if = (
-            '        const char* cls = entity->className;\n'
-            '        if (cls && !_stricmp(cls, "worldspawn")) {'
-        )
-        s = must_replace(s, old_if, new_if, "cls_cache")
+        # Rewrite the comparisons before inserting the initializer, otherwise
+        # the generated local reads its own uninitialized value.
         s = s.replace("entity->className", "cls")
+        cached_if = '        if (cls && !_stricmp(cls, "worldspawn")) {'
+        s = must_replace(s, cached_if, '        const char* cls = entity->className;\n' + cached_if, "cls_cache")
 
     s = insert_inline_depth(s, g["inline_depth"], "void ServerExtractMapNameAndIntermissionSpawn(")
     return s

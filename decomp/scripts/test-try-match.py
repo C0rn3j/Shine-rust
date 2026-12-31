@@ -13,6 +13,7 @@ import unittest
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
+import auto_search
 import diff_func
 import try_match
 
@@ -31,6 +32,17 @@ def _insn(off: int, text: str, raw: bytes = b"\x90\x90") -> try_match.Insn:
 
 
 class TryMatchTests(unittest.TestCase):
+    def test_map_extract_cached_class_name(self):
+        profile = auto_search.PROFILES["map_extract"]
+        draft = SCRIPT_DIR.parent / "src/ShineEng/wip" / profile.manifest_source
+        genome = dict(profile.default_genome(), cls_cache="local_cls")
+        for driver in ("baseline_rme", "while_1_break"):
+            with self.subTest(driver=driver):
+                source = profile.render_fn(draft.read_text(), dict(genome, loop_driver=driver))
+                self.assertIn("const char* cls = entity->className;", source)
+                self.assertEqual(source.count("entity->className"), 1)
+                self.assertIn('_stricmp(cls, "info_player_team2")', source)
+
     def test_resolve_target_from_config_and_csv(self):
         # Matched function from config/shineeng_symbols.json.
         spec = try_match.resolve_target("ShineEng", va=0x100E3760)
