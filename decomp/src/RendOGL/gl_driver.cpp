@@ -147,3 +147,48 @@ void OGLRenderer::OpenGLResolveCoreAndExtensionFunctions(int reload) {
 #undef OGL_GROUP
     } DRIVER_CATCH("mfFindProcs")
 }
+
+struct WinPixelFormat {
+    unsigned short size, version;
+    uint flags;
+    uchar type, color, red, red_shift, green, green_shift, blue, blue_shift;
+    uchar alpha, alpha_shift, accum, accum_red, accum_green, accum_blue, accum_alpha;
+    uchar depth, stencil, aux_buffers, layer_type, reserved;
+    uint layer_mask, visible_mask, damage_mask;
+};
+
+extern "C" __declspec(dllimport) int __stdcall DescribePixelFormat(void*, int, uint, WinPixelFormat*);
+extern "C" char* __cdecl strcat(char*, const char*);
+typedef int (__stdcall *WglDescribePixelFormat)(void*, int, uint, WinPixelFormat*);
+
+// 0x2007a0f0: mfPrintFormat. The last flag has no separating space in the DLL.
+void OGLRenderer::LogWindowsPixelFormat(void* dc, int format) {
+    try {
+        char flags[1024] = "";
+        WinPixelFormat pfd;
+        if (windows_display.driver_kind)
+            ((WglDescribePixelFormat)g_pfnActive_LogWglDescribePixelFormat)(dc, format, sizeof(pfd), &pfd);
+        else
+            DescribePixelFormat(dc, format, sizeof(pfd), &pfd);
+
+        if (pfd.flags & 0x0004) strcat(flags, " PFD_DRAW_TO_WINDOW");
+        if (pfd.flags & 0x0008) strcat(flags, " PFD_DRAW_TO_BITMAP");
+        if (pfd.flags & 0x0010) strcat(flags, " PFD_SUPPORT_GDI");
+        if (pfd.flags & 0x0020) strcat(flags, " PFD_SUPPORT_OPENGL");
+        if (pfd.flags & 0x1000) strcat(flags, " PFD_GENERIC_ACCELERATED");
+        if (pfd.flags & 0x0040) strcat(flags, " PFD_GENERIC_FORMAT");
+        if (pfd.flags & 0x0080) strcat(flags, " PFD_NEED_PALETTE");
+        if (pfd.flags & 0x0100) strcat(flags, " PFD_NEED_SYSTEM_PALETTE");
+        if (pfd.flags & 0x0001) strcat(flags, " PFD_DOUBLEBUFFER");
+        if (pfd.flags & 0x0002) strcat(flags, " PFD_STEREO");
+        if (pfd.flags & 0x0800) strcat(flags, "PFD_SWAP_LAYER_BUFFERS");
+
+        g_pEngine_import->methods->log(g_pEngine_import, 4, "Pixel format: %i...\n", format);
+        g_pEngine_import->methods->log(g_pEngine_import, 4, "   Flags: %s\n", flags);
+        g_pEngine_import->methods->log(g_pEngine_import, 4, "   Pixel Type: %i\n", pfd.type);
+        g_pEngine_import->methods->log(g_pEngine_import, 4, "   Bits: Color=%i R=%i G=%i B=%i A=%i\n",
+                                      pfd.color, pfd.red, pfd.green, pfd.blue, pfd.alpha);
+        g_pEngine_import->methods->log(g_pEngine_import, 4, "   Bits: Accum=%i Depth=%i Stencil=%i\n",
+                                      pfd.accum, pfd.depth, pfd.stencil);
+    } DRIVER_CATCH("mfPrintFormat")
+}

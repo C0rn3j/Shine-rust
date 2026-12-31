@@ -31,6 +31,8 @@ class Image(vc6_link.Image):
         data, records = sections[sec]
         if records or sec <= 0:
             raise ValueError(f"Bad literal section for {name}")
+        if name == "??_C@_00A@?$AA@":
+            return verify.empty_string_va(obj, ref)
         if name.startswith("??_C@"):
             size = data.index(0, pos) + 1 - pos
         else:

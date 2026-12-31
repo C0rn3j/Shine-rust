@@ -378,6 +378,7 @@ HANDLERS = {
     0x2001B260: (0x2008C220, 0x20096D70),
     0x20075380: (0x2008D280, 0x20099F78),
     0x20079F90: (0x2008D330, 0x2009A080),
+    0x2007A0F0: (0x2008D340, 0x2009A0E8),
     0x2007A4C0: (0x2008D350, 0x2009A150),
     0x2007AE10: (0x2008D370, 0x2009A220),
     0x20030D20: (0x2008C7F0, 0x20097BB0),
@@ -795,6 +796,7 @@ def addresses(config):
         "__imp__AdjustWindowRect@12": 0x2008F170,
         "__imp__CreateWindowExA@48": 0x2008F180,
         "__imp__GetStockObject@4": 0x2008F00C,
+        "__imp__DescribePixelFormat@16": 0x2008F01C,
         "__imp__LoadCursorA@8": 0x2008F174,
         "__imp__LoadIconA@8": 0x2008F164,
         "__imp__RegisterClassA@4": 0x2008F178,
@@ -984,6 +986,17 @@ def addresses(config):
             raise ValueError(f"{name}: ambiguous or missing active slot: {active}")
         result["_g_pfnActive_" + wrapper] = active[0]
     return result
+
+
+def empty_string_va(obj, index):
+    # VC6 emits the empty string as a zero-initialized COMDAT. This byte
+    # lives in the virtual tail of .data and has no corresponding file byte.
+    sections, symbols = obj
+    name, sec, value = symbols[index]
+    if (name != "??_C@_00A@?$AA@" or value or sec <= 0 or sections[sec] != (b"", [])
+            or (".bss", sec, 0) not in symbols.values()):
+        raise ValueError(f"Invalid empty string COMDAT: {name}")
+    return 0x2021469C
 
 
 def read_coff(path, weak=None):
@@ -1253,6 +1266,8 @@ def verify(fn, obj, known, image, base, sites=None):
         addend, = struct.unpack_from("<I", code, pos)
         if sec == section:
             target = va + value
+        elif sym == "??_C@_00A@?$AA@" and kind == 6:
+            target = empty_string_va(obj, index)
         elif sym.startswith(("??_C@", "__real@")) and kind == 6:
             # Pooled literals can have multiple valid locations. Require the
             # full object literal at the referenced VA, including the NUL.

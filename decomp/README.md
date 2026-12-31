@@ -53,7 +53,7 @@ decomp/
 │   ├── combiner_*.cpp          # error collection and lifetime (8 functions)
 │   ├── curve_grid.cpp          # vertex averaging and grid transpose
 │   ├── fan_*.cpp               # 2048-entry 2D and 3D queues
-│   ├── gl_driver.cpp           # driver loading, logging, lookup and errors (9 functions)
+│   ├── gl_driver.cpp           # driver loading, logging, lookup and errors (10 functions)
 │   ├── math_util.cpp           # math/matrix/plane helper unit (14 functions)
 │   ├── names.cpp               # interned name table (12 functions)
 │   ├── path_util.cpp           # path, formatting and file-length helpers (7 functions)
@@ -218,7 +218,9 @@ The verifier checks the 26-slot base, inline brush and SMM model tables and the 
 
 VC6 emits the named color initializer (`0x20083b30`) as `_$E1`. It inlines the first 37 entries and calls constructors for the rest. The `char*` label type affects that cutoff. `ParseNamedOrNumericColor` (`0x20084af0`) scales only RGB for a named color and clamps only numeric inputs. Its comparison includes the four switch targets after the return.
 
-### `src/RendOGL/gl_driver.cpp` and `path_util.cpp` (16 / 16 matched — 19,466 B)
+### `src/RendOGL/gl_driver.cpp` and `path_util.cpp` (17 / 17 matched — 20,442 B)
+
+`LogWindowsPixelFormat` (`0x2007a0f0`) matches 923 bytes of main code and 53 bytes of catch handlers. Unreal 224v's `OpenGLDrv/Src/OpenGL.cpp:611` provides the flag order and buffer layout. Shine selects WGL or GDI using `windows_display.driver_kind` and changes the log formatting. VC6 puts the empty string used to initialize the buffer in `.bss` at `0x2021469c`.
 
 `gl_driver.cpp` uses `/GX` for VC6 exception handling. `ogl_driver.inc` supplies 36 groups and 500 export names in lookup order to both `OpenGLResolveCoreAndExtensionFunctions` (`0x2005b640`) and `UnloadOpenGLLibrariesAndClearFunctions` (`0x20059fc0`). Its wrapper names select the active slots shared with `qgl_log.cpp`, including distinct GDI and WGL exports. The loader calls the path helpers with C++ linkage; `CopyPathBeforeExtensionLikeDot` takes its source first.
 

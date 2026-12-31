@@ -178,6 +178,7 @@ struct OGLRenderer : OGLRendererBase {
     void OpenGLResolveFunctionPointer(void** slot, const char* name, const char* group,
                                       uchar* available, int reload);
     void OpenGLResolveCoreAndExtensionFunctions(int reload);
+    void LogWindowsPixelFormat(void* dc, int format);
     void DrawMeshUntexturedWhite(void* mesh);
     void DrawMeshNormalLines(void* mesh);
     void DrawEffectorStripsDualTexture(struct OGLEffectorLayer* layer);

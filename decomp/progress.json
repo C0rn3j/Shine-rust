@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "8ab987f80eb922bcbe24a0fb809b5cc743b3b48f",
+  "revision": "a349324e6a4b2a1725a3fd05841a12de7b14f324",
   "targets": [
     {
       "name": "RendOGL",
@@ -8542,6 +8542,18 @@
               "raw_matched_bytes": 4366,
               "masked_matched_bytes": 14803,
               "reloc_bytes": 10472,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::LogWindowsPixelFormat",
+              "va": "0x2007a0f0",
+              "end_va": "0x2007a4c0",
+              "orig_bytes": 976,
+              "comp_bytes": 976,
+              "raw_matched_bytes": 854,
+              "masked_matched_bytes": 976,
+              "reloc_bytes": 136,
               "exact": true,
               "status": "match"
             }

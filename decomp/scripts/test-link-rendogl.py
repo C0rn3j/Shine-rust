@@ -34,6 +34,14 @@ class LinkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Conflicting"):
             image.place(0xaf002, b"x")
 
+    def test_empty_string_in_bss(self):
+        obj = ({1: (b"", [])}, {1: (".bss", 1, 0), 2: ("??_C@_00A@?$AA@", 1, 0)})
+        self.assertEqual(self.image.literal(obj, 2, 0x2007a10f), 0x2021469c)
+        self.assertEqual(self.image.holes(), [(0, 868352)])
+        obj[1][1] = (".data", 1, 0)
+        with self.assertRaisesRegex(ValueError, "Invalid empty string"):
+            self.image.literal(obj, 2, 0x2007a10f)
+
     def test_relocations_and_duplicate_string_sites(self):
         name = "??_C@label"
         image = link.Image({"symbols": {name: "0x2009d000"},

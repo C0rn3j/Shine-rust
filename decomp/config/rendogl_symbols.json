@@ -4296,6 +4296,12 @@
           "symbol": "?OpenGLResolveCoreAndExtensionFunctions@OGLRenderer@@QAEXH@Z",
           "va": "0x2005b640",
           "end_va": "0x2005f013"
+        },
+        {
+          "name": "OGLRenderer::LogWindowsPixelFormat",
+          "symbol": "?LogWindowsPixelFormat@OGLRenderer@@QAEXPAXH@Z",
+          "va": "0x2007a0f0",
+          "end_va": "0x2007a4c0"
         }
       ]
     },
