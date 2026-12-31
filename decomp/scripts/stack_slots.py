@@ -304,8 +304,13 @@ def compare_stack_slots(
     align_mode: str = "struct",
 ) -> dict:
     """Align orig and comp instruction streams and map compiled stack slots & vars to orig slots."""
-    orig_work = list(orig_insns)
-    tm.apply_orig_reloc_mask(orig_work, tm.orig_reloc_mask(spec, orig_work))
+    orig_work = [
+        tm.Insn(i.offset, i.va, i.raw, i.text, i.mnemonic, i.operands, i.masked_text)
+        for i in orig_insns
+    ]
+    omask = tm.orig_reloc_mask(spec, orig_work)
+    orig_work = tm.trim_trailing_jump_table(orig_work, omask)
+    tm.apply_orig_reloc_mask(orig_work, omask)
 
     frame_kind = detect_frame_kind(orig_work, comp_insns)
     facs = parse_facs_slots(cod_text)

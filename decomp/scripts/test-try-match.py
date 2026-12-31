@@ -573,6 +573,9 @@ class TryMatchTests(unittest.TestCase):
         self.assertIsNone(step_res.error)
         self.assertEqual(step_res.masked_diffs, 0)
         self.assertTrue(step_res.exact)
+        self.assertEqual(step_res.struct_diffs, 0)
+        self.assertEqual(step_res.struct_pct, 100.0)
+        self.assertIsNone(step_res.struct_first_diff)
 
         adv_src = wip_dir / "ideal_bot_advance_wip.cpp"
         adv_spec = try_match.resolve_target("ShineEng", va=0x100de9f0, end_va=0x100dff55)
@@ -598,19 +601,32 @@ class TryMatchTests(unittest.TestCase):
                 symbol="_AICallback_OTHER_Deviation_Think",
                 flags=ai_flags,
                 work_dir=Path(td),
+                score_mode="struct",
             )[0]
             self.assertIsNone(ai_res.error)
             self.assertEqual(ai_res.masked_diffs, 0)
             self.assertTrue(ai_res.exact)
+            self.assertEqual(ai_res.struct_diffs, 0)
+            self.assertEqual(ai_res.struct_pct, 100.0)
             cod = try_match.emit_facs(ai_src, flags=ai_flags, symbol_substr=ai_res.symbol)
             orig = try_match.load_target_bytes(ai_spec)
             funcs, relocs = diff_func.parse_obj_functions(Path(ai_res.obj_path))
             comp = diff_func.strip_nop_pad(funcs[ai_res.symbol])
             mask = relocs.get(ai_res.symbol, set())
+            ai_o_insns = try_match.disassemble_bytes(orig, ai_spec.va)
+            ai_c_insns = try_match.disassemble_bytes(comp, ai_spec.va, mask)
+            self.assertEqual(
+                try_match.classify_diff(ai_o_insns, ai_c_insns, mask, diff_mode="raw", spec=ai_spec)["counts"],
+                {},
+            )
+            self.assertEqual(
+                try_match.classify_diff(ai_o_insns, ai_c_insns, mask, diff_mode="struct", spec=ai_spec)["counts"],
+                {},
+            )
             rep = stack_slots.compare_stack_slots(
                 ai_spec,
-                try_match.disassemble_bytes(orig, ai_spec.va),
-                try_match.disassemble_bytes(comp, ai_spec.va, mask),
+                ai_o_insns,
+                ai_c_insns,
                 cod,
             )
             by_slot = {r["comp_slot"]: r for r in rep["slots"]}
@@ -619,6 +635,143 @@ class TryMatchTests(unittest.TestCase):
             self.assertEqual(by_slot["[ebp-0x40]"]["status"], "MATCH")
             var_names = [v["name"] for v in by_slot["[ebp-0x40]"]["vars"]]
             self.assertTrue(any("danger" in n for n in var_names), var_names)
+
+    def test_trim_trailing_jump_table(self):
+        # 1. Trailing 4B-aligned reloc-covered jump table (>=8B) is trimmed.
+        jt_insns = [
+            _insn(0x0, "push ebp", b"\x55"),
+            _insn(0x1, "mov ebp,esp", b"\x8b\xec"),
+            _insn(0x3, "ret", b"\xc3"),
+            _insn(0x4, "cmp eax,0x10001000", b"\x3d\x00\x10\x00\x10"),
+            _insn(0x9, "add al,0x10", b"\x04\x10\x10"),
+        ]
+        trimmed = try_match.trim_trailing_jump_table(jt_insns, set(range(4, 12)))
+        self.assertEqual([i.offset for i in trimmed], [0x0, 0x1, 0x3])
+
+        # 2. call rel32 immediately preceding a 4B-aligned jump table (0 pad bytes) is kept.
+        call_jt = [
+            _insn(0x0, "push ebp", b"\x55"),
+            _insn(0x1, "push eax", b"\x50"),
+            _insn(0x2, "nop", b"\x90"),
+            _insn(0x3, "call 0x10002000", b"\xe8\xf8\x0f\x00\x00"),
+            _insn(0x8, "xchg al,bl", b"\x86\xd8\x00\x10"),
+            _insn(0xc, "dec eax", b"\x48\x00\x00\x10"),
+        ]
+        trimmed_call = try_match.trim_trailing_jump_table(call_jt, {4, 5, 6, 7} | set(range(8, 16)))
+        self.assertEqual([i.offset for i in trimmed_call], [0x0, 0x1, 0x2, 0x3])
+
+        # 3. Single 4B trailing reloc (<8B) is NOT trimmed.
+        short_jt = [
+            _insn(0x0, "push ebp", b"\x55"),
+            _insn(0x1, "mov ebp,esp", b"\x8b\xec"),
+            _insn(0x3, "ret", b"\xc3"),
+            _insn(0x4, "add eax,0x10001000", b"\x05\x10\x00\x10"),
+        ]
+        self.assertEqual(len(try_match.trim_trailing_jump_table(short_jt, set(range(4, 8)))), 4)
+
+        # 4. mov DWORD PTR [disp32], imm32 (C7 05 ...) is NOT trimmed.
+        mov_imm = [
+            _insn(0x0, "push ebp", b"\x55"),
+            _insn(0x1, "nop", b"\x90"),
+            _insn(0x2, "mov DWORD PTR ds:0x10002000,0x10003000", b"\xc7\x05\x00\x20\x00\x10\x00\x30\x00\x10"),
+        ]
+        self.assertEqual(len(try_match.trim_trailing_jump_table(mov_imm, set(range(4, 12)))), 3)
+
+        # 5. Partially skipped trailing zero bytes with total_len still trim the bogus entry.
+        zero_tail = [
+            _insn(0x0, "push ebp", b"\x55"),
+            _insn(0x1, "mov ebp,esp", b"\x8b\xec"),
+            _insn(0x3, "ret", b"\xc3"),
+            _insn(0x4, "add BYTE PTR [eax],al", b"\x00\x00\x00\x00"),
+        ]
+        trimmed_zero = try_match.trim_trailing_jump_table(
+            zero_tail, set(range(4, 16)), total_len=16
+        )
+        self.assertEqual([i.offset for i in trimmed_zero], [0x0, 0x1, 0x3])
+
+        # Real WIP check: ai_rl_deviation_wip.cpp drops jump-table noise at >=0xbd0.
+        rl_src = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip" / "ai_rl_deviation_wip.cpp"
+        rl_spec = try_match.resolve_target("ShineEng", va=0x100ab380, end_va=0x100abf7c)
+        rl_flags = ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHc-"]
+        with tempfile.TemporaryDirectory(prefix="test-rl-jt-") as td:
+            rl_res = try_match.eval_variants(
+                [("rl", rl_src)],
+                rl_spec,
+                symbol="_AICallback_RL_Deviation_Think",
+                flags=rl_flags,
+                work_dir=Path(td),
+                score_mode="struct",
+            )[0]
+            self.assertIsNone(rl_res.error)
+            self.assertEqual(rl_res.struct_diffs, 4)
+            orig = try_match.load_target_bytes(rl_spec)
+            funcs, relocs = diff_func.parse_obj_functions(Path(rl_res.obj_path))
+            comp = diff_func.strip_nop_pad(funcs[rl_res.symbol])
+            mask = relocs.get(rl_res.symbol, set())
+            o_insns = try_match.disassemble_bytes(orig, rl_spec.va)
+            c_insns = try_match.disassemble_bytes(comp, rl_spec.va, mask)
+            for mode in ("raw", "struct"):
+                with self.subTest(mode=mode):
+                    diff_info = try_match.classify_diff(
+                        o_insns, c_insns, mask, diff_mode=mode, spec=rl_spec
+                    )
+                    for hunk in diff_info["hunks"]:
+                        for off, _ in hunk["orig"]:
+                            self.assertLess(off, 0xbd0, (mode, hunk))
+                        for off, _ in hunk["comp"]:
+                            self.assertLess(off, 0xbd0, (mode, hunk))
+
+    def test_classify_diff_skips_mask_reloc_pair_in_structural_modes(self):
+        orig = [
+            _insn(0, "push ebp", b"\x55"),
+            _insn(1, "mov eax,DWORD PTR [esi+0x1234]", b"\x8b\x86\x34\x12\x00\x00"),
+        ]
+        comp = [
+            _insn(0, "push ebp", b"\x55"),
+            _insn(1, "mov edx,DWORD PTR ds:<REL>", b"\x8b\x15\x00\x00\x00\x00"),
+            _insn(7, "mov ecx,DWORD PTR [edi+0x1234]", b"\x8b\x8f\x34\x12\x00\x00"),
+        ]
+        comp[1].masked_text = "mov edx,DWORD PTR ds:<REL>"
+        comp_mask = {3, 4, 5, 6}
+
+        for mode in ("stack", "struct"):
+            with self.subTest(mode=mode):
+                info = try_match.classify_diff(orig, comp, mask=comp_mask, diff_mode=mode)
+                self.assertEqual(orig[1].masked_text, "mov eax,DWORD PTR [esi+0x1234]")
+                if mode == "struct":
+                    self.assertEqual(len(info["hunks"]), 1)
+                    self.assertEqual(info["hunks"][0]["orig"], [])
+                    self.assertEqual(len(info["hunks"][0]["comp"]), 1)
+                    self.assertEqual(info["hunks"][0]["comp"][0][0], 1)
+
+        # Real TargetSpec check: apply_orig_reloc_mask masks orig's own relocation
+        # while a colliding comp reloc mask does not corrupt a non-relocated orig insn.
+        spec = try_match.resolve_target("ShineEng", va=0x100E3760)
+        orig_real = try_match.disassemble_bytes(try_match.load_target_bytes(spec), spec.va)
+        omask = try_match.orig_reloc_mask(spec, orig_real)
+        non_reloc = next(
+            i for i in orig_real
+            if "0x" in i.text and not any((i.offset + k) in omask for k in range(len(i.raw)))
+        )
+        orig_real_text_before = non_reloc.masked_text
+        colliding_mask = {non_reloc.offset + k for k in range(len(non_reloc.raw))}
+        comp_fake = [
+            _insn(non_reloc.offset, "mov edx,DWORD PTR ds:<REL>", b"\x00" * len(non_reloc.raw))
+        ]
+        comp_fake[0].masked_text = "mov edx,DWORD PTR ds:<REL>"
+        info_real = try_match.classify_diff(
+            orig_real, comp_fake, mask=colliding_mask, diff_mode="struct", spec=spec
+        )
+        # Caller's orig_real is not mutated.
+        self.assertEqual(non_reloc.masked_text, orig_real_text_before)
+        # Inside classify_diff, non_reloc must remain unmasked (not rewritten to <REL>).
+        matched_orig_texts = [
+            text
+            for hunk in info_real["hunks"]
+            for off, text in hunk["orig"]
+            if off == non_reloc.offset
+        ]
+        self.assertEqual(matched_orig_texts, [orig_real_text_before])
 
 
 if __name__ == "__main__":

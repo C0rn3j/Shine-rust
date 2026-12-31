@@ -52,9 +52,8 @@
   - **Structural/stack diff & `/FAcs` slot tooling (`9cfbb341`):**
     - `try_match.py --score-mode {raw,stack,struct}` and `--diff-mode {raw,stack,struct}` normalize stack displacements, branch targets, and GP registers with offset-independent original PE HIGHLOW + `call rel32` + tail `jmp rel32` + `fs:0x0` masking (scores all 9 WIPs structurally in ~0.62s via `wibo`).
     - `scripts/stack_slots.py` (also `try_match.py --stack-report [--all-slots]`) parses VC6 `/FAcs` listings, aligns compiled vs original stack slots, classifies `MATCH`/`PERM`/`SPLIT`/`MERGE`/`ONLY_COMP`/`ONLY_ORIG`, reports `Sz`/`Refs`/`Dens`/`Span`, and prints per-variable breakdowns (~0.2s/func).
-    - **2 small `try_match.py` bugs to fix next:**
-      1. Trailing 4-byte-aligned relocation-covered switch jump tables in `.text` (`+3d1c..+3d53` in `ideal_bot_step`, `+1468..+1493` in `ai_other_deviation`, `+0bd0..+0bfa` in `ai_rl_deviation`) are disassembled as bogus x86 instructions in `classify_diff` / `score_structural`, inflating `struct_diffs` (e.g. `struct=19` even on `exact=True` `ideal_bot_step`).
-      2. In `classify_diff`, `_mask_reloc_pair` runs at raw byte offsets even when `diff_mode in ("stack", "struct")` and `spec is not None`, corrupting `orig` masking whenever `comp` has a size delta (skip `_mask_reloc_pair` and rely on `apply_orig_reloc_mask` in `stack`/`struct` modes).
+    - Trailing 4-byte-aligned relocation-covered switch jump tables in `.text` (e.g. `+3d1c..+3d53` in `ideal_bot_step`, `+1468..+1493` in `ideal_other_deviation`, `+0bd0..+0bfa` in `ai_rl_deviation`) are trimmed via `trim_trailing_jump_table` in `disassemble_bytes`, `eval_variants`, `run_wip_manifest`, `score_structural`, `classify_diff`, and `stack_slots.compare_stack_slots`.
+    - `classify_diff` clones `orig_insns` (non-mutating) and skips `_mask_reloc_pair` in `stack`/`struct` modes so shifted compiled relocation offsets cannot corrupt non-relocated `orig` instructions (relying on `apply_orig_reloc_mask` when `spec is not None`).
   - **Opt-in VC6 PCH support (`2eaee3bf`) + `wibo` runner + pure-Python COFF parser:** pass `--pch-stop <header>` on CLI or `pch_stop="<header>"` to `try_match.eval_variants(...)` for multi-variant sweeps sharing an identical preamble through a common header. `diff_func.parse_obj_functions` now parses COFF `.obj` files in pure Python (345/345 identical to `objdump`, `0.056s` single-core vs `0.559s` 16-core `objdump`), and `try_match.py`/`auto_search.py` default `--runner` (`DECOMP_RUNNER`) to `auto` (preferring `wibo`, capping `/Yu` PCH batches at `WIBO_MAX_PCH_BATCH = 16` for `decompals/wibo#186`, and caching `/Yc` PCHs across waves in `auto_search.py`). Measured 256-variant wave speedups: `rules` `107 -> 317 var/s` (71–80% CPU), `advance` `141 -> 437 var/s` (68–70% CPU), `walk` `213 -> 1,059 var/s` (45–58% CPU). `scripts/build.py` still uses `wine`.
   - `ERR` output now prints the first lines of `CL.EXE` diagnostics; `--end-va` warns on trailing `0x90` NOP padding (`ideal_bot_aim_wip.cpp` unpadded end is `0x100d1b1c` vs padded `0x100d1b20`).
   - **Python harness gotchas:**
@@ -339,14 +338,7 @@ Two of the largest remaining functions (`StepBotNavigationPath` 15,700 B + `AICa
 
 ### Concrete Ordered Next Steps
 
-1. **Land the 2 verified `0-diff` matches immediately (`20,968 B`, >40% of remaining unmatched code):**
-   - Integrate `CIdealWorld::StepBotNavigationPath` (`src/ShineEng/ideal_bot_step.cpp`, add `AdvanceBotWaypointIndex` decl to `src/ShineEng/ideal_object.h`, update `shineeng_symbols.json`/`shineeng_addresses.json`, update `scripts/test-try-match.py:564`).
-   - Integrate `AICallback_OTHER_Deviation_Think` + `EvaluateBotDeviationStepCost` (`src/ShineEng/ideal_other_deviation.cpp`, no `FpoContext0`, update `shineeng_symbols.json`, update `scripts/test-try-match.py:579`).
-   - Run full verification: `build.py --target ShineEng`, `diff_func.py --target ShineEng --write-progress --only-diffs`, `verify_shineeng.py`, `link_shineeng.py --partial`.
-2. **Fix the 2 small `try_match.py` reporting bugs + unit tests:**
-   - Trim trailing 4-byte-aligned relocation-covered switch jump tables from `classify_diff` / `score_structural` disassembly.
-   - Skip `_mask_reloc_pair` in `stack`/`struct` modes when `spec is not None` (rely on `apply_orig_reloc_mask`).
-3. **Apply the proven `stack_slots.py` + `--diff-mode struct` + targeted `MSVC6-decomp` workflow (which cracked 21 KB in minutes) in order:**
+1. **Apply the proven `stack_slots.py` + `--diff-mode struct` + targeted `MSVC6-decomp` workflow (which cracked 21 KB in minutes) in order:**
    - `FindBotLedgeDropPath` (3 micro-diffs left from `/tmp/sep_si.cpp` + `f_rep_all` — diagnose Case 0x40 cross-jump via `s_plus`/`.text` and `c2/postopt/`, check `pass_select_address_modes.c` for `+039a`, test `int offset = approach.count;` / `int count = path.count;` for `+128e`).
    - `AdvanceBotWaypointIndex` (resolve the single callee-saved swap `i` `ebp↔ebx` / `target->node` `ebx↔ebp`).
    - `UpdateBotMovementAndAimControls` (run `stack_slots.py` + structural diff + PCH structural sweeps).

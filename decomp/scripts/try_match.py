@@ -1015,7 +1015,9 @@ def eval_variants(
             valid = [r for r in results if not r.error and r.obj_path and r.symbol]
             if valid:
                 orig_insns = disassemble_bytes(orig, spec.va)
-                apply_orig_reloc_mask(orig_insns, orig_reloc_mask(spec, orig_insns))
+                orig_mask = orig_reloc_mask(spec, orig_insns)
+                orig_insns = trim_trailing_jump_table(orig_insns, orig_mask)
+                apply_orig_reloc_mask(orig_insns, orig_mask)
                 if n_jobs > 1 and len(valid) > 1:
                     with ThreadPoolExecutor(max_workers=min(n_jobs, len(valid))) as pool:
                         futs = [
@@ -1082,6 +1084,36 @@ def _mask_instruction_text(text: str, insn_off: int, raw_len: int, mask: set[int
     return re.sub(r"0x[0-9a-fA-F]{1,8}", "<REL>", text)
 
 
+def trim_trailing_jump_table(
+    insns: list[Insn],
+    reloc_bytes: set[int] | None,
+    *,
+    total_len: int | None = None,
+) -> list[Insn]:
+    """Drop trailing 4-byte-aligned relocation-covered switch jump table entries."""
+    if not insns or not reloc_bytes:
+        return insns
+    last_end = insns[-1].offset + len(insns[-1].raw)
+    end = max(total_len, last_end) if total_len is not None else last_end
+    if end < 8 or (end % 4) != 0:
+        return insns
+    cut = len(insns)
+    while cut > 0:
+        insn = insns[cut - 1]
+        if all((insn.offset + k) in reloc_bytes for k in range(len(insn.raw))):
+            cut -= 1
+        else:
+            break
+    if cut == len(insns):
+        return insns
+    code_end = insns[cut - 1].offset + len(insns[cut - 1].raw) if cut > 0 else 0
+    if (code_end % 4) != 0 or (end - code_end) < 8:
+        return insns
+    if not all(off in reloc_bytes for off in range(code_end, end)):
+        return insns
+    return insns[:cut]
+
+
 def disassemble_bytes(data: bytes, base_va: int, mask: set[int] | None = None) -> list[Insn]:
     """Disassemble raw x86 bytes with objdump into structured instructions."""
     if not data:
@@ -1133,6 +1165,8 @@ def disassemble_bytes(data: bytes, base_va: int, mask: set[int] | None = None) -
                 masked_text=masked_text,
             )
         )
+    if use_mask:
+        return trim_trailing_jump_table(insns, use_mask, total_len=len(data))
     return insns
 
 
@@ -1217,9 +1251,14 @@ def score_structural(
     orig_insns: list[Insn],
     comp_insns: list[Insn],
     mode: str = "struct",
+    *,
+    orig_mask: set[int] | None = None,
+    comp_mask: set[int] | None = None,
 ) -> dict:
     """Compute structural alignment metrics (read-only on orig_insns and comp_insns)."""
-    opcodes = align_normalized(orig_insns, comp_insns, mode=mode)
+    orig_work = trim_trailing_jump_table(orig_insns, orig_mask) if orig_mask else orig_insns
+    comp_work = trim_trailing_jump_table(comp_insns, comp_mask) if comp_mask else comp_insns
+    opcodes = align_normalized(orig_work, comp_work, mode=mode)
     diffs = 0
     matched = 0
     hunks = 0
@@ -1231,11 +1270,11 @@ def score_structural(
             hunks += 1
             diffs += max(i2 - i1, j2 - j1)
             if first_diff is None:
-                if i1 < len(orig_insns):
-                    first_diff = orig_insns[i1].offset
-                elif j1 < len(comp_insns):
-                    first_diff = comp_insns[j1].offset
-    total = max(len(orig_insns), len(comp_insns))
+                if i1 < len(orig_work):
+                    first_diff = orig_work[i1].offset
+                elif j1 < len(comp_work):
+                    first_diff = comp_work[j1].offset
+    total = max(len(orig_work), len(comp_work))
     pct = (100.0 * matched / total) if total else 100.0
     return {
         "struct_diffs": diffs,
@@ -1307,12 +1346,27 @@ def classify_diff(
             f"Unknown diff_mode {diff_mode!r} (expected one of: {', '.join(_VALID_DIFF_MODES)})"
         )
     use_mask = mask or set()
-    _mask_reloc_pair(orig_insns, comp_insns, use_mask)
-    if diff_mode in ("stack", "struct") and spec is not None:
-        apply_orig_reloc_mask(orig_insns, orig_reloc_mask(spec, orig_insns))
+    orig_work = [
+        Insn(i.offset, i.va, i.raw, i.text, i.mnemonic, i.operands, i.masked_text)
+        for i in orig_insns
+    ]
+    comp_work = trim_trailing_jump_table(comp_insns, use_mask)
+    if diff_mode in ("stack", "struct"):
+        # Never run _mask_reloc_pair in stack/struct modes: comp offsets may be
+        # shifted by size deltas and would corrupt non-relocated orig instructions.
+        if spec is not None:
+            omask = orig_reloc_mask(spec, orig_work)
+            orig_work = trim_trailing_jump_table(orig_work, omask)
+            apply_orig_reloc_mask(orig_work, omask)
+        elif use_mask:
+            orig_work = trim_trailing_jump_table(orig_work, use_mask)
+    else:
+        orig_trim_mask = orig_reloc_mask(spec, orig_work) if spec is not None else use_mask
+        orig_work = trim_trailing_jump_table(orig_work, orig_trim_mask)
+        _mask_reloc_pair(orig_work, comp_work, use_mask)
 
-    a = [normalize_insn_text(i.masked_text, diff_mode) for i in orig_insns]
-    b = [normalize_insn_text(i.masked_text, diff_mode) for i in comp_insns]
+    a = [normalize_insn_text(i.masked_text, diff_mode) for i in orig_work]
+    b = [normalize_insn_text(i.masked_text, diff_mode) for i in comp_work]
     matcher = difflib.SequenceMatcher(None, a, b, autojunk=False)
 
     hunks: list[dict] = []
@@ -1330,11 +1384,11 @@ def classify_diff(
             else:
                 struct_diffs += max(i2 - i1, j2 - j1)
                 if struct_first_diff is None:
-                    if i1 < len(orig_insns):
-                        struct_first_diff = orig_insns[i1].offset
-                    elif j1 < len(comp_insns):
-                        struct_first_diff = comp_insns[j1].offset
-    struct_total = max(len(orig_insns), len(comp_insns))
+                    if i1 < len(orig_work):
+                        struct_first_diff = orig_work[i1].offset
+                    elif j1 < len(comp_work):
+                        struct_first_diff = comp_work[j1].offset
+    struct_total = max(len(orig_work), len(comp_work))
     struct_pct = (100.0 * struct_matched / struct_total) if struct_total else 100.0
 
     merged: list[tuple[str, int, int, int, int]] = []
@@ -1358,8 +1412,8 @@ def classify_diff(
     for tag, i1, i2, j1, j2 in merged:
         if tag == "equal":
             continue
-        o_slice = orig_insns[i1:i2]
-        c_slice = comp_insns[j1:j2]
+        o_slice = orig_work[i1:i2]
+        c_slice = comp_work[j1:j2]
         o_texts = a[i1:i2]
         c_texts = b[j1:j2]
 
@@ -1681,7 +1735,9 @@ def run_wip_manifest(
                     if score_mode in ("stack", "struct") and not vres.error and vres.obj_path and vres.symbol:
                         if orig_key not in orig_insns_cache:
                             insns = disassemble_bytes(orig, spec.va)
-                            apply_orig_reloc_mask(insns, orig_reloc_mask(spec, insns))
+                            omask = orig_reloc_mask(spec, insns)
+                            insns = trim_trailing_jump_table(insns, omask)
+                            apply_orig_reloc_mask(insns, omask)
                             orig_insns_cache[orig_key] = insns
                         struct_tasks.append((vres, orig_insns_cache[orig_key], spec))
 
