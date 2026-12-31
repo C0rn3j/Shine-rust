@@ -378,11 +378,25 @@ impl MapWorld {
                     out.surface_sounds.push(("weapon/hyperblaster/stop.wav", start));
                 }
             }
+            let in_spawn_boot = if crate::engine::bot_logic::legacy_og_bugs_enabled() {
+                if !bot.ai.spawn_boot_initialized {
+                    bot.ai.spawn_boot_initialized = true;
+                    bot.ai.spawn_boot_timer = 0.35;
+                }
+                if bot.ai.spawn_boot_timer > 1e-4 {
+                    bot.ai.spawn_boot_timer = (bot.ai.spawn_boot_timer - dt).max(0.0);
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
             let ee_suppress_combat = ctx
                 .ee_outputs
                 .get(index)
                 .is_some_and(|o| o.suppress_combat);
-            let mut combat = if ee_suppress_combat {
+            let mut combat = if ee_suppress_combat || in_spawn_boot {
                 BotCombatOutcome {
                     dom_escort_owner: None,
                     dom_escort_owner_id: None,
@@ -401,7 +415,9 @@ impl MapWorld {
             } else {
                 self.step_bot_combat(index, bot, start, &ctx, &snapshot, &mut out)
             };
-            let (trace_on, trace_top_items, trace_role, trace_branch, trace_target) = if combat.wish == [0.0, 0.0] {
+            let (trace_on, trace_top_items, trace_role, trace_branch, trace_target) = if in_spawn_boot {
+                (ai_trace_enabled(), String::new(), "none", "OB_Respawn", None)
+            } else if combat.wish == [0.0, 0.0] {
                 let mut obj = self.step_bot_item_and_ctf_objectives(
                     index, bot, start, &ctx, &snapshot, &mut combat, &mut out,
                 );
@@ -425,6 +441,7 @@ impl MapWorld {
                 &ctx,
                 &mut snapshot,
                 &combat,
+                in_spawn_boot,
                 trace_on,
                 &trace_top_items,
                 trace_role,

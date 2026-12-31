@@ -190,6 +190,11 @@ pub(in crate::frontend::map_view) struct BotAiRuntimeState {
     pub(in crate::frontend::map_view) latched_jump: bool,
     pub(in crate::frontend::map_view) latched_pitch: f32,
     pub(in crate::frontend::map_view) prev_move_bits: u8,
+    /// Under `--legacy-og-bugs`, emulates OG `CSVPIdealBotObject::OnSpawn` (`bot_object.cpp:132`) +
+    /// `AICallback_Respawn_Check` (`ai_weapon_helpers.cpp:32`) keeping freshly spawned bots idle
+    /// in `OB_Respawn` for `0.35s` before their first movement command integrates at `t=1.40s -> 1.50s`.
+    pub(in crate::frontend::map_view) spawn_boot_timer: f32,
+    pub(in crate::frontend::map_view) spawn_boot_initialized: bool,
 }
 
 /// Approximate native actor; the original instruction graph is not executed.

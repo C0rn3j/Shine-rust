@@ -180,6 +180,8 @@ impl MapWorld {
                     bot.ai.latched_target = None;
                     bot.ai.prev_move_bits = 0;
                     bot.ai.stay_ahead_hole_timer = 0.0;
+                    bot.ai.spawn_boot_timer = 0.0;
+                    bot.ai.spawn_boot_initialized = false;
                     bot.fire_cooldown = 1.0;
                     bot.fire_burst_elapsed = 0.0;
                     bot.fire_pause_remaining = 0.0;
@@ -792,6 +794,7 @@ impl MapWorld {
         ctx: &BotTickCtx<'_>,
         snapshot: &mut [([f32; 3], bool, Option<Vec<u8>>)],
         combat: &BotCombatOutcome,
+        in_spawn_boot: bool,
         trace_on: bool,
         trace_top_items: &str,
         trace_role: &'static str,
@@ -817,7 +820,7 @@ impl MapWorld {
         let bot_env_deaths = &mut out.bot_env_deaths;
             let on_ladder_now = self.player_on_ladder(bot.feet);
             let mut bot_jump = false;
-            if !on_ladder_now && bot.water_level < 2 {
+            if !in_spawn_boot && !on_ladder_now && bot.water_level < 2 {
                 let now_sec = self.last_time.get();
                 bot.deviation.prune_expired_attackers(now_sec);
                 let danger = visible_enemies.iter().map(|&(id, _, dist)| {
@@ -1296,13 +1299,20 @@ impl MapWorld {
             });
             // Exact OG `CIdealWorld::UpdateBotAimAndMovementVectors` (`mfStayIfAheadHole`,
             // `ideal_bot_steering.cpp:144-252`) running at 10 Hz `StepBotNavigationPath` cadence.
-            bot.ai.stay_ahead_hole_timer -= dt;
-            if bot.ai.stay_ahead_hole_timer <= 1e-4 {
-                bot.ai.stay_ahead_hole_timer = (bot.ai.stay_ahead_hole_timer + 0.1).clamp(0.0, 0.1);
-                if wish != [0.0, 0.0]
-                    && let Some(wp) = active_wp
-                {
-                    self.apply_og_stay_if_ahead_hole(bot, wp, on_ladder_now);
+            if in_spawn_boot {
+                wish = [0.0, 0.0];
+                bot_jump = false;
+                bot_wish_speed = None;
+                bot_pitch = 0.0;
+            } else {
+                bot.ai.stay_ahead_hole_timer -= dt;
+                if bot.ai.stay_ahead_hole_timer <= 1e-4 {
+                    bot.ai.stay_ahead_hole_timer = (bot.ai.stay_ahead_hole_timer + 0.1).clamp(0.0, 0.1);
+                    if wish != [0.0, 0.0]
+                        && let Some(wp) = active_wp
+                    {
+                        self.apply_og_stay_if_ahead_hole(bot, wp, on_ladder_now);
+                    }
                 }
             }
             // Under `--legacy-og-bugs`, emulate OG `CSVPIdealBotObject::OnThink` (`bot_object.cpp:135-156`)
@@ -1311,7 +1321,7 @@ impl MapWorld {
             // the active target or stop state changes, matching `ThinkIdealWorldFrame`
             // (`ideal_think.cpp:89-94`) running `RunIdealWorldSentences()` before
             // `UpdateBotMovementAndAimControls()` in the same think frame.
-            if crate::engine::bot_logic::legacy_og_bugs_enabled() {
+            if !in_spawn_boot && crate::engine::bot_logic::legacy_og_bugs_enabled() {
                 bot.ai.cmd_think_timer -= dt;
                 let target_changed = match (bot.ai.latched_target, trace_target) {
                     (None, None) => false,

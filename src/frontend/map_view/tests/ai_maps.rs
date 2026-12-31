@@ -2612,11 +2612,40 @@ fn legacy_10hz_bot_cmd_latching_and_first_press_fraction() {
     map.step_bots([9000.0, 9000.0, 9000.0], true, false, 0.05, None);
     assert!(!map.bots[0].ai.cmd_latched);
 
-    // Legacy mode: latches on first 10 Hz tick, halves first-press speed, replays on sub-tick.
+    // Legacy mode: fresh spawn stays stationary in OB_Respawn for 0.35s (7 ticks at dt=0.05),
+    // then begins moving on tick 8 (t=0.40s).
     let _guard = crate::engine::bot_logic::ScopedLegacyOgBugs::enter(true);
     map.bots[0].feet = start_feet;
     map.bots[0].velocity = [0.0; 3];
     map.bots[0].on_ground = true;
+    map.bots[0].ai.spawn_boot_initialized = false;
+    map.bots[0].ai.spawn_boot_timer = 0.0;
+    map.bots[0].ai.cmd_latched = false;
+    map.bots[0].ai.cmd_think_timer = 0.0;
+    map.bots[0].ai.prev_move_bits = 0;
+
+    for tick in 0..7 {
+        map.step_bots([9000.0, 9000.0, 9000.0], true, false, 0.05, None);
+        let disp = (map.bots[0].feet[0] - start_feet[0]).hypot(map.bots[0].feet[1] - start_feet[1]);
+        assert!(
+            disp < 1e-3,
+            "freshly spawned bot must stay idle in OB_Respawn on tick {tick}, moved {disp}u"
+        );
+        assert!(!map.bots[0].ai.cmd_latched, "OB_Respawn must not latch BotCmd on tick {tick}");
+    }
+    map.step_bots([9000.0, 9000.0, 9000.0], true, false, 0.05, None);
+    let post_boot_disp = (map.bots[0].feet[0] - start_feet[0]).hypot(map.bots[0].feet[1] - start_feet[1]);
+    assert!(
+        post_boot_disp > 1e-3,
+        "bot must begin moving on tick 8 after OB_Respawn boot window, disp={post_boot_disp}"
+    );
+
+    // Reset past boot window to verify 10 Hz BotCmd latching, 0.5x first-press speed, and re-latch.
+    map.bots[0].feet = start_feet;
+    map.bots[0].velocity = [0.0; 3];
+    map.bots[0].on_ground = true;
+    map.bots[0].ai.spawn_boot_initialized = true;
+    map.bots[0].ai.spawn_boot_timer = 0.0;
     map.bots[0].ai.cmd_latched = false;
     map.bots[0].ai.cmd_think_timer = 0.0;
     map.bots[0].ai.prev_move_bits = 0;
