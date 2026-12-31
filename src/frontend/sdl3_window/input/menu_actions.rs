@@ -33,7 +33,7 @@ impl Sdl3Window {
             }
         }
         if let Some(active) = self.selected_button {
-            let idx = active.min(4);
+            let idx = active.min(SUB_WINDOW_COUNT - 1);
             let (px, py, pw, _) = self.active_sub_window_rect(idx);
             let on_close_x = point_in_rect_inclusive(vx, vy, px + pw - 22.0, py + 2.0, 20.0, 16.0);
             if !on_close_x && hit_test_title_bar(vx, vy, px, py, pw) {
@@ -191,6 +191,50 @@ impl Sdl3Window {
                 self.player_setup.crosshair_type = value as u8;
             }
         }
+    }
+
+    pub(in crate::frontend::sdl3_window) fn refresh_save_slots(&mut self, prefer_slot: Option<&str>) {
+        let include_empty = self.sub_menu.save_load_mode == SaveLoadMode::Save;
+        let slots = match self.savegame_user_dir(None) {
+            Ok(dir) => scan_save_slots(&dir, include_empty),
+            Err(e) => {
+                self.sub_menu.status_line = e;
+                Vec::new()
+            }
+        };
+        let preferred = prefer_slot.or(self.last_save_slot.as_deref());
+        let selected = preferred
+            .and_then(|want| slots.iter().position(|s| s.slot_name == want))
+            .or_else(|| {
+                if include_empty {
+                    slots.iter().position(|s| !s.occupied)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(0)
+            .min(slots.len().saturating_sub(1));
+        let max_scroll = slots.len().saturating_sub(SAVE_LOAD_VISIBLE_ROWS);
+        let mut scroll = self.sub_menu.save_slot_scroll.min(max_scroll);
+        if selected < scroll {
+            scroll = selected;
+        } else if selected >= scroll + SAVE_LOAD_VISIBLE_ROWS {
+            scroll = (selected + 1 - SAVE_LOAD_VISIBLE_ROWS).min(max_scroll);
+        }
+        self.sub_menu.save_slots = slots;
+        self.sub_menu.selected_save_slot = selected;
+        self.sub_menu.save_slot_scroll = scroll;
+    }
+
+    pub(in crate::frontend::sdl3_window) fn open_save_load_menu(&mut self, mode: SaveLoadMode) {
+        self.sub_menu.save_load_mode = mode;
+        self.selected_button = Some(SUB_WINDOW_SAVE_LOAD);
+        self.settings_sub = None;
+        self.active_slider = None;
+        self.resolution_dropdown_open = false;
+        self.bindings_open = false;
+        self.sub_menu.status_line.clear();
+        self.refresh_save_slots(None);
     }
 
     pub(in crate::frontend::sdl3_window) fn handle_sub_menu_click(
@@ -912,6 +956,92 @@ impl Sdl3Window {
                         self.sub_menu.active_profile = prof.clone();
                         self.sub_menu.status_line = format!("Active profile: {prof}");
                         break;
+                    }
+                }
+            }
+            SUB_WINDOW_SAVE_LOAD => {
+                let visible = SAVE_LOAD_VISIBLE_ROWS;
+                let total = self.sub_menu.save_slots.len();
+                let max_scroll = total.saturating_sub(visible);
+                let scroll = self.sub_menu.save_slot_scroll.min(max_scroll);
+                let list_top = py + SAVE_LOAD_LIST_TOP;
+                if total > visible {
+                    let sb_x = px + pw - 32.0;
+                    if vx >= sb_x && vx <= px + pw - 12.0 {
+                        if vy >= list_top && vy <= list_top + 20.0 {
+                            self.sub_menu.save_slot_scroll = scroll.saturating_sub(1);
+                            return;
+                        }
+                        let dn_y = list_top + (visible as f32 - 1.0) * SAVE_LOAD_ROW_PITCH;
+                        if vy >= dn_y && vy <= dn_y + 20.0 {
+                            self.sub_menu.save_slot_scroll = (scroll + 1).min(max_scroll);
+                            return;
+                        }
+                    }
+                }
+                let list_right = if total > visible { px + pw - 36.0 } else { px + pw - 12.0 };
+                for row in 0..visible {
+                    let i = scroll + row;
+                    if i >= total { break; }
+                    let ry = list_top + row as f32 * SAVE_LOAD_ROW_PITCH;
+                    if vx >= px + 12.0 && vx <= list_right && vy >= ry && vy <= ry + SAVE_LOAD_ROW_H {
+                        self.sub_menu.selected_save_slot = i;
+                        self.sub_menu.status_line.clear();
+                        return;
+                    }
+                }
+                let btn_y = py + panel_h - SAVE_LOAD_BTN_OFFSET_FROM_BOTTOM;
+                if vy >= btn_y && vy <= btn_y + SAVE_LOAD_BTN_H {
+                    if vx >= px + 14.0 && vx <= px + 14.0 + SAVE_LOAD_BTN_W {
+                        let Some(entry) = self.sub_menu.save_slots.get(self.sub_menu.selected_save_slot).cloned() else {
+                            return;
+                        };
+                        match self.sub_menu.save_load_mode {
+                            SaveLoadMode::Save => {
+                                match self.save_game_to_slot(&entry.slot_name, None) {
+                                    Ok(msg) => {
+                                        self.push_console_line(msg);
+                                        self.refresh_save_slots(Some(&entry.slot_name));
+                                        self.sub_menu.status_line = format!("Saved to {}", entry.slot_name);
+                                    }
+                                    Err(e) => {
+                                        self.sub_menu.status_line = e;
+                                    }
+                                }
+                            }
+                            SaveLoadMode::Load => {
+                                if !entry.occupied {
+                                    return;
+                                }
+                                match self.load_game_from_slot(&entry.slot_name, None, engine_state) {
+                                    Ok(msg) => {
+                                        self.push_console_line(msg);
+                                    }
+                                    Err(e) => {
+                                        self.sub_menu.status_line = e;
+                                    }
+                                }
+                            }
+                        }
+                    } else if vx >= px + 124.0 && vx <= px + 124.0 + SAVE_LOAD_BTN_W {
+                        let Some(entry) = self.sub_menu.save_slots.get(self.sub_menu.selected_save_slot).cloned() else {
+                            return;
+                        };
+                        if !entry.occupied {
+                            return;
+                        }
+                        match self.delete_save_slot(&entry.slot_name, None) {
+                            Ok(()) => {
+                                self.refresh_save_slots(None);
+                                self.sub_menu.status_line = format!("Deleted {}", entry.slot_name);
+                            }
+                            Err(e) => {
+                                self.sub_menu.status_line = e;
+                            }
+                        }
+                    } else if vx >= px + pw - 114.0 && vx <= px + pw - 114.0 + SAVE_LOAD_BTN_W {
+                        self.selected_button = None;
+                        self.sub_menu.status_line.clear();
                     }
                 }
             }

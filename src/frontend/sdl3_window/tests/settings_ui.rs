@@ -901,3 +901,139 @@ fn mission_unlock_marker_is_persistent_and_idempotent() {
     std::fs::remove_dir(dir).unwrap();
 }
 
+#[test]
+fn main_menu_has_load_game_and_pause_menu_has_save_load() {
+    let loc = super::super::LocalizationTable::default();
+    let mut layout = super::super::load_menu_layout_for_language(768, "English", &loc);
+
+    assert_eq!(layout.buttons.len(), layout.main_button_targets.len());
+    let load_idx = layout
+        .buttons
+        .iter()
+        .position(|b| b.label == b"Load Game")
+        .expect("main menu should contain Load Game button");
+    assert_eq!(
+        layout.main_button_targets[load_idx],
+        Some(super::super::SUB_WINDOW_SAVE_LOAD)
+    );
+    for (i, a) in layout.buttons.iter().enumerate() {
+        assert!(
+            a.y + a.h <= layout.win_y + layout.win_h,
+            "main menu button {} extends past MainWnd bottom",
+            String::from_utf8_lossy(&a.label)
+        );
+        for b in &layout.buttons[i + 1..] {
+            let overlaps = a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+            assert!(
+                !overlaps,
+                "main menu buttons '{}' and '{}' overlap",
+                String::from_utf8_lossy(&a.label),
+                String::from_utf8_lossy(&b.label)
+            );
+        }
+    }
+
+    assert_eq!(layout.pause_menu.buttons.len(), 6);
+    assert_eq!(layout.pause_menu.buttons[0].label, b"Resume");
+    assert_eq!(layout.pause_menu.buttons[1].label, b"Save Game");
+    assert_eq!(layout.pause_menu.buttons[2].label, b"Load Game");
+    assert_eq!(layout.pause_menu.buttons[3].label, b"Settings");
+    assert_eq!(layout.pause_menu.buttons[4].label, b"To Menu");
+    assert_eq!(layout.pause_menu.buttons[5].label, b"Quit");
+    for (i, a) in layout.pause_menu.buttons.iter().enumerate() {
+        assert!(a.y + a.h <= layout.pause_menu.y + layout.pause_menu.h);
+        for b in &layout.pause_menu.buttons[i + 1..] {
+            let overlaps = a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+            assert!(!overlaps, "pause menu buttons overlap");
+        }
+    }
+
+    let (sx0, sy0) = (
+        layout.sub_windows[super::super::SUB_WINDOW_SAVE_LOAD].x,
+        layout.sub_windows[super::super::SUB_WINDOW_SAVE_LOAD].y,
+    );
+    layout.move_sub_window_to(super::super::SUB_WINDOW_SAVE_LOAD, sx0 + 25.0, sy0 + 15.0);
+    assert_eq!(
+        (
+            layout.sub_windows[super::super::SUB_WINDOW_SAVE_LOAD].x,
+            layout.sub_windows[super::super::SUB_WINDOW_SAVE_LOAD].y
+        ),
+        (sx0 + 25.0, sy0 + 15.0)
+    );
+    let (px0, py0) = (layout.pause_menu.x, layout.pause_menu.y);
+    let b5_0 = (layout.pause_menu.buttons[5].x, layout.pause_menu.buttons[5].y);
+    layout.move_pause_menu_to(px0 + 10.0, py0 + 20.0);
+    assert_eq!(
+        (layout.pause_menu.buttons[5].x, layout.pause_menu.buttons[5].y),
+        (b5_0.0 + 10.0, b5_0.1 + 20.0)
+    );
+}
+
+#[test]
+fn scan_save_slots_lists_native_legacy_and_empty_defaults() {
+    let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let root = std::env::temp_dir().join(format!("shine-saves-{}-{unique}", std::process::id()));
+    std::fs::create_dir_all(root.join("slot2")).unwrap();
+    std::fs::create_dir_all(root.join("quicksave")).unwrap();
+    std::fs::create_dir_all(root.join("slot1")).unwrap();
+    std::fs::create_dir_all(root.join("empty_dir")).unwrap();
+
+    let native_sav = |map: &str, task: &str, elapsed: f32| {
+        let mut blk = crate::engine::savegame::ObjectBlock::default();
+        blk.pairs.push(("classname".to_string(), "native_header".to_string()));
+        blk.pairs.push(("version".to_string(), crate::engine::savegame::NATIVE_SAVE_VERSION.to_string()));
+        blk.pairs.push(("map_name".to_string(), map.to_string()));
+        blk.pairs.push(("task_type".to_string(), task.to_string()));
+        blk.pairs.push(("match_elapsed".to_string(), format!("{elapsed:.6}")));
+        crate::engine::savegame::serialize_object_blocks(&[blk])
+    };
+    std::fs::write(
+        root.join("slot2").join(crate::engine::savegame::NATIVE_SAVE_FILENAME),
+        native_sav("enter", "SinglePlayer", 75.4),
+    )
+    .unwrap();
+    std::fs::write(
+        root.join("quicksave").join(crate::engine::savegame::NATIVE_SAVE_FILENAME),
+        native_sav("arena", "Deathmatch", 125.0),
+    )
+    .unwrap();
+    let legacy = crate::engine::savegame::SaveGameMeta {
+        version: crate::engine::savegame::SAVEGAME_VERSION,
+        sv_rule_profile: "Custom".to_string(),
+        sv_game_type: "DM".to_string(),
+        sv_rule_task: "None".to_string(),
+        sv_rule_task_num: 0.0,
+        map_name: "legacy_map".to_string(),
+        area_count: 1,
+        area_connections: vec![1],
+        match_time: 10.0,
+        server_game_time: 10.0,
+        interned_strings: Vec::new(),
+        reload_waypoints: false,
+        cvars: Vec::new(),
+    };
+    std::fs::write(root.join("slot1").join("CServer.sve"), legacy.serialize()).unwrap();
+
+    let load_slots = super::super::scan_save_slots(&root, false);
+    assert_eq!(
+        load_slots.iter().map(|s| s.slot_name.as_str()).collect::<Vec<_>>(),
+        vec!["slot1", "slot2", "quicksave"]
+    );
+    assert!(load_slots[0].legacy && load_slots[0].map_name == "legacy_map");
+    assert!(!load_slots[1].legacy && load_slots[1].map_name == "enter" && load_slots[1].task_type == "SinglePlayer");
+    assert_eq!(load_slots[1].elapsed_secs, Some(75));
+    assert_eq!(load_slots[1].display_label(), "slot2      enter (SinglePlayer, 01:15)");
+    assert_eq!(load_slots[2].map_name, "arena");
+
+    let save_slots = super::super::scan_save_slots(&root, true);
+    assert_eq!(save_slots.len(), 11);
+    assert_eq!(save_slots[0].slot_name, "slot0");
+    assert!(!save_slots[0].occupied);
+    assert!(save_slots[1].occupied && save_slots[1].legacy);
+    assert!(save_slots[2].occupied && !save_slots[2].legacy);
+    assert!(!save_slots[3].occupied);
+    assert_eq!(save_slots[10].slot_name, "quicksave");
+
+    std::fs::remove_dir_all(&root).unwrap();
+}
+

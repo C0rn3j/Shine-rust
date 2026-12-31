@@ -594,6 +594,13 @@ impl Sdl3Window {
                     } else if raw.wheel.y > 0.0 {
                         self.resolution_dropdown_scroll = self.resolution_dropdown_scroll.saturating_sub(1);
                     }
+                } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.selected_button == Some(SUB_WINDOW_SAVE_LOAD) {
+                    let max_scroll = self.sub_menu.save_slots.len().saturating_sub(SAVE_LOAD_VISIBLE_ROWS);
+                    if raw.wheel.y < 0.0 {
+                        self.sub_menu.save_slot_scroll = (self.sub_menu.save_slot_scroll + 1).min(max_scroll);
+                    } else if raw.wheel.y > 0.0 {
+                        self.sub_menu.save_slot_scroll = self.sub_menu.save_slot_scroll.saturating_sub(1);
+                    }
                 } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.selected_button == Some(0) {
                     if self.sub_menu.single_player_custom_tab && !self.sub_menu.custom_maps.is_empty() {
                         let sp = &self.layout.single_player;
@@ -671,16 +678,18 @@ impl Sdl3Window {
                         match idx {
                             0 => {
                                 self.pause_menu_open = false;
-        self.taunt_menu_open = false;
-        self.radio_menu_stage = None;
-        self.hud_feed.clear();
+                                self.taunt_menu_open = false;
+                                self.radio_menu_stage = None;
+                                self.hud_feed.clear();
                                 self.set_relative_mouse(self.controls_settings.capture_mouse);
                             }
                             1 => {
-                                self.exit_to_menu();
-                                engine_state.server_active = false;
+                                self.open_save_load_menu(SaveLoadMode::Save);
                             }
                             2 => {
+                                self.open_save_load_menu(SaveLoadMode::Load);
+                            }
+                            3 => {
                                 self.selected_button = Some(2);
                                 self.settings_sub = None;
                                 self.active_slider = None;
@@ -688,7 +697,11 @@ impl Sdl3Window {
                                 self.bindings_open = false;
                                 self.sub_menu.status_line.clear();
                             }
-                            3 => {
+                            4 => {
+                                self.exit_to_menu();
+                                engine_state.server_active = false;
+                            }
+                            5 => {
                                 self.quit_confirm_open = true;
                             }
                             _ => {}
@@ -759,13 +772,17 @@ impl Sdl3Window {
                     }) {
                         if btn.is_quit {
                             self.quit_confirm_open = true;
-                        } else {
-                            self.selected_button = Some(idx);
-                            self.settings_sub = None;
-                            self.active_slider = None;
-                            self.sub_menu.status_line.clear();
-                            if idx == 0 {
-                                self.refresh_mission_preview();
+                        } else if let Some(target) = self.layout.main_button_targets.get(idx).copied().flatten() {
+                            if target == SUB_WINDOW_SAVE_LOAD {
+                                self.open_save_load_menu(SaveLoadMode::Load);
+                            } else {
+                                self.selected_button = Some(target);
+                                self.settings_sub = None;
+                                self.active_slider = None;
+                                self.sub_menu.status_line.clear();
+                                if target == 0 {
+                                    self.refresh_mission_preview();
+                                }
                             }
                         }
                     }

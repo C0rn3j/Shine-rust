@@ -18,7 +18,7 @@ pub const NATIVE_SAVE_FILENAME: &str = "ShineNative.sav";
 /// - Case-insensitive `"slot<digits>"` (e.g. `"SLOT12"`) -> `"slot12"`
 /// - Safe named slot (`[A-Za-z0-9_-]{1,64}`) -> preserved as-is
 /// Rejects path traversal (`/`, `\`, `:`, `.`) and invalid characters.
-fn normalize_native_slot_name(raw: &str) -> Result<String, String> {
+pub fn normalize_native_slot_name(raw: &str) -> Result<String, String> {
     let trimmed = raw.trim_matches('"').trim();
     if trimmed.is_empty() {
         return Err("Save slot name cannot be empty.".to_string());

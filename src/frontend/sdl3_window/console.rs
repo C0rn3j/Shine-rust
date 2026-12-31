@@ -864,7 +864,7 @@ impl Sdl3Window {
         pairs
     }
 
-    pub(super) fn savegame_slot_dir(&self, slot_name: &str, user: Option<&str>) -> Result<PathBuf, String> {
+    pub(super) fn savegame_user_dir(&self, user: Option<&str>) -> Result<PathBuf, String> {
         let base = native_progress_dir()
             .and_then(|p| p.parent().map(|d| d.join("Save")))
             .ok_or_else(|| "No user data directory.".to_string())?;
@@ -876,37 +876,24 @@ impl Sdl3Window {
                 raw
             }
         });
-        Ok(base.join(user_dir).join(slot_name))
+        Ok(base.join(user_dir))
     }
 
-    pub(super) fn handle_savegame(&mut self, args: &str) {
+    pub(super) fn savegame_slot_dir(&self, slot_name: &str, user: Option<&str>) -> Result<PathBuf, String> {
+        Ok(self.savegame_user_dir(user)?.join(slot_name))
+    }
+
+    pub(super) fn save_game_to_slot(&mut self, slot_name: &str, user: Option<&str>) -> Result<String, String> {
         let (Some(loaded), Some(sess)) = (self.active_map.as_ref(), self.game_session.as_ref())
         else {
-            self.push_console_line("The server is not active...");
-            return;
+            return Err("No active game to save".to_string());
         };
         let map_name = self
             .restart_source
             .as_ref()
             .map(|s| s.name.clone())
             .unwrap_or_else(|| loaded.world.name.clone());
-        let (slot_opt, user) = match crate::engine::savegame::parse_native_save_args(args) {
-            Ok(parsed) => parsed,
-            Err(e) => {
-                self.push_console_line(format!("save failed: {e}"));
-                return;
-            }
-        };
-        let slot_name = slot_opt
-            .or_else(|| self.last_save_slot.clone())
-            .unwrap_or_else(|| "slot0".to_string());
-        let dir = match self.savegame_slot_dir(&slot_name, user.as_deref()) {
-            Ok(d) => d,
-            Err(e) => {
-                self.push_console_line(e);
-                return;
-            }
-        };
+        let dir = self.savegame_slot_dir(slot_name, user)?;
         let cvar_val = |name: &str, default: &str| {
             let k = name.to_ascii_lowercase();
             self.cvar_store.get(&k).map(String::as_str).unwrap_or(default).to_string()
@@ -931,63 +918,32 @@ impl Sdl3Window {
             &header,
             &cvars,
         );
-        if let Err(e) = std::fs::create_dir_all(&dir) {
-            self.push_console_line(format!("save failed: {e}"));
-            return;
-        }
+        std::fs::create_dir_all(&dir).map_err(|e| format!("save failed: {e}"))?;
         let save_path = dir.join(crate::engine::savegame::NATIVE_SAVE_FILENAME);
-        if let Err(e) = std::fs::write(
+        std::fs::write(
             &save_path,
             crate::engine::savegame::serialize_object_blocks(&blocks),
-        ) {
-            self.push_console_line(format!("save failed: {e}"));
-            return;
-        }
-        self.last_save_slot = Some(slot_name.clone());
-        self.push_console_line(format!("Saved game to {slot_name} ({})", dir.display()));
+        )
+        .map_err(|e| format!("save failed: {e}"))?;
+        self.last_save_slot = Some(slot_name.to_string());
+        Ok(format!("Saved game to {slot_name} ({})", dir.display()))
     }
 
-    pub(super) fn handle_loadgame(&mut self, args: &str, engine_state: &mut EngineFrameState) {
-        let (slot_opt, user) = match crate::engine::savegame::parse_native_save_args(args) {
-            Ok(parsed) => parsed,
-            Err(e) => {
-                self.push_console_line(format!("load failed: {e}"));
-                return;
-            }
-        };
-        let slot_name = slot_opt
-            .or_else(|| self.last_save_slot.clone())
-            .unwrap_or_else(|| "slot0".to_string());
-        let dir = match self.savegame_slot_dir(&slot_name, user.as_deref()) {
-            Ok(d) => d,
-            Err(e) => {
-                self.push_console_line(e);
-                return;
-            }
-        };
+    pub(super) fn load_game_from_slot(
+        &mut self,
+        slot_name: &str,
+        user: Option<&str>,
+        engine_state: &mut EngineFrameState,
+    ) -> Result<String, String> {
+        let dir = self.savegame_slot_dir(slot_name, user)?;
         let native_path = dir.join(crate::engine::savegame::NATIVE_SAVE_FILENAME);
         if native_path.is_file() {
-            let text = match std::fs::read_to_string(&native_path) {
-                Ok(t) => t,
-                Err(e) => {
-                    self.push_console_line(format!("load failed ({}): {e}", native_path.display()));
-                    return;
-                }
-            };
-            let blocks = match crate::engine::savegame::parse_object_blocks(&text) {
-                Ok(b) => b,
-                Err(e) => {
-                    self.push_console_line(format!("load failed: {e}"));
-                    return;
-                }
-            };
-            let (header, cvars) = match crate::frontend::map_view::save_state::parse_native_header(&blocks) {
-                Ok(h) => h,
-                Err(e) => {
-                    self.push_console_line(format!("load failed: {e}"));
-                    return;
-                }
-            };
+            let text = std::fs::read_to_string(&native_path)
+                .map_err(|e| format!("load failed ({}): {e}", native_path.display()))?;
+            let blocks = crate::engine::savegame::parse_object_blocks(&text)
+                .map_err(|e| format!("load failed: {e}"))?;
+            let (header, cvars) = crate::frontend::map_view::save_state::parse_native_header(&blocks)
+                .map_err(|e| format!("load failed: {e}"))?;
             self.cvar_store.insert("sv_ruleprofile".into(), header.sv_rule_profile.clone());
             self.sv_game_type = header.sv_game_type.clone();
             self.cvar_store.insert("sv_ruletask".into(), header.sv_rule_task.clone());
@@ -997,8 +953,7 @@ impl Sdl3Window {
             }
             self.load_map(&header.map_name, header.mission_index, engine_state);
             if self.active_map.is_none() || self.game_session.is_none() {
-                self.push_console_line(format!("load failed: could not load map '{}'", header.map_name));
-                return;
+                return Err(format!("load failed: could not load map '{}'", header.map_name));
             }
             let roster = crate::frontend::map_view::save_state::extract_bot_roster(&blocks);
             let team_game = is_team_game(&header.task_type);
@@ -1041,13 +996,7 @@ impl Sdl3Window {
                     &blocks,
                 )
             };
-            let cam_angles = match apply_res {
-                Ok(a) => a,
-                Err(e) => {
-                    self.push_console_line(format!("load failed: {e}"));
-                    return;
-                }
-            };
+            let cam_angles = apply_res.map_err(|e| format!("load failed: {e}"))?;
             if let Some(sess) = self.game_session.as_ref() {
                 let p = sess.local_player();
                 let eye_h = if p.crouching {
@@ -1061,32 +1010,26 @@ impl Sdl3Window {
                     self.cam_pitch = pt;
                 }
             }
+            self.pause_menu_open = false;
+            self.selected_button = None;
+            self.settings_sub = None;
+            self.taunt_menu_open = false;
+            self.radio_menu_stage = None;
+            self.hud_feed.clear();
             self.console_open = false;
             self.welcome_open = false;
             self.keys_held.clear();
             self.input_accumulator.clear();
             self.set_relative_mouse(true);
-            self.last_save_slot = Some(slot_name.clone());
-            self.push_console_line(format!("Loaded game from {slot_name} ({})", dir.display()));
-            return;
+            self.last_save_slot = Some(slot_name.to_string());
+            return Ok(format!("Loaded game from {slot_name} ({})", dir.display()));
         }
 
         // Legacy OG CServer.sve fallback if present in slot directory
         let path = dir.join("CServer.sve");
-        let text = match std::fs::read_to_string(&path) {
-            Ok(t) => t,
-            Err(_) => {
-                self.push_console_line(format!("load failed: save slot '{slot_name}' not found"));
-                return;
-            }
-        };
-        let meta = match crate::engine::savegame::SaveGameMeta::parse(&text) {
-            Ok(m) => m,
-            Err(e) => {
-                self.push_console_line(e);
-                return;
-            }
-        };
+        let text = std::fs::read_to_string(&path)
+            .map_err(|_| format!("load failed: save slot '{slot_name}' not found"))?;
+        let meta = crate::engine::savegame::SaveGameMeta::parse(&text)?;
         self.cvar_store.insert("sv_ruleprofile".into(), meta.sv_rule_profile.clone());
         self.sv_game_type = meta.sv_game_type.clone();
         self.cvar_store.insert("sv_ruletask".into(), meta.sv_rule_task.clone());
@@ -1096,6 +1039,9 @@ impl Sdl3Window {
         }
         self.push_console_line(format!("game load from the directory {}", dir.display()));
         self.load_map(&meta.map_name, None, engine_state);
+        if self.active_map.is_none() || self.game_session.is_none() {
+            return Err(format!("load failed: could not load map '{}'", meta.map_name));
+        }
         if let Some(map) = self.active_map.as_mut() {
             map.sv_game_type = meta.sv_game_type;
         }
@@ -1111,6 +1057,64 @@ impl Sdl3Window {
         let heap_path = dir.join("EventHeap.sve");
         if let Ok(heap_text) = std::fs::read_to_string(&heap_path) {
             let _ = crate::engine::savegame::EventHeapMeta::parse(&heap_text);
+        }
+        self.pause_menu_open = false;
+        self.selected_button = None;
+        self.settings_sub = None;
+        self.taunt_menu_open = false;
+        self.radio_menu_stage = None;
+        self.hud_feed.clear();
+        self.console_open = false;
+        self.welcome_open = false;
+        self.keys_held.clear();
+        self.input_accumulator.clear();
+        self.set_relative_mouse(true);
+        self.last_save_slot = Some(slot_name.to_string());
+        Ok(format!("Loaded legacy save from {slot_name} ({})", dir.display()))
+    }
+
+    pub(super) fn delete_save_slot(&self, slot_name: &str, user: Option<&str>) -> Result<(), String> {
+        let valid = crate::engine::savegame::normalize_native_slot_name(slot_name)?;
+        let dir = self.savegame_slot_dir(&valid, user)?;
+        if !dir.is_dir() {
+            return Err(format!("Save slot '{slot_name}' not found"));
+        }
+        std::fs::remove_dir_all(&dir).map_err(|e| format!("Delete failed: {e}"))
+    }
+
+    pub(super) fn handle_savegame(&mut self, args: &str) {
+        if self.active_map.is_none() || self.game_session.is_none() {
+            self.push_console_line("The server is not active...");
+            return;
+        }
+        let (slot_opt, user) = match crate::engine::savegame::parse_native_save_args(args) {
+            Ok(parsed) => parsed,
+            Err(e) => {
+                self.push_console_line(format!("save failed: {e}"));
+                return;
+            }
+        };
+        let slot_name = slot_opt
+            .or_else(|| self.last_save_slot.clone())
+            .unwrap_or_else(|| "slot0".to_string());
+        match self.save_game_to_slot(&slot_name, user.as_deref()) {
+            Ok(msg) | Err(msg) => self.push_console_line(msg),
+        }
+    }
+
+    pub(super) fn handle_loadgame(&mut self, args: &str, engine_state: &mut EngineFrameState) {
+        let (slot_opt, user) = match crate::engine::savegame::parse_native_save_args(args) {
+            Ok(parsed) => parsed,
+            Err(e) => {
+                self.push_console_line(format!("load failed: {e}"));
+                return;
+            }
+        };
+        let slot_name = slot_opt
+            .or_else(|| self.last_save_slot.clone())
+            .unwrap_or_else(|| "slot0".to_string());
+        match self.load_game_from_slot(&slot_name, user.as_deref(), engine_state) {
+            Ok(msg) | Err(msg) => self.push_console_line(msg),
         }
     }
 

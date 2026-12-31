@@ -134,13 +134,62 @@ pub(in crate::frontend::sdl3_window) struct WelcomeLayout {
     pub(in crate::frontend::sdl3_window) ok_btn: MenuButton,
 }
 
+pub(in crate::frontend::sdl3_window) const SUB_WINDOW_SAVE_LOAD: usize = 5;
+pub(in crate::frontend::sdl3_window) const SUB_WINDOW_COUNT: usize = 6;
+
+pub(in crate::frontend::sdl3_window) const SAVE_LOAD_VISIBLE_ROWS: usize = 8;
+pub(in crate::frontend::sdl3_window) const SAVE_LOAD_LIST_TOP: f32 = 30.0;
+pub(in crate::frontend::sdl3_window) const SAVE_LOAD_ROW_PITCH: f32 = 24.0;
+pub(in crate::frontend::sdl3_window) const SAVE_LOAD_ROW_H: f32 = 22.0;
+pub(in crate::frontend::sdl3_window) const SAVE_LOAD_BTN_W: f32 = 100.0;
+pub(in crate::frontend::sdl3_window) const SAVE_LOAD_BTN_H: f32 = 22.0;
+pub(in crate::frontend::sdl3_window) const SAVE_LOAD_BTN_OFFSET_FROM_BOTTOM: f32 = 30.0;
+pub(in crate::frontend::sdl3_window) const SAVE_LOAD_STATUS_OFFSET_FROM_BOTTOM: f32 = 52.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::frontend::sdl3_window) enum SaveLoadMode {
+    Load,
+    Save,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(in crate::frontend::sdl3_window) struct SaveSlotEntry {
+    pub(in crate::frontend::sdl3_window) slot_name: String,
+    pub(in crate::frontend::sdl3_window) occupied: bool,
+    pub(in crate::frontend::sdl3_window) map_name: String,
+    pub(in crate::frontend::sdl3_window) task_type: String,
+    pub(in crate::frontend::sdl3_window) elapsed_secs: Option<u32>,
+    pub(in crate::frontend::sdl3_window) legacy: bool,
+}
+
+impl SaveSlotEntry {
+    pub(in crate::frontend::sdl3_window) fn display_label(&self) -> String {
+        if !self.occupied {
+            format!("{:<10} <Empty>", self.slot_name)
+        } else if self.legacy {
+            format!("{:<10} {} (Legacy)", self.slot_name, self.map_name)
+        } else if let Some(secs) = self.elapsed_secs {
+            format!(
+                "{:<10} {} ({}, {:02}:{:02})",
+                self.slot_name,
+                self.map_name,
+                self.task_type,
+                secs / 60,
+                secs % 60
+            )
+        } else {
+            format!("{:<10} {}", self.slot_name, self.map_name)
+        }
+    }
+}
+
 pub(in crate::frontend::sdl3_window) struct PauseMenuLayout {
     pub(in crate::frontend::sdl3_window) x: f32,
     pub(in crate::frontend::sdl3_window) y: f32,
     pub(in crate::frontend::sdl3_window) w: f32,
     pub(in crate::frontend::sdl3_window) h: f32,
     pub(in crate::frontend::sdl3_window) title: Vec<u8>,
-    pub(in crate::frontend::sdl3_window) buttons: [MenuButton; 4], // 0: Resume, 1: To Menu, 2: Settings, 3: Quit
+    pub(in crate::frontend::sdl3_window) buttons: [MenuButton; 6], // 0: Resume, 1: Save Game, 2: Load Game, 3: Settings, 4: To Menu, 5: Quit
 }
 
 /// Height of a `UIWindow` draggable title bar in `ShineEng.dll` (`UIWindowSetSizeAndLayout`,
@@ -181,8 +230,9 @@ pub(in crate::frontend::sdl3_window) struct MenuLayout {
     pub(in crate::frontend::sdl3_window) win_h: f32,
     pub(in crate::frontend::sdl3_window) win_title: Vec<u8>,
     pub(in crate::frontend::sdl3_window) buttons: Vec<MenuButton>,
+    pub(in crate::frontend::sdl3_window) main_button_targets: Vec<Option<usize>>,
     pub(in crate::frontend::sdl3_window) console_button: MenuButton,
-    pub(in crate::frontend::sdl3_window) sub_windows: [SubWindowRect; 5],
+    pub(in crate::frontend::sdl3_window) sub_windows: [SubWindowRect; SUB_WINDOW_COUNT],
     pub(in crate::frontend::sdl3_window) settings_buttons: Vec<MenuButton>,
     pub(in crate::frontend::sdl3_window) single_player: SinglePlayerLayout,
     pub(in crate::frontend::sdl3_window) welcome: WelcomeLayout,
@@ -203,7 +253,7 @@ impl MenuLayout {
         settings_sub: Option<usize>,
         bindings_open: bool,
     ) -> (f32, f32) {
-        let win = &self.sub_windows[idx.min(4)];
+        let win = &self.sub_windows[idx.min(SUB_WINDOW_COUNT - 1)];
         let pw = if idx == 2 && settings_sub == Some(2) {
             DISPLAY_PANEL_W
         } else if idx == 2 && settings_sub == Some(4) {
@@ -239,7 +289,7 @@ impl MenuLayout {
         screen_w: f32,
         screen_h: f32,
     ) -> (f32, f32, f32, f32) {
-        let win = &self.sub_windows[idx.min(4)];
+        let win = &self.sub_windows[idx.min(SUB_WINDOW_COUNT - 1)];
         let (pw, ph) = self.sub_window_size(idx, settings_sub, bindings_open);
         let px = win.x.min((screen_w - pw - 4.0).max(0.0)).max(0.0);
         let py = win.y.min((screen_h - ph - 4.0).max(0.0)).max(0.0);
@@ -247,7 +297,7 @@ impl MenuLayout {
     }
 
     pub(in crate::frontend::sdl3_window) fn move_sub_window_to(&mut self, idx: usize, new_x: f32, new_y: f32) {
-        let idx = idx.min(4);
+        let idx = idx.min(SUB_WINDOW_COUNT - 1);
         let dx = new_x - self.sub_windows[idx].x;
         let dy = new_y - self.sub_windows[idx].y;
         self.sub_windows[idx].x = new_x;
@@ -452,6 +502,10 @@ pub(in crate::frontend::sdl3_window) struct SubMenuData {
     pub(in crate::frontend::sdl3_window) selected_demo: usize,
     pub(in crate::frontend::sdl3_window) demo_scroll: usize,
     pub(in crate::frontend::sdl3_window) demo_timedemo: bool,
+    pub(in crate::frontend::sdl3_window) save_load_mode: SaveLoadMode,
+    pub(in crate::frontend::sdl3_window) save_slots: Vec<SaveSlotEntry>,
+    pub(in crate::frontend::sdl3_window) selected_save_slot: usize,
+    pub(in crate::frontend::sdl3_window) save_slot_scroll: usize,
     pub(in crate::frontend::sdl3_window) profiles: Vec<String>,
     pub(in crate::frontend::sdl3_window) active_profile: String,
     pub(in crate::frontend::sdl3_window) language: String,

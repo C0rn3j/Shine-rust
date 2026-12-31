@@ -141,6 +141,10 @@ pub(in crate::frontend::sdl3_window) fn load_sub_menu_data(fullscreen: bool, lan
         selected_demo: 0,
         demo_scroll: 0,
         demo_timedemo: false,
+        save_load_mode: SaveLoadMode::Load,
+        save_slots: Vec::new(),
+        selected_save_slot: 0,
+        save_slot_scroll: 0,
         profiles,
         active_profile,
         language,
@@ -573,31 +577,65 @@ pub(in crate::frontend::sdl3_window) fn load_menu_layout_for_language(
         dx: i32,
         dy: i32,
         is_quit: bool,
+        target: Option<usize>,
     }
-    let defs = [
-        MenuButtonDef { section: b"MBSingle", loc_key: "Single", fallback: b"Single Player", dx: 10, dy: 0, is_quit: false },
-        MenuButtonDef { section: b"MBMulti", loc_key: "Multi", fallback: b"Multiplayer", dx: 10, dy: 25, is_quit: false },
-        MenuButtonDef { section: b"MBSet", loc_key: "Setup", fallback: b"Settings", dx: 10, dy: 50, is_quit: false },
-        MenuButtonDef { section: b"MBDemos", loc_key: "Demos", fallback: b"Demos", dx: 10, dy: 75, is_quit: false },
-        MenuButtonDef { section: b"MBUsers", loc_key: "Prof", fallback: b"Profile", dx: 10, dy: 100, is_quit: false },
-        MenuButtonDef { section: b"MBQuit", loc_key: "Quit", fallback: b"Quit", dx: 10, dy: 125, is_quit: true },
+    let single_rel_x = parse_ini_i32(&cfg, b"MBSingle", b"X", 10) as f32;
+    let single_x = win_x + single_rel_x;
+    let single_y = win_y + 20.0 + parse_ini_i32(&cfg, b"MBSingle", b"Y", 0) as f32;
+    let single_w = (parse_ini_i32(&cfg, b"MBSingle", b"W", 172) as f32).min((win_w - single_rel_x * 2.0).max(40.0));
+    let single_h = parse_ini_i32(&cfg, b"MBSingle", b"H", 21) as f32;
+    let single_label = cfg
+        .get(b"MBSingle", b"Text")
+        .unwrap_or_else(|| loc.get_or("Single", b"Single Player"))
+        .to_vec();
+    let single_btn = MenuButton {
+        x: single_x,
+        y: single_y,
+        w: single_w,
+        h: single_h,
+        label: single_label,
+        is_quit: false,
+    };
+    let load_btn = MenuButton {
+        x: single_x,
+        y: single_y + 25.0,
+        w: single_w,
+        h: single_h,
+        label: b"Load Game".to_vec(),
+        is_quit: false,
+    };
+    let rest_defs = [
+        MenuButtonDef { section: b"MBMulti", loc_key: "Multi", fallback: b"Multiplayer", dx: 10, dy: 25, is_quit: false, target: Some(1) },
+        MenuButtonDef { section: b"MBSet", loc_key: "Setup", fallback: b"Settings", dx: 10, dy: 50, is_quit: false, target: Some(2) },
+        MenuButtonDef { section: b"MBDemos", loc_key: "Demos", fallback: b"Demos", dx: 10, dy: 75, is_quit: false, target: Some(3) },
+        MenuButtonDef { section: b"MBUsers", loc_key: "Prof", fallback: b"Profile", dx: 10, dy: 100, is_quit: false, target: Some(4) },
+        MenuButtonDef { section: b"MBQuit", loc_key: "Quit", fallback: b"Quit", dx: 10, dy: 125, is_quit: true, target: None },
     ];
-    let buttons = defs
+    let mut buttons = Vec::with_capacity(rest_defs.len() + 2);
+    let mut main_button_targets = Vec::with_capacity(rest_defs.len() + 2);
+    buttons.push(single_btn);
+    main_button_targets.push(Some(0));
+    buttons.push(load_btn);
+    main_button_targets.push(Some(SUB_WINDOW_SAVE_LOAD));
+    for d in &rest_defs {
+        let rel_x = parse_ini_i32(&cfg, d.section, b"X", d.dx) as f32;
+        let x = win_x + rel_x;
+        let y = win_y + 20.0 + parse_ini_i32(&cfg, d.section, b"Y", d.dy) as f32 + 25.0;
+        let raw_w = parse_ini_i32(&cfg, d.section, b"W", 172) as f32;
+        let w = raw_w.min((win_w - rel_x * 2.0).max(40.0));
+        let h = parse_ini_i32(&cfg, d.section, b"H", 21) as f32;
+        let label = cfg
+            .get(d.section, b"Text")
+            .unwrap_or_else(|| loc.get_or(d.loc_key, d.fallback))
+            .to_vec();
+        buttons.push(MenuButton { x, y, w, h, label, is_quit: d.is_quit });
+        main_button_targets.push(d.target);
+    }
+    let max_bottom = buttons
         .iter()
-        .map(|d| {
-            let rel_x = parse_ini_i32(&cfg, d.section, b"X", d.dx) as f32;
-            let x = win_x + rel_x;
-            let y = win_y + 20.0 + parse_ini_i32(&cfg, d.section, b"Y", d.dy) as f32;
-            let raw_w = parse_ini_i32(&cfg, d.section, b"W", 172) as f32;
-            let w = raw_w.min((win_w - rel_x * 2.0).max(40.0));
-            let h = parse_ini_i32(&cfg, d.section, b"H", 21) as f32;
-            let label = cfg
-                .get(d.section, b"Text")
-                .unwrap_or_else(|| loc.get_or(d.loc_key, d.fallback))
-                .to_vec();
-            MenuButton { x, y, w, h, label, is_quit: d.is_quit }
-        })
-        .collect();
+        .map(|b| b.y + b.h)
+        .fold(win_y + win_h, f32::max);
+    let win_h = win_h.max(max_bottom - win_y + 15.0);
 
     let load_win = |sec: &[u8], fx: i32, fy: i32, fw: i32, fh: i32, ftitle: &[u8]| SubWindowRect {
         x: parse_ini_i32(&cfg, sec, b"X", fx) as f32,
@@ -612,6 +650,13 @@ pub(in crate::frontend::sdl3_window) fn load_menu_layout_for_language(
         load_win(b"SetWnd", 62, 32, 270, 200, b"Settings"),
         load_win(b"DMWnd", 32, 62, 310, 310, b"Demos"),
         load_win(b"AboutWnd", 100, 100, 300, 140, b"About / Profile"),
+        SubWindowRect {
+            x: 80.0,
+            y: 50.0,
+            w: 420.0,
+            h: 320.0,
+            title: b"Load Game".to_vec(),
+        },
     ];
     // Enlarge SGWnd beyond the 640x480-era 490x420 layout so mission title,
     // map, game type, game mode, and bot skill buttons do not collide.
@@ -768,7 +813,7 @@ pub(in crate::frontend::sdl3_window) fn load_menu_layout_for_language(
     let ig_x = parse_ini_i32(&cfg, b"IGWnd", b"X", 100) as f32;
     let ig_y = parse_ini_i32(&cfg, b"IGWnd", b"Y", 100) as f32;
     let ig_w = parse_ini_i32(&cfg, b"IGWnd", b"W", 200).max(200) as f32;
-    let ig_h = 152.0f32;
+    let ig_h = 208.0f32;
     let ig_title = cfg
         .get(b"IGWnd", b"Text")
         .unwrap_or_else(|| loc.get_or("GameMenu", b"Game Menu"))
@@ -794,9 +839,11 @@ pub(in crate::frontend::sdl3_window) fn load_menu_layout_for_language(
         title: ig_title,
         buttons: [
             ig_btn(b"IGRB", loc.get_or("Resume", b"Resume"), 0, false),
-            ig_btn(b"IGRL", loc.get_or("ToMenu", b"To Menu"), 1, false),
-            ig_btn(b"IGRC", loc.get_or("Setup", b"Settings"), 2, false),
-            ig_btn(b"IGRQ", loc.get_or("Quit", b"Quit"), 3, true),
+            ig_btn(b"IGSV", b"Save Game", 1, false),
+            ig_btn(b"IGLD", b"Load Game", 2, false),
+            ig_btn(b"IGRC", loc.get_or("Setup", b"Settings"), 3, false),
+            ig_btn(b"IGRL", loc.get_or("ToMenu", b"To Menu"), 4, false),
+            ig_btn(b"IGRQ", loc.get_or("Quit", b"Quit"), 5, true),
         ],
     };
 
@@ -807,6 +854,7 @@ pub(in crate::frontend::sdl3_window) fn load_menu_layout_for_language(
         win_h,
         win_title,
         buttons,
+        main_button_targets,
         console_button,
         sub_windows,
         settings_buttons,
@@ -814,4 +862,96 @@ pub(in crate::frontend::sdl3_window) fn load_menu_layout_for_language(
         welcome,
         pause_menu,
     }
+}
+
+/// Scans `user_dir` for native (`ShineNative.sav`) and legacy (`CServer.sve`) save slots.
+/// When `include_empty_defaults` is true, ensures `slot0..slot9` are always present.
+pub(in crate::frontend::sdl3_window) fn scan_save_slots(
+    user_dir: &Path,
+    include_empty_defaults: bool,
+) -> Vec<SaveSlotEntry> {
+    let mut entries = std::collections::HashMap::<String, SaveSlotEntry>::new();
+    if let Ok(read_dir) = std::fs::read_dir(user_dir) {
+        for item in read_dir.flatten() {
+            let path = item.path();
+            if !path.is_dir() {
+                continue;
+            }
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if crate::engine::savegame::normalize_native_slot_name(name).is_err() {
+                continue;
+            }
+            let native_path = path.join(crate::engine::savegame::NATIVE_SAVE_FILENAME);
+            let legacy_path = path.join("CServer.sve");
+            if native_path.is_file() {
+                let entry = std::fs::read_to_string(&native_path)
+                    .ok()
+                    .and_then(|text| crate::engine::savegame::parse_object_blocks(&text).ok())
+                    .and_then(|blocks| crate::frontend::map_view::save_state::parse_native_header(&blocks).ok())
+                    .map(|(header, _)| SaveSlotEntry {
+                        slot_name: name.to_string(),
+                        occupied: true,
+                        map_name: header.map_name,
+                        task_type: header.task_type,
+                        elapsed_secs: Some(header.match_elapsed.max(0.0) as u32),
+                        legacy: false,
+                    })
+                    .unwrap_or_else(|| SaveSlotEntry {
+                        slot_name: name.to_string(),
+                        occupied: true,
+                        map_name: "<Corrupted>".to_string(),
+                        task_type: String::new(),
+                        elapsed_secs: None,
+                        legacy: false,
+                    });
+                entries.insert(name.to_string(), entry);
+            } else if legacy_path.is_file() {
+                let map_name = std::fs::read_to_string(&legacy_path)
+                    .ok()
+                    .and_then(|text| crate::engine::savegame::SaveGameMeta::parse(&text).ok())
+                    .map(|meta| meta.map_name)
+                    .filter(|m| !m.is_empty())
+                    .unwrap_or_else(|| "<Unknown>".to_string());
+                entries.insert(
+                    name.to_string(),
+                    SaveSlotEntry {
+                        slot_name: name.to_string(),
+                        occupied: true,
+                        map_name,
+                        task_type: String::new(),
+                        elapsed_secs: None,
+                        legacy: true,
+                    },
+                );
+            }
+        }
+    }
+    if include_empty_defaults {
+        for idx in 0..10 {
+            let slot_name = format!("slot{idx}");
+            entries.entry(slot_name.clone()).or_insert_with(|| SaveSlotEntry {
+                slot_name,
+                occupied: false,
+                map_name: String::new(),
+                task_type: String::new(),
+                elapsed_secs: None,
+                legacy: false,
+            });
+        }
+    }
+    let slot_sort_key = |name: &str| -> (u8, u64, String) {
+        if let Some(rest) = name.strip_prefix("slot")
+            && !rest.is_empty()
+            && rest.bytes().all(|b| b.is_ascii_digit())
+            && let Ok(num) = rest.parse::<u64>()
+        {
+            return (0, num, String::new());
+        }
+        (1, 0, name.to_ascii_lowercase())
+    };
+    let mut out: Vec<SaveSlotEntry> = entries.into_values().collect();
+    out.sort_by(|a, b| slot_sort_key(&a.slot_name).cmp(&slot_sort_key(&b.slot_name)));
+    out
 }

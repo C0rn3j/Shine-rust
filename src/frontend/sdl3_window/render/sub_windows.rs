@@ -9,7 +9,7 @@ use super::super::*;
 
 impl Sdl3Window {
     pub(super) unsafe fn draw_sub_window_ui(&self, idx: usize, now: f64) { unsafe {
-        let win = &self.layout.sub_windows[idx.min(4)];
+        let win = &self.layout.sub_windows[idx.min(SUB_WINDOW_COUNT - 1)];
         let (px, py, pw, ph) = self.active_sub_window_rect(idx);
         let title: &[u8] = if idx == 2 && self.settings_sub == Some(2) {
             self.sub_menu.localization.get_or("Dispset", b"Display Settings")
@@ -17,6 +17,12 @@ impl Sdl3Window {
             self.sub_menu.localization.get_or("GameOpt", b"Game Options")
         } else if idx == 2 && self.settings_sub == Some(4) {
             self.sub_menu.localization.get_or("PlSet", b"Player Setup")
+        } else if idx == SUB_WINDOW_SAVE_LOAD {
+            if self.sub_menu.save_load_mode == SaveLoadMode::Save {
+                b"Save Game"
+            } else {
+                b"Load Game"
+            }
         } else {
             &win.title
         };
@@ -964,6 +970,90 @@ impl Sdl3Window {
                                 }
                             }
                         }
+                        SUB_WINDOW_SAVE_LOAD => {
+                            let visible = SAVE_LOAD_VISIBLE_ROWS;
+                            let total = self.sub_menu.save_slots.len();
+                            if total == 0 {
+                                draw_bitmap_text_colored(
+                                    font,
+                                    b"No saved games found",
+                                    px + 14.0,
+                                    py + 38.0,
+                                    1.0,
+                                    1.0,
+                                    black,
+                                );
+                            } else {
+                                let has_scroll = total > visible;
+                                let max_scroll = total.saturating_sub(visible);
+                                let scroll = self.sub_menu.save_slot_scroll.min(max_scroll);
+                                let row_w = if has_scroll { pw - 48.0 } else { pw - 24.0 };
+                                let list_top = py + SAVE_LOAD_LIST_TOP;
+                                for row in 0..visible {
+                                    let i = scroll + row;
+                                    let Some(entry) = self.sub_menu.save_slots.get(i) else { break };
+                                    let ry = list_top + row as f32 * SAVE_LOAD_ROW_PITCH;
+                                    let selected = i == self.sub_menu.selected_save_slot;
+                                    let hovered = enabled
+                                        && over(px + 12.0, ry, row_w, SAVE_LOAD_ROW_H);
+                                    let fill = if selected {
+                                        [0.24, 0.42, 0.70, 0.95]
+                                    } else if hovered {
+                                        [0.38, 0.54, 0.76, 0.95]
+                                    } else {
+                                        [0.82, 0.84, 0.87, 0.90]
+                                    };
+                                    draw_bevel_box(px + 12.0, ry, row_w, SAVE_LOAD_ROW_H, fill, selected || hovered);
+                                    let alpha = pulse(Control::SaveSlotList, hovered && !selected).unwrap_or(1.0);
+                                    let tc = if selected || hovered {
+                                        [0.96, 0.98, 1.0, alpha]
+                                    } else if !entry.occupied {
+                                        [0.32, 0.34, 0.38, 1.0]
+                                    } else {
+                                        black
+                                    };
+                                    let label = entry.display_label();
+                                    let avail_w = (row_w - 12.0).max(1.0);
+                                    let text_w = measure_bitmap_text_width(font, label.as_bytes(), 1.0).max(1.0);
+                                    let scale = (avail_w / text_w).min(1.0);
+                                    draw_bitmap_text_colored(font, label.as_bytes(), px + 18.0, ry + 4.0, scale, 1.0, tc);
+                                }
+                                if has_scroll {
+                                    let sb_x = px + pw - 32.0;
+                                    let up_y = list_top;
+                                    let dn_y = list_top + (visible as f32 - 1.0) * SAVE_LOAD_ROW_PITCH;
+                                    draw_bevel_box(sb_x, up_y, 20.0, 20.0, [0.76, 0.78, 0.82, 0.95], scroll > 0);
+                                    draw_bitmap_text_colored(font, b"^", sb_x + 6.0, up_y + 3.0, 1.0, 1.0, black);
+                                    draw_bevel_box(sb_x, dn_y, 20.0, 20.0, [0.76, 0.78, 0.82, 0.95], scroll < max_scroll);
+                                    draw_bitmap_text_colored(font, b"v", sb_x + 6.0, dn_y + 3.0, 1.0, 1.0, black);
+                                }
+                            }
+                            let primary_lbl: &[u8] = if self.sub_menu.save_load_mode == SaveLoadMode::Save {
+                                b"Save"
+                            } else {
+                                b"Load"
+                            };
+                            let btn_y = py + ph - SAVE_LOAD_BTN_OFFSET_FROM_BOTTOM;
+                            for (i, (bx, label)) in [
+                                (px + 14.0, primary_lbl),
+                                (px + 124.0, b"Delete".as_slice()),
+                                (px + pw - 114.0, b"Back".as_slice()),
+                            ]
+                            .into_iter()
+                            .enumerate()
+                            {
+                                let hov = over(bx, btn_y, SAVE_LOAD_BTN_W, SAVE_LOAD_BTN_H);
+                                draw_og_button(
+                                    bx,
+                                    btn_y,
+                                    SAVE_LOAD_BTN_W,
+                                    SAVE_LOAD_BTN_H,
+                                    label,
+                                    pulse(Control::SaveLoadAction(i), hov),
+                                    Some(font),
+                                );
+                            }
+                        }
                         _ => {}
                     }
                     if !self.sub_menu.status_line.is_empty() {
@@ -975,6 +1065,8 @@ impl Sdl3Window {
                             (px + 14.0, py + ph - 50.0)
                         } else if idx == 2 && matches!(self.settings_sub, Some(0 | 1)) {
                             (px + 14.0, py + ph - SOUND_STATUS_OFFSET_FROM_BOTTOM)
+                        } else if idx == SUB_WINDOW_SAVE_LOAD {
+                            (px + 14.0, py + ph - SAVE_LOAD_STATUS_OFFSET_FROM_BOTTOM)
                         } else {
                             (px + 14.0, py + ph - 18.0)
                         };

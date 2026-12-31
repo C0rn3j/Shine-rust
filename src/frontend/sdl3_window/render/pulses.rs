@@ -12,6 +12,7 @@ pub(super) enum Control {
     Mission(usize), Skill, Category(usize), Back, Setting(usize, usize),
     Binding(usize), ResolutionList, Scrollbar, Skin, DemoList,
     GraphicsLeft(usize), GraphicsRight(usize), Quality(usize), GameOption(usize),
+    SaveSlotList, SaveLoadAction(usize),
 }
 
 #[derive(Default)]
