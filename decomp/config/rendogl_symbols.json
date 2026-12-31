@@ -12363,6 +12363,26 @@
           "end_va": "0x2002867b"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/effector_draw_mt.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "EffectorDrawCb_20073b10",
+          "symbol": "_EffectorDrawCb_20073b10",
+          "va": "0x20073b10",
+          "end_va": "0x20073cdc"
+        }
+      ]
     }
   ]
 }
