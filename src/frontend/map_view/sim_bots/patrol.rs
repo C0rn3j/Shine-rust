@@ -408,12 +408,19 @@ impl MapWorld {
                         walk_active = false;
                         trace_branch = "none";
                         // Exact OG `GoKuda_Nito_Autorun` (`0x100bef70`) on non-movement main objectives
-                        // (`CTF_OB_Main`, `DOM_OB_Main`, `ASS_OB_Main`, `OB_FindItem`, `OB_Respawn`): emits
+                        // (`CTF_OB_Main`, `ASS_OB_Main`, `OB_FindItem`, `OB_Respawn`): emits
                         // event `0x1b/0x03` (`Internal/NecessaryToGo_Kuda_Nito`), which
                         // `AICallback_FindItem_event_entry` (`0x100b86b0`) handles by clamping `OB_FindItem`'s
                         // next think to `<= 0.2s` (also covering `OB_Walk` `AT_TARGET_POI` via
                         // `AICallback_FindItem_CheckChild` `0x100b85c0` without causing 60 Hz ping-pong).
-                        bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
+                        // DOM role objectives (`DOM_OB_FREE_WALKER`, `DOM_OB_ATTACK_ENEMY_POINTS`,
+                        // `DOM_OB_POINTS_DEFENDER`, `DOM_OB_OWNER_DEFENDER`, `DOM_OB_OTHER_ATTACKER`)
+                        // do NOT bind `GoKuda_Nito_Autorun` in `Data/Scripts/*.map`, so `OB_FindItem`
+                        // keeps decaying on its `4.0s` timer while waiting for the `1.0s`/`1.5s` DOM think.
+                        let in_dom_role = ctx.ctf.is_none() && team_game && !self.dom_points.is_empty();
+                        if !in_dom_role {
+                            bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
+                        }
                     } else {
                     if !ran_find_item_think {
                         bot.find_item_think_timer = 4.0;

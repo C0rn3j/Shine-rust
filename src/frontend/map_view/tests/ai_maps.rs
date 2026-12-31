@@ -2976,25 +2976,13 @@ fn dom_check_point_capture_does_not_wake_find_item_early() {
 
     let pt_idx = 0;
     map.dom_points[pt_idx].owner_team = 1;
-    let bot_feet = map.bots[0].feet;
-    let far_wp = map
-        .bot_patrol_graph
-        .iter()
-        .position(|pt| {
-            let dx = pt.origin[0] - bot_feet[0];
-            let dy = pt.origin[1] - bot_feet[1];
-            let dz = pt.origin[2] - bot_feet[2];
-            (dx * dx + dy * dy + dz * dz).sqrt() > 200.0
-        })
-        .expect("tmm_dom should have a waypoint > 200u from bot[0]");
 
     map.bots[0].dom_active_point = Some(pt_idx);
     map.bots[0].find_item_think_timer = 3.5;
     map.bots[0].ai.dom_think_initialized = true;
     map.bots[0].ai.dom_think_timer = 0.8;
     map.bots[0].active_pickup_target = None;
-    map.bots[0].patrol_target = Some(far_wp);
-    map.bots[0].walk_timeout = 10.0;
+    map.bots[0].patrol_target = None;
 
     map.step_bots([9000.0, 9000.0, 500.0], true, false, 0.05, None);
 
