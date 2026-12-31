@@ -163,6 +163,8 @@ pub(in crate::frontend::map_view) struct BotAiRuntimeState {
     pub(in crate::frontend::map_view) nav_jump_point: Option<[f32; 3]>,
     /// Seconds spent waiting motionless on a stopped lift (`ideal_bot_step_wip.cpp:301` 3.0s abort).
     pub(in crate::frontend::map_view) lift_wait_time: f32,
+    /// 10 Hz timer for OG `UpdateBotAimAndMovementVectors` (`mfStayIfAheadHole`).
+    pub(in crate::frontend::map_view) stay_ahead_hole_timer: f32,
     /// Tracks whether `CTF_OB_BaseDefender` has already been entered for the current role assignment
     /// (matches OG `Create objective CTF_OB_BaseDefender (0)` setting `pMain_objective = BaseDefender`).
     pub(in crate::frontend::map_view) ctf_base_defender_active: bool,

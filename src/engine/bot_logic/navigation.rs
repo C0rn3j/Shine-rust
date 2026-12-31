@@ -741,3 +741,213 @@ pub fn base_org_ctrl_breakaway_nav_flag_penalty(has_breakaway: bool, nav_flags_3
     if has_breakaway && nav_flags_30 == 0 { -400.0 } else { 0.0 }
 }
 
+/// Exact OG `CIdealWorld::UpdateBotAimAndMovementVectors` (`mfStayIfAheadHole`,
+/// `ideal_bot_steering.cpp:144-252`):
+/// 1. Clamps grounded, out-of-water velocity to `90.0 u/s` when `partial_ground`
+///    (`FL_PARTIALGROUND`, `0x400`) is set.
+/// 2. Sweeps `0.12s` ahead at `z + 18` (retrying from `origin` on `start_solid` and
+///    clipping velocity with overbounce `1.001` if blocked within `10u` XY), probes
+///    `50u` downward, and if `fraction >= 1.0` (hole ahead), probes `32u` right and
+///    left (`down -= 50`, hole if `!start_solid && fraction > 0.9`):
+///    - Both holes: scales `vel` by `30.0 / speed` when `speed > 30.0`
+///      (`speed = current_speed.clamp(20.0, 60.0)`).
+///    - Right hole only: optional `-2 * clip` if `clipped && dot(right, normal) > 0`,
+///      subtracts `45 * right`, normalizes, and scales to `speed`.
+///    - Left hole only: optional `-2 * clip` if `clipped && dot(right, normal) < 0`,
+///      adds `45 * right`, normalizes, and scales to `speed`.
+///
+/// `trace_box(start, end)` returns `Some((start_solid, fraction, end_pos, normal))`
+/// using hull `[-15.5, -15.5, 0.5]..[15.5, 15.5, 63.5]`.
+pub fn og_stay_if_ahead_hole_velocity<F>(
+    origin: [f32; 3],
+    target_pos: [f32; 3],
+    mut owner_vel: [f32; 3],
+    on_ground: bool,
+    on_ladder: bool,
+    in_water: bool,
+    partial_ground: bool,
+    mut trace_box: F,
+) -> [f32; 3]
+where
+    F: FnMut([f32; 3], [f32; 3]) -> Option<(bool, f32, [f32; 3], [f32; 3])>,
+{
+    if !on_ground || in_water {
+        return owner_vel;
+    }
+    let speed3 = |v: [f32; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+    let dot3 = |a: [f32; 3], b: [f32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let near_xy = |a: [f32; 3], b: [f32; 3], r: f32| {
+        let dx = a[0] - b[0];
+        let dy = a[1] - b[1];
+        dx.abs() <= r && dy.abs() <= r && dx * dx + dy * dy <= r * r
+    };
+    let clip_velocity = |v: [f32; 3], n: [f32; 3], overbounce: f32| -> [f32; 3] {
+        let backoff = dot3(v, n) * overbounce;
+        [
+            v[0] - n[0] * backoff,
+            v[1] - n[1] * backoff,
+            v[2] - n[2] * backoff,
+        ]
+    };
+    if partial_ground {
+        let sp = speed3(owner_vel);
+        if sp > 90.0 {
+            let s = 90.0 / sp;
+            owner_vel = [owner_vel[0] * s, owner_vel[1] * s, owner_vel[2] * s];
+        }
+    }
+    if on_ladder {
+        return owner_vel;
+    }
+    let mut velocity = owner_vel;
+    let sp = speed3(velocity);
+    if sp < 100.0 {
+        let dx = target_pos[0] - origin[0];
+        let dy = target_pos[1] - origin[1];
+        let len = dx.hypot(dy);
+        if len > 1e-4 {
+            let s = (100.0 - sp) / len;
+            velocity[0] += dx * s;
+            velocity[1] += dy * s;
+        }
+    }
+    let start = [origin[0], origin[1], origin[2] + 18.0];
+    let end = [
+        origin[0] + velocity[0] * 0.12,
+        origin[1] + velocity[1] * 0.12,
+        origin[2] + velocity[2] * 0.12 + 18.0,
+    ];
+    let Some(mut tr) = trace_box(start, end) else {
+        return owner_vel;
+    };
+    if tr.0 {
+        let Some(retry) = trace_box(origin, end) else {
+            return owner_vel;
+        };
+        tr = retry;
+    }
+    let mut clipped = false;
+    let mut clip = [0.0f32; 3];
+    let mut normal = [0.0f32; 3];
+    let mut trace_end = tr.2;
+    if tr.1 < 1.0 && near_xy(trace_end, origin, 10.0) {
+        clip = clip_velocity(velocity, tr.3, 1.001);
+        normal = tr.3;
+        trace_end = [
+            trace_end[0] + clip[0] * 0.12,
+            trace_end[1] + clip[1] * 0.12,
+            trace_end[2] + clip[2] * 0.12,
+        ];
+        clipped = true;
+    }
+    if tr.0 {
+        return owner_vel;
+    }
+    if tr.1 != 1.0 && near_xy(trace_end, origin, 8.0) && !partial_ground {
+        return owner_vel;
+    }
+    let probe_end = trace_end;
+    let down = [probe_end[0], probe_end[1], probe_end[2] - 50.0];
+    let Some(down_tr) = trace_box(probe_end, down) else {
+        return owner_vel;
+    };
+    if down_tr.1 >= 1.0 {
+        let h_len = velocity[0].hypot(velocity[1]);
+        let right = if h_len > 1e-4 {
+            [velocity[1] / h_len, -velocity[0] / h_len, 0.0]
+        } else {
+            [0.0, -1.0, 0.0]
+        };
+        let (r_pt, r_bot) = if clipped && dot3(right, normal) < 0.0 {
+            (
+                [
+                    probe_end[0] - clip[0] * 0.2,
+                    probe_end[1] - clip[1] * 0.2,
+                    probe_end[2] - clip[2] * 0.2,
+                ],
+                [
+                    down[0] - clip[0] * 0.2,
+                    down[1] - clip[1] * 0.2,
+                    down[2] - clip[2] * 0.2,
+                ],
+            )
+        } else {
+            (
+                [
+                    probe_end[0] + right[0] * 32.0,
+                    probe_end[1] + right[1] * 32.0,
+                    probe_end[2],
+                ],
+                [
+                    down[0] + right[0] * 32.0,
+                    down[1] + right[1] * 32.0,
+                    down[2],
+                ],
+            )
+        };
+        let right_hole = trace_box(r_pt, r_bot).is_some_and(|(ss, f, _, _)| !ss && f > 0.9);
+        let (l_pt, l_bot) = if clipped && dot3(right, normal) > 0.0 {
+            (
+                [
+                    probe_end[0] - clip[0] * 0.2,
+                    probe_end[1] - clip[1] * 0.2,
+                    probe_end[2] - clip[2] * 0.2,
+                ],
+                [
+                    down[0] - clip[0] * 0.2,
+                    down[1] - clip[1] * 0.2,
+                    down[2] - clip[2] * 0.2,
+                ],
+            )
+        } else {
+            (
+                [
+                    probe_end[0] - right[0] * 32.0,
+                    probe_end[1] - right[1] * 32.0,
+                    probe_end[2],
+                ],
+                [
+                    down[0] - right[0] * 32.0,
+                    down[1] - right[1] * 32.0,
+                    down[2],
+                ],
+            )
+        };
+        let left_hole = trace_box(l_pt, l_bot).is_some_and(|(ss, f, _, _)| !ss && f > 0.9);
+        let clamped_speed = speed3(velocity).clamp(20.0, 60.0);
+        if left_hole && right_hole {
+            if clamped_speed > 30.0 {
+                let s = 30.0 / clamped_speed;
+                owner_vel = [owner_vel[0] * s, owner_vel[1] * s, owner_vel[2] * s];
+            }
+        } else if right_hole {
+            if clipped && dot3(right, normal) > 0.0 {
+                owner_vel[0] -= clip[0] * 2.0;
+                owner_vel[1] -= clip[1] * 2.0;
+                owner_vel[2] -= clip[2] * 2.0;
+            }
+            owner_vel[0] -= right[0] * 45.0;
+            owner_vel[1] -= right[1] * 45.0;
+            let len = speed3(owner_vel);
+            if len > 1e-4 {
+                let s = clamped_speed / len;
+                owner_vel = [owner_vel[0] * s, owner_vel[1] * s, owner_vel[2] * s];
+            }
+        } else if left_hole {
+            if clipped && dot3(right, normal) < 0.0 {
+                owner_vel[0] -= clip[0] * 2.0;
+                owner_vel[1] -= clip[1] * 2.0;
+                owner_vel[2] -= clip[2] * 2.0;
+            }
+            owner_vel[0] += right[0] * 45.0;
+            owner_vel[1] += right[1] * 45.0;
+            let len = speed3(owner_vel);
+            if len > 1e-4 {
+                let s = clamped_speed / len;
+                owner_vel = [owner_vel[0] * s, owner_vel[1] * s, owner_vel[2] * s];
+            }
+        }
+    }
+    owner_vel
+}
+

@@ -1510,3 +1510,97 @@ fn og_check_attack_aim_hit_matches_100c55f0() {
     assert!(!og_check_attack_aim_hit(2500.0, 0.79));
     assert!(og_check_attack_aim_hit(2500.0, 0.80));
 }
+
+#[test]
+fn og_stay_if_ahead_hole_matches_ideal_bot_steering() {
+    // 1. partial_ground clamps velocity to 90 u/s on flat ground.
+    let v_pg = og_stay_if_ahead_hole_velocity(
+        [0.0; 3],
+        [100.0, 0.0, 0.0],
+        [250.0, 0.0, 0.0],
+        true,
+        false,
+        false,
+        true,
+        |start, end| {
+            if (end[2] - start[2]).abs() > 10.0 {
+                Some((false, 0.5, [end[0], end[1], 0.0], [0.0, 0.0, 1.0]))
+            } else {
+                Some((false, 1.0, end, [0.0; 3]))
+            }
+        },
+    );
+    assert!((v_pg[0] - 90.0).abs() < 1e-3 && v_pg[1].abs() < 1e-3);
+
+    // 2. Flat ground (downward hit fraction < 1.0) leaves normal velocity unchanged.
+    let v_flat = og_stay_if_ahead_hole_velocity(
+        [0.0; 3],
+        [200.0, 0.0, 0.0],
+        [200.0, 0.0, 0.0],
+        true,
+        false,
+        false,
+        false,
+        |start, end| {
+            if (end[2] - start[2]).abs() > 10.0 {
+                Some((false, 0.4, [end[0], end[1], 0.0], [0.0, 0.0, 1.0]))
+            } else {
+                Some((false, 1.0, end, [0.0; 3]))
+            }
+        },
+    );
+    assert_eq!(v_flat, [200.0, 0.0, 0.0]);
+
+    // 3. Both left and right holes: speed=clamp(200,20,60)=60 -> scale 30/60 = 0.5.
+    let v_both = og_stay_if_ahead_hole_velocity(
+        [0.0; 3],
+        [200.0, 0.0, 0.0],
+        [200.0, 0.0, 0.0],
+        true,
+        false,
+        false,
+        false,
+        |_start, end| Some((false, 1.0, end, [0.0; 3])),
+    );
+    assert!((v_both[0] - 100.0).abs() < 1e-3 && v_both[1].abs() < 1e-3);
+
+    // 4. Right hole only (right = [0, -1, 0]): steers left (+Y) and clamps speed to 60.
+    let v_right = og_stay_if_ahead_hole_velocity(
+        [0.0; 3],
+        [200.0, 0.0, 0.0],
+        [200.0, 0.0, 0.0],
+        true,
+        false,
+        false,
+        false,
+        |start, end| {
+            if (end[2] - start[2]).abs() > 10.0 && start[1] > 10.0 {
+                Some((false, 0.5, [end[0], end[1], 0.0], [0.0, 0.0, 1.0]))
+            } else {
+                Some((false, 1.0, end, [0.0; 3]))
+            }
+        },
+    );
+    assert!(v_right[1] > 10.0, "expected left (+Y) steer, got {v_right:?}");
+    assert!((v_right[0].hypot(v_right[1]) - 60.0).abs() < 1e-2);
+
+    // 5. Left hole only: steers right (-Y) and clamps speed to 60.
+    let v_left = og_stay_if_ahead_hole_velocity(
+        [0.0; 3],
+        [200.0, 0.0, 0.0],
+        [200.0, 0.0, 0.0],
+        true,
+        false,
+        false,
+        false,
+        |start, end| {
+            if (end[2] - start[2]).abs() > 10.0 && start[1] < -10.0 {
+                Some((false, 0.5, [end[0], end[1], 0.0], [0.0, 0.0, 1.0]))
+            } else {
+                Some((false, 1.0, end, [0.0; 3]))
+            }
+        },
+    );
+    assert!(v_left[1] < -10.0, "expected right (-Y) steer, got {v_left:?}");
+    assert!((v_left[0].hypot(v_left[1]) - 60.0).abs() < 1e-2);
+}

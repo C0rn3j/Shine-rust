@@ -471,17 +471,131 @@ impl MapWorld {
                         self.gravity,
                         bot.partial_ground,
                     );
-                self.trace_world_box(
+                let trace_end = |s: [f32; 3], e: [f32; 3], f: f32| {
+                    [s[0] + (e[0] - s[0]) * f, s[1] + (e[1] - s[1]) * f, s[2] + (e[2] - s[2]) * f]
+                };
+                match self.trace_world_box(
                     probe_start,
                     down_end,
                     [-16.0, -16.0, 0.0],
                     [16.0, 16.0, 64.0],
-                )
-                .map_or(true, |hit| {
-                    hit.start_solid || hit.all_solid || hit.fraction < 1.0
-                })
+                ) {
+                    Ok(hit) if !hit.start_solid && !hit.all_solid => hit.fraction < 1.0,
+                    Ok(_) if bot.partial_ground && bot.on_ground => {
+                        // Exact OG `TraceAndSlideBotStep` (`ideal_jump.cpp:197-214`):
+                        // when partial-ground downward probe starts inside a solid wall,
+                        // trace horizontally from `origin + [0,0,18]`, clip velocity with
+                        // overbounce `1.001`, nudge `0.1s`, and re-probe downward.
+                        let start = [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0];
+                        let depth = probe_start[2] - down_end[2];
+                        let probe_vel = [
+                            (probe_start[0] - start[0]) / 0.8,
+                            (probe_start[1] - start[1]) / 0.8,
+                            (probe_start[2] - start[2]) / 0.8,
+                        ];
+                        match self.trace_world_box(
+                            start,
+                            probe_start,
+                            [-16.0, -16.0, 0.0],
+                            [16.0, 16.0, 64.0],
+                        ) {
+                            Ok(h) if !h.start_solid => {
+                                let mut pt = trace_end(start, probe_start, h.fraction);
+                                if h.fraction < 1.0 {
+                                    let backoff = (probe_vel[0] * h.normal[0]
+                                        + probe_vel[1] * h.normal[1]
+                                        + probe_vel[2] * h.normal[2])
+                                        * 1.001;
+                                    pt = [
+                                        pt[0] + (probe_vel[0] - h.normal[0] * backoff) * 0.1,
+                                        pt[1] + (probe_vel[1] - h.normal[1] * backoff) * 0.1,
+                                        pt[2] + (probe_vel[2] - h.normal[2] * backoff) * 0.1,
+                                    ];
+                                }
+                                let down2 = [pt[0], pt[1], pt[2] - depth];
+                                !self
+                                    .trace_world_box(
+                                        pt,
+                                        down2,
+                                        [-16.0, -16.0, 0.0],
+                                        [16.0, 16.0, 64.0],
+                                    )
+                                    .is_ok_and(|d| !d.start_solid && d.fraction >= 1.0)
+                            }
+                            _ => true,
+                        }
+                    }
+                    _ => true,
+                }
             },
         )
+    }
+
+    /// Matches OG `CIdealWorld::UpdateBotAimAndMovementVectors` (`mfStayIfAheadHole`,
+    /// `ideal_bot_steering.cpp:144-252`): called at 10 Hz when grounded out of water.
+    pub(super) fn apply_og_stay_if_ahead_hole(
+        &self,
+        bot: &mut BotActor,
+        active_wp: [f32; 3],
+        on_ladder_now: bool,
+    ) {
+        if bot.stuck_time >= 0.5
+            || !bot.on_ground
+            || bot.water_level > 0
+            || on_ladder_now
+            || bot.ai.nav_jump_point.is_some()
+            || self.waypoint_on_lift(bot.feet)
+            || active_wp[2] < bot.feet[2] - 48.0
+        {
+            return;
+        }
+        let next_is_drop = bot
+            .active_nav_path
+            .get(bot.nav_path_cursor)
+            .zip(bot.active_nav_path.get(bot.nav_path_cursor + 1))
+            .is_some_and(|(&wp, &next_wp)| next_wp[2] < wp[2] - 96.0);
+        if next_is_drop {
+            return;
+        }
+        let nearest_node = self.bot_patrol_graph.iter().min_by(|a, b| {
+            let da = (a.origin[0] - bot.feet[0]).powi(2)
+                + (a.origin[1] - bot.feet[1]).powi(2)
+                + (a.origin[2] - (bot.feet[2] + 30.0)).powi(2);
+            let db = (b.origin[0] - bot.feet[0]).powi(2)
+                + (b.origin[1] - bot.feet[1]).powi(2)
+                + (b.origin[2] - (bot.feet[2] + 30.0)).powi(2);
+            da.total_cmp(&db)
+        });
+        if nearest_node.is_some_and(|n| n.poi_type == 7 || n.has_breakaway) {
+            return;
+        }
+        let new_vel = crate::engine::bot_logic::og_stay_if_ahead_hole_velocity(
+            bot.feet,
+            active_wp,
+            bot.velocity,
+            bot.on_ground,
+            on_ladder_now,
+            bot.water_level > 0,
+            bot.partial_ground,
+            |start, end| {
+                self.trace_world_box(
+                    start,
+                    end,
+                    [-15.5, -15.5, 0.5],
+                    [15.5, 15.5, 63.5],
+                )
+                .ok()
+                .map(|hit| {
+                    let end_pos = [
+                        start[0] + (end[0] - start[0]) * hit.fraction,
+                        start[1] + (end[1] - start[1]) * hit.fraction,
+                        start[2] + (end[2] - start[2]) * hit.fraction,
+                    ];
+                    (hit.start_solid, hit.fraction, end_pos, hit.normal)
+                })
+            },
+        );
+        bot.velocity = new_vel;
     }
 
     /// OG `AdvanceBotWaypointIndex` (`0x100de9f0`): jump forward to the highest-index

@@ -179,6 +179,7 @@ impl MapWorld {
                     bot.ai.cmd_latched = false;
                     bot.ai.latched_target = None;
                     bot.ai.prev_move_bits = 0;
+                    bot.ai.stay_ahead_hole_timer = 0.0;
                     bot.fire_cooldown = 1.0;
                     bot.fire_burst_elapsed = 0.0;
                     bot.fire_pause_remaining = 0.0;
@@ -1293,6 +1294,17 @@ impl MapWorld {
                     self.movement.player_speed,
                 )
             });
+            // Exact OG `CIdealWorld::UpdateBotAimAndMovementVectors` (`mfStayIfAheadHole`,
+            // `ideal_bot_steering.cpp:144-252`) running at 10 Hz `StepBotNavigationPath` cadence.
+            bot.ai.stay_ahead_hole_timer -= dt;
+            if bot.ai.stay_ahead_hole_timer <= 1e-4 {
+                bot.ai.stay_ahead_hole_timer = (bot.ai.stay_ahead_hole_timer + 0.1).clamp(0.0, 0.1);
+                if wish != [0.0, 0.0]
+                    && let Some(wp) = active_wp
+                {
+                    self.apply_og_stay_if_ahead_hole(bot, wp, on_ladder_now);
+                }
+            }
             // Under `--legacy-og-bugs`, emulate OG `CSVPIdealBotObject::OnThink` (`bot_object.cpp:135-156`)
             // latching `BotCmd` at 10 Hz (`0.10s`) and `ClientInputConsumeButtonFraction` (`0.5f` on
             // newly pressed movement buttons, `client_commands.cpp:323`). Re-latch immediately when
