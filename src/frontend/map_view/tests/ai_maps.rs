@@ -1378,6 +1378,58 @@ fn find_item_cooldown_does_not_fall_through_and_clamps_on_take_item_completion()
         "expected FindItem_CheckChild 0.2s clamp, got {}",
         map.bots[0].find_item_think_timer
     );
+
+    // Case 3: when OB_TakeItem is active on a spawned, needed pickup and find_item_think_timer
+    // reaches 0.0, OG FindItem_Think (ai_weapon_helpers.cpp:1244) must keep the active target and
+    // defer the next re-think by +3.0s instead of switching pickups mid-run.
+    let bot_feet = map.bots[0].feet;
+    let bot_health = map.bots[0].health;
+    let patrol_turn = map.bots[0].patrol_turn;
+    let visible_hops = map.bots[0].visible_wp_cache.hops.clone();
+    let chosen_origin = map
+        .pickups
+        .iter()
+        .find(|p| {
+            let d = (p.origin[0] - bot_feet[0])
+                .hypot(p.origin[1] - bot_feet[1])
+                .hypot(p.origin[2] - bot_feet[2]);
+            let mut fr = map.fast_rand_idx;
+            p.respawn_timer <= 0.0
+                && d > 128.0
+                && matches!(
+                    p.kind,
+                    PickupKind::Armor { .. } | PickupKind::Weapon { .. }
+                )
+                && !map
+                    .compute_bot_nav_path(
+                        0,
+                        bot_feet,
+                        bot_health,
+                        patrol_turn,
+                        &visible_hops,
+                        p.origin,
+                        &mut fr,
+                    )
+                    .0
+                    .is_empty()
+        })
+        .expect("enter should have a reachable spawned armor or weapon pickup > 128u away")
+        .origin;
+    map.bots[0].active_pickup_target = Some(chosen_origin);
+    map.bots[0].ai.take_item_timeout = map.rotator_time + 30.0;
+    map.bots[0].find_item_think_timer = 0.0;
+    map.bots[0].patrol_target = None;
+    map.step_bots(player, true, false, 0.05, None);
+    assert_eq!(
+        map.bots[0].active_pickup_target,
+        Some(chosen_origin),
+        "OB_FindItem must keep active OB_TakeItem target when timer reaches 0"
+    );
+    assert!(
+        (map.bots[0].find_item_think_timer - 3.0).abs() < 1e-4,
+        "expected FindItem_Think +3.0s deferral while taking item, got {}",
+        map.bots[0].find_item_think_timer
+    );
 }
 
 #[test]

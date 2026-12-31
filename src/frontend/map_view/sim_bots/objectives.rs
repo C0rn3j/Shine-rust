@@ -106,59 +106,63 @@ impl MapWorld {
                 };
                 let mut chosen_pickup_target: Option<[f32; 3]> = None;
                 let mut ran_find_item_think = false;
+                let mut deferred_find_item_while_taking = false;
                 let mut take_item_just_completed = false;
                 let mut find_best_item = |b: &BotActor, max_dist: f32, min_score: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, bool, [f32; 3], bool, bool)>| -> Option<[f32; 3]> {
-                    // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`) `4.0s` cadence:
-                    // keep pursuing the committed `active_pickup_target` while it remains
-                    // spawned and needed so bots do not ping-pong at 60 Hz across a `64.0u`
-                    // `C_ItemState` bad_position boundary.
-                    if b.find_item_think_timer > 0.0 {
-                        if let Some(prev) = b.active_pickup_target {
-                            // Exact OG `AICallback_TakeItem_Check` (`0x100b7520:104, 115`): abort
-                            // on 30.0s timeout or when respawn timer exceeds `4.0s` / empty pad.
-                            let timed_out = b.ai.take_item_timeout > 0.0
-                                && now_time > b.ai.take_item_timeout;
-                            let prev_dist = (prev[0] - b.feet[0])
-                                .hypot(prev[1] - b.feet[1])
-                                .hypot(prev[2] - b.feet[2]);
-                            if !timed_out
-                                && let Some(p) = self.pickups.iter().find(|p| {
-                                    p.origin == prev
-                                        && (p.respawn_timer <= 0.0
-                                            || (p.respawn_timer <= 4.0 && prev_dist > 64.0))
-                                })
-                            {
-                                let item_id = pickup_kind_to_og_item_id(&p.kind);
-                                let eval_input = crate::engine::bot_logic::BotItemEvalInput {
-                                    health: b.health as f32,
-                                    armor: b.armor,
-                                    has_medipack: b.medipacks > 0,
-                                    owned_weapons: b.owned_weapons,
-                                    ammo: b.ammo,
-                                    has_usable_weapon,
-                                    item_staleness: 0.0,
-                                    enemy_unseen_time: (now_time - b.ai.spawn_time).max(0.0),
-                                    hurt_damage: 0.0,
-                                    sonic_shot_size: rules.sonic_shot_size,
-                                };
-                                let still_wanted = match b
-                                    .ideal_profile
-                                    .base_get_item_proc
-                                    .evaluate_item_goal(item_id, &eval_input)
-                                {
-                                    Some(Some(v)) => v > 0.0,
-                                    Some(None) => false,
-                                    None => evaluate_bot_item_goal_score(b, item_id) > 0.0,
-                                };
-                                if still_wanted {
-                                    chosen_pickup_target = Some(prev);
-                                    return Some(prev);
+                    let base_def_is_main =
+                        role_ctx.is_some_and(|(_, _, _, _, _, _, is_main)| is_main);
+                    // Exact OG `AICallback_FindItem_Think` (`ai_weapon_helpers.cpp:1244-1248`),
+                    // `Lr300_FindItem_Think` (`ai_combat.cpp:188-192`), `Mario_FindItem_Think`
+                    // (`ai_decisions.cpp:210-214`): when `OB_TakeItem` is the active main objective,
+                    // do NOT re-score or switch pickups on timer expiry; sleep `+3.0s` and keep
+                    // pursuing it until `AICallback_TakeItem_Check` (`ideal_weapon_decisions.cpp:192-265`)
+                    // terminates it (`TIME_OUT`, `ITEMRESPAWN_TOO_FAR`, `!CheckEntityNeedsItemOrAmmo`,
+                    // `BOT_IN_BAD_POI`, or `NOT_MAIN`).
+                    if let Some(prev) = b.active_pickup_target
+                        && (!base_def_is_main || b.find_item_think_timer > 0.0)
+                    {
+                        let timed_out = b.ai.take_item_timeout > 0.0
+                            && now_time > b.ai.take_item_timeout;
+                        let prev_dist = (prev[0] - b.feet[0])
+                            .hypot(prev[1] - b.feet[1])
+                            .hypot(prev[2] - b.feet[2]);
+                        if !timed_out
+                            && let Some(p) = self.pickups.iter().find(|p| {
+                                p.origin == prev
+                                    && (p.respawn_timer <= 0.0
+                                        || (p.respawn_timer <= 4.0 && prev_dist > 64.0))
+                            })
+                        {
+                            let item_id = pickup_kind_to_og_item_id(&p.kind);
+                            let eval_input = crate::engine::bot_logic::BotItemEvalInput {
+                                health: b.health as f32,
+                                armor: b.armor,
+                                has_medipack: b.medipacks > 0,
+                                owned_weapons: b.owned_weapons,
+                                ammo: b.ammo,
+                                has_usable_weapon,
+                                item_staleness: 0.0,
+                                enemy_unseen_time: (now_time - b.ai.spawn_time).max(0.0),
+                                hurt_damage: 0.0,
+                                sonic_shot_size: rules.sonic_shot_size,
+                            };
+                            if crate::engine::bot_logic::check_entity_needs_item_or_ammo(
+                                item_id,
+                                &eval_input,
+                            ) {
+                                if !base_def_is_main && b.find_item_think_timer <= 0.0 {
+                                    deferred_find_item_while_taking = true;
                                 }
+                                chosen_pickup_target = Some(prev);
+                                return Some(prev);
                             }
-                            take_item_just_completed = true;
                         }
-                        // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): never fall through
-                        // the 4.0s cooldown while `OB_FindItem` is waiting to re-think.
+                        take_item_just_completed = true;
+                        return None;
+                    }
+                    // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): never fall through
+                    // the 4.0s cooldown while `OB_FindItem` is waiting to re-think.
+                    if b.find_item_think_timer > 0.0 {
                         return None;
                     }
                     ran_find_item_think = true;
@@ -919,7 +923,6 @@ impl MapWorld {
                     // (`TAKEITEM_END_NOT_MAIN`). Skip when `DOM_OB_OWNER_DEFENDER` is active.
                     let dom_preempts_take_item = bot.active_pickup_target.is_some()
                         && dom_think_fired
-                        && bot.find_item_think_timer > 0.0
                         && best_dom_score > 0.0
                         && dom_escort_owner.is_none();
                     if dom_preempts_take_item {
@@ -1190,10 +1193,16 @@ impl MapWorld {
                     }
                     // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): re-evaluate every 4.0s.
                     bot.find_item_think_timer = 4.0;
+                } else if deferred_find_item_while_taking {
+                    // Exact OG `AICallback_FindItem_Think` (`ai_weapon_helpers.cpp:1244`),
+                    // `Lr300_FindItem_Think` (`ai_combat.cpp:188`), `Mario_FindItem_Think`
+                    // (`ai_decisions.cpp:210`): defer re-think by `+3.0s` while `OB_TakeItem`
+                    // remains the active main objective.
+                    bot.find_item_think_timer = 3.0;
                 } else if take_item_just_completed {
-                    // Exact OG `AICallback_FindItem_CheckChild` (`0x100b85c0`): schedule `OB_FindItem`
-                    // re-think `0.2s` after `OB_TakeItem` completes instead of same-tick fall-through.
-                    bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
+                    // Exact OG `AICallback_FindItem_CheckChild` (`ai_weapon_helpers.cpp:140`) ->
+                    // `ScheduleNextThink(now + 0.2)` (`ideal_values.cpp:19`).
+                    bot.find_item_think_timer = 0.2;
                 }
                 bot.ai.spawn_waypoint_initialized = true;
                 let mut nav_handled = false;
