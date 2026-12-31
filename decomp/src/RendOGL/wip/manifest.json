@@ -181,6 +181,22 @@
     },
     {
       "source": "inv_cmap_wip.cpp",
+      "name": "UpdateNearestPaletteLookupGreenAxis",
+      "va": "0x2008b150",
+      "end_va": "0x2008b412",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "symbol": "_UpdateNearestPaletteLookupGreenAxis",
+      "primary": false,
+      "baseline_diffs": 41,
+      "notes": "706/706B (+0B, 94.2%); Spencer Thomas inv_cmap greenloop; only 3 codegen hunks in down_init (+0x17d..+0x1c5) where orig loads f490/f4b4/f4bc before i=gcenter-1 whereas VC6 loads f504/f490/f4f8 (note masked REL at +0x16b hides that order diff); tried down_init permutations, chained/separate assigns, global decl orders, static vs extern, int* vs uint*, for vs while."
+    },
+    {
+      "source": "inv_cmap_wip.cpp",
       "name": "UpdateNearestPaletteLookupBlueAxis",
       "va": "0x2008b420",
       "end_va": "0x2008b5d8",
@@ -696,6 +712,59 @@
       "primary": true,
       "baseline_diffs": 569,
       "notes": "544/752B (-208B, 24.3%); OGLPolyBlendElem (case 5) and OGLAnimPolyBlendElem (case 6) need inline constructors (+0x18/+0x1c=8.0f, +0x20=1, +0x24=g_aEffector_orient_bases)."
+    },
+    {
+      "source": "terrain_trace_wip.cpp",
+      "name": "OGLTerrainSector::TraceTerrainSectorPlanesCached",
+      "va": "0x20027920",
+      "end_va": "0x20027bd6",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?TraceTerrainSectorPlanesCached@OGLTerrainSector@@QAEHPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@@Z",
+      "primary": true,
+      "baseline_diffs": 2,
+      "notes": "694/694B (+0B, 99.7%); exact sub esp,0x401c and reusing outer p pointer cleared hunks at +0x212/+0x233; single 2-byte fld/fmul operand swap left at +0x6b (p->normal[2] * start[2] in loop 1 d1); tried a*b vs b*a, parens, Dot3 inline helper, split temporaries."
+    },
+    {
+      "source": "font_load_wip.cpp",
+      "name": "LoadRendererFontsAndGlyphMetrics",
+      "va": "0x20044f90",
+      "end_va": "0x2004524a",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "symbol": "?LoadRendererFontsAndGlyphMetrics@OGLFontLoaderOwner@@QAE_NXZ",
+      "primary": true,
+      "baseline_diffs": 336,
+      "notes": "702/698B (+4B, 52.1%); +0x00..+0x1d exact and sub esp,0x120 exact using flags = ef->render_flags & 0x40 and avoiding cached name/ef locals; remaining diffs are fp (ebp vs esi) / s_fontNames reload reg-alloc swap and inner texture_layers loop strength reduction (add edx,4 vs indexed [ecx+eax*4]); tried tcount, no-goto break, /Ob2, fp/li/ti scope, table static/nonstatic/local."
+    },
+    {
+      "source": "spark_line_wip.cpp",
+      "name": "OGLSparksProcedure::DrawRandomizedSparkLine",
+      "va": "0x20007fb0",
+      "end_va": "0x20008288",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?DrawRandomizedSparkLine@OGLSparksLineOwner@@QAEXUOGLSparkLine@@EE@Z",
+      "primary": true,
+      "baseline_diffs": 664,
+      "notes": "727/728B (-1B, 8.8%); 4-byte OGLSparkLine by-value arg, swap condition control flow, and inlined RNG hoisting match structure; remaining diffs are sub esp,0x118 vs orig 0x11c (1 fewer spilled dword shifts deltas[256] from [esp+0x2c] to [esp+0x28] and all stack offsets by 4B) and initial line.dy vs line.dx read order; tried int/uint/uchar dxy/heat/step variants, /EHsc-, separate bias/sign locals."
     }
   ]
 }

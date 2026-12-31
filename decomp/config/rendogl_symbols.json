@@ -12235,10 +12235,16 @@
           "end_va": "0x20027919"
         },
         {
-          "name": "ClipTraceIntervalAgainstPlane",
-          "symbol": "_ClipTraceIntervalAgainstPlane@24",
+          "name": "OGLTerrainSector::ClipTraceIntervalAgainstPlane",
+          "symbol": "?ClipTraceIntervalAgainstPlane@OGLTerrainSector@@QAEHPAM0000PAH@Z",
           "va": "0x20027be0",
           "end_va": "0x20027d24"
+        },
+        {
+          "name": "OGLTerrainSector::TraceTerrainSectorCollision",
+          "symbol": "?TraceTerrainSectorCollision@OGLTerrainSector@@QAEHPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@H@Z",
+          "va": "0x20027d30",
+          "end_va": "0x20027fae"
         }
       ]
     },

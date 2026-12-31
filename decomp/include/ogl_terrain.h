@@ -30,6 +30,14 @@ struct OGLTerrainSectorSampleAux {
 typedef char CheckTerrainSectorSampleAux[sizeof(OGLTerrainSectorSampleAux) == 16 ? 1 : -1];
 
 struct OGLTerrain;
+struct OGLTraceResult;
+
+struct OGLTerrainTraceWork {
+    float mins[3];
+    float maxs[3];
+    float pad_18[2];
+    float offsets[8][3];
+};
 
 struct OGLTerrainSpatialNode {
     float bounds_min[3];
@@ -71,6 +79,10 @@ struct OGLTerrainSector {
     void BuildTerrainSectorTextureTile();
     void PropagateTerrainNeighborLod(uchar neighbor_lod);
     void InitializeTerrainSectorFromHeightMap(int x, int y, OGLTerrain* terrain);
+    int ClipTraceIntervalAgainstPlane(float* plane, float* start, float* end,
+                                      float* enter_fraction, float* exit_fraction, int* enter_updated);
+    int TraceTerrainSectorPlanesCached(OGLTerrainTraceWork* tw, float* start, float* end, OGLTraceResult* trace);
+    int TraceTerrainSectorCollision(OGLTerrainTraceWork* tw, float* start, float* end, OGLTraceResult* trace, int use_cache);
 };
 typedef char CheckTerrainSectorSize[sizeof(OGLTerrainSector) == 120 ? 1 : -1];
 

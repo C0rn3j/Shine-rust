@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "ef02b6b5feee79105dcd2bf2895ec34b64816b95",
+  "revision": "92f3fcfdf5bb68a2756f1a9d9e4bd21e40927a61",
   "targets": [
     {
       "name": "RendOGL",
@@ -21545,7 +21545,7 @@
               "status": "match"
             },
             {
-              "name": "ClipTraceIntervalAgainstPlane",
+              "name": "OGLTerrainSector::ClipTraceIntervalAgainstPlane",
               "va": "0x20027be0",
               "end_va": "0x20027d24",
               "orig_bytes": 324,
@@ -21553,6 +21553,18 @@
               "raw_matched_bytes": 288,
               "masked_matched_bytes": 324,
               "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTerrainSector::TraceTerrainSectorCollision",
+              "va": "0x20027d30",
+              "end_va": "0x20027fae",
+              "orig_bytes": 638,
+              "comp_bytes": 638,
+              "raw_matched_bytes": 622,
+              "masked_matched_bytes": 638,
+              "reloc_bytes": 16,
               "exact": true,
               "status": "match"
             }

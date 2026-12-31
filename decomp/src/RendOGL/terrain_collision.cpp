@@ -1,4 +1,5 @@
 #include "ogl_terrain.h"
+#include "ogl_trace.h"
 
 extern "C" {
 extern OGLPlane g_aTerrain_clip_planes[6];
@@ -7,7 +8,8 @@ extern float g_aTerrain_clipped_start[3];
 extern int g_bTerrain_clip_valid;
 int __cdecl FindBestNormalTableIndex(float*);
 double __cdecl sqrt(double);
-#pragma intrinsic(sqrt)
+double __cdecl fabs(double);
+#pragma intrinsic(sqrt, fabs)
 }
 
 // 0x20026e10: ClipLineAgainstSixTerrainPlanes
@@ -142,8 +144,8 @@ extern "C" void __cdecl BuildTerrainCollisionEdgePlane(
     *plane_index_out = FindOrAddTerrainCollisionPlane(collision_mesh, n, d, edge_start, edge_end, third);
 }
 
-// 0x20027be0: ClipTraceIntervalAgainstPlane
-extern "C" int __stdcall ClipTraceIntervalAgainstPlane(
+// 0x20027be0: OGLTerrainSector::ClipTraceIntervalAgainstPlane
+int OGLTerrainSector::ClipTraceIntervalAgainstPlane(
     float* plane,
     float* start,
     float* end,
@@ -173,4 +175,69 @@ extern "C" int __stdcall ClipTraceIntervalAgainstPlane(
     if (f >= *exit_fraction) return 1;
     *exit_fraction = f;
     return 1;
+}
+
+// 0x20027d30: OGLTerrainSector::TraceTerrainSectorCollision
+int OGLTerrainSector::TraceTerrainSectorCollision(
+    OGLTerrainTraceWork* tw,
+    float* start,
+    float* end,
+    OGLTraceResult* trace,
+    int use_cache)
+{
+    OGLTerrainCollisionMesh* mesh = collision;
+    if (!mesh) return 0;
+    if (use_cache) {
+        return TraceTerrainSectorPlanesCached(tw, start, end, trace);
+    }
+
+    int hit = 0;
+    float enter, exit;
+    int updated;
+    OGLTerrainCollisionPlane plane, hit_plane;
+    OGLTerrainCollisionFace* face = mesh->faces.data;
+    for (int i = 0; i < mesh->faces.count; ++i, ++face) {
+        enter = -1.0f;
+        exit = 1.0f;
+
+        OGLTerrainCollisionPlane* p = &mesh->planes[face->plane_index];
+        plane.normal[0] = p->normal[0];
+        plane.normal[1] = p->normal[1];
+        plane.normal[2] = p->normal[2];
+        plane.distance = p->distance - (tw->offsets[p->sign_mask][1] * plane.normal[1]
+                                      + tw->offsets[p->sign_mask][2] * plane.normal[2]
+                                      + tw->offsets[p->sign_mask][0] * plane.normal[0]);
+        plane.normal_table_index = p->normal_table_index;
+
+        if (!ClipTraceIntervalAgainstPlane(plane.normal, start, end, &enter, &exit, &updated))
+            continue;
+        if (updated) {
+            hit_plane = plane;
+        }
+
+        int j;
+        for (j = 0; j < face->edge_count; ++j) {
+            OGLTerrainCollisionPlane* ep = &mesh->planes[face->edge_plane_indices[j]];
+            plane = *ep;
+            plane.distance += (float)fabs(tw->offsets[ep->sign_mask][1] * plane.normal[1]
+                                        + tw->offsets[ep->sign_mask][2] * plane.normal[2]
+                                        + tw->offsets[ep->sign_mask][0] * plane.normal[0]);
+            if (!ClipTraceIntervalAgainstPlane(plane.normal, start, end, &enter, &exit, &updated))
+                break;
+            if (updated) {
+                hit_plane = plane;
+            }
+        }
+
+        if (j >= face->edge_count && enter < exit && enter >= 0.0f && enter < trace->fraction) {
+            trace->fraction = enter;
+            trace->plane.normal[0] = hit_plane.normal[0];
+            trace->plane.normal[1] = hit_plane.normal[1];
+            trace->plane.normal[2] = hit_plane.normal[2];
+            trace->plane.distance = hit_plane.distance;
+            trace->plane.normal_table_index = (uchar)hit_plane.normal_table_index;
+            hit = 1;
+        }
+    }
+    return hit;
 }
