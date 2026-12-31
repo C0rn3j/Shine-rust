@@ -445,6 +445,60 @@
       "primary": false,
       "baseline_diffs": 679,
       "notes": "781/814B (-33B, 16.6%); Q3 cm_patch.c CM_PositionTestInPatchCollide; initial WIP extraction."
+    },
+    {
+      "source": "curve_mesh_wip.cpp",
+      "name": "ComputeCurveGridVertexNormals",
+      "va": "0x2004cc80",
+      "end_va": "0x2004d0ca",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "_ComputeCurveGridVertexNormals@12",
+      "primary": true,
+      "baseline_diffs": 973,
+      "notes": "1083/1098B (-15B, 11.4%); Q3 tr_curve.c MakeMeshNormals with exact neighbors[8][2] table at 0x200a58c0; initial WIP extraction."
+    },
+    {
+      "source": "curve_mesh_wip.cpp",
+      "name": "CreateCurveRenderElementFromGrid",
+      "va": "0x2004d0d0",
+      "end_va": "0x2004d329",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "_CreateCurveRenderElementFromGrid@16",
+      "primary": false,
+      "baseline_diffs": 531,
+      "notes": "570/601B (-31B, 11.6%); Q3 tr_curve.c R_CreateSurfaceGridMesh; includes dual OGL_CATCH handlers; initial WIP extraction."
+    },
+    {
+      "source": "curve_mesh_wip.cpp",
+      "name": "SubdivideCurvePatchToRenderElement",
+      "va": "0x2004d330",
+      "end_va": "0x2004db0e",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "_SubdivideCurvePatchToRenderElement@12",
+      "primary": false,
+      "baseline_diffs": 1812,
+      "notes": "1861/2014B (-153B, 10.0%); Q3 tr_curve.c R_SubdividePatchToGrid; includes dual OGL_CATCH handlers; initial WIP extraction."
     }
   ]
 }
