@@ -598,9 +598,11 @@ impl Sdl3Window {
             let font = fonts[2].take().or_else(|| fonts[0].clone());
             let welcome_show_next = toml_cfg.welcome_win;
             #[cfg(target_os = "emscripten")]
-            let welcome_show_next = {
+            let welcome_show_next = if config_path.as_deref().is_none_or(|p| !p.is_file()) {
                 unsafe extern "C" { fn shine_web_get_welcome(default_show: i32) -> i32; }
                 unsafe { shine_web_get_welcome(i32::from(welcome_show_next)) != 0 }
+            } else {
+                welcome_show_next
             };
             let no_cd_arg = std::env::args_os().any(|arg| {
                 let s = arg.to_string_lossy();

@@ -53,14 +53,32 @@ pub(in crate::frontend::sdl3_window) fn mission_progress_key(mission: &SingleMis
     if mission.profile.is_empty() { &mission.map } else { &mission.profile }
 }
 
+/// Flushes Emscripten's `/persistent` `IDBFS` mount to IndexedDB on web builds.
+pub(in crate::frontend::sdl3_window) fn sync_web_storage() {
+    #[cfg(target_os = "emscripten")]
+    {
+        unsafe extern "C" {
+            fn shine_web_sync_fs();
+        }
+        unsafe { shine_web_sync_fs(); }
+    }
+}
+
 pub(in crate::frontend::sdl3_window) fn native_progress_dir() -> Option<PathBuf> {
+    #[cfg(target_os = "emscripten")]
+    {
+        return Some(PathBuf::from("/persistent/mission-unlocks"));
+    }
     #[cfg(target_os = "windows")]
     let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(not(any(target_os = "windows", target_os = "emscripten")))]
     let base = std::env::var_os("XDG_DATA_HOME").filter(|p| Path::new(p).is_absolute())
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".local/share")));
-    base.map(|p| p.join("ShineNative").join("mission-unlocks"))
+    #[cfg(not(target_os = "emscripten"))]
+    {
+        base.map(|p| p.join("ShineNative").join("mission-unlocks"))
+    }
 }
 
 pub(in crate::frontend::sdl3_window) fn mission_unlock_path(dir: &Path, key: &[u8]) -> PathBuf {
@@ -72,7 +90,10 @@ pub(in crate::frontend::sdl3_window) fn persist_mission_unlock(dir: &Path, key: 
     use std::io::ErrorKind;
     std::fs::create_dir_all(dir)?;
     match std::fs::OpenOptions::new().write(true).create_new(true).open(mission_unlock_path(dir, key)) {
-        Ok(_) => Ok(()),
+        Ok(_) => {
+            sync_web_storage();
+            Ok(())
+        }
         Err(e) if e.kind() == ErrorKind::AlreadyExists => Ok(()),
         Err(e) => Err(e),
     }

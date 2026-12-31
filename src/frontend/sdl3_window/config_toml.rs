@@ -579,5 +579,7 @@ pub(super) fn save_shine_toml(path: &Path, cfg: &ShineConfig) -> std::io::Result
     let tmp = path.with_extension("toml.tmp");
     let contents = cfg.serialize();
     std::fs::write(&tmp, contents)?;
-    std::fs::rename(&tmp, path)
+    std::fs::rename(&tmp, path)?;
+    super::settings::sync_web_storage();
+    Ok(())
 }

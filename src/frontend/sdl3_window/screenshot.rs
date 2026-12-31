@@ -55,6 +55,7 @@ fn save_tga(dir: &Path, width: u16, height: u16, rgba: &[u8]) -> io::Result<Path
             let _ = std::fs::remove_file(&path);
             return Err(e);
         }
+        super::settings::sync_web_storage();
         return Ok(path);
     }
     Err(io::Error::other("all 100 screenshot slots are occupied"))

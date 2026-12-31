@@ -3,7 +3,7 @@ mergeInto(LibraryManager.library, {
   shine_web_resize: function() {
     window.dispatchEvent(new Event('resize'));
   },
-  // The virtual Shine.toml disappears when the page reloads.
+  // Fallback and one-time migration for welcome_win before /persistent/Shine.toml exists.
   shine_web_get_welcome: function(defaultShow) {
     try {
       var value = localStorage.getItem('ShineNative.player.welcome_win');
@@ -19,6 +19,79 @@ mergeInto(LibraryManager.library, {
     } catch (e) {
       console.warn('ShineWeb: cannot save welcome preference', e);
     }
+  },
+  $shineWebStorage__deps: ['$FS', '$IDBFS', '$addRunDependency', '$removeRunDependency', '$addOnPreRun'],
+  $shineWebStorage__postset: 'shineWebStorage.init();',
+  $shineWebStorage: {
+    mountPoint: '/persistent',
+    mounted: false,
+    syncing: false,
+    dirty: false,
+    init: function() {
+      addOnPreRun(function() {
+        try {
+          FS.mkdir('/persistent');
+        } catch (e) {}
+        if (typeof indexedDB === 'undefined') {
+          console.warn('ShineWeb: IndexedDB unavailable, using volatile storage');
+          return;
+        }
+        try {
+          FS.mount(IDBFS, {}, '/persistent');
+          shineWebStorage.mounted = true;
+        } catch (e) {
+          console.warn('ShineWeb: IDBFS mount failed, using volatile storage', e);
+          return;
+        }
+        addRunDependency('shine-idbfs-sync');
+        var finished = false;
+        var finish = function(err) {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          if (err) {
+            console.warn('ShineWeb: failed to restore persistent storage', err);
+          }
+          removeRunDependency('shine-idbfs-sync');
+        };
+        var timer = setTimeout(function() {
+          console.warn('ShineWeb: timed out restoring persistent storage');
+          finish(null);
+        }, 5000);
+        FS.syncfs(true, finish);
+        var flushOnLeave = function() {
+          if (shineWebStorage.mounted && shineWebStorage.dirty) {
+            shineWebStorage.sync();
+          }
+        };
+        window.addEventListener('pagehide', flushOnLeave);
+        document.addEventListener('visibilitychange', function() {
+          if (document.visibilityState === 'hidden') flushOnLeave();
+        });
+      });
+    },
+    sync: function() {
+      if (!shineWebStorage.mounted) return;
+      if (shineWebStorage.syncing) {
+        shineWebStorage.dirty = true;
+        return;
+      }
+      shineWebStorage.syncing = true;
+      shineWebStorage.dirty = false;
+      FS.syncfs(false, function(err) {
+        if (err) {
+          console.warn('ShineWeb: failed to persist storage', err);
+        }
+        shineWebStorage.syncing = false;
+        if (shineWebStorage.dirty) {
+          shineWebStorage.sync();
+        }
+      });
+    }
+  },
+  shine_web_sync_fs__deps: ['$shineWebStorage'],
+  shine_web_sync_fs: function() {
+    shineWebStorage.sync();
   },
   shine_web_video_open__deps: ['$FS'],
   shine_web_video_open: function(pathPtr) {

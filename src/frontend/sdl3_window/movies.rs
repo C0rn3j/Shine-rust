@@ -542,6 +542,10 @@ pub fn run_browser_window() -> Result<(), String> {
                 }
             }
             if state.movie.is_none() && state.next_movie == 2 {
+                if !state.window.intro_played {
+                    state.window.intro_played = true;
+                    let _ = state.window.persist_config();
+                }
                 // Intro playback consumes SDL resize events before normal polling starts.
                 let size = auto_size(state.window.window, (state.window.width, state.window.height));
                 state.window.update_dimensions(size, &mut state.engine);
@@ -571,6 +575,10 @@ pub fn run_browser_window() -> Result<(), String> {
     }
     let mut window = Sdl3Window::open("Shine 2", 0, 0, false, 24, 8)?;
     let (width, height) = (window.width, window.height);
+    let next_movie = if window.intro_played { 2 } else { 0 };
+    if next_movie == 2 {
+        window.start_menu_music();
+    }
     window.clear_and_swap();
     let state = Box::new(BrowserState {
         window,
@@ -591,7 +599,7 @@ pub fn run_browser_window() -> Result<(), String> {
         loop_state: MainLoopState::default(),
         last: Instant::now(),
         movie: None,
-        next_movie: 0,
+        next_movie,
     });
     unsafe { emscripten_set_main_loop_arg(frame, Box::into_raw(state).cast(), 0, 0) };
     Ok(())

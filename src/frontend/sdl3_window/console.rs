@@ -925,6 +925,7 @@ impl Sdl3Window {
             crate::engine::savegame::serialize_object_blocks(&blocks),
         )
         .map_err(|e| format!("save failed: {e}"))?;
+        super::settings::sync_web_storage();
         self.last_save_slot = Some(slot_name.to_string());
         Ok(format!("Saved game to {slot_name} ({})", dir.display()))
     }
@@ -1079,7 +1080,9 @@ impl Sdl3Window {
         if !dir.is_dir() {
             return Err(format!("Save slot '{slot_name}' not found"));
         }
-        std::fs::remove_dir_all(&dir).map_err(|e| format!("Delete failed: {e}"))
+        std::fs::remove_dir_all(&dir).map_err(|e| format!("Delete failed: {e}"))?;
+        super::settings::sync_web_storage();
+        Ok(())
     }
 
     pub(super) fn handle_savegame(&mut self, args: &str) {
