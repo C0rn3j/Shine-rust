@@ -57,6 +57,11 @@ const RVA_GPF_SHUTDOWN_CALL: usize = 0x1486f5;
 const EXPECTED_GPF_SHUTDOWN_CALL: [u8; 5] = [0xe8, 0x86, 0x3e, 0xff, 0xff];
 const RVA_SHUTDOWN_SERVER_CLIENTS: usize = 0x13c580;
 
+const RVA_LOAD_SERIALIZED_OBJECTS_CALL: usize = 0x58bea;
+const EXPECTED_LOAD_SERIALIZED_OBJECTS_CALL: [u8; 5] = [0xe8, 0x31, 0x00, 0x00, 0x00];
+const RVA_LOAD_SERIALIZED_OBJECTS: usize = 0x58c20;
+const RVA_INITIALIZE_BODYQUE_POOL: usize = 0x117010;
+
 const RVA_INIT_CONNECTED_CLIENT: usize = 0x53ec0;
 const RVA_INIT_CONNECTED_CLIENT_CALL_1: usize = 0x541d0;
 const EXPECTED_INIT_CONNECTED_CLIENT_CALL_1: [u8; 5] = [0xe8, 0xeb, 0xfc, 0xff, 0xff];
@@ -82,6 +87,8 @@ const GPF_BUF_CAP: usize = 2048;
 type CommandArgByIndexFn = unsafe extern "thiscall" fn(*mut c_void, i32) -> *const c_char;
 type ShutdownServerClientsFn = unsafe extern "thiscall" fn(*mut c_void, i32);
 type InitConnectedClientFn = unsafe extern "thiscall" fn(*mut u8, i32);
+type LoadSerializedObjectsFn = unsafe extern "thiscall" fn(*mut c_void, *mut c_char, *mut c_char) -> i32;
+type InitBodyQuePoolFn = unsafe extern "C" fn();
 type FscanfIntFn = unsafe extern "C" fn(*mut c_void, *const c_char, *mut i32) -> i32;
 type FgetcFn = unsafe extern "C" fn(*mut c_void) -> i32;
 
@@ -222,6 +229,23 @@ unsafe fn server_clients_look_sane(base: usize) -> bool {
         }
     }
     true
+}
+
+unsafe extern "thiscall" fn load_serialized_objects_and_rebuild_bodyque(
+    this: *mut c_void,
+    stream: *mut c_char,
+    directory: *mut c_char,
+) -> i32 {
+    let base = ENGINE_BASE.load(Ordering::Relaxed);
+    if base == 0 {
+        return 0;
+    }
+    let orig: LoadSerializedObjectsFn = std::mem::transmute(base + RVA_LOAD_SERIALIZED_OBJECTS);
+    let ret = orig(this, stream, directory);
+    let init_bodyque: InitBodyQuePoolFn = std::mem::transmute(base + RVA_INITIALIZE_BODYQUE_POOL);
+    init_bodyque();
+    log("savegame_fix: rebuilt 4-slot bodyque pool after CSObjects.map load");
+    ret
 }
 
 unsafe extern "C" fn delete_directory_recursive_fix(path: *const c_char, _depth: i32) {
@@ -370,6 +394,15 @@ pub(super) unsafe fn install(engine: Handle) {
         loadgame_arg_by_index_strip_slot as *const (),
     ) {
         log(&format!("savegame_fix: loadgame slot prefix hook not installed: {err}"));
+    }
+
+    if let Err(err) = install_call_hook(
+        engine,
+        RVA_LOAD_SERIALIZED_OBJECTS_CALL,
+        EXPECTED_LOAD_SERIALIZED_OBJECTS_CALL,
+        load_serialized_objects_and_rebuild_bodyque as *const (),
+    ) {
+        log(&format!("savegame_fix: bodyque pool rebuild hook not installed: {err}"));
     }
 
     for (rva, expected) in [
