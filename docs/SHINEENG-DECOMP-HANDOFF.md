@@ -79,6 +79,29 @@ Ordered by proximity to exact match (verified live via `try_match.py --wip --che
 
 Note: `FindBotLedgeDropPath` (`0x100daad0`) and `FindBotPathToTargetList` (`0x100dbe50`) share `.text` gap `0x0daad0..0x0dc4b0` (6,624 B).
 
+**Base Quake II comparison** (`quake-2` checkout `372afde`). VC6 trials across all
+ten drafts (nine functions) produced no improvement to the best same-size bodies.
+
+- `qcommon/cmodel.c:989` matches the brush entry/exit tests and solid flags.
+  Shine uses 0.0125 instead of 0.03125 and adds a texture-alpha scan. The
+  scheduling difference at `+0x49a` is in that scan. Indexed sides, separate
+  early-out tests, a shared fraction local and split plane-distance evaluation
+  did not reduce it.
+- `game/g_spawn.c:520`, `game/g_utils.c:116` and `ctf/p_hud.c:131` explain
+  individual parsing, eight-choice and intermission idioms. Shine pools four
+  groups of up to eight spawns. Quake II prioritizes intermission spots and
+  falls back to start/deathmatch. Parser loop and local lifetime trials tied
+  at best (19 diffs).
+- `game/p_trail.c` tracks eight recent player positions. `game/m_move.c` probes
+  ground support and steers monsters; `game/g_weapon.c:32` traces a shot and
+  calls a monster dodge callback. None supplies Shine's waypoint expansion,
+  landing scoring or multi-action evasion. `game/q_shared.c:681`-style guarded
+  normalization reduced alternate aim to 11,364 diffs at 13,724 B, still behind
+  primary aim (10,398 with padded comparison). Varying the two flag declarations
+  did not improve primary aim. In the alternate ledge draft, folding temporary
+  dot products into the alignment multiply reached 2,855 diffs at 5,017 B
+  (+40 B); keep the +22 B draft for instruction-level comparison.
+
 ### 3.2 Per-Function Root Causes & Dead Ends
 
 *(Previously #1 `VolumeBuhhApplyDamageToObjects` is now **MATCHED 100.0% (430/430 B, 0 diffs)** in `src/ShineEng/entity_projectiles.cpp` via `auto_search.py` using `center_style='inplace_center'` + `loop_style='nested_if'`, zero `volatile`.)*
