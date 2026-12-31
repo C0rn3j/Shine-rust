@@ -136,3 +136,30 @@ static function name, typed string-pointer catch and throw by value, then
 catch-all, report `%s` and bare rethrow. These findings strongly support
 adaptation of Unreal code. The exact revision, route and licensing are unknown.
 The public headers do not supply a matching texture collision implementation.
+
+### UE1 v200 comparison: name table, navigation and collision
+
+The local `UE1` checkout ([modified v200 tree](https://github.com/fgsfdsfgs/UE1/tree/e660f65e4f74b7047238cac7bcd144e665967dca))
+adds native implementations missing from the 224v headers. Its `NOpenGLDrv`
+and `NOpenGLESDrv` are modern additions; use 224v for the period GL driver.
+
+- `Source/Core/Src/UnName.cpp:29–137` and `Source/Core/Inc/UnFile.h:329`
+  closely parallel [Shine's name table](../decomp/src/ShineEng/name_table.cpp)
+  (`0x1014c9f0`, `0x1014cdc0`). Both uppercase each byte, use the same CRC
+  update and 8,192 buckets, reuse the last free index, and prepend entries.
+  The two duplicate-name errors and initialization message also occur in
+  `Shine-DLLs/1999-12-09/ShineEng.dll`. UE checks all later entries in the
+  bucket for duplicates; Gold checks only the adjacent one. This supports
+  shared lineage without identifying an exact source revision.
+- `Source/Engine/Src/UnTrace.cpp:528–575` traces BSP geometry. `UnDynBsp.cpp:817`
+  sets `NF_ShootThrough` for masked polygons. No match for Shine's wrapped
+  alpha sum was found there. `UnPawn.cpp:2035` simulates a jump in 0.1 s
+  steps, moving the pawn and optionally restoring it. `UnRoute.cpp:819`
+  sorts up to 32 entries by distance. Shine scores four landing candidates
+  from trajectory samples. `Source/Unreal/Classes/Bots.uc:399` tries the
+  opposite dodge direction on failure; Shine evaluates multiple actions.
+- Testing `FVector`-style value expressions with VC6 (227 changed variants
+  across nine vector-using drafts) yielded no improvement over the best
+  draft per function. The alternate aim draft reached 11,468 differences
+  at 13,708 bytes, still behind the primary draft. Map extraction was
+  excluded from that sweep.
