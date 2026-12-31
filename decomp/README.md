@@ -24,6 +24,8 @@ Initial units: `src/ShineEng/net_msg.cpp` (CNet bit-packed message read/write, 2
 ```text
 decomp/
 ├── .gitignore                  # ignores tools/, build/, *.obj
+├── AGENTS.md                   # matching decomp workflow rules
+├── MSVC6-BEHAVIOR.md           # living VC6 compiler behavior reference
 ├── tools/                      # gitignored: msvc6.4/, msvc6.5/, wineprefix/
 ├── config/
 │   ├── rendogl_imports.txt     # import table ordering and hints

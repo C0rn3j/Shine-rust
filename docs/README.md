@@ -21,6 +21,7 @@ Completed historical session handoffs are archived under `handoff-completed/`.
 - [32-bit Windows launcher & DLL bridge (`Shine.exe`)](WIN32-BRIDGE.md)
 - [Browser prototype (`ShineWeb`)](WEB-PORT.md)
 - [Headless gameplay simulation checklist](HEADLESS-SIMULATION.md)
+- [MSVC6 compiler behavior & matching reference](../decomp/MSVC6-BEHAVIOR.md)
 - [Research history (chronological archive)](RESEARCH-HISTORY.md)
 
 ## File Formats & Map Tools

@@ -257,6 +257,8 @@ hypotheses and unresolved issues.
 
 ## Optional compiler references (`../../MSVC6-decomp`, `../../MSVC6-tooling`)
 
+- **Start with [MSVC6-BEHAVIOR.md](MSVC6-BEHAVIOR.md):** Living reference of verified VC6 (`msvc6.0`/`6.4`/`6.5`) behaviors discovered during `shine-rust/decomp/` (pass pipeline, CFG/RPO, `cross_jump_into_fallthrough`, `block_mover`, stack packing, narrowing stores, intrinsics, EH flags, `.data`/`.bss` COMDATs, and open investigations). Check it before re-reading `../../MSVC6-decomp` or `../../MSVC6-tooling`, and update it in the same commit whenever a new VC6 behavior is confirmed by a real `wibo`/VC6 compile.
+
 Sibling repos next to `shine-rust/` (from the SMSG-decomp project). Neither is needed for the build/diff/verify loop; consult them only after `scripts/auto_search.py` has failed on a stubborn function (2-round cap).
 
 - **MSVC6-decomp** (read-only, does **not** build): Ghidra output of CL/C1/C1XX/C2. **High diagnostic value for stubborn C2 `/O2` mismatches** once automated sweeps plateau. Entry points:

@@ -1,0 +1,139 @@
+# MSVC 6.0 Compiler Behavior Reference
+
+Concise, living reference for verified Microsoft Visual C++ 6.0 (`msvc6.0` / `msvc6.4` / `msvc6.5`) code generation, optimization, layout, and linking behaviors discovered during matching decompilation in `shine-rust/decomp/`.
+
+> **Maintenance rule:** Check this document **before** re-reading `../../MSVC6-decomp` or `../../MSVC6-tooling`. Whenever a new VC6 rule is confirmed by a real `wibo`/VC6 compile, add or update a bullet in the matching section citing the `MSVC6-decomp` source file (when applicable), the verified behavior, and the `shine-rust/decomp/` example (unit + VA). Keep current verified facts only — no session logs.
+
+---
+
+## Toolchains & Flag Presets
+
+From PE Rich headers (`RendOGL.dll`, `ShineEng.dll`, `RendD3D8.dll`, `ShineMap.exe`):
+
+| Toolchain | `CL.EXE` | `C2.DLL` | `LINK.EXE` | Primary usage |
+|---|---|---|---|---|
+| `msvc6.0` | `12.00.8168` | `12.00.8168` | `6.00.8168` | `ShineMap_v50.exe` (55 C++ objs, 143 C objs) |
+| `msvc6.4` | `12.00.8804` | `12.00.8799` | `6.00.8447` | Primary for `RendOGL.dll` (85 C++ objs), `ShineEng.dll` (285), `RendD3D8.dll` (71), `ShineMap_v51.exe` (66) |
+| `msvc6.5` | `12.00.8804` | `12.00.8966` | `6.00.8447` | 7 SP5 C++ objs in `RendOGL.dll` |
+
+Common flag presets:
+- **`/O2` expansion:** `/Og /Oi /Ot /Oy /Ob1 /Gs /GF /Gy`.
+- **Standard unit flags:** `/nologo /c /O2 /G5` (add `/GX` for C++ EH, `/Ob2` when more aggressive inlining is used).
+- **CRT startup / array helpers:** `/O1 /G5 /Gy` (`renderer_crt_start.cpp`, `renderer_crt_arrays.cpp`).
+- **RTTI:** `/GR` (`renderer_rtti.cpp`).
+- **EH variants:** `/GX` vs `/GX /EHc-` vs `/EHsc-` — meaningfully alters EH state numbering and register/stack spills (see [Exception Handling & CRT Initializers](#exception-handling--crt-initializers)).
+
+---
+
+## C2 Pass Pipeline Order
+
+From `../../MSVC6-decomp/c2/driver/compile_functions.c:260-330`:
+
+1. `global_color_registers`
+2. `local_color_registers`
+3. `split_memory_operands_g5` (when global opt + favor speed)
+4. `stack_frame_layout_pass` → `compute_frame_size`
+5. `vb_merge_entry_zero_stores`
+6. `generate_prolog_epilog`
+7. `jump_optimize` (with `g_jumpopt_no_crossjump = 1`)
+8. `final_lowering_peepholes`
+9. `g_jumpopt_no_crossjump = 0`
+10. `seh_lower_local_unwinds` (when SEH attrs present)
+11. `jump_optimize` (cross-jumping + tail sinking enabled)
+12. `block_mover`
+13. `coalesce_label_runs` → `remove_dead_labels` → `remove_unreachable_after_terminators`
+14. `late_register_value_cse`
+15. `schedule_instructions` → `post_schedule_merge_moves`
+
+Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`.
+
+---
+
+## CFG Layout, Cross-Jumping, Tail Sinking & Epilogue Cloning
+
+- **DFS / RPO ordering** (`c2/flowgraph/cfg_build_edges.c`, `cfg_edge_new.c`, `cfg_dfs_rpo.c`, `cfg_relayout_rpo.c`):
+  - `cfg_edge_new` **prepends** outgoing edges to `block->succs`, so **branch edges are visited before fallthrough** in `cfg_dfs_rpo`.
+  - Because DFS cannot interleave sibling subtrees, a single `if`/`else if` chain can never place part of branch A between later branches B and C. When a binary shows that layout, look for a **second sequential `if`/phase** whose redundant condition `globopt` / `thread_cond_branch_by_implication` threads away.
+  - Verified example: `CServer::GameRulesUpdateMatchStateAndLimits` (3,222 → 0 diffs).
+- **Loop compaction** (`c2/flowgraph/compact_loop_body.c`): runs in both `optimize_flow_graph_initial` and `cfg_reanalyze`, keeping loops contiguous until `block_mover`.
+- **Single epilogue emission** (`c2/frame/generate_prolog_epilog.c`, `c2/eh/cxx_eh_emit_epilog.c`): C2 initially emits a single `L_epilog` at `fn->cfg->last->end`, and every `return` initially jumps to `L_epilog`.
+- **`cross_jump_pair`** (`c2/postopt/cross_jump_pair.c:61-95`): under `/O2` (`g_opt_favor_speed != 0`), refuses to cross-jump common tails **`<= 20 B` (`0x14`)** *unless* either tail is immediately preceded by an unconditional `jmp` (`kind == 0x11 && cond_cells == 0 && op != 0x18b`) or `ret` (`kind == 0x0f`).
+- **`cross_jump_into_fallthrough`** (`c2/postopt/cross_jump_into_fallthrough.c`): has **no 20-byte size limit**. If a return-value block (e.g. `mov eax, 1`, 5 B) falls directly through into `L_epilog`, every other matching `mov eax, 1; jmp L_epilog` in the function is retargeted to that fallthrough block. Once merged, `block_mover` cannot clone the combined 24 B block.
+- **`sink_common_tails_of_label` / `sink_common_tail_pair`** (`c2/postopt/`): only runs when the target label has **no fall-through predecessor** (`tuple_prev_real(label)` is unconditional `jmp`/`ret`), with no 20-byte cap. It can turn a join label's predecessor into a fall-through (blocking `block_mover` Pass 1 on jumps to `L`, while enabling Pass 1 on jumps to the shared tail).
+- **`pass_merge_return_tails`** (`c2/lower/pass_merge_return_tails.c:24`): gated on `g_opt_favor_speed == 0` (`/O1`/`/Os` only; inactive under `/O2`).
+- **`block_mover`** (`c2/postopt/block_mover.c`):
+  - **Pass 1** is the only late pass that can split a contiguous block or loop: for an unconditional `jmp L` (`pcVar3`) followed by label `first`, where `L` appears later and `L->prev` (`last`) is an unconditional `jmp`/`ret`, it moves `[first..last]` right after the **first** unconditional `jmp`/`ret` after `L`, deletes `pcVar3`, and resumes scanning at `local_10 = first` (skipping the moved-over prefix).
+  - **Pass 2** splices a single basic block `L` if it has no fall-through predecessor and no internal labels; otherwise it clones blocks **`<= 20 B`** under `/O2` (`<= 2 B` under `/O1`).
+  - A C++ EH epilogue restoring `fs:[0]`, popping 3 callee-saved registers (`edi`, `esi`, `ebx`), restoring `esp`/`ebp`, and executing `ret 4` is **19 B (`<= 20 B`)** — so unmerged `return` sites each receive a cloned epilogue under `/O2`.
+
+---
+
+## Stack Frame Packing & Variable Lowering
+
+- **`pack_stack_slots` / `sort_stack_slots_by_density`** (`c2/frame/`):
+  - Under `/O2`, VC6 orders stack objects by `(size asc, refs desc, first-seen)`, greedily packs non-interfering locals by scanning slots **backwards**, and for frames `> 0x80` B runs an **unstable mid-pivot quicksort** by `(refs * 1000) / size`.
+  - Caveat: `MSVC6-tooling`'s `frameorder.rs` and `c2-od-frame-*` model `/Od` name-hash frames, **not** `/O2` `pack_stack_slots`.
+- **Block-scoped vs function-scoped arrays**: non-overlapping block-scoped buffers share stack slots; declaring them at function scope reserves distinct slots.
+  - Verified example: `mfOpen` (`0x2007b0d0`) matches `sub esp, 0x1f0` only when `sub[64]`, `FindDataA fd` (`0x118`), and `stem[128]` are function-scoped.
+- **Narrowing struct-field stores**: assigning `pfd.color = (uchar)cvar->integer_value;` directly emits an 8-bit load (`mov cl, byte ptr [reg+0x10]`), whereas staging through a local `int c = cvar->integer_value; pfd.color = c;` emits a 32-bit load followed by a low-byte store (`mov eax, [reg+0x10]; mov [ebp-0x2f], al`).
+  - Verified example: `OGLRenderer::InitializeWindowsOpenGLContext` (`0x2005aea0`, `src/RendOGL/gl_driver.cpp`).
+- **Stack probes (`__chkstk`)**: frames `>= 4096 B` emit a call to `__chkstk` (`0x2008b680` in `RendOGL.dll`, 47 B from VC98 SP6 `msvcrt.lib`).
+
+---
+
+## Register Allocation, `/G5` Scheduling & x87
+
+- **Global coloring** (`c2/regalloc/global_color_registers.c`, `score_live_ranges.c`, `build_live_ranges.c`, `insert_live_range_by_priority.c`, `choose_register_for_live_range.c`):
+  - Live ranges sort by `(priority desc, tie desc)` where `tie = tuple_ordinal`.
+  - Priority weights by `1 << loop_depth`; neighbour preference adds `+weight * 100` for single-register neighbours.
+  - Constant-candidate hashing (`fe->id % 64` in `make_constant_candidate_operand.c`) empirically tested flat on 10/11 `ShineEng` WIPs (no gain on the 11th).
+- **`/G5` instruction scheduler** (`c2/sched/sched_compute_priorities.c`, `sched_ready_insert.c`, `sched_select_cycle.c`, `sched_pick_unit_p5.c`, `sched_build_dependency_graph.c`):
+  - Priority combines `height`, `nsucc`, `branch_feeder`, and U/V pairing boost, breaking ties by pre-scheduling tuple `index`.
+  - Respects `stack_slot_aliased_symbols` memory-dependency edges.
+- **x87** (`c2/x87/x87_fold_fxch_into_load_order.c`, `x87_block_fxch_scheduling.c`, `x87_arith_peephole.c`):
+  - Inline `Min`/`Max` float comparison emits `fld 1.0f; fcomp st(1); fnstsw ax; test ah, 1; je` (verified in `mfOpen` `0x2007b0d0` Unreal 224v `ScaleByteBrighten` table initialization).
+  - Double-precision vs float-precision literals and operand evaluation order directly control x87 stack order and spills.
+
+---
+
+## Inlining, Intrinsics & C++ Idioms
+
+- **Inliner budgets** (`c2/inline/`, `MSVC6-tooling/crates/msvc6-il/src/inline.rs`):
+  - `FREE_CB = 40`, `RUNNING_CAP = 35000`, `root_budget = clamp(2 * cb, 1000, 35000)`.
+  - `#pragma inline_depth(...)` controls per-callsite cutoffs (verified in `AllocTextureProcedureByType` `0x20002b80`).
+- **String/memory intrinsics vs CRT imports**:
+  - `#pragma intrinsic(strcpy, strcat, memset)` emits inline `repnz scasb` + `rep movsd` / `rep stosd` (used in `gl_driver.cpp`, `window_create.cpp`, `mfOpen`).
+  - `_strlwr`, `strstr`, `_stricmp`, `_strnicmp`, `sprintf` stay `__declspec(dllimport)` MSVCRT calls.
+- **Array ctor inlining cutoff**: VC6 inlines the first 37 entries of the named color table initializer (`0x20083b30`, `src/RendOGL/color.cpp`) and calls constructors for the rest; changing the label type from `char*` alters the cutoff.
+- **Array `delete[]` flag**: `delete[] mesh` emits deleting-destructor flag `3` (`smm_lifetime.cpp`).
+- **By-value args with empty destructors**: under `/GX`, empty destructors still emit unwind handlers (`smd_util.cpp`).
+- **Reference parameters prevent hoisting**: passing each counter by reference keeps its load after the preceding call (`scene_status.cpp`).
+- **Signed/unsigned comparison & struct assignment**: `32`-byte SMD vertex copy emits 7 dwords leaving the 8th untouched (`smd_util.cpp`).
+
+---
+
+## Exception Handling & CRT Initializers
+
+- **Dual catch handlers** (`OGL_CATCH` in `include/ogl_runtime.h`, `src/ShineEng/guard.h`): VC6 emits two catch handlers (throw `char*` by value, then catch-all logging frame name and bare rethrow), a `.text$x` thunk jumping to `___CxxFrameHandler`, and a `FuncInfo` table (`magic = 0x19930520`).
+- **`/GX` vs `/GX /EHc-` vs `/EHsc-`**: alters EH state transitions and register/stack spills substantially.
+  - Verified examples: `image_formats.cpp` (TIFF raster spill separated from saved `this` under `/EHsc-`), `smd_script.cpp` (`LoadSmdAnimationScript` +422 B with `/EHsc-`), `ai_other_deviation_wip.cpp` and `ai_rl_deviation_wip.cpp` (`/GX /EHc-`) vs `ai_walk_targets_wip.cpp` (`/GX`).
+- **`.CRT$XCU` static initializers**: VC6 numbers `_$E` helpers locally; changing declarations can renumber them. Under `/Ob2`, construction and `atexit` registration are combined for early registries (`renderer_cvars.cpp`).
+
+---
+
+## Literals, COMDATs & Linker Layout
+
+- **String literal emission order**: VC6 emits `.data` string literals in **post-`block_mover` final code order**, not lexical C++ source order — so `.data` order fingerprints the final basic-block layout.
+- **Empty string COMDAT**: `""` (`??_C@_00A@?$AA@`) is emitted as a zero-initialized `.bss` COMDAT placed in the virtual tail of `.data` with no file bytes (`0x2021469c` in `RendOGL.dll`, verified in `OGLRenderer::LogWindowsPixelFormat` `0x2007a0f0`).
+- **Padding / alignment**: pooled strings and static guard names are 4-byte aligned with zeros; `.text$x` handlers are 16-byte aligned with `INT3` (`0xCC`), stopping at the virtual end of `.text`.
+- **Duplicate literals**: VC6 can pool or place identical strings at different VAs; `decomp/config/rendogl_literals.json` records per-site `overrides` where needed.
+- **`wibo` PCH limit**: `wibo 1.3.0` SIGSEGVs on `/Yu` with `>= 21` files per `CL.EXE` batch (`decompals/wibo#186`); `try_match.py` caps `/Yu` PCH batches at `WIBO_MAX_PCH_BATCH = 16`.
+
+---
+
+## Open Investigations
+
+- **Unmerged `return 1;` epilogues in `RendOGL` `mfOpen` (`0x2007b0d0`, 9 `ret 4`s) and `mfCreateWindow` (`0x2007a720`, 10 `ret 0xc`s):**
+  - Sibling `mfOpenDrv` (`0x2007b610`) has only 2 `ret 4`s (6 `mov eax, 1`), and `video_mode.cpp` (`0x2007ae10`) folds `return 1;` normally.
+  - Ruled out on `mfOpen`: `/O2`, `/O1`, `/Ox`, `/Og /Oi /Ot`, `/Oy-`, `/Ob0`, `/Ob1`, `/Ob2`, `/Gy`, `/EHsc-`, `/Gr`, `msvc6.0`/`6.4`/`6.5`, `return true`, `int r = ...; if (r) return r;`, `while (1)`, moving `auto_mode` after `for (;;)`, simple `else` nesting, `goto fail;`, and `if (!mfOpenDrv)`.
+  - Still open: why `RendOGL.dll` keeps `mov eax, 1` separate from `0x2007b136` when our `wo2.cod` still triggers `cross_jump_into_fallthrough` / merges all `return 1;`s into `$L1596` (check whether `return 0;` actually lands last before `L_epilog` in `alt_goto.cpp` or what stops `cross_jump_pair` / `cross_jump_into_fallthrough`).
