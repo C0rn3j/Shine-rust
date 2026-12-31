@@ -32,6 +32,17 @@ def _insn(off: int, text: str, raw: bytes = b"\x90\x90") -> try_match.Insn:
 
 
 class TryMatchTests(unittest.TestCase):
+    def test_advance_profile_matches_draft_and_varies_each_axis(self):
+        profile = auto_search.PROFILES["advance"]
+        draft = (SCRIPT_DIR.parent / "src/ShineEng/wip" / profile.manifest_source).read_text()
+        genome = profile.default_genome()
+        self.assertEqual(profile.render_fn(draft, genome), draft)
+        for axis in profile.axes:
+            for choice in axis.choices[1:]:
+                with self.subTest(axis=axis.name, choice=choice):
+                    source = profile.render_fn(draft, {**genome, axis.name: choice})
+                    self.assertNotEqual(source, draft)
+
     def test_map_extract_cached_class_name(self):
         profile = auto_search.PROFILES["map_extract"]
         draft = SCRIPT_DIR.parent / "src/ShineEng/wip" / profile.manifest_source
@@ -189,7 +200,7 @@ class TryMatchTests(unittest.TestCase):
         )
         self.assertEqual(len(results), 1)
         self.assertIsNone(results[0].error)
-        self.assertEqual(results[0].masked_diffs, 121)
+        self.assertEqual(results[0].masked_diffs, 118)
 
         cod = try_match.emit_facs(
             src,
@@ -242,7 +253,7 @@ class TryMatchTests(unittest.TestCase):
         self.assertIsNone(by_src["server_map_extract_wip.cpp"].result.error)
         self.assertEqual(by_src["server_map_extract_wip.cpp"].result.masked_diffs, 19)
         self.assertIsNone(by_src["ideal_bot_advance_wip.cpp"].result.error)
-        self.assertEqual(by_src["ideal_bot_advance_wip.cpp"].result.masked_diffs, 121)
+        self.assertEqual(by_src["ideal_bot_advance_wip.cpp"].result.masked_diffs, 118)
 
     def test_pch_stop_matches_non_pch(self):
         wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"

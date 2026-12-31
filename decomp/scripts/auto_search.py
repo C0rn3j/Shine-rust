@@ -929,13 +929,12 @@ def _render_advance(base_src: str, g: dict[str, str]) -> str:
             "static inline void AddPoints(float* out, float* a, float* b) {\n    out[0] = b[0]+a[0]; out[1] = b[1]+a[1]; out[2] = b[2]+a[2];\n}", "ap")
 
     oc = g["overlap_cd"]
-    old_oc = "    AddPoints(c, mover->mins, mover->origin); AddPoints(d, mover->maxs, mover->origin);"
-    if oc == "orig_mins":
-        s = must_replace(s, old_oc, "    AddPoints(c, mover->origin, mover->mins); AddPoints(d, mover->maxs, mover->origin);", "oc")
-    elif oc == "orig_maxs":
-        s = must_replace(s, old_oc, "    AddPoints(c, mover->mins, mover->origin); AddPoints(d, mover->origin, mover->maxs);", "oc")
-    elif oc == "both_orig":
-        s = must_replace(s, old_oc, "    AddPoints(c, mover->origin, mover->mins); AddPoints(d, mover->origin, mover->maxs);", "oc")
+    if oc in ("orig_mins", "both_orig"):
+        s = must_replace(s, "AddPoints(c, mover->mins, mover->origin);",
+                         "AddPoints(c, mover->origin, mover->mins);", "oc mins")
+    if oc in ("orig_maxs", "both_orig"):
+        s = must_replace(s, "AddPoints(d, mover->maxs, mover->origin);",
+                         "AddPoints(d, mover->origin, mover->maxs);", "oc maxs")
 
     old_loop = (
         "        int i = path.count - 1;\n"
@@ -945,7 +944,7 @@ def _render_advance(base_src: str, g: dict[str, str]) -> str:
         "                if (target->type != 4 && target->type != 8) {\n"
         "                    if (HasBotReachedPathDescriptor(target, owner->origin, owner->velocity)) return true;\n"
         "                } else {\n"
-        "                    if (target->node == predictedWaypoint) goto hitExact;\n"
+        "                    if (predictedWaypoint == target->node) goto hitExact;\n"
         "                    int count = predictedWaypoint->neighborCount;\n"
         "                    for (int j = 0; j < count; ++j)\n"
         "                        if (predictedWaypoint->neighbors[j] == target->node) goto reached;\n"
@@ -964,9 +963,9 @@ def _render_advance(base_src: str, g: dict[str, str]) -> str:
 
     ne = g["node_expr"]
     pre_node = ""
-    if ne == "cse_direct":
+    if ne in ("hit_flipped", "cse_direct"):
         n_sym = node_ref
-        eq_hit = f"{n_sym} == predictedWaypoint"
+        eq_hit = f"predictedWaypoint == {n_sym}" if ne == "hit_flipped" else f"{n_sym} == predictedWaypoint"
         eq_nb = f"predictedWaypoint->neighbors[j] == {n_sym}"
     elif ne == "local_tnode":
         pre_node = f"                    CWaypointNode* tnode = {node_ref};\n"
@@ -1228,12 +1227,12 @@ PROFILES: dict[str, TargetProfile] = {
         key="advance",
         manifest_source="ideal_bot_advance_wip.cpp",
         pch_stop="entity_client.h",
-        description="CIdealWorld::AdvanceBotWaypointIndex (121 diffs)",
+        description="CIdealWorld::AdvanceBotWaypointIndex (118 diffs)",
         axes=(
             Axis("scan_loop", ("dowhile_t_first", "dowhile_i_first", "for_dual", "for_arr_goto", "for_arr_break", "while_target", "while_arr")),
             Axis("i_decl", ("local_int", "outer_if_int", "fn_top_int", "reg_int")),
             Axis("target_decl", ("inside_if", "before_i")),
-            Axis("node_expr", ("cse_direct", "local_tnode", "outer_tnode", "cmp_flipped")),
+            Axis("node_expr", ("hit_flipped", "cse_direct", "local_tnode", "outer_tnode", "cmp_flipped")),
             Axis("branch_order", ("ne_first", "eq_first")),
             Axis("neighbor_cnt", ("cached", "direct")),
             Axis("add_points", ("t_b0", "plain_ab", "t_a0", "plain_ba")),

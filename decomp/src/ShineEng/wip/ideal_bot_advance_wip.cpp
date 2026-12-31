@@ -47,10 +47,18 @@ static inline void AddPoints(float* out, float* a, float* b) {
 static inline void SubPoints(float* out, float* a, float* b) {
     out[0] = a[0]-b[0]; out[1] = a[1]-b[1]; out[2] = a[2]-b[2];
 }
-static __forceinline bool OverlapMover(CEntity* actor, float* pos, CEntity* mover) {
+static __forceinline bool OverlapMover(CEntity* actor, float* pos, CEntity* mover, bool inlineMins = false) {
     Vector3 a, b, c, d, ab, cd;
     AddPoints(a, actor->mins, pos); AddPoints(b, actor->maxs, pos);
-    AddPoints(c, mover->mins, mover->origin); AddPoints(d, mover->maxs, mover->origin);
+    // The second probe loads mins.x before origin.x at +0xef4.
+    if (inlineMins) {
+        c[0] = mover->origin[0] + mover->mins[0];
+        c[1] = mover->origin[1] + mover->mins[1];
+        c[2] = mover->origin[2] + mover->mins[2];
+    } else {
+        AddPoints(c, mover->mins, mover->origin);
+    }
+    AddPoints(d, mover->maxs, mover->origin);
     SubPoints(ab, b, a); SubPoints(cd, d, c);
     if (cd[0] > ab[0]) {
         if (!(b[0] > c[0] && b[0] < d[0]) && !(a[0] > c[0] && a[0] < d[0])) return false;
@@ -131,7 +139,7 @@ bool CIdealWorld::AdvanceBotWaypointIndex() {
                 if (target->type != 4 && target->type != 8) {
                     if (HasBotReachedPathDescriptor(target, owner->origin, owner->velocity)) return true;
                 } else {
-                    if (target->node == predictedWaypoint) goto hitExact;
+                    if (predictedWaypoint == target->node) goto hitExact;
                     int count = predictedWaypoint->neighborCount;
                     for (int j = 0; j < count; ++j)
                         if (predictedWaypoint->neighbors[j] == target->node) goto reached;
@@ -283,7 +291,7 @@ searchDir:
                 if (OverlapMover(owner, owner->origin, mover)) {
                     { float t = impulse; velocity[2] = t + velocity[2]; }
                     AddScaled(point, owner->origin, 0.1f, owner->velocity);
-                    if (OverlapMover(owner, point, mover)) {
+                    if (OverlapMover(owner, point, mover, true)) {
                         { float t = impulse; velocity[2] = t + velocity[2]; }
                         AddScaled(point, owner->origin, 0.1f, owner->velocity);
                         if (OverlapMover(owner, point, mover)) { float t = impulse; velocity[2] = t + velocity[2]; }

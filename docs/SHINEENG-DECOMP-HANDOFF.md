@@ -73,7 +73,7 @@ Ordered by proximity to exact match (verified live via `try_match.py --wip --che
 | 4 | `ServerExtractMapNameAndIntermissionSpawn` | `0x10055b10..0x10055ef7` (999 B) | **19** (98.1%) | `server_map_extract_wip.cpp` | `/O2 /G5 /GX`, EH `0x10152ff0`/`0x10160640` |
 | 5 | `CIdealWorld::StepBotNavigationPath` | `0x100d2a20..0x100d6774` (15,700 B) | **44** (99.7%) | `ideal_bot_step_wip.cpp` (`-I decomp/src/ShineEng/wip/include`) | `/O2 /G5 /GX`, EH `0x10154210` |
 | 6 | `AICallback_OTHER_Deviation_Think` | `0x100ac8a0..0x100add34` (5,268 B) | **116** (97.8%, **exact size**) | `ai_other_deviation_wip.cpp` (requires `FpoContext0` helper) | `/O2 /G5 /GX /EHc-`, EH `0x10153c70`/`0x10162430` |
-| 7 | `CIdealWorld::AdvanceBotWaypointIndex` | `0x100de9f0..0x100dff55` (5,477 B) | **121** (97.8%) | `ideal_bot_advance_wip.cpp` (`-I decomp/src/ShineEng/wip/include`) | `/O2 /G5 /GX` |
+| 7 | `CIdealWorld::AdvanceBotWaypointIndex` | `0x100de9f0..0x100dff55` (5,477 B) | **118** (97.8%) | `ideal_bot_advance_wip.cpp` (`-I decomp/src/ShineEng/wip/include`) | `/O2 /G5 /GX` |
 | 8 | `CIdealWorld::FindBotLedgeDropPath` | `0x100daad0..0x100dbe41` (4,977 B) | **3,109** (37.5%, **exact size**) | `ideal_bot_ledge_drop_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154240`/`0x101638f0` |
 | 9 | `CIdealWorld::UpdateBotMovementAndAimControls` | `0x100ce580..0x100d1b1c` (13,724 B unpadded; `0x100d1b20` incl. 4 `0x90` pad bytes) | **10,394** (24.3%, **exact size** unpadded); **11,687** (14.9%, `+4 B` alt) | `ideal_bot_aim_wip.cpp`; `ideal_bot_aim_exact_size_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154210` |
 
@@ -160,13 +160,13 @@ Note: `FindBotLedgeDropPath` (`0x100daad0`) and `FindBotPathToTargetList` (`0x10
      - `GetIndexedFloat`/frame: `get_dbl_cast`, `get_top_decl`, `get_double` (`5268 B, 2051 diffs`), `get_expr_direct` (`-4 B`), `get_before_action`, `cost_top`, `cost_init_0`, `action_after_jump`, `action_at_if` (`5268 B, 236 diffs`, same slots), `action_after_if` (`-8 B`), `action_after_danger_chk` (`-16 B`), `action_before_switch` (`-2151 B`), `i_outside`, `i_fn_top`, `weapon_outside`, `weapon_short` (`+8 B`), `weapon_unsigned` (`+20 B`), `no_fpo` (`+248 B`), `fpo_2`.
      - `case 8`/`case 10` x87: `scaledir`, `scaledir_step_only`, `neg_grav`, `line_after`, `inline_neg300_g`, `all_sp_dist_first`, `all_sp_dir_first`, `sp_dist_on_1`, `sp_const_dir`, `sp_forceinline`, `sp_g8_f300`, `c8_neg1`, `c8_minus_g`, `c8_scale_neg`, `paren_neg_g` (`420 diffs`), `inline_step_dist_first` (`+20 B`), `macro_g8_10` (`+20 B`), `local_d` (`+44 B`), `d_before_line` (`+44 B`), `sp_dbl_dist` (`-28 B`), `sp_local_s` (`-12 B`), `sp_swap_12` (`+24 B`), `sp_zyx` (`+64 B`), `c8_c10_no_line` (`-20 B`).
 
-9. **`CIdealWorld::AdvanceBotWaypointIndex` (`0x100de9f0..0x100dff55`, 5,477 B, 121 diffs):**
-   - `ideal_bot_advance_wip.cpp` (requires `-I decomp/src/ShineEng/wip/include`; improved `4225 -> 129 -> 123 -> 121 diffs`, 97.8%).
+9. **`CIdealWorld::AdvanceBotWaypointIndex` (`0x100de9f0..0x100dff55`, 5,477 B, 118 diffs):**
+   - `ideal_bot_advance_wip.cpp` (requires `-I decomp/src/ShineEng/wip/include`; improved `4225 -> 129 -> 123 -> 121 -> 118 diffs`, 97.8%).
    - `{ float t = impulse; velocity[2] = t + velocity[2]; }` fixed all 3 impulse hunks (`+0e7d`, `+113a`, `+13e7`). Plain `center = maxs + mins` fixed `+0829`.
-   - Only 15 hunks remain:
+   - Comparing `predictedWaypoint == target->node` while keeping the neighbor comparison unchanged saves one byte difference. Writing out the lower-bound addition on the second mover probe fixes the `fld`/`fadd` operands at `+0xef4` (two more bytes). `inlineMins` is a reconstruction aid; VC6 folds it at each call.
+   - Only 14 hunks remain:
      - `[1]..[14]` (`+0280..+0569`): callee-saved reg cycle (orig `ebx=i, edi=target, ebp=node` with `dec ebx; sub edi, 0x14; test ebx, ebx; jl` vs compiled `ebp=i, ebx=target, edi=node` with `sub ebx, 0x14; dec ebp; js`).
      - **New finding (`dowhile_swap_dec`):** swapping `--target; --i;` -> `--i; --target;` immediately fixes **both** `edi = target` AND the exact loop-bottom sequence (`dec <i_reg>; sub edi, 20; test <i_reg>, <i_reg>; jl; jmp SHORT`), leaving only the single 2-way callee-saved swap between `i` (`ebp` vs `orig: ebx`, adding `+1 B` x2 for `[ebp+ebp*4+0]`, hence `5479 B, +2 B`) and `target->node` (`ebx` vs `orig: ebp`).
-     - `[15]` (`+0ef4`): single `fadd` operand swap inside 2nd `OverlapMover` (`fld [edx+0x6c]; fadd [edx+0x1c]` vs `0x1c, 0x6c`). `AddPoints` artificially does `float t = b[0]; out[0] = t + a[0];` which matches 2 of the 3 call sites but flips `c[0]` at `+0ef4` (swapping `c` or `d` args worsens diffs `121 -> 135/157` because it perturbs other instructions).
    - Exhausted: `adv_b1` (24), `adv_b2` (21), `adv_b3` (23), **plus 37 fresh PCH variants**: `for` direct/`goto`/`break`/`continue`, `while`, `for_dual_it`, `if_for_dec_swap`, explicit `tnode` (else/outer), `i` hoisted to `if`/function top, `target` before `i`, `register int i`, cmp/branch flips, plain `AddPoints`, swapped `AddPoints(c/d)` args.
 
 10. **`CIdealWorld::FindBotLedgeDropPath` (`0x100daad0..0x100dbe41`, 4,977 B — MAJOR BREAKTHROUGH: `/tmp/sep_si.cpp` + `f_rep_all` has 0 regalloc diffs, 0 stack-slot diffs, only 3 micro-diffs left!):**
@@ -301,8 +301,8 @@ When a function reaches 0 diffs with `try_match.py`:
 
 The remaining 9 functions fall into two distinct buckets:
 
-- **Bucket A — 7 near-exact functions (10–121 diffs, 97.8%–99.7%):**
-  `WorldClipBoxTraceToBrush` (10), `AICallback_RL_Deviation_Think` (10), `FindBotPathToTargetList` (13/19), `ServerExtractMapNameAndIntermissionSpawn` (19), `StepBotNavigationPath` (44), `AICallback_OTHER_Deviation_Think` (116), `AdvanceBotWaypointIndex` (121).
+- **Bucket A — 7 near-exact functions (10–118 diffs, 97.8%–99.7%):**
+  `WorldClipBoxTraceToBrush` (10), `AICallback_RL_Deviation_Think` (10), `FindBotPathToTargetList` (13/19), `ServerExtractMapNameAndIntermissionSpawn` (19), `StepBotNavigationPath` (44), `AICallback_OTHER_Deviation_Think` (116), `AdvanceBotWaypointIndex` (118).
   - Algorithm, CFG, and size (except `StepBotNavigationPath`'s `float inv` `+2 B` trade-off) are already solved.
   - We are stuck on **VC6 SP4 `c2.dll` micro-tie-breaking**: register-coloring (`color()`) tie order, Pentium `/G5` instruction scheduler ties (e.g., `WorldClipBoxTraceToBrush` `+049a`), stack-slot coloring/packing order (`StepBotNavigationPath`, `OTHER_Deviation`), and `ADDRTAKEN` / `volatile` trade-offs (`RL_Deviation`, `FindBotPathToTargetList`, `ServerExtractMapNameAndIntermissionSpawn`).
 
