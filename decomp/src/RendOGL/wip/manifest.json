@@ -231,6 +231,40 @@
       "primary": true,
       "baseline_diffs": 508,
       "notes": "656/661B (-5B, 23.1%); original keeps this in edx (spilled [ebp-0x14]) with eax as zero reg and n in ebx; ours puts this in esi. Variable-order variants (i/n/group_count inside/outside try) produce identical code. Calls GroupRenderSurfacesByKeyAndEntity with ecx=this (member alias needed in verify)."
+    },
+    {
+      "source": "window_open_wip.cpp",
+      "name": "OGLRenderer::InitializeRendererWithDriverFallback",
+      "va": "0x2007b0d0",
+      "end_va": "0x2007b609",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "symbol": "?InitializeRendererWithDriverFallback@OGLWindowOpenRenderer@@UAEHPAD@Z",
+      "primary": true,
+      "baseline_diffs": 610,
+      "notes": "1204/1337B (-133B, 54.4%); CRender3DOpenGL::mfOpen with verbatim Unreal 224v ScaleByteNormal/ScaleByteBrighten pyramid tables (OVERBRIGHT=1.4f) and exact sub esp,0x1f0; blocked on duplicate return 1 epilogues (9 ret 4s in RendOGL.dll vs 3 compiled)."
+    },
+    {
+      "source": "window_open_drv_wip.cpp",
+      "name": "OGLRenderer::InitializeWindowsOpenGLRenderer",
+      "va": "0x2007b610",
+      "end_va": "0x2007bf41",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "symbol": "?InitializeWindowsOpenGLRenderer@OGLOpenDrvRenderer@@QAEHPBD@Z",
+      "primary": true,
+      "baseline_diffs": 1383,
+      "notes": "2351/2353B (-2B, 41.2%); CRender3DOpenGL::mfOpenDrv; ReloadTextureRegistryAfterContextReset called as member (ecx=this); blocked on +0xa7 log scheduling (mov ecx,[eax] before push 4; push eax), which makes cross_jump_pair merge +0x14a into +0xa9, plus minor MaxTextureSize/GetVersionExA/stats scheduling diffs."
     }
   ]
 }
