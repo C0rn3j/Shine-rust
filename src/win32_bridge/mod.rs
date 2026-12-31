@@ -6,6 +6,7 @@ mod bump_stride;
 mod deterministic;
 mod demo_capture;
 mod music_windows;
+mod savegame_fix;
 mod sound_trace;
 #[path = "wgl_window.rs"]
 mod rust_renderer_window;
@@ -8914,6 +8915,7 @@ pub fn main() {
             log("CD check replacement disabled; original check remains active");
         }
         deterministic::install_from_env(engine);
+        savegame_fix::install(engine);
         if std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1"))
             && rust_renderer && std::env::var_os("SHINE_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1")) {
             let mut interface = shine_launcher::rendogl_abi::factory::FactoryInterface32::default();

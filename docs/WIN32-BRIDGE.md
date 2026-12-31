@@ -148,6 +148,7 @@ Set any switch to `0` to disable the patch and restore original DLL behavior.
 | `SHINE_FIX_STATUS` | `ShineEng.dll` | Fixes `status` player count and output arguments and avoids format-string reinterpretation (fails closed on mismatch). |
 | `SHINE_FIX_DATAGRAM_SOURCE` | `ShineEng.dll` | Ignores datagrams from unexpected source IPs instead of dropping the client socket. |
 | `SHINE_FIX_ROTATING_BRUSH_SPEED` | `ShineEng.dll` RVA `0x71985` | Sets `SVF_NO_NET_ANGLES_SYNC` (`0x10`) alongside `SVF_NO_NET_ORIGIN_SYNC` (`0x08`) in `ToggleRotatingBrushMotion` (`0x100717f0`) so snapshot collection does not double-count `func_rotating` angles after unfreezing. |
+| `SHINE_FIX_SAVEGAME` | `ShineEng.dll` RVAs `0x144703`, `0x589ae`, `0x589d0`, `0x1486f5` | Strips case-insensitive `slot` prefix in `loadgame` args (`loadgame slot1` → `1`), reads `CServer.sve` light styles line-by-line so blank lines do not shift `waypointGraph.nodeCount` and CVAR reads, and logs `PRINT_GPF_FATAL` text to `shine-rust.log` while skipping `ShutdownServerClients` if an active client slot has a null connection (preventing Wine Wow64 rethrow crashes from hiding the real GPF). |
 
 ### Default-On Incremental Rust Function Replacements
 
