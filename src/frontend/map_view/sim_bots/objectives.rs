@@ -865,10 +865,12 @@ impl MapWorld {
                         if !self.dom_points.get(active_idx).is_some_and(|p| p.owner_team != bot_team) {
                             bot.dom_active_point = None;
                             bot.dom_last_failed_point = None;
-                            // Exact OG `GoKuda_Nito_Autorun` (`0x100bef70`) -> `FindItem_event_entry`
-                            // (`0x100b86b0`): wake `OB_FindItem` within `<= 0.2s` when the active
-                            // `DOM_OB_Check_Point` completes (`POINT_ALREADY_CHECKED`).
-                            bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
+                            // `AICallback_DOM_CHECK_POINT_Check` (`ideal_assault_callbacks.cpp:469`)
+                            // returns control to its `parentGoal` (`DOM_OB_ATTACK_ENEMY_POINTS` /
+                            // `DOM_OB_FREE_WALKER`), which do NOT bind `GoKuda_Nito_Autorun` in
+                            // `Data/Scripts/*.map` (unlike `CTF_BaseDefender_Check`, which calls
+                            // `SetIdealMainObjective(CTF_OB_Main)`). Leave `find_item_think_timer`
+                            // intact so `OB_FindItem` stays on its normal cadence.
                         }
                     }
                     if !bot.ai.dom_think_initialized {
