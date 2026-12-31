@@ -157,20 +157,20 @@ class TryMatchTests(unittest.TestCase):
         self.assertEqual(good.warnings, [])
 
         # Unconfigured function: omits Catch@ rows and strips 8 trailing 0x90 pad bytes.
-        auto = try_match.resolve_target("ShineEng", va=0x100bb610)
-        self.assertEqual(auto.end_va, 0x100bbcc8)
-        self.assertEqual(auto.orig_len, 1720)
+        auto = try_match.resolve_target("ShineEng", va=0x100dbe50)
+        self.assertEqual(auto.end_va, 0x100dc4a8)
+        self.assertEqual(auto.orig_len, 1624)
         self.assertEqual(auto.warnings, [])
 
-        padded = try_match.resolve_target("ShineEng", va=0x100bb610, end_va=0x100bbcd0)
+        padded = try_match.resolve_target("ShineEng", va=0x100dbe50, end_va=0x100dc4b0)
         self.assertTrue(
-            any("8 trailing 0x90 pad byte(s)" in w and "0x100bbcc8" in w for w in padded.warnings),
+            any("8 trailing 0x90 pad byte(s)" in w and "0x100dc4a8" in w for w in padded.warnings),
             padded.warnings,
         )
 
-        past = try_match.resolve_target("ShineEng", va=0x100bb610, end_va=0x100bbce0)
+        past = try_match.resolve_target("ShineEng", va=0x100dbe50, end_va=0x100dc4c0)
         self.assertTrue(
-            any("extends past next function boundary 0x100bbcd0" in w for w in past.warnings),
+            any("extends past next function boundary 0x100dc4b0" in w for w in past.warnings),
             past.warnings,
         )
 
@@ -235,12 +235,12 @@ class TryMatchTests(unittest.TestCase):
 
         res = try_match.run_wip_manifest(
             manifest_path,
-            filters=["ai_walk_targets_wip.cpp", "ideal_bot_advance_wip.cpp"],
+            filters=["server_map_extract_wip.cpp", "ideal_bot_advance_wip.cpp"],
         )
         by_src = {w.source: w for w in res}
-        self.assertEqual(set(by_src), {"ai_walk_targets_wip.cpp", "ideal_bot_advance_wip.cpp"})
-        self.assertIsNone(by_src["ai_walk_targets_wip.cpp"].result.error)
-        self.assertEqual(by_src["ai_walk_targets_wip.cpp"].result.masked_diffs, 31)
+        self.assertEqual(set(by_src), {"server_map_extract_wip.cpp", "ideal_bot_advance_wip.cpp"})
+        self.assertIsNone(by_src["server_map_extract_wip.cpp"].result.error)
+        self.assertEqual(by_src["server_map_extract_wip.cpp"].result.masked_diffs, 19)
         self.assertIsNone(by_src["ideal_bot_advance_wip.cpp"].result.error)
         self.assertEqual(by_src["ideal_bot_advance_wip.cpp"].result.masked_diffs, 121)
 

@@ -67,23 +67,6 @@
       "notes": "999/999 B (98.1%); setup only (+0x41..+0x83). The direct while (1) parser loop from engine_commands.cpp adds 9 B. Cursor wrappers, counter declaration permutations and caching entity->className did not improve the match."
     },
     {
-      "source": "ai_walk_targets_wip.cpp",
-      "name": "AICallback_Walk_GetTargetsFild",
-      "va": "0x100bb610",
-      "end_va": "0x100bbcc8",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX"
-      ],
-      "symbol": "_AICallback_Walk_GetTargetsFild",
-      "primary": true,
-      "baseline_diffs": 31,
-      "notes": "1720/1720 B (98.2%); no /EHc-; unpadded end 0x100bbcc8. Best of 5040 valid coordinate copy/store interleavings: 021/02m1w. First diff +0x5f5 (Z in eax instead of edx); history uses mov/dec instead of mov/lea. Plain history fixes the tail but changes earlier register allocation."
-    },
-    {
       "source": "ideal_bot_step_wip.cpp",
       "name": "CIdealWorld::StepBotNavigationPath",
       "va": "0x100d2a20",

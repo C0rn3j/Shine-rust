@@ -298,6 +298,22 @@ path, producing VC6 warning C4715.
 4. World virtual slot `+0x5c` calls `UpdateBotMovementAndAimControls` (`0x100ce580`). Combine `(computedButtons & dwAllowed_buttons) | dwAction_buttons`, update button edges at `0x100f7860`, then build the 16-byte `CUserCmd` at bot `+0x514` via `BuildBotUserCmd` (`0x100f7d50`). The command time is a float in seconds.
 5. Bot virtual slot `+0xac` forwards through `+0xc0` to `ProcessBotClientMoveCommand` (`0x100f67e0`). It skips `MOVETYPE_NONE`. During `ServerProcessClientMoveCommand` (`0x1004d940`), `SetPlayerMovementBounds` (`0x101221a0`) consumes temporary hull overrides. The caller clears both globals after processing.
 
+### Walk waypoint selection (static analysis)
+
+[`AICallback_Walk_GetTargetsFild`](../decomp/src/ShineEng/ai_walk_targets.cpp)
+(`0x100bb610`) starts with the visible waypoints. With fewer than ten, it
+tries up to 20 random clusters, excluding the current cluster, its neighbors
+and clusters without neighbors. After 20 misses it still uses the last
+sample if non-null. A valid sampled point seeds a 512-node, 18-hop search.
+
+The callback penalizes recent clusters by 500, keeps the four highest scores
+and randomly selects from the leading entries above half the top score,
+always allowing the first. It shifts up to eight cluster history slots
+backwards and writes the selected cluster to slot zero even when the history
+length is zero. The native counterpart is
+[`patrol.rs`](../src/frontend/map_view/sim_bots/patrol.rs); its default path
+searches for an eligible cluster after 20 misses.
+
 ## 2. Weapon Selection & Combat Sub-Objectives (`SelectBotFightingWeapon`, `0x100bbd70`)
 
 The [combat callbacks](../decomp/src/ShineEng/ai_combat.cpp) pass the same

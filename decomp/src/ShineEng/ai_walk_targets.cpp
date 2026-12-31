@@ -1,31 +1,20 @@
-// WIP unmatched draft for AICallback_Walk_GetTargetsFild (0x100bb610..0x100bbcc8): 1720/1720 B, 31 diffs
-// Flags: /nologo /c /O2 /G5 /GX   (NO /EHc-; use --end-va 0x100bbcc8)
 #include "ideal_classes.h"
-#include "entity_client.h"
 #include "guard.h"
-#include "bot_path.h"
-#include "server_services.h"
-#include "console_variables.h"
-#include "ai_weapon_helpers.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
-void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
 extern "C" {
 __declspec(dllimport) int __cdecl rand();
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
-double __cdecl fabs(double);
 double __cdecl sqrt(double);
 __declspec(dllimport) double __cdecl floor(double);
-unsigned __cdecl strlen(const char*);
 }
-#pragma intrinsic(fabs, sqrt, strlen)
-#define ITEM_WEIGHT (*(float*)&op->args[0])
+#pragma intrinsic(sqrt)
 
-#define RANDOM_UNIT ((rand() & 32767) * (1.0f / 32767))
+#define RANDOM_UNIT ((rand() & 0x7fff) / 32767.0f)
+#define COPY3(d,s) (d)[0]=(s)[0]; (d)[1]=(s)[1]; (d)[2]=(s)[2]
 #define SUB3(d,a,b) (d)[0]=(a)[0]-(b)[0]; (d)[1]=(a)[1]-(b)[1]; (d)[2]=(a)[2]-(b)[2]
-#define DOT(a,b) ((a)[0]*(b)[0] + (a)[1]*(b)[1] + (a)[2]*(b)[2])
 
 #define WATER_RISE(weight) \
     if (owner->inWater > 0 && node->origin[2] > owner->origin[2] + 40) { \
@@ -34,9 +23,8 @@ unsigned __cdecl strlen(const char*);
         node->landingScore += rise * weight; \
     }
 
-
-extern "C" {
-void AICallback_Walk_GetTargetsFild(CIdealObjective* obj) {
+// 0x100bb610
+extern "C" void AICallback_Walk_GetTargetsFild(CIdealObjective* obj) {
     SHINE_GUARD("AIF_OBJ_Walk_GetTargetsFild") {
         int history = 8;
         if (g_sBotWaypointGraph.clusterCount < 24) history = g_sBotWaypointGraph.clusterCount / 3;
@@ -50,7 +38,7 @@ void AICallback_Walk_GetTargetsFild(CIdealObjective* obj) {
         }
         if (!owner->currentWaypoint || !owner->currentWaypoint->cluster) return;
         CWaypointCluster* start = owner->currentWaypoint->cluster;
-    #define CLUSTER_MARK(c) (*(int*)&(c)->field64[4])
+#define CLUSTER_MARK(c) (*(int*)&(c)->field64[4])
         CLUSTER_MARK(start) = ++g_nWaypoint_search_gen;
         obj->world->RefreshBotVisibleWaypoints();
         int count = obj->world->visibleCount;
@@ -76,7 +64,7 @@ void AICallback_Walk_GetTargetsFild(CIdealObjective* obj) {
                 else for (i = 0; i < count; ++i) nodes[i] = obj->world->visibleNodes[i];
             } else for (i = 0; i < count; ++i) nodes[i] = obj->world->visibleNodes[i];
         } else for (int i = 0; i < count; ++i) nodes[i] = obj->world->visibleNodes[i];
-    #undef CLUSTER_MARK
+#undef CLUSTER_MARK
         float scale = count / 64.0;
         if (scale > 1) scale = (scale - 1) * 0.3 + 1.0;
         if (scale > 2) scale = (scale - 2) * 0.3 + 2.0;
@@ -97,8 +85,7 @@ void AICallback_Walk_GetTargetsFild(CIdealObjective* obj) {
             }
             int j;
             if (history > 0) for (j = 0; j < history; ++j) {
-                CIdealObjective* source = (*(CIdealObjective* volatile*)&obj);
-                if (source->GetStorageDword(j) && node->cluster == (CWaypointCluster*)obj->GetStorageDword(j)) {
+                if (obj->GetStorageDword(j) && node->cluster == (CWaypointCluster*)obj->GetStorageDword(j)) {
                     node->landingScore -= 500;
                     break;
                 }
@@ -119,35 +106,30 @@ void AICallback_Walk_GetTargetsFild(CIdealObjective* obj) {
                 }
             }
         }
-    #undef node
+#undef node
         if (count > 0) {
-        if (indices[0] != -1) {
-            float firstScore = scores[0];
-            int choices = 1;
-            for (int j = 1; j < 4; ++j)
-                if (scores[j] > firstScore * 0.5) choices = j + 1;
-            int index = (int)floor(RANDOM_UNIT * choices);
-            if (index >= choices) index = 0;
-            n = indices[index];
-        } else {
-            n = (int)floor(RANDOM_UNIT * count);
-            if (n >= count) n = 0;
-        }
-        CWaypointNode* best = nodes[n];
-        float dest[3];
-        dest[0] = best->origin[0];
-        dest[2] = best->origin[2];
-        dest[1] = best->origin[1];
-        obj->point[0] = dest[0];
-        obj->point[2] = dest[2];
-        obj->moveTo = 2;
-        obj->point[1] = dest[1];
-        obj->waypoint = best;
-        for (n = *(volatile int*)&history - 1; n > 0; --n)
-            obj->SetStorageDword(n, obj->GetStorageDword(n-1));
-        obj->SetStorageDword(0, (unsigned)best->cluster);
+            CWaypointNode* best;
+            if (indices[0] != -1) {
+                float firstScore = scores[0];
+                int choices = 1;
+                for (int j = 1; j < 4; ++j)
+                    if (scores[j] > firstScore * 0.5) choices = j + 1;
+                int index = (int)floor(RANDOM_UNIT * choices);
+                if (index >= choices) index = 0;
+                best = nodes[indices[index]];
+            } else {
+                n = (int)floor(RANDOM_UNIT * count);
+                if (n >= count) n = 0;
+                best = nodes[n];
+            }
+            float dest[3];
+            COPY3(dest, best->origin);
+            obj->moveTo = 2;
+            COPY3(obj->point, dest);
+            obj->waypoint = best;
+            for (n = history - 1; n > 0; --n)
+                obj->SetStorageDword(n, obj->GetStorageDword(n-1));
+            obj->SetStorageDword(0, (unsigned)best->cluster);
         } else obj->moveTo = 0;
     } SHINE_UNGUARD
-}
-
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "8875955b7bf73fe4a60b433282bac54ef13ece9b",
+  "revision": "8ab987f80eb922bcbe24a0fb809b5cc743b3b48f",
   "targets": [
     {
       "name": "RendOGL",
@@ -87500,6 +87500,31 @@
               "raw_matched_bytes": 420,
               "masked_matched_bytes": 480,
               "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ai_walk_targets.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_Walk_GetTargetsFild",
+              "va": "0x100bb610",
+              "end_va": "0x100bbcc8",
+              "orig_bytes": 1720,
+              "comp_bytes": 1720,
+              "raw_matched_bytes": 1468,
+              "masked_matched_bytes": 1720,
+              "reloc_bytes": 284,
               "exact": true,
               "status": "match"
             }
