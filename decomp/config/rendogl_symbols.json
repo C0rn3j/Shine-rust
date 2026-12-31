@@ -12646,6 +12646,25 @@
           "end_va": "0x20029938"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/texture_reload.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLRenderer::ReloadTextureRegistryAfterContextReset",
+          "symbol": "?ReloadTextureRegistryAfterContextReset@OGLRenderer@@QAEXXZ",
+          "va": "0x20080740",
+          "end_va": "0x20080ac5"
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "162e25d40dec4db4873e33645f86963bf7b6eff3",
+  "revision": "e585ccd72bf8fce080c0bb720a7d7feb8b0f4aa2",
   "targets": [
     {
       "name": "RendOGL",
@@ -22084,6 +22084,31 @@
               "raw_matched_bytes": 707,
               "masked_matched_bytes": 888,
               "reloc_bytes": 184,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/texture_reload.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::ReloadTextureRegistryAfterContextReset",
+              "va": "0x20080740",
+              "end_va": "0x20080ac5",
+              "orig_bytes": 901,
+              "comp_bytes": 901,
+              "raw_matched_bytes": 763,
+              "masked_matched_bytes": 901,
+              "reloc_bytes": 156,
               "exact": true,
               "status": "match"
             }

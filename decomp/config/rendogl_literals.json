@@ -1696,6 +1696,8 @@
     "??_C@_0CA@BMLA@CRender3DOpenGL?3?3mfBuildDefault?$AA@": "0x200955dc",
     "??_C@_0CA@CKJC@CRender3DOpenGL?3?3mfFreeTextures?$AA@": "0x200955fc",
     "??_C@_0CB@CLKC@CRender3DOpenGL?3?3mfFreeResources@": "0x2009561c",
+    "??_C@_0CD@LCNP@CRender3DOpenGL?3?3mfRestoreTextur@": "0x20095660",
+    "??_C@_0O@LOEI@?$CFs?5at?5line?5?$CFi?$AA@": "0x200acaa0",
     "??_C@_0DD@GDEA@CResFile?3?3CResFile?3?5Couldn?8t?5fin@": "0x200ad90c",
     "??_C@_0FE@MGIL@CResFile?3?3mfFileRead?5?9?5Can?8t?5all@": "0x200add00",
     "??_C@_0EC@DGCG@CResFile?3?3mfFileRead?5?9?5Error?5rea@": "0x200adcbc",

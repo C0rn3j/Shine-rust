@@ -832,6 +832,87 @@
       "primary": false,
       "baseline_diffs": 660,
       "notes": "811/812B (-1B, 18.7%); exact sub esp,0x24, +0x00..+0x20 match, exact 0x204b6944/0x204b6d44 scratch buffers and out_height line_height loop; remaining diff is same loop tail layout hoisting if (i-start!=0) after newline branch."
+    },
+    {
+      "source": "fan_3d_batch_wip.cpp",
+      "name": "AppendQueued3DFanToRenderBatch",
+      "va": "0x20028f60",
+      "end_va": "0x20029328",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "symbol": "?AppendQueued3DFanToRenderBatch@@YIXPAUOGLQueuedFan3D@@@Z",
+      "primary": true,
+      "baseline_diffs": 429,
+      "notes": "968/968B (+0B, 55.7%); exact 0x000..0x108 prefix and jump table; remaining diff across all 6 switch cases is VC6 scheduling add eax,0x18 right after loading src->x instead of at loop bottom with inc edi at top; tried src++ in body/header, uchar* dst, while/for, msvc6.5, /Ob2, /GB, /O1."
+    },
+    {
+      "source": "effector_copy_wip.cpp",
+      "name": "OGLEffector::CopyEffectorDeep",
+      "va": "0x200362b0",
+      "end_va": "0x2003660d",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "symbol": "?CopyEffectorDeep@OGLEffector@@QAEPAU1@PAU1@@Z",
+      "primary": true,
+      "baseline_diffs": 708,
+      "notes": "875/861B (+14B, 19.1%); #pragma inline_depth(1) with __forceinline ReallocSized/CallInitSized emits exact out-of-line calls to 0x2001c970, 0x20001000, 0x20040ef0; remaining diff is OGLColorRGBA::operator= (0x2002f4f0) still inlined instead of called with hidden return temp (sub esp,0xc vs 0x1c); tried CopySurfaceColor wrapper, /GX, /Ob0."
+    },
+    {
+      "source": "nvidia_buffers_wip.cpp",
+      "name": "AllocateNvidiaRenderBuffers",
+      "va": "0x2006f230",
+      "end_va": "0x2006f58f",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "symbol": "@AllocateNvidiaRenderBuffers@4",
+      "primary": true,
+      "baseline_diffs": 190,
+      "notes": "854/863B (-9B, 78.0%); exact 0x000..0x258 prefix (601B!); remaining diff is CSE of (g_render_buffer_vertex_limit+2)*16 into edi at +0x258 and missing reloads in the bump tangent loop plus loop counter ecx vs pointer cmp 0x204ff580; tried Align32 inline/macro/if-not, float*/uchar*/uint cur, uint bump vecs, do-while/for4, /Oa, /Ow, /Ob0/Ob2, /GB, /G6, msvc6.5."
+    },
+    {
+      "source": "curve_render_wip.cpp",
+      "name": "RenderCurvePatchElement",
+      "va": "0x2002b380",
+      "end_va": "0x2002b6e1",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "symbol": "@RenderCurvePatchElement@4",
+      "primary": true,
+      "baseline_diffs": 613,
+      "notes": "813/865B (-52B, 29.1%); delta[3] and moving prev_verts/prev_indices down cut diffs from 650 to 613; remaining diff is x87 transform scheduling and stack frame size (sub esp,0x228 vs 0x23c) plus row/col LOD loop register allocation."
+    },
+    {
+      "source": "poly_blend_anim_wip.cpp",
+      "name": "PrepareAnimatedBlendedPolygonRenderElement",
+      "va": "0x20030670",
+      "end_va": "0x200309e1",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "symbol": "?PrepareAnimatedBlendedPolygonRenderElement@OGLPolyBlendSelf@@QAEXXZ",
+      "primary": true,
+      "baseline_diffs": 576,
+      "notes": "853/881B (-28B, 34.6%); remaining diff is sub esp,0x4c vs 0x50 and ebx/ebp register swap for g_pCurrent_draw_entity; tried OGLPackedColor, prev_verts/prev_indices swap, /GX, /Ob2."
     }
   ]
 }
