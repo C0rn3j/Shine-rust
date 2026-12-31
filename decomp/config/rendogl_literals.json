@@ -1747,7 +1747,16 @@
     "??_C@_0EC@HDHP@CRender3DOpenGL?3?3mfSetMode?5?9?5ful@": "0x200ac17c",
     "??_C@_0L@OKDJ@vid_height?$AA@": "0x200abdf8",
     "??_C@_0P@IAPJ@vid_fullscreen?$AA@": "0x200ac218",
-    "??_C@_0P@IEDM@vid_alphadepth?$AA@": "0x200a73fc"
+    "??_C@_0P@IEDM@vid_alphadepth?$AA@": "0x200a73fc",
+    "__real@4@4005a000000000000000": "0x200954e4",
+    "??_C@_04KFHH@?4txt?$AA@": "0x2009eae8",
+    "??_C@_05DDNP@?$CFs?5?$CFf?$AA@": "0x2009fb34",
+    "??_C@_08JMLN@vid_xpos?$AA@": "0x200abd9c",
+    "??_C@_08LJOP@vid_ypos?$AA@": "0x200abd90",
+    "??_C@_0BI@KHNG@Couldn?8t?5create?5window?6?$AA@": "0x200abd78",
+    "??_C@_0CD@PNII@CRender3DOpenGL?3?3mfSetOpenGLWind@": "0x2009552c",
+    "??_C@_0CF@PPPA@Couldn?8t?5register?5window?5class?5?$CI@": "0x200abda8",
+    "??_C@_0P@IHLN@InitGL?5failed?6?$AA@": "0x200abd68"
   },
   "overrides": {
     "0x2000107b": "0x2008f218",

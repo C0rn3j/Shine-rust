@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "96ed9904e2967bc0ceca50dc6ae157d1fc3e66e5",
+  "revision": "94576b35a4ba169d485adda0f109b0309c3e5b62",
   "targets": [
     {
       "name": "RendOGL",
@@ -21855,6 +21855,110 @@
               "raw_matched_bytes": 389,
               "masked_matched_bytes": 575,
               "reloc_bytes": 204,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/object_transform.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "SetObjectTransformAndLocalView",
+              "va": "0x20047770",
+              "end_va": "0x200479ee",
+              "orig_bytes": 638,
+              "comp_bytes": 638,
+              "raw_matched_bytes": 506,
+              "masked_matched_bytes": 638,
+              "reloc_bytes": 132,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_chunks.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "RenderVisibleTerrainChunks",
+              "va": "0x20079850",
+              "end_va": "0x20079b0f",
+              "orig_bytes": 703,
+              "comp_bytes": 703,
+              "raw_matched_bytes": 556,
+              "masked_matched_bytes": 703,
+              "reloc_bytes": 148,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_matmap.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "LoadTerrainMaterialIndexMap",
+              "va": "0x20024280",
+              "end_va": "0x200244e4",
+              "orig_bytes": 612,
+              "comp_bytes": 612,
+              "raw_matched_bytes": 513,
+              "masked_matched_bytes": 612,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/window_create.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::CreateWindowsRendererWindowAndContext",
+              "va": "0x2007a4c0",
+              "end_va": "0x2007a71a",
+              "orig_bytes": 602,
+              "comp_bytes": 602,
+              "raw_matched_bytes": 468,
+              "masked_matched_bytes": 602,
+              "reloc_bytes": 152,
               "exact": true,
               "status": "match"
             }

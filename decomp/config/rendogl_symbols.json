@@ -12483,6 +12483,86 @@
           "end_va": "0x2007b04f"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/object_transform.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "SetObjectTransformAndLocalView",
+          "symbol": "?SetObjectTransformAndLocalView@OGLObjectTransformRenderer@@QAEXPAM0@Z",
+          "va": "0x20047770",
+          "end_va": "0x200479ee"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/terrain_chunks.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "RenderVisibleTerrainChunks",
+          "symbol": "?RenderVisibleTerrainChunks@OGLTerrain@@QAEXXZ",
+          "va": "0x20079850",
+          "end_va": "0x20079b0f"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/terrain_matmap.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "LoadTerrainMaterialIndexMap",
+          "symbol": "?LoadTerrainMaterialIndexMap@OGLTerrain@@QAEHXZ",
+          "va": "0x20024280",
+          "end_va": "0x200244e4"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/window_create.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLRenderer::CreateWindowsRendererWindowAndContext",
+          "symbol": "?CreateWindowsRendererWindowAndContext@OGLWindowCreateRenderer@@QAEHHHH@Z",
+          "va": "0x2007a4c0",
+          "end_va": "0x2007a71a"
+        }
+      ]
     }
   ]
 }
