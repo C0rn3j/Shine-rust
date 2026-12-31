@@ -351,13 +351,19 @@ impl MapWorld {
         let Some(to_idx) = find_node_near(raw_wp, 16.0) else {
             return;
         };
-        let from_idx = bot
-            .nav_path_cursor
-            .checked_sub(1)
-            .and_then(|prev| find_node_near(bot.active_nav_path[prev], 16.0))
-            .or_else(|| find_node_near(bot.feet, 160.0));
-        let Some(from_idx) = from_idx else {
-            return;
+        // Match OG `CheckBotNavigationObstacleAndTrace` (`ideal_bot_obstacle.cpp:72`):
+        // if the previous path descriptor is already an inserted portal (`type == 1` or `2`,
+        // i.e. not a graph node origin), do not re-insert duplicate portals before `to`.
+        let from_idx = if let Some(prev) = bot.nav_path_cursor.checked_sub(1) {
+            let Some(prev_idx) = find_node_near(bot.active_nav_path[prev], 16.0) else {
+                return;
+            };
+            prev_idx
+        } else {
+            let Some(near_idx) = find_node_near(bot.feet, 160.0) else {
+                return;
+            };
+            near_idx
         };
         if from_idx == to_idx {
             return;

@@ -2842,6 +2842,16 @@ fn og_swimming_blocked_trace_inserts_env_portal_around_guards_pier() {
         "expected east-side open-water portal (x >= -1412), got {:?}",
         bot.active_nav_path[1]
     );
+    // Calling portal insertion again with `cursor - 1` pointing at an inserted portal
+    // must not re-insert duplicate portals (`ideal_bot_obstacle.cpp:72`).
+    let len_after_insert = bot.active_nav_path.len();
+    bot.nav_path_cursor = len_after_insert - 1;
+    map.insert_og_portal_waypoint_if_drop_or_blocked(&mut bot);
+    assert_eq!(
+        bot.active_nav_path.len(),
+        len_after_insert,
+        "must not re-insert duplicate portals when previous entry is already a portal"
+    );
     let n805 = find_near([-1468.2, -736.0, -202.9]);
     bot.feet = [-1442.0, -736.0, -189.0];
     bot.on_ground = false;
