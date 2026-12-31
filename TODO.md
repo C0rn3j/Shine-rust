@@ -8,6 +8,10 @@
 
 # ShineNative
 ## Bugs/Implementation
+- [ ] Note down bugs in quake 2 and stolen code from quake 2 in readme - In quake-2/game/g_phys.c:517, there's this comment:
+  // FIXME: this doesn't acount for rotation
+  ShineEng's corresponding function at 0x1004aec0 preserves precisely that behavior: when attempting to restore a pushed entity's position, it reverses translation while leaving the rotational displacement intact.
+
 - [ ] Icon missing on Plasma
 - [ ] EffectLab possibly has animations spawning in the wrong bays after things were moved around
 - [ ] 100% 1:1 decomp of ShineEng, RendOGL, RendD3D8, ShineMap v50, v51
