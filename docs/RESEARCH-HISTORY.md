@@ -104,3 +104,35 @@ Other compared pairs `RendD3D8.dll`, `Setup.exe`, `Tiff.dll`, `ijl15.dll`, and `
 - User then reported the script-skip build also works. Added client vector-record initializer `1001bd50`, default-on at two guarded sites with `SHINE_REPLACE_VECTOR_RECORD=0` opt-out. DLL oracle compared four patterns, canaries and an unaligned receiver; Windows cross-build and Wine installation/opt-out tests pass. No interactive test yet for this newer batch; record semantics and indirect callers remain unknown.
 - Added `100f82f0` record initializer in portable `shine-rust/src/record.rs`, Windows fastcall shim, four guarded default-on direct calls, `SHINE_REPLACE_RECORD_5C=0` opt-out. Linux `cargo test --lib`, Windows cross-build, sampled Wine DLL oracle and default/opt-out installation tests pass. No interactive test yet. `build.rs` now skips Windows resources on non-Windows targets so the library can be tested on Linux; the launcher remains Windows-only. Continue extracting portable engine logic incrementally instead of making DLL hooks the final architecture.
 - Moved the two previously hooked input token behaviors to portable `src/input_tokens.rs`; Windows ABI wrappers and DLL oracle remain in `main.rs`. Linux host tests, Windows cross-build and Wine hook/oracle and opt-out tests pass. Inspected `1004eef0`; its two known references are tail jumps from apparent initialization stubs, so their execution relative to hook installation needs verification before deployment.
+## Unreal 224v comparison: Windows allocator and exception guards
+
+The [Unreal 224v public headers](https://archive.thedatadungeon.com/unreal_1998/distributions/1999-05-01_v224v_headers/)
+(archive dated May 1, 1999) include Tim Sweeney's `Core/Inc/FMallocWindows.h`.
+Both `Shine-DLLs/1999-12-09/ShineEng.dll` and `Bin/ShineEng.dll` contain
+`CMallocWindows::CreateIndirect`, the path `..\ShineDll\../Shared/Malloc/MallocWindows.h`,
+and the same eight allocation report lines, including column spacing and format
+specifiers (comparing printable runs without line endings).
+
+The [Gold reconstruction](../decomp/src/ShineEng/memory_pool.cpp) preserves
+source line numbers in assertion arguments. Examples from the two headers:
+
+| Assertion | Unreal 224v | Shine |
+|---|---:|---:|
+| `Size<=Table->BlockSize` | 104 | 115 |
+| `Blocks*Table->BlockSize<=Bytes` | 112 | 123 |
+| `Pool->FirstMem->Blocks>0` | 143 | 154 |
+| `!((SIZE_T)Free&65535)` | 164 | 175 |
+| `Pool->Bytes!=0` | 247 | 258 |
+| `Pool->Taken>=1` | 269 | 280 |
+
+Both use 49 size classes with `(4 + (i & 3)) << (1 + (i >> 2))`, 64 KiB
+pools and a two-level address lookup. Like 224v, Shine has an allocation-size
+query just before initialization and grows large allocations only when the
+requested size exceeds committed bytes. The [later UT 432 allocator](https://github.com/wrstone/ut432pubsrc/blob/745fd6918d87426a3a42dee15a70d9d35ab92b4e/Core/Inc/FMallocWindows.h#L211)
+also reallocates when shrinking below two thirds of committed bytes.
+
+`Core/Inc/UnFile.h:105–107` parallels [Shine's reconstructed guards](../decomp/src/ShineEng/guard.h):
+static function name, typed string-pointer catch and throw by value, then
+catch-all, report `%s` and bare rethrow. These findings strongly support
+adaptation of Unreal code. The exact revision, route and licensing are unknown.
+The public headers do not supply a matching texture collision implementation.
