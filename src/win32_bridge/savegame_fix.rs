@@ -48,6 +48,11 @@ const EXPECTED_LS_ENTRY_BLOCK: [u8; 22] = [
     0xb8, 0x96, 0x16, 0x10, 0x51, 0xff, 0xd5,
 ];
 
+const RVA_DELETE_DIR_CALL_SAVEGAME: usize = 0x144553;
+const EXPECTED_DELETE_DIR_CALL_SAVEGAME: [u8; 5] = [0xe8, 0x38, 0xfc, 0xff, 0xff];
+const RVA_DELETE_DIR_CALL_CLEARCACHE: usize = 0x1448a7;
+const EXPECTED_DELETE_DIR_CALL_CLEARCACHE: [u8; 5] = [0xe8, 0xe4, 0xf8, 0xff, 0xff];
+
 const RVA_GPF_SHUTDOWN_CALL: usize = 0x1486f5;
 const EXPECTED_GPF_SHUTDOWN_CALL: [u8; 5] = [0xe8, 0x86, 0x3e, 0xff, 0xff];
 const RVA_SHUTDOWN_SERVER_CLIENTS: usize = 0x13c580;
@@ -219,6 +224,30 @@ unsafe fn server_clients_look_sane(base: usize) -> bool {
     true
 }
 
+unsafe extern "C" fn delete_directory_recursive_fix(path: *const c_char, _depth: i32) {
+    if path.is_null() {
+        return;
+    }
+    let dir = read_cstr_lossy(path.cast::<u8>(), 1024);
+    let trimmed = dir.trim_end_matches(['/', '\\']);
+    if trimmed.is_empty()
+        || trimmed == "."
+        || trimmed == ".."
+        || (trimmed.len() == 2 && trimmed.as_bytes()[1] == b':')
+    {
+        log(&format!("savegame_fix: refusing to delete unsafe directory path {dir:?}"));
+        return;
+    }
+    let p = std::path::Path::new(trimmed);
+    if !p.exists() {
+        return;
+    }
+    match std::fs::remove_dir_all(p) {
+        Ok(()) => log(&format!("savegame_fix: cleared directory {trimmed}")),
+        Err(err) => log(&format!("savegame_fix: failed to clear directory {trimmed}: {err}")),
+    }
+}
+
 unsafe extern "thiscall" fn init_connected_client_fix(this: *mut u8, client_index: i32) {
     let base = ENGINE_BASE.load(Ordering::Relaxed);
     if base == 0 {
@@ -341,6 +370,20 @@ pub(super) unsafe fn install(engine: Handle) {
         loadgame_arg_by_index_strip_slot as *const (),
     ) {
         log(&format!("savegame_fix: loadgame slot prefix hook not installed: {err}"));
+    }
+
+    for (rva, expected) in [
+        (RVA_DELETE_DIR_CALL_SAVEGAME, EXPECTED_DELETE_DIR_CALL_SAVEGAME),
+        (RVA_DELETE_DIR_CALL_CLEARCACHE, EXPECTED_DELETE_DIR_CALL_CLEARCACHE),
+    ] {
+        if let Err(err) = install_call_hook(
+            engine,
+            rva,
+            expected,
+            delete_directory_recursive_fix as *const (),
+        ) {
+            log(&format!("savegame_fix: DeleteDirectoryRecursive hook at {rva:#x} not installed: {err}"));
+        }
     }
 
     if let Err(err) = install_call_hook(
