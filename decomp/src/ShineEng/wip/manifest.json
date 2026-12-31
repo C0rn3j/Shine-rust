@@ -83,7 +83,8 @@
       ],
       "symbol": "?FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
       "primary": true,
-      "baseline_diffs": 3109
+      "baseline_diffs": 3077,
+      "notes": "Zero volatile; 5004/4977 B (+27 B), StrDiff=37 (98.38%, 3 hunks in TRY_DROP_D + 1 fst at +0e0a), first=+0x230 (0 regalloc/stack-slot diffs)."
     },
     {
       "source": "ideal_bot_aim_wip.cpp",
@@ -116,8 +117,8 @@
       ],
       "symbol": "?UpdateBotMovementAndAimControls@CIdealWorld@@UAEXXZ",
       "primary": false,
-      "baseline_diffs": 11683,
-      "notes": "exact-size 13728 B variant"
+      "baseline_diffs": 11435,
+      "notes": "exact unpadded 13724 B (0x100d1b1c: raw=11431, StrDiff=202 / 96.45%; padded 0x100d1b20: raw=11435, StrDiff=237 / 95.5%); zero volatile; +1c00..+1fff, +2400..+27ff, +3000..+37ff 0 hunks"
     }
   ]
 }

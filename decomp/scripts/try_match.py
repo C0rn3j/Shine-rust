@@ -1133,6 +1133,7 @@ def disassemble_bytes(data: bytes, base_va: int, mask: set[int] | None = None) -
                 "i386",
                 "-M",
                 "intel",
+                "--insn-width=16",
                 f"--adjust-vma={base_va:#x}",
                 str(bin_path),
             ],
@@ -1149,6 +1150,24 @@ def disassemble_bytes(data: bytes, base_va: int, mask: set[int] | None = None) -
         va = int(m.group(1), 16)
         raw = bytes.fromhex(m.group(2).strip())
         text = " ".join(m.group(3).split())
+        if not text and insns:
+            prev = insns[-1]
+            merged_raw = prev.raw + raw
+            merged_masked = (
+                _reloc_mask_token(prev.text, merged_raw, prev.offset, prev.va, use_mask)
+                if use_mask
+                else prev.text
+            )
+            insns[-1] = Insn(
+                offset=prev.offset,
+                va=prev.va,
+                raw=merged_raw,
+                text=prev.text,
+                mnemonic=prev.mnemonic,
+                operands=prev.operands,
+                masked_text=merged_masked,
+            )
+            continue
         parts = text.split(None, 1)
         mnemonic = parts[0] if parts else ""
         operands = parts[1] if len(parts) > 1 else ""

@@ -42,9 +42,8 @@ static __forceinline void Scale(float* out, const float* v, float scale) {
 #define Negate(out, v) do { (out)[0] = -(v)[0]; (out)[1] = -(v)[1]; (out)[2] = -(v)[2]; } while (0)
 #define Dot(a, b) ((a)[2]*(b)[2] + (a)[1]*(b)[1] + (a)[0]*(b)[0])
 #define SquareXY(v) ((v)[1]*(v)[1] + (v)[0]*(v)[0])
-static __forceinline float Normalize(float* v, bool flat = false) {
+static __forceinline float Normalize(float* v, bool flat = false, bool dbl = false) {
     float length = flat ? SquareXY(v) : Dot(v, v);
-    if (flat) v[2] = 0;
     unsigned bits = *(unsigned*)&length;
     if (!bits) goto zero;
     bits = g_aFastSqrtMantissaTable[(bits >> 8) & 0xffff] |
@@ -54,39 +53,39 @@ static __forceinline float Normalize(float* v, bool flat = false) {
     zero:
         return 0;
     }
-    float inv = 1 / length;
-    v[0] *= inv;
-    v[1] *= inv;
-    if (!flat) v[2] *= inv;
-    else v[2] = 0;
+    if (dbl) {
+        double inv = 1.0f / length;
+        v[0] *= inv;
+        v[1] *= inv;
+        if (!flat) v[2] *= inv;
+    } else {
+        float inv = 1 / length;
+        v[0] *= inv;
+        v[1] *= inv;
+        if (!flat) v[2] *= inv;
+        else v[2] = 0;
+    }
     return length;
 }
 // The 3D and XY paths use different operand orders for the final multiply.
+static __forceinline float InvSqrt(float y) {
+    float x2 = y * 0.5f;
+    *(unsigned*)&y = 0x5f3759df - (*(unsigned*)&y >> 1);
+    return y * (1.5f - x2 * y * y);
+}
 static __forceinline void FastNormalize(float* v) {
-    float square = Dot(v, v);
-    float half = square * 0.5f;
-    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float seed = *(float*)&bits;
-    float inv = (1.5f - half * seed * seed) * seed;
+    float inv = InvSqrt(Dot(v, v));
     if (inv) {
         v[0] *= inv;
         v[1] *= inv;
         v[2] *= inv;
     }
 }
-static __forceinline void FastNormalizeXY(float* v) {
-    float square = SquareXY(v);
-    v[2] = 0;
-    float half = square * 0.5f;
-    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float inv = *(float*)&bits;
-    inv *= 1.5f - half * inv * inv;
-    if (inv) {
-        v[0] *= inv;
-        v[1] *= inv;
-        v[2] = 0;
-    }
+static __forceinline float InvSqrtSq(float* v) {
+    float sq = v[2]*v[2] + v[1]*v[1] + v[0]*v[0];
+    return InvSqrt(sq);
 }
+static __forceinline void FastNormalizeXY(float* v) { v[2] = 0; FastNormalize(v); }
 static __forceinline bool Near(float* a, float* b, float radius) {
     float x = a[0] - b[0];
     if (fabs(x) > radius) return false;
@@ -101,11 +100,9 @@ static __forceinline bool TooFast(const float* v, float limit) {
     return v[0] > limit || v[0] < -limit || v[1] > limit || v[1] < -limit ||
            v[2] > limit || v[2] < -limit || SquareXY(v) > limit * limit;
 }
-static __forceinline void CopyObjective(float* out, const float* p) {
-    out[0] = p[0];
-    out[1] = p[1];
-    out[2] = p[2];
-}
+static __forceinline void CopyEnt(float* out, CEntity* e) { unsigned x=((unsigned*)e->origin)[0], y=((unsigned*)e->origin)[1], z=((unsigned*)e->origin)[2]; ((unsigned*)out)[0]=x; ((unsigned*)out)[1]=y; ((unsigned*)out)[2]=z; }
+static __forceinline void CopyNode(float* out, CWaypointNode* n) { unsigned x=((unsigned*)n->origin)[0], y=((unsigned*)n->origin)[1], z=((unsigned*)n->origin)[2]; ((unsigned*)out)[0]=x; ((unsigned*)out)[1]=y; ((unsigned*)out)[2]=z; }
+static __forceinline void CopyObjPt(float* out, CIdealObjective* o) { unsigned x=((unsigned*)o->point)[0], y=((unsigned*)o->point)[1], z=((unsigned*)o->point)[2]; ((unsigned*)out)[0]=x; ((unsigned*)out)[1]=y; ((unsigned*)out)[2]=z; }
 static __forceinline void GetEnvironmentPoint(CWaypointNode* node, int index, float* out) {
     if (node->groundObject) {
         out[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[index][0];
@@ -145,11 +142,11 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
         Vector3 offset;
         Vector3 correction;
         unsigned computed = 0;
+        bool slow = false, enteringLadder = false;
         CPlayerState* ps = owner->playerState;
         ps->deltaAngles[0] = ps->deltaAngles[1] = ps->deltaAngles[2] = 0;
         Vector3 view = {0, 0, 0}, target, wish;
         Copy(view, ps->viewAngles);
-        bool slow = false, enteringLadder = false;
         Copy(target, owner->origin);
         unsigned flags = controlFlags;
         if (flags & FollowPath) {
@@ -161,22 +158,22 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                     if (mainObjective) {
                         switch (mainObjective->moveTo) {
                         case 0:
-                            CopyObjective(target, owner->origin);
+                            CopyEnt(target, owner);
                             break;
                         case 1:
                             g_nBotControlsDebugLine = 2523;
-                            CopyObjective(target, mainObjective->point);
+                            CopyObjPt(target, mainObjective);
                             break;
                         case 2:
                             if (mainObjective->waypoint) {
                                 g_nBotControlsDebugLine = 2530;
-                                CopyObjective(target, ((CWaypointNode*)mainObjective->waypoint)->origin);
+                                CopyNode(target, (CWaypointNode*)mainObjective->waypoint);
                             }
                             break;
                         case 3:
                             if (mainObjective->carrying) {
                                 g_nBotControlsDebugLine = 2537;
-                                CopyObjective(target, ((CEntity*)mainObjective->carrying)->origin);
+                                CopyEnt(target, (CEntity*)mainObjective->carrying);
                             }
                             break;
                         case 4:
@@ -184,12 +181,12 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                             mainObjective->ValidateEnemy();
                             g_nBotControlsDebugLine = 2545;
                             if (mainObjective->enemy)
-                                CopyObjective(target, ((CEntity*)mainObjective->enemy)->origin);
+                                CopyEnt(target, (CEntity*)mainObjective->enemy);
                             break;
                         case 5:
                             if (mainObjective->defended) {
                                 g_nBotControlsDebugLine = 2553;
-                                CopyObjective(target, ((CEntity*)mainObjective->defended)->origin);
+                                CopyEnt(target, (CEntity*)mainObjective->defended);
                             }
                             break;
                         case 6:
@@ -197,9 +194,9 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                             mainObjective->ValidateItem();
                             if (mainObjective->item) {
                                 g_nBotControlsDebugLine = 2563;
-                                CopyObjective(target, ((CEntity*)mainObjective->item)->origin);
+                                CopyEnt(target, (CEntity*)mainObjective->item);
                                 g_nBotControlsDebugLine = 2565;
-                            } else CopyObjective(target, owner->origin);
+                            } else CopyEnt(target, owner);
                             break;
                         }
                     }
@@ -211,7 +208,7 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                         CWaypointNode* node = desc.node;
                         if (motionFlags & Airborne) {
                             if (Near(node->origin, owner->origin, 192.0f) &&
-                                g_cvar_pl_jump_speed.numericValue > fabs(owner->velocity[2]) &&
+                                fabs(owner->velocity[2]) < g_cvar_pl_jump_speed.numericValue &&
                                 !(node->envFlags[desc.subIndex] & 3))
                                 GetEnvironmentPoint(node, desc.subIndex, target);
                             else Copy(target, node->origin);
@@ -244,7 +241,9 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                         if (owner->flags & 0x400) slow = true;
                         // fall through
                     case 4:
-                        Copy(target, desc.position);
+                        target[0] = desc.position[0];
+                        target[1] = desc.position[1];
+                        target[2] = path.targets[path.cursor].position[2];
                         break;
                     case 5:
                     case 6:
@@ -295,10 +294,11 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                     float rate = distance / seconds;
                     float maximum = g_cvar_pl_maxairspeed.numericValue;
                     if (rate < g_cvar_pl_AirAccelerate.numericValue * 12.0) {
-                        Scale(correction, offset, rate);
-                        Add(correction, correction, owner->velocity);
-                        if (SquareXY(correction) <= maximum * maximum) {
-                            Copy(owner->velocity, correction);
+                        Vector3 cand;
+                        Scale(cand, offset, rate);
+                        Add(cand, cand, owner->velocity);
+                        if (SquareXY(cand) <= maximum * maximum) {
+                            Copy(owner->velocity, cand);
                             wish[0] = wish[1] = wish[2] = 0;
                             goto chooseView;
                         }
@@ -306,24 +306,23 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                     Sub(travel, landing, owner->origin);
                     float range = Normalize(travel, true);
                     Sub(correction, target, owner->origin);
-                    correction[2] = 0;
-                    float needed = Normalize(correction);
+                    float needed = Normalize(correction, true);
                     if (needed < range + 16 && distance < 100 && seconds > 2.2 && !(motionFlags & AirLatch)) {
                         wish[0] = wish[1] = wish[2] = 0;
                         motionFlags |= AirLatch;
                     } else {
                         motionFlags &= ~AirLatch;
                         float projection = Dot(travel, offset);
-                        if (!(Dot(correction, travel) > 0.4)) goto drift;
-                        {
-                            Copy(offset, owner->velocity);
-                            offset[2] = 0;
-                            if (projection < -0.7 && !TooFast(offset, maximum)) {
-                        drift:
-                                wish[0] = x;
-                                wish[1] = y;
-                                wish[2] = 0;
-                                goto chooseView;
+                        if (Dot(correction, travel) > 0.4) {
+                            if (projection < -0.7) {
+                                Copy(offset, owner->velocity);
+                                offset[2] = 0;
+                                if (!TooFast(offset, maximum)) {
+                                    wish[0] = x;
+                                    wish[1] = y;
+                                    wish[2] = 0;
+                                    goto chooseView;
+                                }
                             }
                             Copy(offset, owner->velocity);
                             offset[2] = 0;
@@ -350,7 +349,7 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                             if (projection < 0.995) {
                                 Scale(landing, travel, projection);
                                 Sub(side, correction, landing);
-                                Normalize(side);
+                                Normalize(side, false, true);
                             }
                             float residual = distance * distance - gap * gap;
                             if (residual < 0) residual = 0;
@@ -360,6 +359,11 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                             Scale(side, side, across);
                             Add(wish, travel, side);
                             Scale(wish, wish, 48);
+                        } else {
+                            wish[0] = x;
+                            wish[1] = y;
+                            wish[2] = 0;
+                            goto chooseView;
                         }
                     }
                 }
@@ -375,8 +379,9 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
             if ((owner->flags & Grounded) && !path.direct && path.cursor > 0 && !path.stuck) {
                 GetTargetDescriptorPosition(offset, &path.targets[path.cursor - 1]);
                 GetTargetDescriptorPosition(end, &path.targets[path.cursor]);
-                Sub(correction, end, offset);
-                float distance = Normalize(correction, true);
+                correction[0] = end[0] - offset[0];
+                correction[1] = end[1] - offset[1];
+                float distance = Normalize(correction, true, true);
                 float vertical = owner->velocity[2];
                 float jumpSpeed = owner->GetEntityJumpSpeed();
                 vertical += jumpSpeed;
@@ -397,20 +402,18 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                 height -= end[2] - owner->origin[2];
                 float speed = distance / (rise + (float)sqrt(2 * height / gravity));
                 if (speed > g_cvar_pl_maxspeed.numericValue) speed = g_cvar_pl_maxspeed.numericValue;
-                Scale(correction, correction, speed);
+                correction[0] *= speed; correction[1] *= speed;
                 owner->velocity[0] = (correction[0] + owner->velocity[0]) * 0.5;
                 owner->velocity[1] = (correction[1] + owner->velocity[1]) * 0.5;
                 actionButtons |= JumpButton;
             }
             end[0] = owner->velocity[0];
             end[1] = owner->velocity[1];
-            end[2] = 0;
             float flight = (owner->playerState->viewHeight - g_cvar_w_missile_size.numericValue) /
                            g_cvar_w_missile_speed.numericValue;
-            correction[0] = end[0] * flight;
-            correction[1] = end[1] * flight;
-            correction[2] = 0;
-            Add(correction, correction, owner->origin);
+            correction[0] = end[0] * flight + owner->origin[0];
+            correction[1] = flight * end[1] + owner->origin[1];
+            correction[2] = owner->origin[2];
             Add(correction, correction, owner->origin);
             Scale(correction, correction, 0.5f);
             Sub(view, correction, owner->origin);
@@ -449,20 +452,21 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                         GetTargetDescriptorPosition(next, &path.targets[path.cursor + 1]);
                     else Copy(next, view);
                     Sub(outgoing, next, view);
-                    float outLength = Normalize(outgoing);
+                    float outLength = Normalize(outgoing, false, true);
                     Sub(incoming, view, owner->origin);
-                    float inLength = Normalize(incoming);
-                    outLength *= 0.5;
-                    Scale(outgoing, outgoing, outLength);
+                    float inLength = Normalize(incoming, false, true);
+                    double halfOut = outLength * 0.5;
+                    outgoing[0] = (float)(outgoing[0] * halfOut);
+                    outgoing[1] = (float)(outgoing[1] * halfOut);
+                    outgoing[2] = (float)(outgoing[2] * halfOut);
                     Scale(incoming, incoming, inLength);
                     Add(view, incoming, outgoing);
                     Scale(view, view, 0.5f);
                 } else {
                     g_nBotControlsDebugLine = 2996;
                     GetTargetDescriptorPosition(view, &path.targets[path.cursor]);
-                    CWaypointTargetDescriptor& desc = path.targets[path.cursor];
-                    if (desc.node->hasWater && desc.node->poiType != Ladder && desc.type != 1 && desc.type != 2)
-                        AdjustWater(view, desc.node, owner);
+                    if (path.targets[path.cursor].node->hasWater && path.targets[path.cursor].node->poiType != Ladder && path.targets[path.cursor].type != 1 && path.targets[path.cursor].type != 2)
+                        AdjustWater(view, path.targets[path.cursor].node, owner);
                     Sub(view, view, owner->origin);
                 }
             }
@@ -477,31 +481,33 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
             }
         } else keepView = true;
 
-        if ((controlFlags >> 11) & (unsigned)face) {
+        if (((controlFlags >> 11) & (unsigned)face) & 1) {
             keepView = false;
             if (owner->currentWaypoint->poiType == Ladder) {
                 view[0] = owner->currentWaypoint->ladderDir[0];
                 view[1] = owner->currentWaypoint->ladderDir[1];
-            } else if (!path.direct && path.count > 0)
-                path.GetActiveLadderOrJumpDir(view, (owner->flags >> 9) & 1);
+            } else {
+                char ground = (owner->flags >> 9) & 1;
+                if (!path.direct && path.count > 0)
+                    path.GetActiveLadderOrJumpDir(view, ground);
+            }
             FastNormalizeXY(view);
             if (path.direct) view[2] = mainObjective->point[2] - (owner->origin[2] + 15);
             else if (path.count > 0) {
                 int i = path.cursor;
-                CWaypointTargetDescriptor* current = &path.targets[i];
                 Vector3 previous, before;
-                current->node->ComputeWaypointDirectionAlignment(owner->origin);
+                path.targets[i].node->ComputeWaypointDirectionAlignment(owner->origin);
                 if (i > 0) {
-                    current[-1].node->ComputeWaypointDirectionAlignment(owner->origin);
-                    GetTargetDescriptorPosition(correction, current);
-                    GetTargetDescriptorPosition(previous, current - 1);
-                    if (i < path.count - 1 && current->node->poiType == Ladder) {
-                        current[1].node->ComputeWaypointDirectionAlignment(owner->origin);
-                        GetTargetDescriptorPosition(offset, current + 1);
+                    path.targets[i - 1].node->ComputeWaypointDirectionAlignment(owner->origin);
+                    GetTargetDescriptorPosition(correction, &path.targets[i]);
+                    GetTargetDescriptorPosition(previous, &path.targets[i - 1]);
+                    if (i < path.count - 1 && path.targets[i].node->poiType == Ladder) {
+                        path.targets[i + 1].node->ComputeWaypointDirectionAlignment(owner->origin);
+                        GetTargetDescriptorPosition(offset, &path.targets[i + 1]);
                     } else Copy(offset, correction);
-                    if (i >= 2) {
-                        current[-2].node->ComputeWaypointDirectionAlignment(owner->origin);
-                        GetTargetDescriptorPosition(before, current - 2);
+                    if (i > 1) {
+                        path.targets[i - 2].node->ComputeWaypointDirectionAlignment(owner->origin);
+                        GetTargetDescriptorPosition(before, &path.targets[i - 2]);
                     } else Copy(before, previous);
                     if (fabs(correction[2] - owner->origin[2]) > 12.0) view[2] = correction[2] - owner->origin[2];
                     else if (fabs(correction[2] - previous[2]) > 12.0) view[2] = correction[2] - previous[2];
@@ -510,7 +516,7 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                     else if (fabs(offset[2] - before[2]) > 12.0) view[2] = offset[2] - before[2];
                     else view[2] = correction[2] - previous[2];
                 } else {
-                    GetTargetDescriptorPosition(correction, current);
+                    GetTargetDescriptorPosition(correction, &path.targets[i]);
                     view[2] = correction[2] - owner->origin[2];
                 }
                 if (view[2] > 0.5) view[2] = 10;
@@ -563,7 +569,7 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
         FastNormalize(forwardRight);
         Sub(forwardLeft, forward, right);
         FastNormalize(forwardLeft);
-        if ((controlFlags & 8) && ((unsigned)(owner->enemy != 0) & (controlFlags >> 18))) {
+        if ((controlFlags & 8) && (((unsigned)(owner->enemy != 0) & (controlFlags >> 18)) & 1)) {
             g_nBotControlsDebugLine = 3248;
             Vector3 enemyDir;
             Sub(enemyDir, owner->enemy->origin, owner->origin);
@@ -615,11 +621,14 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
             }
             if (ladder && Dot(target, wish) > -0.05) {
                 Add(direction, target, wish);
-                FastNormalizeXY(direction);
+                direction[2] = 0;
+                float inv = InvSqrtSq(direction);
+                if (inv) { direction[0] *= inv; direction[1] *= inv; direction[2] *= inv; }
             } else {
                 Copy(direction, wish);
                 direction[2] = 0;
-                FastNormalize(direction);
+                float inv = InvSqrtSq(direction);
+                if (inv) { direction[0] *= inv; direction[1] *= inv; direction[2] *= inv; }
             }
             float alignment = Dot(direction, velocity);
             Copy(samples[0], forwardLeft);
@@ -679,7 +688,7 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                             bool supported = true;
                             if (probe) {
                                 Negate(stepDir, samples[i]);
-                                supported = TraceAndSlideBotStep(stepDir) != 0;
+                                if (!TraceAndSlideBotStep(stepDir)) supported = false;
                             }
                             if (supported) {
                                 choice = i;
@@ -720,10 +729,12 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                             if ((desired[i] < 0 && dot > 0) || (desired[i] > 0 && dot < 0)) continue;
                         }
                         if (probe) {
-                            if (desired[i] < 0) {
+                            if (desired[i] >= 0) {
+                                if (!TraceAndSlideBotStep(samples[i])) goto unsupported;
+                            } else {
                                 Negate(stepDir, samples[i]);
                                 if (!TraceAndSlideBotStep(stepDir)) goto unsupported;
-                            } else if (!TraceAndSlideBotStep(samples[i])) goto unsupported;
+                            }
                         }
                         choice = i;
                         best = (float)fabs(desired[i]);

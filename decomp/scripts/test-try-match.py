@@ -773,6 +773,22 @@ class TryMatchTests(unittest.TestCase):
         ]
         self.assertEqual(matched_orig_texts, [orig_real_text_before])
 
+    def test_disassemble_long_instruction(self):
+        # 10-byte mov DWORD PTR [ebp-0xac], 0xbf800000
+        raw_disp = bytes.fromhex("c78554ffffff000080bf")
+        insns = try_match.disassemble_bytes(raw_disp, 0x10001000)
+        self.assertEqual(len(insns), 1)
+        self.assertEqual(len(insns[0].raw), 10)
+        self.assertEqual(insns[0].mnemonic, "mov")
+        self.assertNotEqual(insns[0].text, "")
+
+        # 10-byte mov DWORD PTR ds:0x10002000, 0x10003000 with reloc mask covering disp+imm
+        raw_reloc = bytes.fromhex("c7050020001000300010")
+        insns_reloc = try_match.disassemble_bytes(raw_reloc, 0x10001000, mask=set(range(2, 10)))
+        self.assertEqual(len(insns_reloc), 1)
+        self.assertEqual(len(insns_reloc[0].raw), 10)
+        self.assertIn("<REL>", insns_reloc[0].masked_text)
+
 
 if __name__ == "__main__":
     unittest.main()

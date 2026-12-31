@@ -74,53 +74,60 @@ static inline float InverseLength(float square) {
     return scale * (1.5f - half * scale * scale);
 }
 
-static inline void NormalizeHorizontal(float* v, int component) {
-    float scale = InverseLength(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
+static inline void Normalize3(float* v) {
+    float scale = InverseLength(v[2]*v[2] + v[1]*v[1] + v[0]*v[0]);
     if (scale != 0) {
-    if (component != -1) *(volatile float*)&v[2] = 0;
         v[0] *= scale;
-        if (component == 0) *(volatile float*)&v[1] = v[1] * scale; else v[1] *= scale;
-        if (component == -1) v[2] *= scale;
+        v[1] *= scale;
+        v[2] *= scale;
     }
 }
 
-static inline float NormalizeAndGetLength(float* v, int component) {
-    float length = FastRoot(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
+static inline float Normalize3Len(float* v) {
+    float length = FastRoot(v[2]*v[2] + v[1]*v[1] + v[0]*v[0]);
     if (length == 0) return 0;
     float inv = 1.0f / length;
-    if (component != -1) *(volatile float*)&v[2] = 0;
     v[0] *= inv;
-    if (component == 0) *(volatile float*)&v[1] = v[1] * inv; else v[1] *= inv;
-    
+    v[1] *= inv;
+    v[2] *= inv;
     return length;
 }
 
-#define TRY_DROP(axis, sign, threshold) \
-    point[axis] += sign * 40; \
-    *(volatile float*)&toGoal[2] = 0; \
+static inline float Dot3(const float* a, const float* b) {
+    return a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+}
+
+#define TRY_DROP_D(dx, dy, threshold) \
+    float dir[3] = { dx, dy, 0 }; \
+    point[0] += dx * 40; point[1] += dy * 40; \
+    toGoal[2] = 0; \
     toGoal[0] = points[0][0] - point[0]; \
     toGoal[1] = points[0][1] - point[1]; \
-    NormalizeHorizontal(toGoal, axis); \
-    alignment = toGoal[axis] * sign; \
-    if (alignment < -0.1) continue; \
-    Subtract(outward, point, ledge->origin); \
-    *(volatile float*)&outward[2] = 0; \
-    length = NormalizeAndGetLength(outward, axis); \
-    if (length < 64) { \
-        alignment *= outward[axis] * sign; \
-        if (alignment < -0.1) continue; \
-        CopyPoint(nearPoint, point); \
-        haveNear = true; \
-        continue; \
-    } \
-    alignment *= outward[axis] * sign; \
-    if (alignment < threshold) continue; \
-    if (alignment > 0.75) { \
-        CopyPoint(chosen, point); \
-        best = 1; \
-        break; \
-    } \
-    if (alignment > best) { best = alignment; CopyPoint(chosen, point); }
+    Normalize3(toGoal); \
+    alignment = Dot3(toGoal, dir); \
+    if (alignment >= -0.1) { \
+        outward[0] = point[0] - ledge->origin[0]; \
+        outward[1] = point[1] - ledge->origin[1]; \
+        outward[2] = 0; \
+        length = Normalize3Len(outward); \
+        if (length < 64) { \
+            float d = Dot3(outward, dir); alignment *= d; \
+            if (alignment >= -0.1) { \
+                CopyPoint(nearPoint, point); \
+                haveNear = true; \
+            } \
+        } else { \
+            float d = Dot3(outward, dir); alignment *= d; \
+            if (alignment >= threshold) { \
+                if (alignment > 0.75) { \
+                    CopyPoint(chosen, point); \
+                    best = 1; \
+                    break; \
+                } \
+                if (alignment > best) { best = alignment; CopyPoint(chosen, point); } \
+            } \
+        } \
+    }
 
 bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode** targets,
                                        int count, CNavPathState* out) {
@@ -187,7 +194,7 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
                     if (square < 400) break;
                 }
             }
-            if (index < 0) {
+            if (index == -1) {
                 ledge->dropScore = 100000000;
                 continue;
             }
@@ -199,39 +206,38 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
                 GetEnvironmentPoint(ledge, i, point);
                 float alignment, length;
                 int side = flags & 0xc0;
-                if (!side) { TRY_DROP(0, 1, -0.1); }
-                else if (side == 0x40) { TRY_DROP(0, -1, 0.2); }
-                else if (side == 0x80) { TRY_DROP(1, 1, -0.1); }
-                else if (side == 0xc0) { TRY_DROP(1, -1, -0.1); }
+                if (!side) { TRY_DROP_D(1, 0, -0.1); }
+                else if (side == 0x40) { TRY_DROP_D(-1, 0, 0.2); }
+                else if (side == 0x80) { TRY_DROP_D(0, 1, -0.1); }
+                else if (side == 0xc0) { TRY_DROP_D(0, -1, -0.1); }
                 else continue;
             }
             if (best < 0 && haveNear) {
                 CopyPoint(chosen, nearPoint);
                 best = 1;
             }
-            else if (best <= 0) {
-                ledge->dropScore = 100000000;
-                if (attempt >= n) break;
-                continue;
+            if (best > 0) {
+                ++g_nWaypoint_search_gen;
+                approach.count = 0;
+                owner->currentWaypoint->searchHops = 0;
+                owner->currentWaypoint->searchGeneration = g_nWaypoint_search_gen;
+                owner->currentWaypoint->predecessor = 0;
+                owner->currentWaypoint->searchDepth = 0;
+                if (!g_cvar_ai_fasttrace.integerValue)
+                    SearchWaypointPathRecursive(owner->currentWaypoint, &ledge, 1, 0, 0, &approach, 0);
+                else
+                    FindReachableWaypointsForTargetList(owner->currentWaypoint, &ledge, 1, 0, 0, &approach, 0);
+                if (!approach.count) {
+                    ledge->dropScore = 100000000;
+                    continue;
+                }
+                approach.targets[approach.count - 1].type = 0;
+                approach.targets[approach.count - 1].subIndex = index;
+                CopyPoint(point, chosen);
+                break;
             }
-            ++g_nWaypoint_search_gen;
-            approach.count = 0;
-            owner->currentWaypoint->searchHops = 0;
-            owner->currentWaypoint->searchGeneration = g_nWaypoint_search_gen;
-            owner->currentWaypoint->predecessor = 0;
-            owner->currentWaypoint->searchDepth = 0;
-            if (!g_cvar_ai_fasttrace.integerValue)
-                SearchWaypointPathRecursive(owner->currentWaypoint, &ledge, 1, 0, 0, &approach, 0);
-            else
-                FindReachableWaypointsForTargetList(owner->currentWaypoint, &ledge, 1, 0, 0, &approach, 0);
-            if (!approach.count) {
-                ledge->dropScore = 100000000;
-                continue;
-            }
-            approach.targets[approach.count - 1].type = 0;
-            approach.targets[approach.count - 1].subIndex = index;
-            CopyPoint(point, chosen);
-            break;
+            ledge->dropScore = 100000000;
+            if (attempt >= n) break;
         }
         if (best < 0) return false;
         point[2] -= 16;
@@ -249,13 +255,19 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
         targets[0]->CollectReachableWaypointsBFS(visited, 256, 10);
         landingGeneration = g_nWaypoint_search_gen;
         float velocity[3], start[3];
-        if (approach.count >= 2)
-            Subtract(velocity, point, approach.targets[approach.count - 2].node->origin);
-        else if (approach.count >= 1)
-            Subtract(velocity, point, approach.targets[approach.count - 1].node->origin);
-        else velocity[0] = velocity[1] = velocity[2] = 0;
+        if (approach.count >= 2) {
+            CWaypointNode* prev = approach.targets[approach.count - 2].node;
+            velocity[0] = point[0] - prev->origin[0];
+            velocity[1] = point[1] - prev->origin[1];
+            velocity[2] = point[2] - prev->origin[2];
+        } else if (approach.count >= 1) {
+            CWaypointNode* prev = approach.targets[approach.count - 1].node;
+            velocity[0] = point[0] - prev->origin[0];
+            velocity[1] = point[1] - prev->origin[1];
+            velocity[2] = point[2] - prev->origin[2];
+        } else velocity[0] = velocity[1] = velocity[2] = 0;
         velocity[2] = 0;
-        NormalizeHorizontal(velocity, -1);
+        Normalize3(velocity);
         start[0] = point[0] + velocity[0] * 32;
         start[1] = point[1] + velocity[1] * 32;
         start[2] = point[2] + velocity[2] * 32;
@@ -275,26 +287,25 @@ retryLanding:
             float limit = (owner->health - 20) * 0.5;
             if (limit < 0) limit = 0;
             if (g_sBotWaypointGraph.sampleCount <= 0) return false;
-            for (i = 0; i < g_sBotWaypointGraph.sampleCount; ++i) {
-                float vz = g_sBotWaypointGraph.trajectory[i].velocity[2];
+            for (int si = 0; si < g_sBotWaypointGraph.sampleCount; ++si) {
+                float vz = g_sBotWaypointGraph.trajectory[si].velocity[2];
                 int tactical = g_pServer_game_rules->settings->tactical;
                 float damage = CalculateFallDamageFromSpeed(vz, tactical);
-                const volatile float& loss = damage;
-                if (loss > limit) break;
-                if (g_sBotWaypointGraph.trajectory[i].candidateCount <= 0) continue;
-                for (int j = 0; j < g_sBotWaypointGraph.trajectory[i].candidateCount; ++j) {
+                if (damage > limit) break;
+                if (g_sBotWaypointGraph.trajectory[si].candidateCount <= 0) continue;
+                for (int j = 0; j < g_sBotWaypointGraph.trajectory[si].candidateCount; ++j) {
                     if (!g_sBotWaypointGraph.CheckWaypointLineOfSightToPoint(
-                            g_sBotWaypointGraph.trajectory[i].candidates[j]->origin, 0, 0)) continue;
+                            g_sBotWaypointGraph.trajectory[si].candidates[j]->origin, 0, 0)) continue;
                     if (!fallback) {
-                        fallback = g_sBotWaypointGraph.trajectory[i].candidates[j];
+                        fallback = g_sBotWaypointGraph.trajectory[si].candidates[j];
                         if (fallback->searchGeneration == generation) fallback = 0;
                     }
-                    CWaypointNode* node = g_sBotWaypointGraph.trajectory[i].candidates[j];
-                    node->landingScore = g_sBotWaypointGraph.trajectory[i].velocity[2];
-                    if (g_sBotWaypointGraph.trajectory[i].velocity[2] < landingVelocity)
+                    CWaypointNode* node = g_sBotWaypointGraph.trajectory[si].candidates[j];
+                    node->landingScore = g_sBotWaypointGraph.trajectory[si].velocity[2];
+                    if (g_sBotWaypointGraph.trajectory[si].velocity[2] < landingVelocity)
                         node->landingScore -= 100;
                     if (node->searchGeneration == landingGeneration) node->landingScore += 400;
-                    node->landingScore -= Distance(g_sBotWaypointGraph.trajectory[i].position, node->origin) / i * 5;
+                    node->landingScore -= Distance(g_sBotWaypointGraph.trajectory[si].position, node->origin) / si * 5;
                     if (node->poiType == 7) node->landingScore -= 200;
                     if (node == owner->currentWaypoint) node->landingScore -= 1900;
                     if (!node->neighborCount) node->landingScore -= 2000;
@@ -306,12 +317,14 @@ retryLanding:
                         node->landingScore -= node->radius * node->radius / (node->envPointCount + 1);
                     }
                     int k, m;
+                    bool replace;
                     if (found >= 4) {
                         if (landings[3]->landingScore < node->landingScore) {
-                        for (k = 0; k < 4; ++k)
-                            if (landings[k]->landingScore < node->landingScore) break;
-                        for (m = 2; m >= k; --m) landings[m + 1] = landings[m];
-                        landings[k] = node;
+                            for (k = 0; k < 4; ++k)
+                                if (landings[k]->landingScore < node->landingScore) break;
+                            replace = true;
+                        } else {
+                            replace = false;
                         }
                     } else {
                         for (k = 0; k < found; ++k)
@@ -319,6 +332,11 @@ retryLanding:
                         for (m = found - 1; m >= k; --m) landings[m + 1] = landings[m];
                         landings[k] = node;
                         ++found;
+                        replace = false;
+                    }
+                    if (replace) {
+                        for (m = 2; m >= k; --m) landings[m + 1] = landings[m];
+                        landings[k] = node;
                     }
                 }
             }

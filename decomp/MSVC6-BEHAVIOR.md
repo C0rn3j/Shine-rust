@@ -125,6 +125,9 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 - **By-value args with empty destructors**: under `/GX`, empty destructors still emit unwind handlers (`smd_util.cpp`).
 - **Reference parameters prevent hoisting**: passing each counter by reference keeps its load after the preceding call (`scene_status.cpp`).
 - **Signed/unsigned comparison & struct assignment**: `32`-byte SMD vertex copy emits 7 dwords leaving the 8th untouched (`smd_util.cpp`).
+- **`double inv = 1.0f / length;` vs `float inv = 1.0f / length;` in vector normalization**: in VC6 SP4 `/O2 /G5`, declaring `double inv = 1.0f / length;` still emits `fld DWORD PTR 1.0f; fdiv [len]`, but forces `v[i] *= inv;` to emit `fld [v0]; fmul st, st(1); fstp [v0]; ...; fstp st(0)` instead of `fld st(0); fmul [v0]; fstp [v0]; ...; fmul [v2]; fstp [v2]` (verified in `UpdateBotMovementAndAimControls` `ideal_bot_aim_exact_size_wip.cpp` at `side`, RJ `correction`, `outgoing`, and `incoming`, cutting structural diffs by ~60 insns).
+- **Struct-pointer helper vs `const float*` parameter for 3-float copies**: passing a `const float*` parameter (e.g. `Copy3(target, e->origin)`) forces `add reg, 0x1c` before indexed reads (`[reg]`, `[reg+4]`, `[reg+8]`), whereas passing the enclosing struct pointer (`CopyEnt(float* out, CEntity* e)`) reads `[reg+0x1c]`, `[reg+0x20]`, `[reg+0x24]` directly with zero `add` (verified in `UpdateBotMovementAndAimControls` `switch (mainObjective->moveTo)`).
+- **`cross_jump_into_fallthrough.c` vs `cross_jump_pair.c` in `/O2`**: per `MSVC6-decomp/c2/postopt/`, `cross_jump_into_fallthrough` stops immediately at any conditional branch when `g_opt_favor_speed != 0` (`(cond_cells != 0 || op == 0x18b) && g_opt_favor_speed != 0`), and `cross_jump_pair` swaps `j1`/`j2` (`*swapped = 1`) when `pcVar6` is an unconditional `jmp` (explaining why `c40` failed to merge into `c80` in `FindBotLedgeDropPath`'s `TRY_DROP_D`).
 
 ---
 
