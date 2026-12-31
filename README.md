@@ -24,7 +24,7 @@
 
 Hired Team: Trial Gold (2001) is a game from my childhood - I didn't want it to be lost to the ether.
 
-The game can be compared to Quake III Arena, mostly because New Media Generation (НЬЮ МЕДИА ДЖЕНЕРЕЙШН) seems to have stolen Q3 GPL'd [source code](https://github.com/id-Software/Quake-III-Arena) and based their Shine engine off that.
+The game can be compared to Quake III Arena and Unreal Engine v1, just like the promotional materials for their "custom in-house engine say", mostly because New Media Generation (НЬЮ МЕДИА ДЖЕНЕРЕЙШН) seems to have stolen from Q2, Q3, and UE1, basing their Shine Engine off that.
 
 The engine was only ever used for Hired Team - even though it was attempted to be licensed for Painkiller, though unsurprisingly they noticed that it's ["suspiciously similar to Quake 3 engine"](https://www.theastronauts.com/2014/08/ten-things-didnt-know-painkiller/) when they tried working with it.
 
