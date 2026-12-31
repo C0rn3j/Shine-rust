@@ -534,16 +534,10 @@ where
         let mut best_dir: Option<[f32; 2]> = None;
         let mut fb_score = -1.0f32;
         let mut fb_dir: Option<[f32; 2]> = None;
-        let mut unprobed_best = -1.0f32;
-        let mut unprobed_dir = desired;
         for u in axes {
             let du = dot2(desired, u);
             let mag = du.abs();
             let primary = if du >= 0.0 { u } else { [-u[0], -u[1]] };
-            if mag > unprobed_best {
-                unprobed_best = mag;
-                unprobed_dir = primary;
-            }
             if mag > best_score {
                 if airborne || step_supported(primary) {
                     best_score = mag;
@@ -557,7 +551,7 @@ where
                 }
             }
         }
-        return best_dir.or(fb_dir).unwrap_or(unprobed_dir);
+        return best_dir.or(fb_dir).unwrap_or([0.0, 0.0]);
     }
 
     let mut best_score = -1.0f32;
@@ -588,9 +582,7 @@ where
             }
         }
     }
-    best_dir.or(fb_dir).unwrap_or_else(|| {
-        og_select_8way_move_wish(yaw_deg, desired_xy, vel, airborne, slow_mode, pl_accelerate)
-    })
+    best_dir.or(fb_dir).unwrap_or([0.0, 0.0])
 }
 
 /// Exact OG `CIdealWorld::UpdateBotMovementAndAimControls` (`0x100ce580:1118-1635`)

@@ -976,7 +976,7 @@ fn per_bot_item_goal_scores_match_og_baster_and_lr300_logs() {
         |cand| !(cand[0].abs() < 0.1 && cand[1] > 0.9),
     );
     assert!((w_drift[0] - (-s2)).abs() < 1e-4 && (w_drift[1] - s2).abs() < 1e-4);
-    // All-unsupported fallback returns non-zero unprobed wish (never [0.0, 0.0]).
+    // All-unsupported fallback emits zero movement wish (matches OG `ideal_bot_aim_wip.cpp:749-769`).
     let w_all_bad = og_select_8way_move_wish_with_step_probe(
         0.0,
         [1.0, 0.0],
@@ -986,7 +986,7 @@ fn per_bot_item_goal_scores_match_og_baster_and_lr300_logs() {
         10.0,
         |_| false,
     );
-    assert!(w_all_bad[0].hypot(w_all_bad[1]) > 0.9);
+    assert_eq!(w_all_bad, [0.0, 0.0]);
     // `R_*_BaseOrgCtrl` airborne suppression (`0x1007a100`/`0x10080620`/`0x1008c500`).
     assert!((base_org_ctrl_airborne_item_penalty(BotItemPersona::Baster, true) - (-20_000.0)).abs() < 1e-3);
     assert!((base_org_ctrl_airborne_item_penalty(BotItemPersona::Lr300, true) - (-20_000.0)).abs() < 1e-3);
@@ -1603,4 +1603,31 @@ fn og_stay_if_ahead_hole_matches_ideal_bot_steering() {
     );
     assert!(v_left[1] < -10.0, "expected right (-Y) steer, got {v_left:?}");
     assert!((v_left[0].hypot(v_left[1]) - 60.0).abs() < 1e-2);
+}
+
+#[test]
+fn og_select_8way_move_wish_with_step_probe_returns_zero_when_all_unsupported() {
+    // Low-speed / aligned branch: when every candidate step is rejected, OG emits [0, 0].
+    let wish_aligned = og_select_8way_move_wish_with_step_probe(
+        0.0,
+        [1.0, 0.0],
+        [0.0, 0.0, 0.0],
+        false,
+        false,
+        10.0,
+        |_| false,
+    );
+    assert_eq!(wish_aligned, [0.0, 0.0]);
+
+    // Drift-cancellation branch (speed > 64 u/s, velocity deviated from desired_xy).
+    let wish_drift = og_select_8way_move_wish_with_step_probe(
+        0.0,
+        [1.0, 0.0],
+        [0.0, 200.0, 0.0],
+        false,
+        false,
+        10.0,
+        |_| false,
+    );
+    assert_eq!(wish_drift, [0.0, 0.0]);
 }
