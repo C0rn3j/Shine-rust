@@ -24,17 +24,39 @@ jobs:
             platform: linux-x86_64
             container: archlinux/archlinux:base-devel
             binary: stxtool
+          - os: ubuntu-24.04-arm
+            platform: linux-aarch64
+            container: debian:trixie
+            binary: stxtool
           - os: windows-latest
             platform: windows-x86_64
+            binary: stxtool.exe
+          - os: windows-11-arm
+            platform: windows-aarch64
             binary: stxtool.exe
     steps:
       - uses: actions/checkout@v7
 
       # stxtool uses the launcher's format readers, so the linker needs
       # the native libraries even though the CLI doesn't initialize them.
-      - name: Install Linux build dependencies
-        if: runner.os == 'Linux'
+      - name: Install Linux build dependencies (Arch)
+        if: matrix.platform == 'linux-x86_64'
         run: pacman -Syu --noconfirm --needed rust sdl3 dav1d opus
+
+      - name: Install Linux build dependencies (Debian)
+        if: matrix.platform == 'linux-aarch64'
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential ca-certificates curl git rustup \
+            libsdl3-dev libdav1d-dev libopus-dev libgl-dev
+          rustup default stable
+
+      - name: Select stable Rust (Windows arm64)
+        if: matrix.platform == 'windows-aarch64'
+        run: |
+          rustup toolchain install stable --profile minimal --target aarch64-pc-windows-msvc
+          rustup default stable
 
       - name: Build release executable
         run: cargo build --locked --release --bin stxtool

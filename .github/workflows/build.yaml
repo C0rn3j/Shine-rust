@@ -10,15 +10,35 @@ permissions:
 
 jobs:
   linux-native:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     container:
-      image: archlinux/archlinux:base-devel
+      image: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            container: archlinux/archlinux:base-devel
+            platform: linux-x86_64
+          - os: ubuntu-24.04-arm
+            container: debian:trixie
+            platform: linux-aarch64
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Install native dependencies
+      - name: Install native dependencies (Arch)
+        if: matrix.platform == 'linux-x86_64'
         run: pacman -Syu --noconfirm --needed rust sdl3 dav1d opus
+
+      - name: Install native dependencies (Debian)
+        if: matrix.platform == 'linux-aarch64'
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential ca-certificates curl git rustup \
+            libsdl3-dev libdav1d-dev libopus-dev libgl-dev
+          rustup default stable
 
       - name: Test portable library
         run: cargo test --locked -p shine-launcher --lib
@@ -29,7 +49,7 @@ jobs:
       - name: Upload Linux executable
         uses: actions/upload-artifact@v7
         with:
-          name: ShineNative-linux-x86_64
+          name: ShineNative-${{ matrix.platform }}
           path: target/release/ShineNative
           if-no-files-found: error
 
@@ -80,5 +100,37 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.binary }}-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+  windows-arm64:
+    runs-on: windows-11-arm
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Select stable Rust
+        run: rustup toolchain install stable --profile minimal --target aarch64-pc-windows-msvc
+
+      - name: Build Windows ARM64 executable
+        run: cargo +stable build --locked --release --target aarch64-pc-windows-msvc --bin ShineNative
+
+      - name: Stage Windows ARM64 artifact and SDL3 runtime
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/aarch64-pc-windows-msvc/release/ShineNative.exe dist/
+          Invoke-WebRequest -Uri 'https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22-win32-arm64.zip' -OutFile "$env:RUNNER_TEMP\SDL3.zip"
+          $hash = (Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\SDL3.zip").Hash.ToLower()
+          if ($hash -ne 'a3daabbd35969c97dc2c684024bf0e21eb1f8692eac59f7032d48607d8b9cb0b') { throw "SHA256 mismatch: $hash" }
+          Expand-Archive -Path "$env:RUNNER_TEMP\SDL3.zip" -DestinationPath "$env:RUNNER_TEMP\SDL3" -Force
+          Copy-Item "$env:RUNNER_TEMP\SDL3\SDL3.dll" dist/SDL3.dll
+          Copy-Item "$env:RUNNER_TEMP\SDL3\LICENSE.txt" dist/SDL3-LICENSE.txt
+          if (-not (Test-Path dist/SDL3.dll) -or (Get-Item dist/SDL3.dll).Length -eq 0) { throw "SDL3.dll missing or empty" }
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v7
+        with:
+          name: ShineNative-aarch64-pc-windows-msvc
           path: dist/
           if-no-files-found: error
