@@ -2681,3 +2681,118 @@ fn legacy_10hz_bot_cmd_latching_and_first_press_fraction() {
         map.bots[0].ai.cmd_think_timer
     );
 }
+
+#[test]
+fn og_change_by_point_and_jump_redirects_horizontal_velocity() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+        return;
+    };
+    let data = std::path::Path::new(&data);
+    let mut map = load_slv_map("tmm_dom", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 n=LR300").unwrap(),
+    ];
+    map.spawn_bot_previews(data, &roster, false, |_| None);
+    let mut bot = map.bots.remove(0);
+    // Use LR300's open-sky DOM spawn (-1024, 192, -208) instead of DM spawn (704, -2496, 128)
+    // which has a 64u ceiling at z=192.
+    bot.feet = [-1024.0, 192.0, -200.0];
+    bot.velocity = [0.0; 3];
+    bot.on_ground = false;
+    for _ in 0..30 {
+        map.step_player_with_actors(
+            &mut bot.feet,
+            &mut bot.velocity,
+            &mut bot.on_ground,
+            [0.0; 2],
+            false,
+            false,
+            0.0,
+            0.05,
+            &[],
+            &mut 0.0,
+            &mut 0.0,
+        );
+        if bot.on_ground {
+            break;
+        }
+    }
+    assert!(bot.on_ground, "test bot failed to land on floor");
+    let spawn_feet = bot.feet;
+    let jp = [spawn_feet[0], spawn_feet[1], spawn_feet[2] + 30.0];
+    let next_wp = [spawn_feet[0] - 48.0, spawn_feet[1] - 289.5, spawn_feet[2] - 2.0];
+    let jdx = next_wp[0] - jp[0];
+    let jdy = next_wp[1] - jp[1];
+    let jlen = jdx.hypot(jdy);
+    let expected_dir = [jdx / jlen, jdy / jlen];
+
+    // Start on solid flat spawn floor with perpendicular eastward incoming velocity (+220, 0).
+    bot.velocity = [220.0, 0.0, 0.0];
+    bot.on_ground = true;
+    bot.active_nav_path = vec![jp, next_wp];
+    bot.nav_path_cursor = 0;
+    bot.nav_path_target = Some(next_wp);
+    bot.ai.nav_jump_point = Some(jp);
+    bot.ai.spawn_boot_initialized = true;
+    bot.ai.spawn_boot_timer = 0.0;
+    let mut snapshot = vec![(bot.feet, true, Some(b"2".to_vec()))];
+    let ctx = super::super::sim_bots::BotTickCtx {
+        humans: &[],
+        team_game: false,
+        impossible: false,
+        dt: 0.05,
+        ctf: None,
+        rules: &WeaponRulesOverrides::default(),
+        active_projectiles: &[],
+        now: 1.0,
+        ladder_nodes: Vec::new(),
+        threats: std::cell::OnceCell::new(),
+        snapshot_vel: vec![(bot.velocity, true)],
+        snapshot_yaw: vec![bot.yaw],
+        snapshot_combat: vec![(bot.health, None, 0)],
+        snapshot_weapons: vec![(bot.active_weapon, bot.owned_weapons, bot.ammo)],
+        ctf_actors: Vec::new(),
+        ee_outputs: Vec::new(),
+    };
+    let combat = super::super::sim_bots::BotCombatOutcome {
+        dom_escort_owner: None,
+        dom_escort_owner_id: None,
+        dom_is_points_defender: false,
+        dom_is_other_attacker: false,
+        dom_is_attack_enemy_points: false,
+        dom_defend_points: [None, None],
+        bot_landing_active: false,
+        bot_ctf_role_info: None,
+        player_targeting_me: false,
+        visible_enemies: Vec::new(),
+        selected: None,
+        wish: [1.0, 0.0],
+        trace_wp: Some(jp),
+    };
+    let mut out = super::super::sim_bots::BotTickOut::default();
+    let _guard = crate::engine::bot_logic::ScopedLegacyOgBugs::enter(true);
+    map.step_bot_physics_and_watchdogs(
+        0,
+        &mut bot,
+        0,
+        &ctx,
+        &mut snapshot,
+        &combat,
+        false,
+        false,
+        "",
+        "none",
+        "DOM_OB_Check_Point",
+        Some(next_wp),
+        &mut out,
+    );
+    assert!(!bot.on_ground && bot.velocity[2] > 100.0, "expected jump launch, vel={:?}", bot.velocity);
+    let hspd = bot.velocity[0].hypot(bot.velocity[1]);
+    let dot = (bot.velocity[0] * expected_dir[0] + bot.velocity[1] * expected_dir[1]) / hspd.max(1e-4);
+    assert!(
+        dot > 0.99 && (hspd - map.movement.max_speed).abs() < 20.0,
+        "expected launch velocity along {expected_dir:?} * {} u/s, got {:?}",
+        map.movement.max_speed,
+        bot.velocity
+    );
+}

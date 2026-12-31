@@ -492,14 +492,27 @@ impl MapWorld {
                     }
                 }
             }
-            // Jump-path edge launch (`FindBotJumpPathToTarget` `0x100e0500`).
+            // Jump-path edge launch (`FindBotJumpPathToTarget` `0x100e0500`, `ideal_bot_step_wip.cpp:768-792`).
             if !ee_out.disallow_jump
                 && bot.on_ground
                 && let Some(jp) = bot.ai.nav_jump_point
                 && bot.nav_path_cursor + 1 < bot.active_nav_path.len()
+                && bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
+                    (wp[0] - jp[0]).hypot(wp[1] - jp[1]) < 8.0 && (wp[2] - jp[2]).abs() < 8.0
+                })
                 && (jp[0] - bot.feet[0]).hypot(jp[1] - bot.feet[1]) <= 40.0
                 && ((jp[2] - 30.0) - bot.feet[2]).abs() <= 32.0
             {
+                let next_wp = self.live_waypoint_position(bot.active_nav_path[bot.nav_path_cursor + 1]);
+                let jdx = next_wp[0] - jp[0];
+                let jdy = next_wp[1] - jp[1];
+                let jlen = jdx.hypot(jdy);
+                if jlen > 1e-4 {
+                    let jdir = [jdx / jlen, jdy / jlen];
+                    bot.velocity[0] = jdir[0] * self.movement.max_speed;
+                    bot.velocity[1] = jdir[1] * self.movement.max_speed;
+                    wish = jdir;
+                }
                 ee_jump = true;
             }
             // Unstuck jump when blocked laterally on flat ground.
@@ -786,7 +799,7 @@ impl MapWorld {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn step_bot_physics_and_watchdogs(
+    pub(in crate::frontend::map_view) fn step_bot_physics_and_watchdogs(
         &mut self,
         index: usize,
         bot: &mut BotActor,
@@ -1091,15 +1104,31 @@ impl MapWorld {
                     bot_jump = true;
                 }
             }
-            // Exact OG `FindBotJumpPathToTarget` (`0x100e0500`) launch trigger: jump when
-            // reaching the `CHANGE_BY_POINT_AND_JUMP` edge position with a subsequent waypoint.
+            // Exact OG `FindBotJumpPathToTarget` (`0x100e0500`) launch trigger + `StepBotNavigationPath`
+            // `case Jump:` (`ideal_bot_step_wip.cpp:768-792`): redirect horizontal velocity along
+            // `normalize_xy(next_wp - jp) * max_speed` when launching the jump edge.
+            let mut jump_launch = false;
             if bot.on_ground
                 && let Some(jp) = bot.ai.nav_jump_point
                 && bot.nav_path_cursor + 1 < bot.active_nav_path.len()
+                && bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
+                    (wp[0] - jp[0]).hypot(wp[1] - jp[1]) < 8.0 && (wp[2] - jp[2]).abs() < 8.0
+                })
                 && (jp[0] - bot.feet[0]).hypot(jp[1] - bot.feet[1]) <= 40.0
                 && ((jp[2] - 30.0) - bot.feet[2]).abs() <= 32.0
             {
+                let next_wp = self.live_waypoint_position(bot.active_nav_path[bot.nav_path_cursor + 1]);
+                let jdx = next_wp[0] - jp[0];
+                let jdy = next_wp[1] - jp[1];
+                let jlen = jdx.hypot(jdy);
+                if jlen > 1e-4 {
+                    let jdir = [jdx / jlen, jdy / jlen];
+                    bot.velocity[0] = jdir[0] * self.movement.max_speed;
+                    bot.velocity[1] = jdir[1] * self.movement.max_speed;
+                    wish = jdir;
+                }
                 bot_jump = true;
+                jump_launch = true;
             }
             if bot.on_ground
                 && !on_ladder_now
@@ -1337,6 +1366,7 @@ impl MapWorld {
                 if !bot.ai.cmd_latched
                     || target_changed
                     || stop_state_changed
+                    || jump_launch
                     || bot.ai.cmd_think_timer <= 1e-4
                 {
                     let move_bits = if wish == [0.0, 0.0] {
@@ -1384,6 +1414,7 @@ impl MapWorld {
                     bot.ai.cmd_think_timer = if first_latch
                         || target_changed
                         || stop_state_changed
+                        || jump_launch
                         || bot.ai.cmd_think_timer <= -0.1
                     {
                         0.1
