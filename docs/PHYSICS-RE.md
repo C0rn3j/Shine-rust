@@ -74,6 +74,31 @@ represent only the minimum extent seen here. The trace's +0x30 value is copied
 from the hit brush's contents mask, which is tested against the trace mask
 before the clipping routine is called.
 
+### Texture-dependent brush hits across builds
+
+For `0x00800000` surfaces and a trace radius below 10, the
+[Gold brush routine](../decomp/src/ShineEng/wip/world_trace_brush_wip.cpp)
+can sample a material's alpha buffer. It projects the entry point onto the
+texture axes, wraps normalized coordinates with `u - floor(u)`, and sums
+bytes in an inclusive square of integer radius `r`. The inner loop accepts
+early above 120; after scanning, only sums below 120 pass through. Exactly
+120 therefore counts as a hit. These are static observations.
+
+| DLL (PE timestamp date) | Early / final comparisons (VA) | Upper edge correction |
+|---|---|---|
+| `Shine-DLLs/2000-07-10/ShineEng.dll` | `100dcddf` / `100dcdfe` | extent minus coordinate (`100dcda5`, `100dcdc5`) |
+| `NMG-archive/Trial-LT/Bin/ShineEng.dll` (2000-10-19) | `100f3231` / `100f3254` | extent minus coordinate (`100f31f7`, `100f3217`) |
+| `Bin/ShineEng.dll` (2001-11-16) | `1012a10b` / `1012a12e` | coordinate minus extent (`1012a0cd`, `1012a0f3`) |
+
+Two precedents illustrate different parts of the technique. Descent's
+[weapon physics](https://github.com/videogamepreservation/descent/blob/master/MAIN/PHYSICS.C#L736)
+uses [one palette index at the impact point](https://github.com/videogamepreservation/descent/blob/master/MAIN/FVI.C#L1430).
+Quake III's [offline light tracer](https://github.com/id-Software/Quake-III-Arena/blob/master/q3map/light_trace.c#L446)
+uses the same dot-plus-offset and fractional wrapping pattern for normalized
+UVs, then tests one alpha byte against 128. Neither establishes the origin
+of Shine's neighborhood scan. The July 2000 build already has the cutoff
+(`100dcbe8`, float at `101020f4`) and both comparisons against 120.
+
 ## Renderer follow-up: model hit and plane direction
 
 The renderer supplying the model objects is loaded by
