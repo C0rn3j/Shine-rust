@@ -176,35 +176,35 @@ python3 scripts/ai-benchmark.py --legacy-og-bugs
 
 ### Current Benchmark Baseline (`--duration 12.0 --dt 0.05 --rng const:16383`)
 
-- **Default mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 448.6u`**, **`lagMean = 256.6u`**.
-- **`--legacy-og-bugs` mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 349.5u`**, **`lagMean = 212.5u`**.
+- **Default mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 451.4u`**, **`lagMean = 256.2u`**.
+- **`--legacy-og-bugs` mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 328.1u`**, **`lagMean = 242.4u`**.
 
-| Scenario | Bot | OG/Nat | Default `mean_dPos` | `lagMean` | `lag` | `max_dPos` | `spd OG/N` | `postDiv` | `--legacy-og-bugs` `mean_dPos` | Legacy `lagMean` |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `enter_dm` | Baster | 239/240 | 1105.3u | 825.1u | +3.0s | 2296.1u | 197/296 | 4.7s | 995.1u | 733.1u |
-| `enter_dm` | LR300 | 239/240 | 330.0u | 240.9u | -0.7s | 1337.2u | 282/315 | 1.4s | 328.9u | 191.7u |
-| `Cross_dm` | Baster | 239/240 | 247.8u | 142.9u | +0.6s | 781.8u | 286/301 | 9.3s | 116.6u | 79.2u |
-| `Cross_dm` | LR300 | 239/240 | 285.3u | 203.0u | +1.0s | 584.7u | 191/246 | 1.4s | 264.5u | 260.4u |
-| `Requiem_tdm` | Baster | 239/240 | 373.7u | 308.4u | +2.0s | 718.7u | 174/263 | 1.4s | 181.5u | 170.5u |
-| `Requiem_tdm` | LR300 | 239/240 | 684.6u | 586.0u | +3.0s | 1231.0u | 106/226 | 1.4s | 684.2u | 586.0u |
-| `Orcstone_dm` | Baster | 239/220 | 726.8u | 697.5u | +3.0s | 1281.4u | 126/273 | 1.4s | 237.8u | 211.7u |
-| `Orcstone_dm` | LR300 | 239/240 | 275.3u | 172.8u | +0.4s | 1264.9u | 259/282 | 1.4s | 255.6u | 194.2u |
-| `af_ctf` | Baster | 239/240 | 312.3u | 84.5u | +1.2s | 439.1u | 322/319 | none | 145.7u | 33.3u |
-| `af_ctf` | LR300 | 239/240 | 343.1u | 123.5u | +1.2s | 637.2u | 290/319 | none | 117.6u | 106.5u |
-| `dl_ctf_2v2` | KC | 477/480 | 345.5u | 180.9u | +2.1s | 601.1u | 188/260 | 1.4s | 342.6u | 262.8u |
-| `dl_ctf_2v2` | LR300 | 477/480 | 492.2u | 332.4u | +1.2s | 1223.2u | 217/271 | 1.7s | 511.5u | 288.5u |
-| `dl_ctf_2v2` | Ron | 477/480 | 398.7u | 101.0u | +2.2s | 643.6u | 238/276 | 1.4s | 303.5u | 278.4u |
-| `dl_ctf_2v2` | Paul | 477/480 | 305.0u | 127.6u | +1.4s | 484.8u | 274/300 | 1.7s | 273.9u | 92.9u |
-| `Guards_ctf_2v2` | KC | 477/480 | 334.6u | 219.0u | -2.3s | 696.8u | 249/290 | 1.4s | 246.3u | 134.8u |
-| `Guards_ctf_2v2` | LR300 | 477/480 | 477.1u | 87.5u | +2.2s | 975.9u | 242/295 | 1.7s | 504.8u | 117.9u |
-| `Guards_ctf_2v2` | Ron | 477/480 | 320.4u | 310.3u | +0.3s | 860.5u | 236/301 | 1.4s | 327.3u | 324.3u |
-| `Guards_ctf_2v2` | Paul | 477/480 | 403.7u | 101.8u | +2.1s | 689.4u | 231/203 | 1.7s | 307.7u | 74.4u |
-| `dem_dom` | Baster | 239/240 | 401.8u | 153.3u | +1.4s | 684.0u | 215/243 | 1.6s | 411.3u | 146.3u |
-| `dem_dom` | LR300 | 239/240 | 587.7u | 313.2u | +3.0s | 1242.2u | 118/234 | 7.6s | 373.2u | 266.1u |
-| `tmm_dom` | Baster | 239/240 | 558.6u | 96.9u | +2.4s | 813.2u | 247/319 | 1.7s | 339.0u | 51.9u |
-| `tmm_dom` | LR300 | 239/240 | 559.1u | 237.7u | +2.2s | 1312.7u | 239/268 | 1.6s | 420.1u | 70.2u |
+| Scenario | Bot | OG/Nat | Default `mean_dPos` | `lagMean` | `lag` | `max_dPos` | `spd OG/N` | `postDiv` | `--legacy-og-bugs` `mean_dPos` | Legacy `lagMean` | Legacy `lag` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `enter_dm` | Baster | 239/240 | 1100.0u | 815.4u | +3.0s | 2299.4u | 197/296 | 4.7s | 922.7u | 721.0u | +3.0s |
+| `enter_dm` | LR300 | 239/240 | 331.3u | 241.9u | -0.7s | 1337.2u | 282/320 | 1.4s | 657.1u | 527.1u | -1.1s |
+| `Cross_dm` | Baster | 239/240 | 247.8u | 142.9u | +0.6s | 781.8u | 286/301 | 9.3s | 90.9u | 90.9u | +0.0s |
+| `Cross_dm` | LR300 | 239/240 | 285.3u | 203.0u | +1.0s | 584.7u | 191/246 | 1.4s | 255.8u | 255.8u | +0.0s |
+| `Requiem_tdm` | Baster | 239/240 | 373.7u | 308.4u | +2.0s | 718.7u | 174/263 | 1.4s | 186.7u | 186.7u | +0.0s |
+| `Requiem_tdm` | LR300 | 239/240 | 684.6u | 586.0u | +3.0s | 1231.0u | 106/226 | 1.4s | 655.9u | 579.5u | +3.0s |
+| `Orcstone_dm` | Baster | 239/220 | 740.4u | 699.9u | +3.0s | 1395.0u | 126/272 | 1.4s | 160.3u | 159.0u | +0.1s |
+| `Orcstone_dm` | LR300 | 239/240 | 268.3u | 163.4u | +0.4s | 1253.8u | 259/286 | 1.4s | 212.9u | 189.6u | -0.1s |
+| `af_ctf` | Baster | 239/240 | 319.5u | 81.4u | +1.2s | 439.1u | 322/326 | none | 47.3u | 45.3u | -0.1s |
+| `af_ctf` | LR300 | 239/240 | 342.0u | 123.5u | +1.2s | 616.6u | 290/317 | none | 97.4u | 68.9u | +0.3s |
+| `dl_ctf_2v2` | KC | 477/480 | 335.9u | 180.9u | +2.1s | 548.0u | 188/249 | 1.4s | 333.6u | 265.5u | +1.8s |
+| `dl_ctf_2v2` | LR300 | 477/480 | 550.5u | 374.9u | +1.2s | 1382.9u | 217/285 | 1.7s | 578.5u | 379.0u | +1.1s |
+| `dl_ctf_2v2` | Ron | 477/480 | 398.7u | 101.0u | +2.2s | 643.6u | 238/276 | 1.4s | 296.5u | 271.0u | -0.8s |
+| `dl_ctf_2v2` | Paul | 477/480 | 306.2u | 86.9u | +1.4s | 484.6u | 274/294 | 1.7s | 192.4u | 168.4u | +0.7s |
+| `Guards_ctf_2v2` | KC | 477/480 | 334.6u | 219.0u | -2.3s | 696.8u | 249/290 | 1.4s | 192.3u | 123.5u | +0.7s |
+| `Guards_ctf_2v2` | LR300 | 477/480 | 477.1u | 87.5u | +2.2s | 975.9u | 242/295 | 1.7s | 459.1u | 106.0u | +2.8s |
+| `Guards_ctf_2v2` | Ron | 477/480 | 320.4u | 310.3u | +0.3s | 860.5u | 236/301 | 1.4s | 335.9u | 335.9u | +0.0s |
+| `Guards_ctf_2v2` | Paul | 477/480 | 403.7u | 101.8u | +2.1s | 689.4u | 231/203 | 1.7s | 178.1u | 88.2u | +0.7s |
+| `dem_dom` | Baster | 239/240 | 398.1u | 160.1u | +1.4s | 632.4u | 215/254 | 1.6s | 346.0u | 137.2u | +1.2s |
+| `dem_dom` | LR300 | 239/240 | 594.5u | 313.2u | +3.0s | 1257.6u | 118/234 | 7.6s | 343.9u | 270.2u | +2.4s |
+| `tmm_dom` | Baster | 239/240 | 558.6u | 96.9u | +2.4s | 813.2u | 247/319 | 1.7s | 147.1u | 147.1u | +0.0s |
+| `tmm_dom` | LR300 | 239/240 | 559.1u | 237.7u | +2.2s | 1312.7u | 239/268 | 1.6s | 528.2u | 217.8u | +1.9s |
 
-(Note: `Orcstone_dm Baster` OG/Nat is `239/219` in `--legacy-og-bugs` mode and `239/220` in default mode.)
+(Note: `Orcstone_dm Baster` OG/Nat is `239/220` in both modes.)
 
 ### Recently Landed Nav/Lift/Portal/Speed/Turn/Cadence Parity Fixes
 - **`ad22e369` (3-phase mover-link & frame-exit gating):** Fixed `compute_og_recursive_path_steps` to expand static neighbors, `func_door`-gated `mgmlink` entries, and `state != 1` `mgmframe` exits separately (`ideal_path_search.cpp:89-163`), added `MapWorld::mover_allows_waypoint_link` (`waypoint_graph_search.cpp:106-110`, `waypoint_helpers.cpp:375-400`), and routed ledge-drop/jump sub-searches through fasttrace + live mover checks. Eliminated the `Requiem_tdm` `bsod` bridge retraction pitfall (`Baster` legacy `1110.1u -> 258.8u`).
@@ -219,19 +219,24 @@ python3 scripts/ai-benchmark.py --legacy-og-bugs
 - **`93542745` (Re-latch 10 Hz `BotCmd` immediately on target/stop-state change under `--legacy-og-bugs`):** Matches `CIdealWorld::ThinkIdealWorldFrame` (`ideal_think.cpp:89-94`) running `RunIdealWorldSentences()` before `UpdateBotMovementAndAimControls()` in the same 10 Hz think frame. Fixed the `Cross_dm LR300` legacy bridge-edge oscillation (`590.4u -> 264.5u`, `lagMean` `578.3u -> 260.4u`), improved `Cross_dm Baster` legacy (`131.6u -> 116.6u`), and lowered `--legacy-og-bugs` overall `mean_dPos` **`399.4u -> 386.7u`** (`lagMean` **`252.6u -> 235.2u`**).
 - **`2e936726` (OG `mfStayIfAheadHole` velocity guard & partial-ground `TraceAndSlideBotStep` fallback):** Added pure `og_stay_if_ahead_hole_velocity` matching `CIdealWorld::UpdateBotAimAndMovementVectors` (`ideal_bot_steering.cpp:144-252`, called at 10 Hz via `stay_ahead_hole_timer`) plus the `partial_ground && on_ground` horizontal-slide-then-downward fallback in `TraceAndSlideBotStep` (`ideal_jump.cpp:197-214`). Lowered default overall `mean_dPos` **`479.8u -> 466.6u`** (`lagMean` **`274.0u -> 269.1u`**, `Guards_ctf_2v2 Paul` `602.7u -> 403.7u`, `dl_ctf_2v2 LR300` `578.9u -> 492.2u`) and `--legacy-og-bugs` **`386.7u -> 378.6u`** (`lagMean` **`235.2u -> 231.3u`**, `Guards_ctf_2v2 Paul` `436.1u -> 307.7u`, `af_ctf LR300` `144.2u -> 117.6u`).
 - **`093f2a49` (OG `DOM_ATTACK_ENEMY_POINTS_Think` 1.0s / `DOM_FREE_WALKER_Think` 1.5s cadence):** Only selects a new DOM control point and compares against `best_dom_score` when `dom_think_fired` is true (`ideal_assault_callbacks.cpp:3240, 3340-3452`), and wakes `OB_FindItem` within `<= 0.2s` when an active DOM point is captured (`GoKuda_Nito_Autorun` `0x100bef70` -> `FindItem_event_entry` `0x100b86b0`). Lowered `--legacy-og-bugs` overall `mean_dPos` **`378.6u -> 349.5u`** (`lagMean` **`231.3u -> 212.5u`**, `tmm_dom Baster` `788.8u -> 339.0u`, `lagMean` `306.6u -> 51.9u`, `tmm_dom LR300` `520.3u -> 420.1u`, `lagMean` `224.4u -> 70.2u`, `dem_dom LR300` `469.6u -> 373.2u`) and default **`466.6u -> 448.6u`** (`lagMean` **`269.1u -> 256.6u`**, `tmm_dom Baster` `844.5u -> 558.6u`, `lagMean` `329.7u -> 96.9u`).
+- **`0cd78fa9` (Zero wish when all step-probe candidates are rejected):** Matches `CIdealWorld::UpdateBotMovementAndAimControls` (`ideal_bot_aim_wip.cpp:749-769`): when `TraceAndSlideBotStep` rejects every candidate (`choice == -1 && fallback == -1`), emits `[0.0, 0.0]` instead of falling back to `unprobed_dir` or unprobed 8-way steering. Fixed `cross_dm_stair_climb_does_not_turn_into_railing_and_fall`; updated the outdated assertion in `per_bot_item_goal_scores_match_og_baster_and_lr300_logs`. Benchmarks: legacy `349.5u -> 349.3u` (`lagMean` `212.5u -> 212.6u`), default `448.6u -> 448.5u` (`lagMean` `256.6u -> 256.4u`).
+- **`a90eacda` (Deviation cooldown wish release & `160u` drop rejection):** Matches `OTHER_Deviation_Think` (`ai_other_deviation_wip.cpp:350-485`), `GL/RL_Deviation_Think` (`ideal_evasion.cpp:270-335`), and `EvaluateBotDeviationStepCost` (`ideal_actor_callbacks.cpp:1150`): rejects deviation jumps landing more than `160u` below takeoff origin and stops holding `wish` across the `0.3s` cooldown window so normal navigation steering runs in air and on landing. Fixed `af_ctf_baster_does_not_backpedal_via_deviation`; updated `shipped_map_deviation_checks_impacts_fuse_and_hazards`. Benchmarks: legacy `349.3u -> 350.9u` (`lagMean` `212.6u -> 217.6u`), default `448.5u -> 451.4u` (`lagMean` `256.4u -> 256.2u`).
+- **`19c0b9a6` (OG `OB_Respawn` `0.35s` spawn-boot idle window under `--legacy-og-bugs`):** Matches `CSVPIdealBotObject::OnSpawn` (`bot_object.cpp:132`) and `AICallback_Respawn_Check` (`ai_weapon_helpers.cpp:32`): holds freshly spawned bots idle in `OB_Respawn` for `0.35s` (skipping combat, objectives, deviation, `stay_ahead_hole`, and `BotCmd` latching) before first movement integrates at `t=1.40s -> 1.50s`. Lowered `--legacy-og-bugs` overall `mean_dPos` **`350.9u -> 328.1u`** (`lagMean` `217.6u -> 242.4u`), snapping 7 bot-tracks to `lag = 0.0s ± 0.1s` (`Cross_dm Baster 90.9u/+0.0s`, `Cross_dm LR300 255.8u/+0.0s`, `Requiem_tdm Baster 186.7u/+0.0s`, `Orcstone_dm Baster 160.3u/+0.1s`, `Orcstone_dm LR300 212.9u/-0.1s`, `af_ctf Baster 47.3u/-0.1s`, `tmm_dom Baster 147.1u/+0.0s`). Default mode unchanged (`451.4u / lagMean 256.2u`).
 
 ---
 
 ## 5. Remaining Known Differences & Open Priorities
 
 ### Diagnosed Root Causes of Remaining Gap
-1. **Remaining phase/speed lead (`448.6u` raw → `256.6u` `lagMean` default; `349.5u` → `212.5u` legacy):**
-   - **Startup head start (`0.4s–0.8s` on every bot):** Native bots move by `t=1.2s` vs. OG `t=1.5s–2.4s` (airborne `OB_Landing` drop + 3–5 10 Hz `CIdealWorld` think frames).
-   - **Combat/item timing divergences** (`enter_dm` `Baster`/`LR300` due to OG's 5s stale-cache bug, `Requiem_tdm` `LR300` OG ramp stall, `dl_ctf_2v2` / `Guards_ctf_2v2` `LR300` 2v2 dual-commander race & weapon detour timing).
+1. **Remaining phase/divergence gap (`451.4u` raw → `256.2u` `lagMean` default; `328.1u` → `242.4u` legacy):**
+   - **Multi-bot CTF `CTF_OB_Main` commander-election startup delay (`dl_ctf_2v2`, `Guards_ctf_2v2`):** In OG, all bots start as `CTF_OB_Carrier` (`t=1.20s`), run `CTF_OB_Commander` role election at frames 6–9 (`t=1.50..1.80s`), demote `KC`/`Ron` to `CTF_OB_BaseDefender` at frame 10 (`t=1.90s`), abort `OB_TakeItem` (`TAKEITEM_END_NOT_MAIN`) at frame 11 (`t=2.00s`), and only wake `OB_FindItem` at frame 14 (`t=2.30..2.40s`). A tested naive `0.2s` wake on `skip_spawn_wp_cache` raced ahead by `+1.15s` (`dl Ron` hit `lagMean 98.6u` at `+2.4s`, `mean_dPos 303.5u -> 406.1u`; `Guards KC` collided with `LR300` at `246.3u -> 330.8u`), regressing overall legacy `mean_dPos` (`350.9u -> 360.7u`), so it was reverted.
+   - **`enter_dm LR300` (`+335u` exposed after `OB_Respawn` boot alignment):** Picks `weapon_machinegun` on spawn when OG scores `fP=-0.3` on `ammo_grenades`, then re-evaluates at `t=6.5s` onto `ammo_bullets`.
+   - **`tmm_dom LR300` (`+148u` exposed after `OB_Respawn` boot alignment):** Falls into the `z=-707` pit at `t=8.5s`.
+   - **Default-mode startup head start (`0.35s`):** Default mode intentionally skips the `OB_Respawn` boot idle delay (`451.4u` vs. `328.1u` legacy).
 2. **Next actionable `ShineNative` parity items:**
-   - **Pre-existing unit test failures (investigate after `031aba4d`/`2a7f3386` speed/turn changes):** `af_ctf_baster_does_not_backpedal_via_deviation` (`feet=[-50.69, -66.41, 36.02] < 100.0`) and `cross_dm_stair_climb_does_not_turn_into_railing_and_fall` (`min_z=0.0, max_z=256.1`) fail in default mode even single-threaded.
-   - Investigate remaining `Guards_ctf_2v2` `LR300` / `dl_ctf_2v2` `LR300` timing deltas (compare against OG `OB_TakeItem` / `CTF_OB_Carrier` logs).
-   - Check OG `OB_Respawn` / initial 10 Hz `ThinkIdealWorldFrame` airborne/startup delay if narrowing the remaining `+0.5s..+1.5s` phase lead across all scenarios.
+   - Port/align multi-bot CTF commander-election startup cadence (`t=1.40..2.40s`) behind `--legacy-og-bugs` so `dl`/`Guards` `BaseDefender` wakes `OB_FindItem` at the exact frame OG does (`frame 14`, `t=2.30..2.40s`).
+   - Investigate `enter_dm LR300` spawn-tick `fP=-0.3` (`ammo_grenades` vs. `weapon_machinegun`) and `t=6.5s` `ammo_bullets` switch.
+   - Investigate `tmm_dom LR300` `z=-707` pit fall at `t=8.5s` (and `tmm_dom` bot 1 22/30s nav-target switch count in soak).
 
 ### Remaining Known Benchmark Differences
 1. **`enter_dm` `Baster` & `LR300`** — Verified OG bug (`C_ItemState_Think` `0x100a55b0` 5s stale-cache bug on empty `weapon_grenadelauncher`); `ShineNative` Baster grabs `item_health_mega` at `t=7.0s`, causing `LR300` to divert to `ammo_bullets` at `t=7.5s`.
@@ -241,6 +246,7 @@ python3 scripts/ai-benchmark.py --legacy-og-bugs
 5. **`dem_dom` `LR300`** — OG stalls on the first ladder at `t=7..13s`, whereas `ShineNative` climbs and descends cleanly.
 
 ### Optional Future Work
+- **Investigate `Guards (CTF)` underwater-dive soak freeze:** `bot=3 (Cat2/Mario)` froze for `4.1s` at `t=24.9s` swimming at the water surface (`pos=(-1464,-700,-191)` / `z=-170.7`), looping `nav=0/36 (-1430.8,-637.9,-290.0) <-> nav=1/36 (-1442.4,-738.7,-289.9)` against the submerged wall instead of diving down to `z=-290` (separate from `step_probe`, `deviation`, and `OB_Respawn`, which do not run while swimming).
 - **Drive down remaining 2 `all_maps_bots_do_not_freeze_or_oscillate` issues (`leonova` TDM under exact `dt = 1.0/30.0`):**
   - `leonova (TDM) bot=2 (Baster/Baster)` (33 flips `(-196,-367,-1618) <-> (-194,-491,-1586)`)
   - `leonova (TDM) bot=3 (Cat2/Mario)` (21 flips `(-1883,801,-1331) <-> (-1882,1128,-1330)`)
