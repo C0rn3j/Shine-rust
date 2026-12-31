@@ -62,6 +62,22 @@ const EXPECTED_LOAD_SERIALIZED_OBJECTS_CALL: [u8; 5] = [0xe8, 0x31, 0x00, 0x00, 
 const RVA_LOAD_SERIALIZED_OBJECTS: usize = 0x58c20;
 const RVA_INITIALIZE_BODYQUE_POOL: usize = 0x117010;
 
+const RVA_BOT_LOAD_AI_WORLD_CALL: usize = 0xf6a9f;
+const EXPECTED_BOT_LOAD_AI_WORLD_CALL: [u8; 5] = [0xe8, 0x1c, 0xff, 0xfe, 0xff];
+const RVA_IDEAL_WORLD_INIT_SESSION: usize = 0xca620;
+const RVA_IDEAL_WORLD_LOAD_SCRIPT: usize = 0xcaac0;
+const RVA_BOT_WORLD_OFFSET: usize = 0x524;
+const BOT_OFF_AI_FILE: usize = 0x2fb0;
+const WORLD_OFF_AI_FILE: usize = 0x1f78 - 0x524;
+const CPLAYERSTATE_SIZE: usize = 0x67c;
+
+const RVA_SAVEGAME_PS_BLOCK: usize = 0x14432f;
+const EXPECTED_SAVEGAME_PS_BLOCK: [u8; 19] = [
+    0xa1, 0x44, 0xc4, 0x32, 0x10, 0xc7, 0x44, 0x24, 0x10, 0xff, 0xff, 0xff, 0xff, 0x8b, 0x80,
+    0x58, 0x03, 0x00, 0x00,
+];
+const RVA_G_CURRENT_CLIENT_ENTITY: usize = 0x32c444;
+
 const RVA_INIT_CONNECTED_CLIENT: usize = 0x53ec0;
 const RVA_INIT_CONNECTED_CLIENT_CALL_1: usize = 0x541d0;
 const EXPECTED_INIT_CONNECTED_CLIENT_CALL_1: [u8; 5] = [0xe8, 0xeb, 0xfc, 0xff, 0xff];
@@ -89,6 +105,10 @@ type ShutdownServerClientsFn = unsafe extern "thiscall" fn(*mut c_void, i32);
 type InitConnectedClientFn = unsafe extern "thiscall" fn(*mut u8, i32);
 type LoadSerializedObjectsFn = unsafe extern "thiscall" fn(*mut c_void, *mut c_char, *mut c_char) -> i32;
 type InitBodyQuePoolFn = unsafe extern "C" fn();
+type BotInitAiWorldSessionFn = unsafe extern "thiscall" fn(*mut u8);
+type BotLoadAiScriptFn = unsafe extern "thiscall" fn(*mut u8, i32);
+
+static mut EMPTY_PLAYER_STATE: [u8; CPLAYERSTATE_SIZE] = [0u8; CPLAYERSTATE_SIZE];
 type FscanfIntFn = unsafe extern "C" fn(*mut c_void, *const c_char, *mut i32) -> i32;
 type FgetcFn = unsafe extern "C" fn(*mut c_void) -> i32;
 
@@ -229,6 +249,46 @@ unsafe fn server_clients_look_sane(base: usize) -> bool {
         }
     }
     true
+}
+
+unsafe extern "C" fn get_savegame_player_state_or_empty() -> *mut u8 {
+    let base = ENGINE_BASE.load(Ordering::Relaxed);
+    if base != 0 {
+        let ent = *((base + RVA_G_CURRENT_CLIENT_ENTITY) as *const *mut u8);
+        if !ent.is_null() {
+            let ps = *(ent.add(CENTITY_OFF_PLAYER_STATE) as *const *mut u8);
+            if !ps.is_null() {
+                return ps;
+            }
+        }
+    }
+    log("savegame_fix: savegame had null current client entity/playerState; using empty user name");
+    ptr::addr_of_mut!(EMPTY_PLAYER_STATE) as *mut u8
+}
+
+/// Replaces `world.LoadIdealObjectsMapFile` during `loadgame` with a clean
+/// `CIdealWorld::InitializeBotIdealWorldSession` + script load (avoiding
+/// double-inserting `botLink` into `g_botList` and leaving entity/playerState
+/// untouched). Fixes `Error in save file .../IdealAIWorld.sve` and the
+/// `Fatman` crash in `CIdeal_Objective_Object::mfGetTargetsFild`.
+unsafe extern "thiscall" fn load_bot_ai_world_clean(world: *mut u8, _dir: *const c_char) {
+    let base = ENGINE_BASE.load(Ordering::Relaxed);
+    if base == 0 || world.is_null() {
+        return;
+    }
+    let bot = world.sub(RVA_BOT_WORLD_OFFSET);
+    let ai_file = *(bot.add(BOT_OFF_AI_FILE) as *const usize);
+    if ai_file == 0 {
+        return;
+    }
+    let init_session: BotInitAiWorldSessionFn =
+        std::mem::transmute(base + RVA_IDEAL_WORLD_INIT_SESSION);
+    let load_script: BotLoadAiScriptFn =
+        std::mem::transmute(base + RVA_IDEAL_WORLD_LOAD_SCRIPT);
+    init_session(world);
+    *(world.add(WORLD_OFF_AI_FILE) as *mut usize) = ai_file;
+    load_script(world, 0);
+    log("savegame_fix: cleanly reinitialized bot AI world from script on loadgame");
 }
 
 unsafe extern "thiscall" fn load_serialized_objects_and_rebuild_bodyque(
@@ -394,6 +454,40 @@ pub(super) unsafe fn install(engine: Handle) {
         loadgame_arg_by_index_strip_slot as *const (),
     ) {
         log(&format!("savegame_fix: loadgame slot prefix hook not installed: {err}"));
+    }
+
+    if let Err(err) = install_call_hook(
+        engine,
+        RVA_BOT_LOAD_AI_WORLD_CALL,
+        EXPECTED_BOT_LOAD_AI_WORLD_CALL,
+        load_bot_ai_world_clean as *const (),
+    ) {
+        log(&format!("savegame_fix: bot AI clean reload hook not installed: {err}"));
+    }
+
+    // 1014432f..10144342 (19 bytes):
+    //   mov dword ptr [esp+0x10], -1          (8B)
+    //   push edx                              (1B) (preserve edx == 0 for loop at 0x1014437e)
+    //   call get_savegame_player_state_or_empty (5B)
+    //   pop edx                               (1B)
+    //   nop * 4                               (4B)
+    let mut savegame_ps_patch = [0x90u8; 19];
+    savegame_ps_patch[0..8].copy_from_slice(&[0xc7, 0x44, 0x24, 0x10, 0xff, 0xff, 0xff, 0xff]);
+    savegame_ps_patch[8] = 0x52;
+    savegame_ps_patch[9] = 0xe8;
+    savegame_ps_patch[10..14].copy_from_slice(&rel32(
+        base + RVA_SAVEGAME_PS_BLOCK + 9,
+        get_savegame_player_state_or_empty as *const () as usize,
+    ));
+    savegame_ps_patch[14] = 0x5a;
+    match patch_code(
+        engine,
+        RVA_SAVEGAME_PS_BLOCK,
+        &EXPECTED_SAVEGAME_PS_BLOCK,
+        &savegame_ps_patch,
+    ) {
+        Ok(()) => log("savegame_fix: savegame null-client guard installed"),
+        Err(err) => log(&format!("savegame_fix: savegame null-client guard not installed: {err}")),
     }
 
     if let Err(err) = install_call_hook(
