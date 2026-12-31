@@ -12443,6 +12443,46 @@
           "end_va": "0x2006fbb2"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/terrain_chunk_dl.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "DrawTerrainChunkFullDetailDisplayList",
+          "symbol": "?DrawTerrainChunkFullDetailDisplayList@OGLTerrainSectorDL@@QAEXXZ",
+          "va": "0x20077100",
+          "end_va": "0x200772de"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/video_mode.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "SetConfiguredVideoModeWithFallback",
+          "symbol": "?SetConfiguredVideoModeWithFallback@OGLVideoModeRenderer@@QAEHXZ",
+          "va": "0x2007ae10",
+          "end_va": "0x2007b04f"
+        }
+      ]
     }
   ]
 }

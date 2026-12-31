@@ -1735,7 +1735,19 @@
     "__real@4@4004c000000000000000": "0x2008ff70",
     "??_C@_0CP@CCDJ@?5?5?5?5?$CK?$CK?$CK?$CK?$CK?$CK?$CK?$CK?$CK?$CK?5Start?5Render?5Port@": "0x200ab994",
     "??_C@_0CN@MAAL@?5?5?5?5?$CK?$CK?$CK?$CK?$CK?$CK?$CK?$CK?$CK?$CK?5End?5Render?5Portal@": "0x200ab964",
-    "??_C@_0CC@FAKG@CRender3DOpenGL?3?3mfRenderWarpZon@": "0x20095444"
+    "??_C@_0CC@FAKG@CRender3DOpenGL?3?3mfRenderWarpZon@": "0x20095444",
+    "??_C@_03JBAJ@640?$AA@": "0x200ac14c",
+    "??_C@_03NKNK@480?$AA@": "0x200ac148",
+    "??_C@_09DCOM@vid_width?$AA@": "0x200abdec",
+    "??_C@_0BG@JGNM@Assume?5AlphaBits?5?$DN?50?6?$AA@": "0x200ac1c0",
+    "??_C@_0BL@IMMK@CRender3DOpenGL?3?3mfSetMode?$AA@": "0x20095570",
+    "??_C@_0CL@KEAO@CRender3DOpenGL?3?3mfSetMode?5?9?5inv@": "0x200ac150",
+    "??_C@_0DM@COFM@CRender3DOpenGL?3?3mfSetMode?5?9?5cou@": "0x200ac10c",
+    "??_C@_0DP@IILC@CRender3DOpenGL?3?3mfSetMode?5?9?5CDS@": "0x200ac1d8",
+    "??_C@_0EC@HDHP@CRender3DOpenGL?3?3mfSetMode?5?9?5ful@": "0x200ac17c",
+    "??_C@_0L@OKDJ@vid_height?$AA@": "0x200abdf8",
+    "??_C@_0P@IAPJ@vid_fullscreen?$AA@": "0x200ac218",
+    "??_C@_0P@IEDM@vid_alphadepth?$AA@": "0x200a73fc"
   },
   "overrides": {
     "0x2000107b": "0x2008f218",

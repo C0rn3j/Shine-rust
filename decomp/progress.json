@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "b0ea39fda95327a461832d776b365b40a61cbf8a",
+  "revision": "96ed9904e2967bc0ceca50dc6ae157d1fc3e66e5",
   "targets": [
     {
       "name": "RendOGL",
@@ -21802,6 +21802,58 @@
               "comp_bytes": 562,
               "raw_matched_bytes": 358,
               "masked_matched_bytes": 562,
+              "reloc_bytes": 204,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_chunk_dl.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "DrawTerrainChunkFullDetailDisplayList",
+              "va": "0x20077100",
+              "end_va": "0x200772de",
+              "orig_bytes": 478,
+              "comp_bytes": 478,
+              "raw_matched_bytes": 410,
+              "masked_matched_bytes": 478,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/video_mode.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "SetConfiguredVideoModeWithFallback",
+              "va": "0x2007ae10",
+              "end_va": "0x2007b04f",
+              "orig_bytes": 575,
+              "comp_bytes": 575,
+              "raw_matched_bytes": 389,
+              "masked_matched_bytes": 575,
               "reloc_bytes": 204,
               "exact": true,
               "status": "match"
