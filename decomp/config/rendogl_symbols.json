@@ -12608,6 +12608,44 @@
           "end_va": "0x20030fd0"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/smd_bone_pos.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLSmdModel::GetSmdBoneWorldPosition",
+          "symbol": "?GetSmdBoneWorldPosition@OGLSmdModel@@UAEXHPADPAM@Z",
+          "va": "0x2001b9c0",
+          "end_va": "0x2001bceb"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/fan_2d_batch.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "AppendQueued2DFanToRenderBatch",
+          "symbol": "?AppendQueued2DFanToRenderBatch@@YIXPAUOGLQueuedFan2D@@@Z",
+          "va": "0x200295c0",
+          "end_va": "0x20029938"
+        }
+      ]
     }
   ]
 }

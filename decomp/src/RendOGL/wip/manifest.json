@@ -765,6 +765,73 @@
       "primary": true,
       "baseline_diffs": 664,
       "notes": "727/728B (-1B, 8.8%); 4-byte OGLSparkLine by-value arg, swap condition control flow, and inlined RNG hoisting match structure; remaining diffs are sub esp,0x118 vs orig 0x11c (1 fewer spilled dword shifts deltas[256] from [esp+0x2c] to [esp+0x28] and all stack offsets by 4B) and initial line.dy vs line.dx read order; tried int/uint/uchar dxy/heat/step variants, /EHsc-, separate bias/sign locals."
+    },
+    {
+      "source": "resfile_open_wip.cpp",
+      "name": "OGLResourceFileHandle::OpenResourceFile",
+      "va": "0x200851b0",
+      "end_va": "0x20085508",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "symbol": "?OpenResourceFile@OGLResourceFileHandle@@QAEHI@Z",
+      "primary": true,
+      "baseline_diffs": 10,
+      "notes": "856/856B (+0B, 98.8%); ResourceFileFallbackOpenStub takes (slot->path, &dwFallback_out_param) and TArray::InitializeSized matches exact header/alloc sequence; only remaining diff is fseek(slot->file, offset, 0) hoisting mov ecx,[ebp+0x400] above push 0 instead of mov eax,[ebp+0x400] after push eax at +0x1d7; tried disk/loop/for/do-while/goto/msvc6.5/Oa/Ow/GB/Ob0/resource_file.cpp context."
+    },
+    {
+      "source": "inv_cmap_wip.cpp",
+      "name": "BuildPaletteNearestColorLookup",
+      "va": "0x2008ac70",
+      "end_va": "0x2008af80",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "symbol": "_BuildPaletteNearestColorLookup",
+      "primary": false,
+      "baseline_diffs": 259,
+      "notes": "784/784B (+0B, 67.0%); Spencer Thomas inv_cmap_2 top-level driver using int rshift/gshift/bshift masked with & 0xff on shift (matches exact 784B size and cdq/sub/sar signed div by 2); remaining diffs are rshift/gshift/bshift register assignment and setup store order; tried all 6 rgb permutations, uchar/uint args, static vs extern globals, c4/bc order, bdist/rdist/gdist order, do-while loop."
+    },
+    {
+      "source": "font_wrap_wip.cpp",
+      "name": "OGLRenderer::WrapFontTextFromCurrentCursor",
+      "va": "0x20045250",
+      "end_va": "0x20045543",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "symbol": "?WrapFontTextFromCurrentCursor@OGLRendererBase@@UAEHPADHPAH@Z",
+      "primary": true,
+      "baseline_diffs": 632,
+      "notes": "712/755B (-43B, 16.3%); exact sub esp,0x24 and exact strncpy/strtol/memset calls using OGLRendererBase and 0x204b6de4/0x204b7de4 scratch buffers; remaining diffs are loop tail layout (if (i-start!=0) hoisted after newline branch instead of placed at end) and x register-vs-spill allocation; tried while/for/do-while/continue/goto/switch/line_ptr/static-vs-extern/font_local/Ob2."
+    },
+    {
+      "source": "font_wrap_wip.cpp",
+      "name": "OGLRenderer::MeasureAndWrapFontText",
+      "va": "0x20045550",
+      "end_va": "0x2004587c",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "symbol": "?MeasureAndWrapFontText@OGLRendererBase@@UAEPAHPAHH00@Z",
+      "primary": false,
+      "baseline_diffs": 660,
+      "notes": "811/812B (-1B, 18.7%); exact sub esp,0x24, +0x00..+0x20 match, exact 0x204b6944/0x204b6d44 scratch buffers and out_height line_height loop; remaining diff is same loop tail layout hoisting if (i-start!=0) after newline branch."
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "92f3fcfdf5bb68a2756f1a9d9e4bd21e40927a61",
+  "revision": "162e25d40dec4db4873e33645f86963bf7b6eff3",
   "targets": [
     {
       "name": "RendOGL",
@@ -22033,6 +22033,56 @@
               "comp_bytes": 688,
               "raw_matched_bytes": 522,
               "masked_matched_bytes": 688,
+              "reloc_bytes": 184,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_bone_pos.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmdModel::GetSmdBoneWorldPosition",
+              "va": "0x2001b9c0",
+              "end_va": "0x2001bceb",
+              "orig_bytes": 811,
+              "comp_bytes": 811,
+              "raw_matched_bytes": 691,
+              "masked_matched_bytes": 811,
+              "reloc_bytes": 120,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/fan_2d_batch.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AppendQueued2DFanToRenderBatch",
+              "va": "0x200295c0",
+              "end_va": "0x20029938",
+              "orig_bytes": 888,
+              "comp_bytes": 888,
+              "raw_matched_bytes": 707,
+              "masked_matched_bytes": 888,
               "reloc_bytes": 184,
               "exact": true,
               "status": "match"
