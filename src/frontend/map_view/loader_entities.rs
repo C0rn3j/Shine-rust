@@ -66,15 +66,19 @@ pub const MOVEMENT_CVAR_NAMES: &[&str] = &[
     "pl_flyaccelerate",
     "pl_friction",
     "pl_jump_speed",
+    "pl_ladder_h_deccel",
     "pl_maxairspeed",
     "pl_maxladder_h_speed",
     "pl_maxladderspeed",
+    "pl_smooth_move",
     "pl_stopspeed",
     "pl_swimscale",
     "pl_wadescale",
     "pl_wateraccelerate",
     "pl_waterfriction",
     "pl_waterjump_factor",
+    "sv_floor_stopvelocity",
+    "sv_laddercontrol",
     "sv_maxvelocity",
     "sv_nophysics",
     "sv_nostep",
@@ -101,6 +105,10 @@ pub struct MovementSettings {
     pub waterjump_factor: f32,
     pub max_ladder_speed: f32,
     pub max_ladder_h_speed: f32,
+    pub ladder_h_deccel: f32,
+    pub smooth_move: bool,
+    pub floor_stop_velocity: f32,
+    pub ladder_control: f32,
     pub max_velocity: f32,
     pub no_physics: bool,
     pub no_step: bool,
@@ -127,6 +135,10 @@ impl Default for MovementSettings {
             waterjump_factor: 0.1,
             max_ladder_speed: 250.0,
             max_ladder_h_speed: 50.0,
+            ladder_h_deccel: 150.0,
+            smooth_move: true,
+            floor_stop_velocity: 100.0,
+            ladder_control: 0.33,
             max_velocity: 2000.0,
             no_physics: false,
             no_step: false,
@@ -172,6 +184,10 @@ impl MovementSettings {
             "pl_waterjump_factor" => ("pl_waterjump_factor", self.waterjump_factor.to_string(), "0.1"),
             "pl_maxladderspeed" => ("pl_maxladderspeed", self.max_ladder_speed.to_string(), "250"),
             "pl_maxladder_h_speed" => ("pl_maxladder_h_speed", self.max_ladder_h_speed.to_string(), "50"),
+            "pl_ladder_h_deccel" => ("pl_ladder_h_deccel", self.ladder_h_deccel.to_string(), "150"),
+            "pl_smooth_move" => ("pl_smooth_move", i32::from(self.smooth_move).to_string(), "1"),
+            "sv_floor_stopvelocity" => ("sv_floor_stopvelocity", self.floor_stop_velocity.to_string(), "100"),
+            "sv_laddercontrol" => ("sv_laddercontrol", self.ladder_control.to_string(), "0.33"),
             "sv_maxvelocity" => ("sv_maxvelocity", self.max_velocity.to_string(), "2000"),
             "sv_nophysics" => ("sv_NoPhysics", i32::from(self.no_physics).to_string(), "0"),
             "sv_nostep" => ("sv_nostep", i32::from(self.no_step).to_string(), "0"),
@@ -198,6 +214,13 @@ impl MovementSettings {
                 }
                 Err(_) => Err("Usage: sv_nostep <0|1>"),
             }),
+            "pl_smooth_move" => return Some(match trimmed.parse::<i32>() {
+                Ok(v) => {
+                    self.smooth_move = v != 0;
+                    Ok(("pl_smooth_move", i32::from(self.smooth_move).to_string()))
+                }
+                Err(_) => Err("Usage: pl_smooth_move <0|1>"),
+            }),
             _ => {}
         }
         let (canonical, slot, usage): (&'static str, &mut f32, &'static str) = match lower.as_str() {
@@ -218,6 +241,9 @@ impl MovementSettings {
             "pl_waterjump_factor" => ("pl_waterjump_factor", &mut self.waterjump_factor, "Usage: pl_waterjump_factor <float >= 0>"),
             "pl_maxladderspeed" => ("pl_maxladderspeed", &mut self.max_ladder_speed, "Usage: pl_maxladderspeed <float >= 0>"),
             "pl_maxladder_h_speed" => ("pl_maxladder_h_speed", &mut self.max_ladder_h_speed, "Usage: pl_maxladder_h_speed <float >= 0>"),
+            "pl_ladder_h_deccel" => ("pl_ladder_h_deccel", &mut self.ladder_h_deccel, "Usage: pl_ladder_h_deccel <float >= 0>"),
+            "sv_floor_stopvelocity" => ("sv_floor_stopvelocity", &mut self.floor_stop_velocity, "Usage: sv_floor_stopvelocity <float >= 0>"),
+            "sv_laddercontrol" => ("sv_laddercontrol", &mut self.ladder_control, "Usage: sv_laddercontrol <float >= 0>"),
             "sv_maxvelocity" => ("sv_maxvelocity", &mut self.max_velocity, "Usage: sv_maxvelocity <float >= 0>"),
             _ => return None,
         };

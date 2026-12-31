@@ -1167,6 +1167,9 @@ impl Sdl3Window {
             }
         }
 
+        if self.cg_show_events && !events_slice.is_empty() {
+            self.push_console_line(format!("cg_ShowEvents: {} event(s)", events_slice.len()));
+        }
         for msg in console_messages {
             self.push_console_line(msg);
         }

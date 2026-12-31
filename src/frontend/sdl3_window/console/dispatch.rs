@@ -230,6 +230,7 @@ impl Sdl3Window {
         } else if lower == "version" {
             self.push_console_line("Hired Team OS v1.0g (ShineNative SDL3/OpenGL)".to_string());
         } else if lower == "status" {
+            self.push_console_line(format!("hostname: {}", self.hostname));
             if let (Some(map), Some(sess)) = (&self.active_map, &self.game_session) {
                 self.push_console_line(format!("Map: {} ({})", map.name, sess.match_state.task_type));
                 self.show_scores("score", "");

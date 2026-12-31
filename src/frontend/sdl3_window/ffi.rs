@@ -202,6 +202,10 @@ unsafe extern "C" {
     pub(super) fn SDL_SyncWindow(window: *mut c_void) -> bool;
     pub(super) fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bool) -> bool;
     pub(super) fn SDL_SetWindowSize(window: *mut c_void, w: c_int, h: c_int) -> bool;
+    #[cfg(not(target_os = "emscripten"))]
+    pub(super) fn SDL_GetWindowPosition(window: *mut c_void, x: *mut c_int, y: *mut c_int) -> bool;
+    #[cfg(not(target_os = "emscripten"))]
+    pub(super) fn SDL_SetWindowPosition(window: *mut c_void, x: c_int, y: c_int) -> bool;
     pub(super) fn SDL_SetWindowResizable(window: *mut c_void, resizable: bool) -> bool;
     #[cfg(not(target_os = "emscripten"))]
     pub(super) fn SDL_MaximizeWindow(window: *mut c_void) -> bool;
@@ -459,6 +463,8 @@ pub(super) mod win_sdl3 {
         pub maximize_window: unsafe extern "C" fn(*mut c_void) -> bool,
         pub restore_window: unsafe extern "C" fn(*mut c_void) -> bool,
         pub get_window_size: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> bool,
+        pub get_window_position: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> bool,
+        pub set_window_position: unsafe extern "C" fn(*mut c_void, c_int, c_int) -> bool,
         pub get_window_size_in_pixels: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> bool,
         pub set_window_relative_mouse_mode: unsafe extern "C" fn(*mut c_void, bool) -> bool,
         pub gl_create_context: unsafe extern "C" fn(*mut c_void) -> *mut c_void,
@@ -529,6 +535,8 @@ pub(super) mod win_sdl3 {
                     maximize_window: sym(dll, b"SDL_MaximizeWindow\0")?,
                     restore_window: sym(dll, b"SDL_RestoreWindow\0")?,
                     get_window_size: sym(dll, b"SDL_GetWindowSize\0")?,
+                    get_window_position: sym(dll, b"SDL_GetWindowPosition\0")?,
+                    set_window_position: sym(dll, b"SDL_SetWindowPosition\0")?,
                     get_window_size_in_pixels: sym(dll, b"SDL_GetWindowSizeInPixels\0")?,
                     set_window_relative_mouse_mode: sym(dll, b"SDL_SetWindowRelativeMouseMode\0")?,
                     gl_create_context: sym(dll, b"SDL_GL_CreateContext\0")?,
@@ -646,6 +654,26 @@ pub(super) unsafe fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bo
 #[allow(non_snake_case)]
 pub(super) unsafe fn SDL_SetWindowSize(window: *mut c_void, w: c_int, h: c_int) -> bool {
     win_sdl3::api().map(|a| (a.set_window_size)(window, w, h)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GetWindowPosition(window: *mut c_void, x: *mut c_int, y: *mut c_int) -> bool {
+    win_sdl3::api().map(|a| (a.get_window_position)(window, x, y)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_SetWindowPosition(window: *mut c_void, x: c_int, y: c_int) -> bool {
+    win_sdl3::api().map(|a| (a.set_window_position)(window, x, y)).unwrap_or(false)
+}
+#[cfg(target_os = "emscripten")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GetWindowPosition(_window: *mut c_void, _x: *mut c_int, _y: *mut c_int) -> bool {
+    false
+}
+#[cfg(target_os = "emscripten")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_SetWindowPosition(_window: *mut c_void, _x: c_int, _y: c_int) -> bool {
+    false
 }
 #[cfg(target_os = "windows")]
 #[allow(non_snake_case)]

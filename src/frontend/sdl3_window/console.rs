@@ -208,6 +208,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("cg_nosound", ConsoleItemKind::ClientCvar),
     ("cg_nosplash", ConsoleItemKind::ArchiveCvar),
     ("cg_nostepsounds", ConsoleItemKind::ClientCvar),
+    ("cg_showevents", ConsoleItemKind::ClientCvar),
     ("cg_showinfo", ConsoleItemKind::ClientCvar),
     ("cg_smoketrail", ConsoleItemKind::ArchiveCvar),
     ("cl_alwaysrun", ConsoleItemKind::ArchiveCvar),
@@ -231,6 +232,9 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("cl_upspeed", ConsoleItemKind::ClientCvar),
     ("cl_yawspeed", ConsoleItemKind::ClientCvar),
     ("color", ConsoleItemKind::Command),
+    ("con_enable", ConsoleItemKind::ClientCvar),
+    ("con_predict", ConsoleItemKind::ClientCvar),
+    ("con_screenstatfont", ConsoleItemKind::ClientCvar),
     ("demos", ConsoleItemKind::Command),
     ("developer", ConsoleItemKind::ClientCvar),
     ("dir", ConsoleItemKind::Command),
@@ -238,6 +242,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("echo", ConsoleItemKind::Command),
     ("exec", ConsoleItemKind::Command),
     ("exit", ConsoleItemKind::Command),
+    ("filtertime", ConsoleItemKind::ClientCvar),
     ("fly", ConsoleItemKind::Command),
     ("fov", ConsoleItemKind::ArchiveCvar),
     ("fraglimit", ConsoleItemKind::ClientCvar),
@@ -249,9 +254,16 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("g_samemap", ConsoleItemKind::ClientCvar),
     ("g_weaponsstay", ConsoleItemKind::ClientCvar),
     ("give", ConsoleItemKind::Command),
+    ("gl_bumpmode", ConsoleItemKind::ClientCvar),
+    ("gl_bumpshadowing", ConsoleItemKind::ClientCvar),
     ("gl_clear", ConsoleItemKind::ClientCvar),
     ("gl_ext_swapcontrol", ConsoleItemKind::ClientCvar),
+    ("gl_ext_texture_filter_anisotropic", ConsoleItemKind::ClientCvar),
     ("gl_finish", ConsoleItemKind::ClientCvar),
+    ("gl_ignore_errors", ConsoleItemKind::ClientCvar),
+    ("gl_log", ConsoleItemKind::ClientCvar),
+    ("gl_maxtexturesize", ConsoleItemKind::ClientCvar),
+    ("gl_nohwfog", ConsoleItemKind::ClientCvar),
     ("gl_offsetfactor", ConsoleItemKind::ClientCvar),
     ("gl_offsetunits", ConsoleItemKind::ClientCvar),
     ("gl_swapinterval", ConsoleItemKind::ClientCvar),
@@ -259,6 +271,8 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("getscore", ConsoleItemKind::Command),
     ("god", ConsoleItemKind::Command),
     ("help", ConsoleItemKind::Command),
+    ("hostname", ConsoleItemKind::ClientCvar),
+    ("in_initmouse", ConsoleItemKind::ClientCvar),
     ("intro_played", ConsoleItemKind::ClientCvar),
     ("isbinded", ConsoleItemKind::Command),
     ("kill", ConsoleItemKind::Command),
@@ -276,6 +290,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("name", ConsoleItemKind::ArchiveCvar),
     ("nextmap", ConsoleItemKind::Command),
     ("noclip", ConsoleItemKind::Command),
+    ("noexit", ConsoleItemKind::ClientCvar),
     ("notarget", ConsoleItemKind::Command),
     ("og_inaccuracy", ConsoleItemKind::ClientCvar),
     ("parsecommandline", ConsoleItemKind::Command),
@@ -290,12 +305,15 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("record", ConsoleItemKind::Command),
     ("restart", ConsoleItemKind::Command),
     ("r_ambientlightscale", ConsoleItemKind::ClientCvar),
+    ("r_bordertexture", ConsoleItemKind::ClientCvar),
     ("r_compresstextures", ConsoleItemKind::ClientCvar),
     ("r_coronafade", ConsoleItemKind::ClientCvar),
     ("r_coronas", ConsoleItemKind::ClientCvar),
     ("r_curvelodbias", ConsoleItemKind::ClientCvar),
     ("r_curves", ConsoleItemKind::ClientCvar),
     ("r_curvesubdivisions", ConsoleItemKind::ClientCvar),
+    ("r_custom_offs_viewmodel", ConsoleItemKind::ClientCvar),
+    ("r_detaildefault", ConsoleItemKind::ClientCvar),
     ("r_detaildistance", ConsoleItemKind::ClientCvar),
     ("r_detailnums", ConsoleItemKind::ClientCvar),
     ("r_detailscale", ConsoleItemKind::ClientCvar),
@@ -309,10 +327,14 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("r_fullbright", ConsoleItemKind::ClientCvar),
     ("r_hand", ConsoleItemKind::ClientCvar),
     ("r_hwlights", ConsoleItemKind::ClientCvar),
+    ("r_intensity", ConsoleItemKind::ClientCvar),
     ("r_lightmap", ConsoleItemKind::ClientCvar),
     ("r_lockpvs", ConsoleItemKind::ClientCvar),
+    ("r_logusedtextures", ConsoleItemKind::ClientCvar),
     ("r_mapoverbrightbits", ConsoleItemKind::ClientCvar),
     ("r_meshmodellodbias", ConsoleItemKind::ClientCvar),
+    ("r_motmodellodbias", ConsoleItemKind::ClientCvar),
+    ("r_motmodelnodeform", ConsoleItemKind::ClientCvar),
     ("r_nobindtextures", ConsoleItemKind::ClientCvar),
     ("r_nocull", ConsoleItemKind::ClientCvar),
     ("r_nodraw", ConsoleItemKind::ClientCvar),
@@ -326,8 +348,11 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("r_noportals", ConsoleItemKind::ClientCvar),
     ("r_normalslength", ConsoleItemKind::ClientCvar),
     ("r_novis", ConsoleItemKind::ClientCvar),
+    ("r_overbrightbits", ConsoleItemKind::ClientCvar),
     ("r_portalsrecursive", ConsoleItemKind::ArchiveCvar),
     ("r_shadows", ConsoleItemKind::ClientCvar),
+    ("r_shininess", ConsoleItemKind::ClientCvar),
+    ("r_showlightinfo", ConsoleItemKind::ClientCvar),
     ("r_showlines", ConsoleItemKind::ClientCvar),
     ("r_shownormals", ConsoleItemKind::ClientCvar),
     ("r_simplemipmaps", ConsoleItemKind::ClientCvar),
@@ -339,12 +364,14 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("r_skyrendtype", ConsoleItemKind::ClientCvar),
     ("r_smoothdlights", ConsoleItemKind::ClientCvar),
     ("r_sunflares", ConsoleItemKind::ClientCvar),
+    ("r_terrains", ConsoleItemKind::ClientCvar),
     ("r_texprocedures", ConsoleItemKind::ClientCvar),
     ("r_texresolution", ConsoleItemKind::ClientCvar),
     ("r_texture_filter_anisotropic", ConsoleItemKind::ClientCvar),
     ("r_trees", ConsoleItemKind::ClientCvar),
     ("r_twopartfog", ConsoleItemKind::ClientCvar),
     ("r_usebumpmap", ConsoleItemKind::ClientCvar),
+    ("r_vertexlight", ConsoleItemKind::ClientCvar),
     ("r_wavescale", ConsoleItemKind::ClientCvar),
     ("r_zfar", ConsoleItemKind::ClientCvar),
     ("r_znear", ConsoleItemKind::ClientCvar),
@@ -363,9 +390,11 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("scr_drawinterface", ConsoleItemKind::ClientCvar),
     ("scr_graphframetime", ConsoleItemKind::ClientCvar),
     ("scr_graphvelocity", ConsoleItemKind::ClientCvar),
+    ("scr_printrenderstatus", ConsoleItemKind::ClientCvar),
     ("scr_printspeed", ConsoleItemKind::ClientCvar),
     ("scr_showpause", ConsoleItemKind::ClientCvar),
     ("screenshot", ConsoleItemKind::Command),
+    ("showactivate", ConsoleItemKind::ClientCvar),
     ("sizedown", ConsoleItemKind::Command),
     ("sizeup", ConsoleItemKind::Command),
     ("skill", ConsoleItemKind::ClientCvar),
@@ -386,7 +415,9 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("sv_weaponstay", ConsoleItemKind::ClientCvar),
     ("taunt", ConsoleItemKind::Command),
     ("teammessage", ConsoleItemKind::Command),
+    ("teamplay", ConsoleItemKind::ClientCvar),
     ("tell", ConsoleItemKind::Command),
+    ("temp1", ConsoleItemKind::ClientCvar),
     ("timedemo", ConsoleItemKind::Command),
     ("timelimit", ConsoleItemKind::ClientCvar),
     ("togglemenu", ConsoleItemKind::Command),
@@ -413,6 +444,8 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("vid_gamma", ConsoleItemKind::ClientCvar),
     ("vid_height", ConsoleItemKind::ClientCvar),
     ("vid_width", ConsoleItemKind::ClientCvar),
+    ("vid_xpos", ConsoleItemKind::ClientCvar),
+    ("vid_ypos", ConsoleItemKind::ClientCvar),
     ("viewsize", ConsoleItemKind::ClientCvar),
     ("wait", ConsoleItemKind::Command),
     ("weapnext", ConsoleItemKind::Command),
@@ -433,6 +466,12 @@ pub(super) fn console_autocomplete_matches(input: &str) -> Vec<(&'static str, Co
         .iter()
         .copied()
         .filter(|(name, _)| name.starts_with(&lower))
+        .chain(
+            crate::frontend::map_view::DOOR_SOUND_CVAR_NAMES
+                .iter()
+                .filter(|name| name.starts_with(&lower))
+                .map(|&name| (name, ConsoleItemKind::ClientCvar)),
+        )
         .chain(
             crate::frontend::map_view::ITEM_RESPAWN_CVAR_NAMES
                 .iter()
@@ -1250,6 +1289,9 @@ impl Sdl3Window {
     }
 
     pub(super) fn complete_console_input(&mut self) {
+        if self.con_predict == 0 {
+            return;
+        }
         let matches = console_autocomplete_matches(&self.console_input);
         if matches.is_empty() {
             return;
@@ -1340,6 +1382,9 @@ impl Sdl3Window {
     }
 
     fn step_console_autocomplete(&mut self, forward: bool) -> bool {
+        if self.con_predict == 0 {
+            return false;
+        }
         let matches = console_autocomplete_matches(&self.console_input);
         let Some(cur) = self.console_ac_index.filter(|_| matches.len() > 1) else {
             return false;
@@ -1446,7 +1491,7 @@ impl Sdl3Window {
             }
 
             // RenderConsoleAutocompletePopup (0x101459e0) & RenderConsoleOutputLines (0x10146340)
-            let matches = if self.console_ac_dismissed {
+            let matches = if self.console_ac_dismissed || self.con_predict < 2 {
                 Vec::new()
             } else {
                 console_autocomplete_matches(&self.console_input)

@@ -128,6 +128,91 @@ pub(in crate::frontend::map_view) struct MoverSoundSet {
     pub(in crate::frontend::map_view) sound_idle: Option<String>,
 }
 
+/// Lowercase OG default mover/door sound cvar names backed by [`DoorSoundDefaults`].
+pub const DOOR_SOUND_CVAR_NAMES: &[&str] = &[
+    "g_defaultdoorblocksound",
+    "g_defaultdoorrunsound",
+    "g_defaultdoorstaisound",
+    "g_defaultdoorstartsound",
+    "g_defaultdoorstopsound",
+    "g_usedefaultmgmsounds",
+];
+
+/// Default door/mover sounds matching OG `ShineEng.dll` `g_DefaultDoor*` & `g_usedefaultMGMsounds`.
+#[derive(Clone, Debug)]
+pub struct DoorSoundDefaults {
+    pub use_default_mgm_sounds: bool,
+    pub start: String,
+    pub run: String,
+    pub stop: String,
+    pub block: String,
+    pub stay: String,
+}
+
+impl Default for DoorSoundDefaults {
+    fn default() -> Self {
+        Self {
+            use_default_mgm_sounds: true,
+            start: "elevator/fast_platf_start.wav".to_string(),
+            run: "elevator/fast_platf_go.wav".to_string(),
+            stop: "elevator/fast_platf_end.wav".to_string(),
+            block: String::new(),
+            stay: String::new(),
+        }
+    }
+}
+
+impl DoorSoundDefaults {
+    pub fn query_cvar(&self, name: &str) -> Option<(&'static str, String, &'static str)> {
+        let lower = name.to_ascii_lowercase();
+        let (canonical, val, default) = match lower.as_str() {
+            "g_usedefaultmgmsounds" => ("g_usedefaultMGMsounds", i32::from(self.use_default_mgm_sounds).to_string(), "1"),
+            "g_defaultdoorstartsound" => ("g_DefaultDoorStartSound", self.start.clone(), "elevator/fast_platf_start.wav"),
+            "g_defaultdoorrunsound" => ("g_DefaultDoorRunSound", self.run.clone(), "elevator/fast_platf_go.wav"),
+            "g_defaultdoorstopsound" => ("g_DefaultDoorStopSound", self.stop.clone(), "elevator/fast_platf_end.wav"),
+            "g_defaultdoorblocksound" => ("g_DefaultDoorBlockSound", self.block.clone(), ""),
+            "g_defaultdoorstaisound" => ("g_DefaultDoorStaiSound", self.stay.clone(), ""),
+            _ => return None,
+        };
+        Some((canonical, val, default))
+    }
+
+    pub fn set_cvar(&mut self, name: &str, raw: &str) -> Option<Result<(&'static str, String), &'static str>> {
+        let lower = name.to_ascii_lowercase();
+        let trimmed = raw.trim().trim_matches('"');
+        match lower.as_str() {
+            "g_usedefaultmgmsounds" => Some(match trimmed.parse::<i32>() {
+                Ok(v) => {
+                    self.use_default_mgm_sounds = v != 0;
+                    Ok(("g_usedefaultMGMsounds", i32::from(self.use_default_mgm_sounds).to_string()))
+                }
+                Err(_) => Err("Usage: g_usedefaultMGMsounds <0|1>"),
+            }),
+            "g_defaultdoorstartsound" => {
+                self.start = trimmed.to_string();
+                Some(Ok(("g_DefaultDoorStartSound", self.start.clone())))
+            }
+            "g_defaultdoorrunsound" => {
+                self.run = trimmed.to_string();
+                Some(Ok(("g_DefaultDoorRunSound", self.run.clone())))
+            }
+            "g_defaultdoorstopsound" => {
+                self.stop = trimmed.to_string();
+                Some(Ok(("g_DefaultDoorStopSound", self.stop.clone())))
+            }
+            "g_defaultdoorblocksound" => {
+                self.block = trimmed.to_string();
+                Some(Ok(("g_DefaultDoorBlockSound", self.block.clone())))
+            }
+            "g_defaultdoorstaisound" => {
+                self.stay = trimmed.to_string();
+                Some(Ok(("g_DefaultDoorStaiSound", self.stay.clone())))
+            }
+            _ => None,
+        }
+    }
+}
+
 pub(in crate::frontend::map_view) fn parse_mover_sounds(ent: &ParsedEntity<'_>, use_door_defaults: bool) -> MoverSoundSet {
     // InitializeDoorEntityOnSpawn (0x1006f970) treats "none" (case-insensitive) as an explicit
     // silence override that suppresses the g_usedefaultMGMsounds fallback.

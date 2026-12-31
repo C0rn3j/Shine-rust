@@ -158,7 +158,7 @@ impl LoadedMap {
         };
         // RendOGL 2054287c drives material layers independently of scene motion.
         let material_time = opts.material_time.unwrap_or(time_sec);
-        let lightmaps = opts.lightmaps && !opts.full_bright;
+        let lightmaps = opts.lightmaps && !opts.full_bright && !opts.vertex_light;
         // ClientUpdateAnimatedColorTable (0x1000a890) advances lightstyles at 10.0 Hz.
         let lightstyle_tick = (time_sec * 10.0).trunc() as i64;
         let fov = match opts.projection_aspect {

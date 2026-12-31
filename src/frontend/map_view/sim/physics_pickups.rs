@@ -527,6 +527,7 @@ impl MapWorld {
         let duck_scale = self.movement.duck_scale;
         let max_ladder_speed = self.movement.max_ladder_speed;
         let max_ladder_h_speed = self.movement.max_ladder_h_speed;
+        let ladder_h_deccel = self.movement.ladder_h_deccel;
         let step_height = if self.movement.no_step { 0.0 } else { 18.0 };
         let max_velocity = self.movement.max_velocity;
         let clamp_vel = |v: &mut [f32; 3]| {
@@ -543,8 +544,16 @@ impl MapWorld {
         };
         let mut jumped = false;
         if on_ladder {
-            velocity[0] = wish_xy[0] * max_ladder_h_speed;
-            velocity[1] = wish_xy[1] * max_ladder_h_speed;
+            if wish_xy[0].abs() > 1e-4 || wish_xy[1].abs() > 1e-4 {
+                velocity[0] = wish_xy[0] * max_ladder_h_speed;
+                velocity[1] = wish_xy[1] * max_ladder_h_speed;
+            } else {
+                let hspd = velocity[0].hypot(velocity[1]);
+                let next_spd = (hspd - ladder_h_deccel * dt).max(0.0);
+                let scale = if hspd > 1e-4 { next_spd / hspd } else { 0.0 };
+                velocity[0] *= scale;
+                velocity[1] *= scale;
+            }
         } else if swimming {
             if can_jump && *on_ground {
                 // OG CheckPlayerJumpInput (0x10120580): jumping from the floor in waterlevel >= 2

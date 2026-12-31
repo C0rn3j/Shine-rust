@@ -506,6 +506,10 @@ impl LoadedMap {
     }
 
     /// Change the filtering of textures owned by this map, without affecting UI textures.
+    pub fn sample_light_info_at(&self, pos: [f32; 3], ambient_scale: f32, direct_scale: f32) -> ([f32; 3], [f32; 3], [f32; 3]) {
+        self.sample_light_grid_and_dlights_scaled(pos, &[], ambient_scale, direct_scale)
+    }
+
     pub fn set_texture_filter(&self, linear: bool) {
         self.set_texture_filter_options(linear, false, false, false);
     }
@@ -721,6 +725,7 @@ pub struct RenderOptions {
     pub sky_color: [f32; 3],
     pub sky_always: bool,
     pub sky_cull: bool,
+    pub vertex_light: bool,
     pub lens_flares: bool,
     pub coronas: bool,
     pub corona_fade: f32,
@@ -736,6 +741,13 @@ pub struct RenderOptions {
     pub no_vis: bool,
     pub lock_pvs: bool,
     pub mesh_model_lod_bias: f32,
+    pub mot_model_lod_bias: f32,
+    pub mot_model_no_deform: bool,
+    pub shininess: f32,
+    pub custom_offs_viewmodel: bool,
+    pub terrains: bool,
+    pub bump_mode: u8,
+    pub bump_shadowing: bool,
     pub no_mesh_model: bool,
     pub no_mot_model: bool,
     pub no_cull: bool,
@@ -809,6 +821,7 @@ impl Default for RenderOptions {
             sky_color: [0.0, 0.0, 0.0],
             sky_always: false,
             sky_cull: true,
+            vertex_light: false,
             lens_flares: true,
             coronas: true,
             corona_fade: 8.0,
@@ -824,6 +837,13 @@ impl Default for RenderOptions {
             no_vis: false,
             lock_pvs: false,
             mesh_model_lod_bias: 250.0,
+            mot_model_lod_bias: 250.0,
+            mot_model_no_deform: false,
+            shininess: 15.0,
+            custom_offs_viewmodel: false,
+            terrains: true,
+            bump_mode: 1,
+            bump_shadowing: false,
             no_mesh_model: false,
             no_mot_model: false,
             no_cull: false,

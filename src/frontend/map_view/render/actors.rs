@@ -1361,7 +1361,9 @@ impl LoadedMap {
         let Some(bot_model) = model else { continue };
         let model = bot_model;
         if bot.health <= 0 && bot.gibbed { continue; }
-        let pose = if bot.health <= 0 {
+        let pose = if frame.opts.mot_model_no_deform {
+            None
+        } else if bot.health <= 0 {
             let Some(slot) = bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0), bot.death_variant) else {
                 continue;
             };

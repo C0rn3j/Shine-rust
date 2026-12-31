@@ -44,11 +44,12 @@ impl LoadedMap {
         let bob_ang = viewmodel_bob_angles(weapon_time, horizontal_speed, signed_stride, active_weapon);
         let dedicated_view = hand.view.is_some();
         let drop_fov_x = base_fov_x.unwrap_or(frame.fov.x);
+        let fov_drop = if frame.opts.custom_offs_viewmodel { 0.0 } else { view_weapon_fov_drop(drop_fov_x) };
         if dedicated_view {
             glTranslatef(
                 v_gun_offset[1],
                 v_gun_offset[0] - recoil_kick * 2.0,
-                view_weapon_fov_drop(drop_fov_x) + v_gun_offset[2],
+                fov_drop + v_gun_offset[2],
             );
         } else {
             glTranslatef(
@@ -152,7 +153,7 @@ impl LoadedMap {
             }).unwrap_or(frame.eff_pitch_deg);
             use crate::renderer::formats::skeleton::smd_pose;
             let offset = [v_gun_offset[0] - recoil_kick * 2.0, v_gun_offset[1],
-                view_weapon_fov_drop(drop_fov_x) + v_gun_offset[2]];
+                fov_drop + v_gun_offset[2]];
             let origin = std::array::from_fn(|i| frame.eff_cam_pos[i] +
                 (offset[0] * forward[i] + offset[1] * right[i] + offset[2] * up[i]));
             let entity = (bone_local && x_scale > 0.0).then(|| {

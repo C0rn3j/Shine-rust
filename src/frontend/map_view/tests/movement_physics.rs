@@ -764,6 +764,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
             gravity: 800.0,
             movement: MovementSettings::from_worldspawn(&entities),
             item_respawn: ItemRespawnSettings::default(),
+            door_sound_defaults: DoorSoundDefaults::default(),
             bodyque_time: 10.0,
             weapons_stay: false,
             allow_powerups: true,

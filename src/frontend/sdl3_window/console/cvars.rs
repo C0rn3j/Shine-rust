@@ -2,7 +2,7 @@
 //! audio, video, physics, match, and weapon/tactical rules state.
 
 use crate::engine::runtime::EngineFrameState;
-use crate::frontend::map_view::{ItemRespawnSettings, MovementSettings, WeaponRulesOverrides};
+use crate::frontend::map_view::{DoorSoundDefaults, ItemRespawnSettings, MovementSettings, WeaponRulesOverrides};
 
 use super::super::ffi::*;
 use super::super::settings::*;
@@ -209,6 +209,292 @@ impl Sdl3Window {
             }
             "r_faceplanecull" => {
                 self.handle_bool_cvar("r_FacePlaneCull", "1", arg, |s| s.face_plane_cull, |s, v| s.face_plane_cull = v, false);
+                return true;
+            }
+            "con_enable" => {
+                self.handle_bool_cvar("con_Enable", "0", arg, |s| s.con_enable, |s, v| s.con_enable = v, false);
+                return true;
+            }
+            "con_predict" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<u8>().ok().filter(|&v| v <= 2) {
+                        self.con_predict = v;
+                        self.push_console_line(format!("\"con_predict\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: con_predict <0-2>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("con_predict", self.con_predict, "2"));
+                }
+                return true;
+            }
+            "con_screenstatfont" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<usize>().ok().filter(|&v| v <= 3) {
+                        self.con_screen_stat_font = v;
+                        self.push_console_line(format!("\"con_ScreenStatFont\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: con_ScreenStatFont <0-3>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("con_ScreenStatFont", self.con_screen_stat_font, "0"));
+                }
+                return true;
+            }
+            "scr_printrenderstatus" => {
+                self.handle_bool_cvar("scr_printrenderstatus", "0", arg, |s| s.scr_print_render_status, |s, v| s.scr_print_render_status = v, false);
+                return true;
+            }
+            "cg_showevents" => {
+                self.handle_bool_cvar("cg_ShowEvents", "0", arg, |s| s.cg_show_events, |s, v| s.cg_show_events = v, false);
+                return true;
+            }
+            "showactivate" => {
+                self.handle_bool_cvar("ShowActivate", "0", arg, |s| s.show_activate, |s, v| s.show_activate = v, false);
+                return true;
+            }
+            "in_initmouse" => {
+                self.handle_bool_cvar("in_initmouse", "1", arg, |s| s.in_init_mouse, |s, v| s.in_init_mouse = v, false);
+                return true;
+            }
+            "hostname" => {
+                if let Some(raw) = arg {
+                    self.hostname = raw.trim().to_string();
+                    self.push_console_line(format!("\"hostname\" is \"{}\"", self.hostname));
+                } else {
+                    self.push_console_line(format_cvar_query("hostname", &self.hostname, "UNNAMED"));
+                }
+                return true;
+            }
+            "noexit" => {
+                self.handle_bool_cvar("NoExit", "0", arg, |s| s.no_exit, |s, v| s.no_exit = v, false);
+                return true;
+            }
+            "teamplay" => {
+                self.handle_bool_cvar("TeamPlay", "0", arg, |s| s.team_play, |s, v| s.team_play = v, false);
+                return true;
+            }
+            "filtertime" => {
+                self.handle_bool_cvar("FilterTime", "0", arg, |s| s.filter_time, |s, v| s.filter_time = v, false);
+                return true;
+            }
+            "temp1" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<f32>().ok().filter(|v| v.is_finite()) {
+                        self.temp1 = v;
+                        self.push_console_line(format!("\"temp1\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: temp1 <float>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("temp1", self.temp1, "0"));
+                }
+                return true;
+            }
+            "vid_xpos" | "vid_ypos" => {
+                let is_x = lower == "vid_xpos";
+                let canonical = if is_x { "vid_XPos" } else { "vid_YPos" };
+                if let Some(raw) = arg {
+                    if let Ok(v) = raw.parse::<i32>() {
+                        if is_x { self.vid_x_pos = v; } else { self.vid_y_pos = v; }
+                        unsafe {
+                            let _ = SDL_SetWindowPosition(self.window, self.vid_x_pos, self.vid_y_pos);
+                        }
+                        self.push_console_line(format!("\"{canonical}\" is \"{v}\""));
+                    } else {
+                        self.push_console_line(format!("Usage: {canonical} <int>"));
+                    }
+                } else {
+                    let mut x = self.vid_x_pos;
+                    let mut y = self.vid_y_pos;
+                    unsafe {
+                        let _ = SDL_GetWindowPosition(self.window, &mut x, &mut y);
+                    }
+                    let cur = if is_x { x } else { y };
+                    self.push_console_line(format_cvar_query(canonical, cur, "0"));
+                }
+                return true;
+            }
+            "r_vertexlight" => {
+                self.handle_bool_cvar("r_VertexLight", "0", arg, |s| s.vertex_light, |s, v| s.vertex_light = v, false);
+                return true;
+            }
+            "r_intensity" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<f32>().ok().filter(|v| v.is_finite() && *v > 0.0) {
+                        self.r_intensity = v.clamp(0.5, 4.0);
+                        self.push_console_line(format!("\"r_Intensity\" is \"{}\"", self.r_intensity));
+                    } else {
+                        self.push_console_line("Usage: r_Intensity <0.5-4.0>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("r_Intensity", self.r_intensity, "1"));
+                }
+                return true;
+            }
+            "r_overbrightbits" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<u32>().ok().filter(|&v| v <= 4) {
+                        self.r_overbright_bits = v;
+                        self.push_console_line(format!("\"r_OverbrightBits\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: r_OverbrightBits <0-4>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("r_OverbrightBits", self.r_overbright_bits, "1"));
+                }
+                return true;
+            }
+            "r_showlightinfo" => {
+                self.handle_bool_cvar("r_ShowLightInfo", "0", arg, |s| s.r_show_light_info, |s, v| s.r_show_light_info = v, false);
+                return true;
+            }
+            "r_logusedtextures" => {
+                self.handle_bool_cvar("r_LogUsedTextures", "0", arg, |s| s.r_log_used_textures, |s, v| s.r_log_used_textures = v, false);
+                if self.r_log_used_textures && arg.is_some() {
+                    let total = self.active_map_textures.len();
+                    let sample: Vec<String> = self
+                        .active_map_textures
+                        .iter()
+                        .take(20)
+                        .map(|(_, name, _)| String::from_utf8_lossy(name).into_owned())
+                        .collect();
+                    self.push_console_line(format!("Textures ({total}): {}", sample.join(", ")));
+                }
+                return true;
+            }
+            "r_motmodellodbias" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 1.0) {
+                        self.mot_model_lod_bias = v;
+                        self.push_console_line(format!("\"r_MotModelLodBias\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: r_MotModelLodBias <float >= 1>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("r_MotModelLodBias", self.mot_model_lod_bias, "250"));
+                }
+                return true;
+            }
+            "r_motmodelnodeform" => {
+                self.handle_bool_cvar("r_MotModelNoDeform", "0", arg, |s| s.mot_model_no_deform, |s, v| s.mot_model_no_deform = v, false);
+                return true;
+            }
+            "r_shininess" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0) {
+                        self.r_shininess = v;
+                        self.push_console_line(format!("\"r_Shininess\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: r_Shininess <float >= 0>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("r_Shininess", self.r_shininess, "15"));
+                }
+                return true;
+            }
+            "r_detaildefault" => {
+                if let Some(raw) = arg {
+                    self.r_detail_default = raw.trim().to_string();
+                    self.push_console_line(format!("\"r_DetailDefault\" is \"{}\"", self.r_detail_default));
+                } else {
+                    self.push_console_line(format_cvar_query("r_DetailDefault", &self.r_detail_default, "Detail/dirty"));
+                }
+                return true;
+            }
+            "r_bordertexture" => {
+                if let Some(raw) = arg {
+                    self.r_border_texture = raw.trim().to_string();
+                    self.push_console_line(format!("\"r_BorderTexture\" is \"{}\"", self.r_border_texture));
+                } else {
+                    self.push_console_line(format_cvar_query("r_BorderTexture", &self.r_border_texture, "Detail/darkgrn"));
+                }
+                return true;
+            }
+            "r_custom_offs_viewmodel" => {
+                self.handle_bool_cvar("r_Custom_Offs_Viewmodel", "0", arg, |s| s.custom_offs_viewmodel, |s, v| s.custom_offs_viewmodel = v, false);
+                return true;
+            }
+            "r_terrains" => {
+                self.handle_bool_cvar("r_Terrains", "1", arg, |s| s.r_terrains, |s, v| s.r_terrains = v, false);
+                return true;
+            }
+            "gl_nohwfog" => {
+                self.handle_bool_cvar("gl_NoHWfog", "0", arg, |s| s.gl_no_hw_fog, |s, v| s.gl_no_hw_fog = v, false);
+                return true;
+            }
+            "gl_ignore_errors" => {
+                self.handle_bool_cvar("gl_Ignore_Errors", "0", arg, |s| s.gl_ignore_errors, |s, v| s.gl_ignore_errors = v, false);
+                return true;
+            }
+            "gl_log" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<u8>().ok().filter(|&v| v <= 2) {
+                        self.gl_log = v;
+                        self.push_console_line(format!("\"gl_Log\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: gl_Log <0-2>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("gl_Log", self.gl_log, "0"));
+                }
+                return true;
+            }
+            "gl_bumpmode" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<u8>().ok().filter(|&v| v <= 2) {
+                        self.gl_bump_mode = v;
+                        self.push_console_line(format!("\"gl_BumpMode\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: gl_BumpMode <0-2>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("gl_BumpMode", self.gl_bump_mode, "1"));
+                }
+                return true;
+            }
+            "gl_bumpshadowing" => {
+                self.handle_bool_cvar("gl_BumpShadowing", "0", arg, |s| s.gl_bump_shadowing, |s, v| s.gl_bump_shadowing = v, false);
+                return true;
+            }
+            "gl_maxtexturesize" => {
+                if let Some(raw) = arg {
+                    if let Ok(v) = raw.parse::<u32>() {
+                        self.gl_max_texture_size = v;
+                        self.push_console_line(format!("\"gl_MaxTextureSize\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: gl_MaxTextureSize <uint>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("gl_MaxTextureSize", self.gl_max_texture_size, "0"));
+                }
+                return true;
+            }
+            "gl_ext_texture_filter_anisotropic" => {
+                if let Some(raw) = arg {
+                    if let Ok(v) = raw.parse::<i32>() {
+                        let on = v != 0;
+                        self.advanced_graphics.anisotropic_filtering = on;
+                        if let Some(map) = &self.active_map {
+                            map.set_texture_filter_options(
+                                self.display_settings.linear_filter,
+                                self.advanced_graphics.mip_mapping,
+                                self.advanced_graphics.trilinear_filter,
+                                on,
+                            );
+                        }
+                        let _ = self.persist_config();
+                        self.push_console_line(format!("\"GL_EXT_texture_filter_anisotropic\" is \"{}\"", i32::from(on)));
+                    } else {
+                        self.push_console_line("Usage: GL_EXT_texture_filter_anisotropic <0|1>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query(
+                        "GL_EXT_texture_filter_anisotropic",
+                        i32::from(self.advanced_graphics.anisotropic_filtering),
+                        "0",
+                    ));
+                }
                 return true;
             }
             "gl_clear" => {
@@ -668,6 +954,32 @@ impl Sdl3Window {
                 return true;
             }
             _ => {}
+        }
+
+        // 6b. Default door/mover sound cvars (6 cvars).
+        if DoorSoundDefaults::default().query_cvar(&lower).is_some() {
+            if let Some(raw) = arg {
+                if let Some(res) = self.door_sound_defaults.set_cvar(&lower, raw) {
+                    match res {
+                        Ok((canonical, val)) => {
+                            if let Some(map) = self.active_map.as_mut() {
+                                map.door_sound_defaults = self.door_sound_defaults.clone();
+                            }
+                            self.push_console_line(format!("\"{canonical}\" is \"{val}\""));
+                        }
+                        Err(usage) => self.push_console_line(usage),
+                    }
+                }
+            } else {
+                let cfg = self
+                    .active_map
+                    .as_ref()
+                    .map_or(&self.door_sound_defaults, |m| &m.door_sound_defaults);
+                if let Some((canonical, cur, default)) = cfg.query_cvar(&lower) {
+                    self.push_console_line(format_cvar_query(canonical, cur, default));
+                }
+            }
+            return true;
         }
 
         // 7. Item respawn cvars (11 cvars).

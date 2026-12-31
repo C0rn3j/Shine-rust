@@ -534,6 +534,83 @@ fn staged_console_commands() {
     let ac_r = console::console_autocomplete_matches("r_");
     assert!(!ac_r.iter().any(|(n, _)| matches!(*n, "r_ambient_light_scale" | "r_detail_distance" | "r_detail_nums" | "r_detail_scale" | "r_direct_light_scale" | "r_draw_world" | "r_wave_scale")));
     assert!(ac_r.iter().any(|(n, _)| *n == "r_drawobjects"));
+    for (cmd, expected) in [
+        ("con_predict 0; con_predict", "\"con_predict\" is \"0\" default is \"2\""),
+        ("con_predict 2; con_predict", "\"con_predict\" is \"2\" default is \"2\""),
+        ("con_Enable 0; con_Enable", "\"con_Enable\" is \"0\" default is \"0\""),
+        ("con_Enable 1", "\"con_Enable\" is \"1\""),
+        ("con_ScreenStatFont 2; con_ScreenStatFont", "\"con_ScreenStatFont\" is \"2\" default is \"0\""),
+        ("scr_printrenderstatus 1; scr_printrenderstatus", "\"scr_printrenderstatus\" is \"1\" default is \"0\""),
+        ("cg_ShowEvents 1; cg_ShowEvents", "\"cg_ShowEvents\" is \"1\" default is \"0\""),
+        ("ShowActivate 1; ShowActivate", "\"ShowActivate\" is \"1\" default is \"0\""),
+        ("in_initmouse 0; in_initmouse", "\"in_initmouse\" is \"0\" default is \"1\""),
+        ("hostname \"MyServer\"; hostname", "\"hostname\" is \"MyServer\" default is \"UNNAMED\""),
+        ("NoExit 1; NoExit", "\"NoExit\" is \"1\" default is \"0\""),
+        ("TeamPlay 1; TeamPlay", "\"TeamPlay\" is \"1\" default is \"0\""),
+        ("FilterTime 1; FilterTime", "\"FilterTime\" is \"1\" default is \"0\""),
+        ("temp1 3.5; temp1", "\"temp1\" is \"3.5\" default is \"0\""),
+        ("g_usedefaultMGMsounds 0; g_usedefaultMGMsounds", "\"g_usedefaultMGMsounds\" is \"0\" default is \"1\""),
+        ("g_DefaultDoorStartSound \"doors/s.wav\"; g_DefaultDoorStartSound", "\"g_DefaultDoorStartSound\" is \"doors/s.wav\" default is \"elevator/fast_platf_start.wav\""),
+        ("pl_ladder_h_deccel 200; pl_ladder_h_deccel", "\"pl_ladder_h_deccel\" is \"200\" default is \"150\""),
+        ("pl_smooth_move 0; pl_smooth_move", "\"pl_smooth_move\" is \"0\" default is \"1\""),
+        ("sv_floor_stopvelocity 80; sv_floor_stopvelocity", "\"sv_floor_stopvelocity\" is \"80\" default is \"100\""),
+        ("sv_laddercontrol 0.5; sv_laddercontrol", "\"sv_laddercontrol\" is \"0.5\" default is \"0.33\""),
+        ("r_VertexLight 1; r_VertexLight", "\"r_VertexLight\" is \"1\" default is \"0\""),
+        ("r_Intensity 1.5; r_Intensity", "\"r_Intensity\" is \"1.5\" default is \"1\""),
+        ("r_OverbrightBits 2; r_OverbrightBits", "\"r_OverbrightBits\" is \"2\" default is \"1\""),
+        ("r_ShowLightInfo 1; r_ShowLightInfo", "\"r_ShowLightInfo\" is \"1\" default is \"0\""),
+        ("r_LogUsedTextures 1; r_LogUsedTextures", "\"r_LogUsedTextures\" is \"1\" default is \"0\""),
+        ("r_MotModelLodBias 300; r_MotModelLodBias", "\"r_MotModelLodBias\" is \"300\" default is \"250\""),
+        ("r_MotModelNoDeform 1; r_MotModelNoDeform", "\"r_MotModelNoDeform\" is \"1\" default is \"0\""),
+        ("r_Shininess 24; r_Shininess", "\"r_Shininess\" is \"24\" default is \"15\""),
+        ("r_DetailDefault \"Detail/alt\"; r_DetailDefault", "\"r_DetailDefault\" is \"Detail/alt\" default is \"Detail/dirty\""),
+        ("r_BorderTexture \"Detail/brd\"; r_BorderTexture", "\"r_BorderTexture\" is \"Detail/brd\" default is \"Detail/darkgrn\""),
+        ("r_Custom_Offs_Viewmodel 1; r_Custom_Offs_Viewmodel", "\"r_Custom_Offs_Viewmodel\" is \"1\" default is \"0\""),
+        ("r_Terrains 0; r_Terrains", "\"r_Terrains\" is \"0\" default is \"1\""),
+        ("gl_NoHWfog 1; gl_NoHWfog", "\"gl_NoHWfog\" is \"1\" default is \"0\""),
+        ("gl_Ignore_Errors 1; gl_Ignore_Errors", "\"gl_Ignore_Errors\" is \"1\" default is \"0\""),
+        ("gl_Log 2; gl_Log", "\"gl_Log\" is \"2\" default is \"0\""),
+        ("gl_BumpMode 0; gl_BumpMode", "\"gl_BumpMode\" is \"0\" default is \"1\""),
+        ("gl_BumpShadowing 1; gl_BumpShadowing", "\"gl_BumpShadowing\" is \"1\" default is \"0\""),
+        ("gl_MaxTextureSize 512; gl_MaxTextureSize", "\"gl_MaxTextureSize\" is \"512\" default is \"0\""),
+        ("GL_EXT_texture_filter_anisotropic 1; GL_EXT_texture_filter_anisotropic", "\"GL_EXT_texture_filter_anisotropic\" is \"1\" default is \"0\""),
+    ] {
+        run(&mut window, cmd);
+        if cmd == "r_LogUsedTextures 1; r_LogUsedTextures" {
+            assert!(window.console_lines.iter().any(|l| l.starts_with(b"Textures (")));
+        } else {
+            assert_eq!(
+                String::from_utf8_lossy(window.console_lines.last().unwrap()),
+                expected,
+                "failed for {cmd}"
+            );
+        }
+    }
+    run(&mut window, "vid_XPos 10");
+    assert_eq!(window.vid_x_pos, 10);
+    run(&mut window, "vid_YPos 20");
+    assert_eq!(window.vid_y_pos, 20);
+    run(&mut window, "status");
+    assert!(window.console_lines.iter().any(|l| l == b"hostname: MyServer"));
+    // con_predict 0 disables Tab completion.
+    window.console_input = "r_dra".to_string();
+    window.console_cursor = 5;
+    window.con_predict = 0;
+    window.complete_console_input();
+    assert_eq!(window.console_input, "r_dra");
+    window.con_predict = 2;
+    window.complete_console_input();
+    assert!(window.console_input.starts_with("r_draw"));
+    // Reset mutated cvars.
+    for reset in [
+        "r_Intensity 1", "r_VertexLight 0", "gl_NoHWfog 0", "gl_BumpMode 1",
+        "gl_Log 0", "gl_Ignore_Errors 0", "r_ShowLightInfo 0", "r_LogUsedTextures 0",
+        "r_Custom_Offs_Viewmodel 0", "r_MotModelNoDeform 0", "scr_printrenderstatus 0",
+        "cg_ShowEvents 0", "ShowActivate 0", "in_initmouse 1", "FilterTime 0",
+        "GL_EXT_texture_filter_anisotropic 0", "con_ScreenStatFont 0",
+    ] {
+        run(&mut window, reset);
+    }
     run(&mut window, "s_sfxvolume");
     assert!(window.console_lines.last().unwrap().ends_with(b"default is \"0.8\""));
     run(&mut window, "vid_gamma");

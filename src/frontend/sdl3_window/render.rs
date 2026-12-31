@@ -225,7 +225,13 @@ impl Sdl3Window {
 
     pub fn clear_and_swap(&mut self) {
         unsafe { self.set_game_viewport(); }
-        let dt = self.last_frame_time.elapsed().as_secs_f32().min(0.1);
+        let raw_dt = self.last_frame_time.elapsed().as_secs_f32().min(0.1);
+        let dt = if self.filter_time {
+            (raw_dt + self.prev_frame_dt) * 0.5
+        } else {
+            raw_dt
+        };
+        self.prev_frame_dt = raw_dt;
         self.last_frame_time = Instant::now();
         let menu_time = self.start_time.elapsed().as_secs_f64();
         if (self.active_map.is_none() || self.pause_menu_open || self.quit_confirm_open)
@@ -482,7 +488,11 @@ impl Sdl3Window {
             } else {
                 (base_eye, self.cam_yaw, base_pitch)
             };
-            let gamma = brightness_to_gamma(self.display_settings.brightness);
+            let gamma = if (self.r_intensity - 1.0).abs() > 1e-6 {
+                (brightness_to_gamma(self.display_settings.brightness) * self.r_intensity).clamp(0.5, 4.0)
+            } else {
+                brightness_to_gamma(self.display_settings.brightness)
+            };
             let vp = unsafe { self.game_viewport_pixels() };
             let intermission = self.game_session.as_ref().is_some_and(|s| s.match_result().is_some())
                 || self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.is_intermission());
@@ -619,6 +629,7 @@ impl Sdl3Window {
                     sky_color: self.sky_color,
                     sky_always: self.sky_always,
                     sky_cull: self.sky_cull,
+                    vertex_light: self.vertex_light,
                     lens_flares: self.advanced_graphics.lens_flares,
                     coronas: self.advanced_graphics.coronas,
                     corona_fade: self.corona_fade,
@@ -634,6 +645,13 @@ impl Sdl3Window {
                     no_vis: self.no_vis,
                     lock_pvs: self.lock_pvs,
                     mesh_model_lod_bias: self.mesh_model_lod_bias,
+                    mot_model_lod_bias: self.mot_model_lod_bias,
+                    mot_model_no_deform: self.mot_model_no_deform,
+                    shininess: self.r_shininess,
+                    custom_offs_viewmodel: self.custom_offs_viewmodel,
+                    terrains: self.r_terrains,
+                    bump_mode: self.gl_bump_mode,
+                    bump_shadowing: self.gl_bump_shadowing,
                     no_mesh_model: self.no_mesh_model,
                     no_mot_model: self.no_mot_model,
                     no_cull: self.no_cull,
@@ -658,7 +676,7 @@ impl Sdl3Window {
                     portals: self.advanced_graphics.portals,
                     portals_recursive: self.portals_recursive,
                     trees: self.advanced_graphics.trees,
-                    show_fog: self.advanced_graphics.show_fog,
+                    show_fog: self.advanced_graphics.show_fog && !self.gl_no_hw_fog,
                     fog_quality_high: self.advanced_graphics.fog_quality_high,
                     two_part_fog: self.two_part_fog,
                     dynamic_lights: self.advanced_graphics.dynamic_lights,
@@ -1000,9 +1018,28 @@ impl Sdl3Window {
                     }
                     self.hud_feed.retain(|(_, rem)| *rem > 0.0);
 
+                    let stat_font = self.fonts[self.con_screen_stat_font.min(3)].as_ref().unwrap_or(font);
                     if self.scr_printspeed {
                         let spd_line = format!("SPEED: {:.0} ups", speed_ups);
-                        draw_bitmap_text_colored(font, spd_line.as_bytes(), 12.0, 56.0, 1.0, 1.0, [0.35, 0.90, 0.45, 0.90]);
+                        draw_bitmap_text_colored(stat_font, spd_line.as_bytes(), 12.0, 56.0, 1.0, 1.0, [0.35, 0.90, 0.45, 0.90]);
+                    }
+                    if self.scr_print_render_status {
+                        let rline = format!(
+                            "R: {}x{} bots={} tex={}",
+                            self.width,
+                            self.height,
+                            map.bots.len(),
+                            self.active_map_textures.len(),
+                        );
+                        draw_bitmap_text_colored(stat_font, rline.as_bytes(), 12.0, 72.0, 1.0, 1.0, [0.75, 0.90, 1.0, 0.95]);
+                    }
+                    if self.r_show_light_info {
+                        let (amb, dir, _) = map.sample_light_info_at(self.cam_pos, self.ambient_light_scale, self.direct_light_scale);
+                        let lline = format!(
+                            "LIGHT amb=({:.2},{:.2},{:.2}) dir=({:.2},{:.2},{:.2})",
+                            amb[0], amb[1], amb[2], dir[0], dir[1], dir[2],
+                        );
+                        draw_bitmap_text_colored(stat_font, lline.as_bytes(), 12.0, 88.0, 1.0, 1.0, [1.0, 0.85, 0.45, 0.95]);
                     }
 
                     // Timed center-print / kill-feed / taunt-radio HUD (`ClientDrawTimedOverlayText` 0x10045ea0)
@@ -1676,6 +1713,12 @@ impl Sdl3Window {
                 crate::frontend::gl_backend::flush_frame();
                 if self.gl_finish {
                     crate::frontend::gl_backend::glFinish();
+                }
+                if self.gl_log > 0 && !self.gl_ignore_errors {
+                    let err = glGetError();
+                    if err != 0 {
+                        self.push_console_line(format!("GL error: 0x{err:04x}"));
+                    }
                 }
                 #[cfg(test)]
                 demo_capture::readback(self.width, self.height);

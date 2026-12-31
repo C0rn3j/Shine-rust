@@ -106,58 +106,58 @@ interoperability.
 
 ## Unfinished Cvars Checklist (Non-D3D8)
 
-Of **460 original non-D3D8 cvars** (`329` `ShineEng.dll` + `82` shared `r_*` + `49` `RendOGL.dll` `gl_*`), **261** have live dispatch handlers and **199** remain below. The 27 Direct3D 8 cvars (`d3d8_*`) are out of scope and will not be implemented.
+Of **460 original non-D3D8 cvars** (`329` `ShineEng.dll` + `82` shared `r_*` + `49` `RendOGL.dll` `gl_*`), **304** have live dispatch handlers (all 43 actionable items below are now wired and checked off) and **156** remain deferred below. The 27 Direct3D 8 cvars (`d3d8_*`) are out of scope and will not be implemented.
 
-### Actionable / Wireable in `ShineNative` (43 cvars)
+### Actionable / Wireable in `ShineNative` (43 cvars — completed)
 
 Console, HUD, window, input & general engine (14):
-- [ ] `cg_ShowEvents` (default `0`)
-- [ ] `con_Enable` (default `0`)
-- [ ] `con_predict` (default `2`)
-- [ ] `con_ScreenStatFont` (default `0`)
-- [ ] `FilterTime` (default `0`)
-- [ ] `hostname` (default `UNNAMED`)
-- [ ] `in_initmouse` (default `1`)
-- [ ] `NoExit` (default `0`)
-- [ ] `scr_printrenderstatus` (default `0`)
-- [ ] `ShowActivate` (default `0`)
-- [ ] `TeamPlay` (default `0`)
-- [ ] `temp1` (default `0`)
-- [ ] `vid_XPos` (default `0`)
-- [ ] `vid_YPos` (default `0`)
+- [x] `cg_ShowEvents` (default `0`)
+- [x] `con_Enable` (default `0`)
+- [x] `con_predict` (default `2`)
+- [x] `con_ScreenStatFont` (default `0`)
+- [x] `FilterTime` (default `0`)
+- [x] `hostname` (default `UNNAMED`)
+- [x] `in_initmouse` (default `1`)
+- [x] `NoExit` (default `0`)
+- [x] `scr_printrenderstatus` (default `0`)
+- [x] `ShowActivate` (default `0`)
+- [x] `TeamPlay` (default `0`)
+- [x] `temp1` (default `0`)
+- [x] `vid_XPos` (default `0`)
+- [x] `vid_YPos` (default `0`)
 
 Mover default sounds & remaining movement physics (10):
-- [ ] `g_DefaultDoorBlockSound` (default ``)
-- [ ] `g_DefaultDoorRunSound` (default `elevator/fast_platf_go.wav`)
-- [ ] `g_DefaultDoorStaiSound` (default ``)
-- [ ] `g_DefaultDoorStartSound` (default `elevator/fast_platf_start.wav`)
-- [ ] `g_DefaultDoorStopSound` (default `elevator/fast_platf_end.wav`)
-- [ ] `g_usedefaultMGMsounds` (default `1`)
-- [ ] `pl_ladder_h_deccel` (default `150`)
-- [ ] `pl_smooth_move` (default `1`)
-- [ ] `sv_floor_stopvelocity` (default `100`)
-- [ ] `sv_laddercontrol` (default `0.33`)
+- [x] `g_DefaultDoorBlockSound` (default ``)
+- [x] `g_DefaultDoorRunSound` (default `elevator/fast_platf_go.wav`)
+- [x] `g_DefaultDoorStaiSound` (default ``)
+- [x] `g_DefaultDoorStartSound` (default `elevator/fast_platf_start.wav`)
+- [x] `g_DefaultDoorStopSound` (default `elevator/fast_platf_end.wav`)
+- [x] `g_usedefaultMGMsounds` (default `1`)
+- [x] `pl_ladder_h_deccel` (default `150`)
+- [x] `pl_smooth_move` (default `1`)
+- [x] `sv_floor_stopvelocity` (default `100`)
+- [x] `sv_laddercontrol` (default `0.33`)
 
 Renderer (`r_*`) & OpenGL (`gl_*`) (19):
-- [ ] `GL_EXT_texture_filter_anisotropic` (default `0`)
-- [ ] `gl_BumpMode` (default `1`)
-- [ ] `gl_BumpShadowing` (default `0`)
-- [ ] `gl_Ignore_Errors` (default `0`)
-- [ ] `gl_Log` (default `0`)
-- [ ] `gl_MaxTextureSize` (default `0`)
-- [ ] `gl_NoHWfog` (default `0`)
-- [ ] `r_BorderTexture` (default `Detail/darkgrn`)
-- [ ] `r_Custom_Offs_Viewmodel` (default `0`)
-- [ ] `r_DetailDefault` (default `Detail/dirty`)
-- [ ] `r_Intensity` (default `1`)
-- [ ] `r_LogUsedTextures` (default `0`)
-- [ ] `r_MotModelLodBias` (default `250`)
-- [ ] `r_MotModelNoDeform` (default `0`)
-- [ ] `r_OverbrightBits` (default `1`)
-- [ ] `r_Shininess` (default `15`)
-- [ ] `r_ShowLightInfo` (default `0`)
-- [ ] `r_Terrains` (default `1`)
-- [ ] `r_VertexLight` (default `0`)
+- [x] `GL_EXT_texture_filter_anisotropic` (default `0`)
+- [x] `gl_BumpMode` (default `1`)
+- [x] `gl_BumpShadowing` (default `0`)
+- [x] `gl_Ignore_Errors` (default `0`)
+- [x] `gl_Log` (default `0`)
+- [x] `gl_MaxTextureSize` (default `0`)
+- [x] `gl_NoHWfog` (default `0`)
+- [x] `r_BorderTexture` (default `Detail/darkgrn`)
+- [x] `r_Custom_Offs_Viewmodel` (default `0`)
+- [x] `r_DetailDefault` (default `Detail/dirty`)
+- [x] `r_Intensity` (default `1`)
+- [x] `r_LogUsedTextures` (default `0`)
+- [x] `r_MotModelLodBias` (default `250`)
+- [x] `r_MotModelNoDeform` (default `0`)
+- [x] `r_OverbrightBits` (default `1`)
+- [x] `r_Shininess` (default `15`)
+- [x] `r_ShowLightInfo` (default `0`)
+- [x] `r_Terrains` (default `1`)
+- [x] `r_VertexLight` (default `0`)
 
 ### Deferred / Blocked on Subsystems or Legacy Hardware (156 cvars)
 
@@ -490,7 +490,7 @@ and HUD. No packets are sent and bots do not process chat.
 - `cd play <track>` / `cd loop <track>` / `cd stop` / `cd pause` / `cd resume`: Controls CD/music track playback.
 
 ## Gameplay & Player Cvars
-**Cvar parity summary (non-D3D8):** **261 / 460** original non-D3D8 cvars have live dispatch handlers in `ShineNative` (`ShineEng.dll`: 195 / 329, shared `r_*`: 59 / 82, `RendOGL.dll` `gl_*`: 7 / 49). The 27 D3D8-exclusive `d3d8_*` cvars are intentionally not planned.
+**Cvar parity summary (non-D3D8):** **304 / 460** original non-D3D8 cvars have live dispatch handlers in `ShineNative` (`ShineEng.dll`: 219 / 329, shared `r_*`: 71 / 82, `RendOGL.dll` `gl_*`: 14 / 49). The 27 D3D8-exclusive `d3d8_*` cvars are intentionally not planned.
 
 Querying any cvar without an argument prints `"<name>" is "<value>" default is "<default>"`, matching OG `ConsoleVariableHandleCommand` (`0x101262c0`). (`name` and `color` are commands, so they print without `default is`.)
 - `bodyque_time [float >= 0]`: Sets how many seconds `bodyque` corpses persist before despawning (default `10`).
@@ -507,6 +507,7 @@ Querying any cvar without an argument prints `"<name>" is "<value>" default is "
 - `cg_NoSound [0|1]`: Mutes gameplay SFX and ambient loops when set to `1` (default `0`).
 - `cg_NoSplash [0|1]`: Disables water splash effects when set to `1` (default `0`, persists to `Shine.toml`).
 - `cg_NoStepSounds [0|1]`: Disables footstep audio playback when set to `1` (default `0`).
+- `cg_ShowEvents [0|1]`: Logs the count of gameplay events received each presentation tick when set to `1` (default `0`).
 - `cg_SmokeTrail [0|1]`: Enables or disables rocket and grenade smoke trails (default `1`, persists to `Shine.toml`).
 - `cl_alwaysrun [0|1]`: Toggles always-run movement mode (default `0`, persists to `Shine.toml`).
 - `cl_AutoSwitch [0|1]`: Automatically switches to a newly picked-up weapon when set to `1` (default `0`, persists to `Shine.toml`).
@@ -517,7 +518,11 @@ Querying any cvar without an argument prints `"<name>" is "<value>" default is "
 - `cl_Model [name]`: Gets or sets the local player model name (default `players/soldier`, persists to `Shine.toml`).
 - `cl_Name [string]`: Gets or sets the local player display name (default `player`, persists to `Shine.toml`).
 - `color [index]`: Command (not a cvar) that shows or sets the local profile color and refreshes the preview; team modes clamp invalid values to `1` (valid: `1` or `2`).
+- `con_Enable [0|1]`: Allows (`1`) or blocks (`0`) opening the console with grave/F1 (native runtime starts enabled; OG default `"0"`).
+- `con_predict [0-2]`: Controls console autocomplete (`0` disables Tab completion and popup, `1` allows Tab completion only, `2` shows popup and allows Tab completion; default `2`).
+- `con_ScreenStatFont [0-3]`: Selects the bitmap font slot used for `scr_printspeed`, `scr_printrenderstatus`, and `r_ShowLightInfo` overlays (default `0`).
 - `Developer [float]`: Gets or sets the developer mode level (default `0`).
+- `FilterTime [0|1]`: Toggles frame delta-time smoothing/filtering state (stored; default `0`).
 - `fov [degrees]`: Gets or sets the horizontal field-of-view angle (default `90`, range `50–120`, persists to `Shine.toml`).
 - `FragLimit [n]`: Gets or sets the match frag limit in Deathmatch / Team modes (`0` = unlimited, default `0`).
 - `g_allowPowerups [0|1]`: Allows or disables powerup pickups in local matches (default `1`).
@@ -527,11 +532,14 @@ Querying any cvar without an argument prints `"<name>" is "<value>" default is "
 - `g_friendlyFire [0|1]`: Enables or disables teammate damage in team modes (default `1`).
 - `g_weaponsStay [0|1]`: Keeps weapon pickups from entering respawn cooldown when picked up (default `0`).
 - `hand <0|1|2>`: Sets the active player's first-person weapon handedness (`0` = right, `1` = left, `2` = center).
+- `hostname [string]`: Gets or sets the server hostname printed by `status` (default `UNNAMED`).
+- `in_initmouse [0|1]`: Enables (`1`) or disables (`0`) mouse-look delta processing in gameplay (default `1`).
 - `Intro_played [0|1]`: Marks whether the startup intro movies have played (default `0`, persists to `Shine.toml`).
 - `m_filter [0|1]`: Enables two-sample relative mouse delta smoothing when set to `1` (default `0`).
 - `maxFPS [float >= 0]`: Caps main loop frame rate (`0` = uncapped, default `90`).
 - `model <name>`: Sets the local player model and reloads the active match/preview model (e.g. `Mario`, `lr300`, `ron`, `baster`, `Gregor`).
 - `name [string]`: Command (not a cvar) that shows or sets the local player name; quotes around names with spaces are optional.
+- `NoExit [0|1]`: Disables level-exit trigger progression in multiplayer-style rules (stored/queryable; default `0`).
 - `og_inaccuracy [0|1]`: Toggles original `ServerFireHitscanAndSpawnImpact` weapon spread (`1` = OG spread, `0` = pinpoint accuracy, default `1`).
 - `Pausable [0|1]`: Allows or blocks pausing via the `pause` command (default `1`).
 - `PointsOfVictory [n]`: Gets or sets the point limit in Domination / Assault modes (default `100`).
@@ -540,13 +548,17 @@ Querying any cvar without an argument prints `"<name>" is "<value>" default is "
 - `scr_drawinterface [0|1]`: Shows or hides the crosshair and gameplay HUD overlay (default `1`).
 - `scr_GraphFrameTime [0|1]`: Shows or hides the live frame-time graph overlay (default `0`).
 - `scr_GraphVelocity [0|1]`: Shows or hides the live horizontal velocity graph overlay (default `0`).
+- `scr_printrenderstatus [0|1]`: Shows or hides the live resolution/bot/texture count HUD overlay (default `0`).
 - `scr_printspeed [0|1]`: Shows or hides the live horizontal speed readout in ups (default `0`).
+- `ShowActivate [0|1]`: Logs window focus gained/lost events to the console when set to `1` (default `0`).
 - `Skill [0-3]`: Gets or sets the bot difficulty level and updates `bot_damage_factor` (`1.5` at skill `3`, `1.0` otherwise; default `1`).
 - `sv_ambient_volume [0.0-2.0]`: Scales ambient loop audio volume (default `0.5`).
 - `sv_GameType [string]`: Gets or sets the server game mode string (default `DM`; supports `"sex"` for the Easter Egg gate).
 - `sv_gravity [float >= 0]`: Gets or sets live map gravity in units/s² (default `800`).
 - `sv_RuleModGame [Arcade|Tactical]`: Switches between Arcade and Tactical rules mode (default `Arcade`).
 - `sv_weaponstay [0|1]`: Keeps weapon pickups from entering respawn cooldown when picked up (default `0`).
+- `TeamPlay [0|1]`: Gets or sets the teamplay rules flag (stored/queryable; default `0`).
+- `temp1 [float]`: General-purpose scratch float cvar (default `0`).
 - `TimeLimit [minutes]`: Gets or sets the match time limit in minutes (`0` = unlimited, default `0`).
 - `v_BobPitch [float]`: Sets view-bobbing pitch amplitude (default `0.002`).
 - `v_BobRoll [float]`: Sets view-bobbing roll amplitude (default `0.002`).
@@ -565,9 +577,16 @@ Querying any cvar without an argument prints `"<name>" is "<value>" default is "
 - `viewsize [30-100]`: Gets or sets the centered 3D viewport size percentage (default `100`).
 
 ## Audio, Video & OpenGL Cvars
+- `gl_BumpMode [0-2]`: Selects bump-mapping mode (`RenderOptions::bump_mode`, stored/passed to renderer; default `1`).
+- `gl_BumpShadowing [0|1]`: Toggles bump-map self-shadowing (`RenderOptions::bump_shadowing`, stored/passed to renderer; default `0`).
 - `gl_Clear [0|1]`: Clears the color buffer with `r_SkyColor` when `r_DrawWorld` or `r_NoDraw` skips the scene (default `0`).
 - `GL_EXT_swapcontrol [0|1]`: Enables or disables OpenGL VSync via `SDL_GL_SetSwapInterval` (default `1`, persists to `Shine.toml`).
+- `GL_EXT_texture_filter_anisotropic [0|1]`: Enables or disables anisotropic texture filtering and reapplies live filters (default `0`, persists to `Shine.toml`).
 - `gl_Finish [0|1]`: Calls `glFinish()` before swapping frames when set to `1` (native runtime starts disabled; OG default `"1"`).
+- `gl_Ignore_Errors [0|1]`: Suppresses `glGetError()` console logging when `gl_Log` is enabled (default `0`).
+- `gl_Log [0-2]`: Checks `glGetError()` before buffer swap and logs non-zero codes to the console when `> 0` and `gl_Ignore_Errors` is `0` (default `0`).
+- `gl_MaxTextureSize [uint]`: Gets or sets the maximum texture dimension cap (stored/queryable; default `0`).
+- `gl_NoHWfog [0|1]`: Disables hardware fog rendering when set to `1` (gates `RenderOptions::show_fog`; default `0`).
 - `gl_OffsetFactor [float]`: Sets the `glPolygonOffset` slope factor for surface marks and decals (default `-1`).
 - `gl_OffsetUnits [float]`: Sets the `glPolygonOffset` depth units for surface marks and decals (default `-2`).
 - `gl_SwapInterval [0|1]`: Controls OpenGL swap interval / VSync via `SDL_GL_SetSwapInterval` (default `0`, persists to `Shine.toml`).
@@ -581,6 +600,8 @@ Querying any cvar without an argument prints `"<name>" is "<value>" default is "
 - `vid_Gamma [0.5-3.0]`: Sets display gamma exponent mapped to brightness percentage (default `1.2`, persists to `Shine.toml`).
 - `vid_Height [480-4320]`: Sets the window/display height in pixels (default `480`).
 - `vid_Width [640-7680]`: Sets the window/display width in pixels (default `640`).
+- `vid_XPos [int]`: Gets or sets the SDL window horizontal position via `SDL_GetWindowPosition` / `SDL_SetWindowPosition` (default `0`).
+- `vid_YPos [int]`: Gets or sets the SDL window vertical position via `SDL_GetWindowPosition` / `SDL_SetWindowPosition` (default `0`).
 
 ## Live Weapon, Sonic & Tactical Cvars (63 Cvars)
 Backed directly by `WeaponRulesOverrides` (`query_cvar` / `set_cvar`, all included in console autocomplete):
@@ -648,8 +669,14 @@ Backed directly by `WeaponRulesOverrides` (`query_cvar` / `set_cvar`, all includ
 - `w_sonicquakewavelength [float > 0]`: Spatial wavelength of the Sonic shockwave quake (default `256`).
 - `w_ssonic_speed [float > 0]`: Travel speed of Sonic projectiles in units/s (default `500`).
 
-## Item Respawn & Movement Physics Cvars (31 Cvars)
-Backed directly by `ItemRespawnSettings` (`i_*`) and `MovementSettings` (`pl_*` / `sv_*`) on `MapWorld`, all included in console autocomplete:
+## Item Respawn & Movement Physics Cvars (41 Cvars)
+Backed directly by `DoorSoundDefaults` (`g_*`), `ItemRespawnSettings` (`i_*`), and `MovementSettings` (`pl_*` / `sv_*`) on `MapWorld`, all included in console autocomplete:
+- `g_DefaultDoorBlockSound [path]`: Default sound path for blocked doors/movers (stored on `MapWorld::door_sound_defaults`, not yet applied to parsed lifts; default ``).
+- `g_DefaultDoorRunSound [path]`: Default looping sound path for moving doors/elevators (stored on `MapWorld::door_sound_defaults`, not yet applied to parsed lifts; default `elevator/fast_platf_go.wav`).
+- `g_DefaultDoorStaiSound [path]`: Default stay/wait sound path for doors/movers (stored on `MapWorld::door_sound_defaults`, not yet applied to parsed lifts; default ``).
+- `g_DefaultDoorStartSound [path]`: Default start sound path for doors/elevators (stored on `MapWorld::door_sound_defaults`, not yet applied to parsed lifts; default `elevator/fast_platf_start.wav`).
+- `g_DefaultDoorStopSound [path]`: Default stop sound path for doors/elevators (stored on `MapWorld::door_sound_defaults`, not yet applied to parsed lifts; default `elevator/fast_platf_end.wav`).
+- `g_usedefaultMGMsounds [0|1]`: Controls whether movers use default sound paths (stored on `MapWorld::door_sound_defaults`, not yet applied to parsed lifts; default `1`).
 - `i_Respawn_Ammo [float >= 0]`: Respawn delay in seconds for ammo pickups (default `30`).
 - `i_Respawn_Armor [float >= 0]`: Respawn delay in seconds for armor pickups (default `20`).
 - `i_Respawn_Health [float >= 0]`: Respawn delay in seconds for standard health pickups (default `30`).
@@ -668,15 +695,19 @@ Backed directly by `ItemRespawnSettings` (`i_*`) and `MovementSettings` (`pl_*` 
 - `pl_FlyAccelerate [float >= 0]`: Acceleration coefficient during flight (default `8`).
 - `pl_Friction [float >= 0]`: Ground friction coefficient (default `6`).
 - `pl_jump_speed [float >= 0]`: Upward jump impulse in units/s (default `300`).
+- `pl_ladder_h_deccel [float >= 0]`: Horizontal deceleration on ladders when no directional input is held (default `150`).
 - `pl_maxairspeed [float >= 0]`: Maximum wish speed in the air in units/s (default `320`).
 - `pl_maxladder_h_speed [float >= 0]`: Maximum horizontal speed on ladders in units/s (default `50`).
 - `pl_maxladderspeed [float >= 0]`: Maximum vertical climb speed on ladders in units/s (default `250`).
+- `pl_smooth_move [0|1]`: Player movement smoothing toggle (stored in `MovementSettings`; default `1`).
 - `pl_StopSpeed [float >= 0]`: Minimum speed threshold for ground friction deceleration (default `100`).
 - `pl_SwimScale [float >= 0]`: Speed scale applied while swimming (default `0.5`).
 - `pl_WadeScale [float >= 0]`: Speed scale applied while wading (default `0.7`).
 - `pl_WaterAccelerate [float >= 0]`: Acceleration coefficient while swimming (default `4`).
 - `pl_WaterFriction [float >= 0]`: Water drag coefficient scaled by water level (default `1`).
 - `pl_waterjump_factor [float >= 0]`: Scale applied to jumps in shallow water / swimming (default `0.1`).
+- `sv_floor_stopvelocity [float >= 0]`: Floor vertical stop velocity threshold (stored in `MovementSettings`; default `100`).
+- `sv_laddercontrol [float >= 0]`: Ladder air/movement control factor (stored in `MovementSettings`; default `0.33`).
 - `sv_maxvelocity [float >= 0]`: Per-axis player velocity clamp in units/s (`0` disables clamping, default `2000`).
 - `sv_NoPhysics [0|1]`: Skips player movement and gravity integration when set to `1` (default `0`).
 - `sv_nostep [0|1]`: Disables automatic stair/ledge step-up when set to `1` (default `0`).
@@ -684,12 +715,15 @@ Backed directly by `ItemRespawnSettings` (`i_*`) and `MovementSettings` (`pl_*` 
 
 ## Renderer Debug & Advanced Graphics Cvars
 - `r_AmbientLightScale [0.0-4.0]`: Scales ambient lighting contribution on lit surfaces and models (default `0.5`).
+- `r_BorderTexture [path]`: Default border texture path (stored/queryable; default `Detail/darkgrn`).
 - `r_CompressTextures [0|1]`: Toggles compressed texture usage (default `1`, persists to `Shine.toml`).
 - `r_CoronaFade [float >= 0]`: Fade rate multiplier for light corona sprites (default `8`).
 - `r_Coronas [0|1]`: Enables or disables light corona flare sprites (default `1`, persists to `Shine.toml`).
 - `r_CurveLodBias [float > 0]`: Overrides curved-surface LOD error threshold numerator (default `150`).
 - `r_Curves [0|1]`: Enables or disables rendering curved patch surfaces (default `1`).
 - `r_CurveSubdivisions [1|2|4|6]`: Sets curved-surface tessellation detail (`1` = Ultra, `2` = High, `4` = Medium, `6` = Low; default `4`, persists to `Shine.toml`).
+- `r_Custom_Offs_Viewmodel [0|1]`: Bypasses automatic FOV-based viewmodel drop so `v_Gun_*` offsets apply directly (default `0`).
+- `r_DetailDefault [path]`: Default detail texture path (stored/queryable; default `Detail/dirty`).
 - `r_DetailDistance [float >= 1]`: Maximum distance at which detail textures blend onto world surfaces (default `200`).
 - `r_DetailNums [0-8]`: Number of detail-texture blend layers drawn on surfaces (default `2`).
 - `r_DetailScale [float >= 0.1]`: UV tiling scale for surface detail textures (default `8`).
@@ -703,10 +737,14 @@ Backed directly by `ItemRespawnSettings` (`i_*`) and `MovementSettings` (`pl_*` 
 - `r_FullBright [0|1]`: Disables lightmap shading so surfaces draw at full brightness (default `0`).
 - `r_Hand [0|1]`: Shows (`1`) or hides (`0`) the first-person weapon viewmodel (default `1`, persists to `Shine.toml`).
 - `r_HWLights [0|1]`: Enables or disables hardware lighting path for models (default `1`, persists to `Shine.toml`).
+- `r_Intensity [0.5-4.0]`: Multiplies display gamma brightness when different from `1` (clamped to `0.5–4.0`; default `1`).
 - `r_LightMap [0|1]`: Renders lightmaps directly over untextured white world surfaces when set to `1` (default `0`).
 - `r_LockPVS [0|1]`: Freezes the current potentially visible set for debugging visibility culling (default `0`).
+- `r_LogUsedTextures [0|1]`: Prints loaded texture count and up to 20 texture names to the console when set to `1` (default `0`).
 - `r_MapOverbrightBits [0-15]`: Lightmap overbright shift applied on map load (default `2`, persists to `Shine.toml`).
 - `r_MeshModelLodBias [float >= 1]`: Distance bias controlling static mesh (`.smm`) LOD transitions (default `250`).
+- `r_MotModelLodBias [float >= 1]`: Animated model LOD distance bias (`RenderOptions::mot_model_lod_bias`, stored/passed to renderer; default `250`).
+- `r_MotModelNoDeform [0|1]`: Skips skeletal bone posing for bot models when set to `1` (default `0`).
 - `r_NoBindTextures [0|1]`: Skips binding diffuse textures for render debugging (default `0`).
 - `r_NoCull [0|1]`: Disables face/frustum culling for render debugging (default `0`).
 - `r_NoDraw [0|1]`: Skips rendering the 3D scene when set to `1` (default `0`).
@@ -720,8 +758,11 @@ Backed directly by `ItemRespawnSettings` (`i_*`) and `MovementSettings` (`pl_*` 
 - `r_NoPortals [0|1]`: Disables mirror and portal rendering when set to `1` (default `0`, persists to `Shine.toml`).
 - `r_NormalsLength [float >= 0]`: Length of debug normal lines drawn by `r_ShowNormals` (default `10`).
 - `r_NoVis [0|1]`: Disables PVS visibility culling so all leaves are considered visible (default `0`).
+- `r_OverbrightBits [0-4]`: Overbright bit shift setting (stored/queryable; default `1`).
 - `r_PortalsRecursive [0|1]`: Allows portals/mirrors to render recursively through other portals (default `0`).
 - `r_Shadows [0|1]`: Enables or disables enhanced stencil/projected shadows (default `0`, persists to `Shine.toml`).
+- `r_Shininess [float >= 0]`: Specular shininess exponent (`RenderOptions::shininess`, stored/passed to renderer; default `15`).
+- `r_ShowLightInfo [0|1]`: Draws a live ambient/direct light sample overlay at the camera position (default `0`).
 - `r_ShowLines [0|1]`: Draws wireframe overlay edges on world geometry (default `0`).
 - `r_ShowNormals [0|1]`: Draws vertex/surface normal debug lines (default `0`).
 - `r_SimpleMipmaps [0|1]`: Uses simple lower-quality mipmap filtering when set to `1` (default `1`, persists to `Shine.toml`).
@@ -733,12 +774,14 @@ Backed directly by `ItemRespawnSettings` (`i_*`) and `MovementSettings` (`pl_*` 
 - `r_SkyRendType [0|1]`: Selects sky rendering geometry mode (default `1`).
 - `r_SmoothDlights [0|1]`: Enables smooth falloff for dynamic lights (default `0`).
 - `r_SunFlares [0|1]`: Enables or disables sun lens flare effects (default `1`, persists to `Shine.toml`).
+- `r_Terrains [0|1]`: Terrain rendering toggle (`RenderOptions::terrains`, stored/passed to renderer; default `1`).
 - `r_TexProcedures [0|1]`: Enables or disables animated procedural textures (default `1`, persists to `Shine.toml`).
 - `r_TexResolution [0|1]`: Selects full (`1`) or half (`0`) texture resolution (default `1`, persists to `Shine.toml`).
 - `r_Texture_Filter_Anisotropic [0|1]`: Enables or disables anisotropic texture filtering and reapplies live filters (default `0`, persists to `Shine.toml`).
 - `r_Trees [0|1]`: Enables or disables tree/foliage prop rendering (default `1`, persists to `Shine.toml`).
 - `r_TwoPartFog [0|1]`: Enables two-part fog rendering mode (default `0`).
 - `r_UseBumpmap [0|1]`: Enables or disables DOT3 bump-mapping shader/pass (default `0`, persists to `Shine.toml`).
+- `r_VertexLight [0|1]`: Disables lightmaps when set to `1` so surfaces use vertex/unlit shading (default `0`).
 - `r_WaveScale [float >= 0]`: Amplitude multiplier for water/liquid surface vertex waves (default `1`).
 - `r_ZFar [float > r_ZNear]`: Far clip-plane distance for the 3D camera projection (default `8192`).
 - `r_ZNear [0.1..r_ZFar-1]`: Near clip-plane distance for the 3D camera projection (default `4`).

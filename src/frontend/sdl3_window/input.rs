@@ -74,7 +74,13 @@ impl Sdl3Window {
                     SDL_EVENT_WINDOW_RESIZED | SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)) {
                     self.update_dimensions(auto_size(self.window, (self.width, self.height)), engine_state);
                 }
+                if raw.r#type == SDL_EVENT_WINDOW_FOCUS_GAINED && self.show_activate {
+                    self.push_console_line("Window focus gained (ShowActivate).");
+                }
                 if raw.r#type == SDL_EVENT_WINDOW_FOCUS_LOST {
+                    if self.show_activate {
+                        self.push_console_line("Window focus lost (ShowActivate).");
+                    }
                     self.keys_held.clear();
                     self.input_accumulator.clear();
                     self.mouse_look_dragging = false;
@@ -141,7 +147,7 @@ impl Sdl3Window {
                         }
                     } else if let Some(slider) = self.active_slider {
                         self.update_display_slider_from_x(slider, gx);
-                    } else if self.active_map.is_some() && !self.console_open && !self.pause_menu_open {
+                    } else if self.in_init_mouse && self.active_map.is_some() && !self.console_open && !self.pause_menu_open {
                         let (raw_dx, raw_dy) = if self.relative_mouse {
                             (raw.motion.xrel, raw.motion.yrel)
                         } else if self.mouse_look_dragging {
@@ -243,6 +249,9 @@ impl Sdl3Window {
                         continue;
                     }
                     if key == SDLK_GRAVE || key == SDLK_F1 {
+                        if !self.con_enable && !self.console_open {
+                            continue;
+                        }
                         if self.chat_prompt.take().is_some() {
                             self.console_input.clear();
                             self.console_cursor = 0;
