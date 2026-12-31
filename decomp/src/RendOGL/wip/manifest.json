@@ -144,6 +144,56 @@
       "primary": true,
       "baseline_diffs": 256,
       "notes": "472/473B (45.9%); void return + OGL_CATCH(CRETerrain::mfLoadMaps) + border zeroing + forward/reverse 3x3 box smooth; remaining diffs are edi/esi reg-alloc swap and r0/r2 induction ordering"
+    },
+    {
+      "source": "water_phong_lut_wip.cpp",
+      "name": "BuildWaterPhongLookupTable",
+      "va": "0x20005b60",
+      "end_va": "0x20005cc4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?BuildWaterPhongLookupTable@OGLWaterPhongProcedure@@QAEXXZ",
+      "primary": true,
+      "baseline_diffs": 213,
+      "notes": "350/356B (-6B, 40.2%); exact formula & constants verified; VC6 keeps slope on x87 stack and compares diff to QWORD 0.0 instead of spilling slope and using fcom DWORD 0.0f / fimul"
+    },
+    {
+      "source": "inv_cmap_wip.cpp",
+      "name": "UpdateNearestPaletteLookupRedAxis",
+      "va": "0x2008af80",
+      "end_va": "0x2008b141",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "symbol": "_UpdateNearestPaletteLookupRedAxis",
+      "primary": true,
+      "baseline_diffs": 253,
+      "notes": "445/449B (-4B, 43.7%); Spencer Thomas inv_cmap redloop; remaining diff is first/rxx_step register allocation (ebp vs eax/esp+0x14)"
+    },
+    {
+      "source": "inv_cmap_wip.cpp",
+      "name": "UpdateNearestPaletteLookupBlueAxis",
+      "va": "0x2008b420",
+      "end_va": "0x2008b5d8",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "symbol": "_UpdateNearestPaletteLookupBlueAxis",
+      "primary": false,
+      "baseline_diffs": 305,
+      "notes": "419/440B (-21B, 30.7%); Spencer Thomas inv_cmap blueloop (__cdecl, 1 stack arg); reuses restart parameter as detect flag"
     }
   ]
 }
