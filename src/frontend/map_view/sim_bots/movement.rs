@@ -177,6 +177,7 @@ impl MapWorld {
                     bot.partial_ground = false;
                     bot.ai.cmd_think_timer = 0.0;
                     bot.ai.cmd_latched = false;
+                    bot.ai.latched_target = None;
                     bot.ai.prev_move_bits = 0;
                     bot.fire_cooldown = 1.0;
                     bot.fire_burst_elapsed = 0.0;
@@ -1294,10 +1295,28 @@ impl MapWorld {
             });
             // Under `--legacy-og-bugs`, emulate OG `CSVPIdealBotObject::OnThink` (`bot_object.cpp:135-156`)
             // latching `BotCmd` at 10 Hz (`0.10s`) and `ClientInputConsumeButtonFraction` (`0.5f` on
-            // newly pressed movement buttons, `client_commands.cpp:323`).
+            // newly pressed movement buttons, `client_commands.cpp:323`). Re-latch immediately when
+            // the active target or stop state changes, matching `ThinkIdealWorldFrame`
+            // (`ideal_think.cpp:89-94`) running `RunIdealWorldSentences()` before
+            // `UpdateBotMovementAndAimControls()` in the same think frame.
             if crate::engine::bot_logic::legacy_og_bugs_enabled() {
                 bot.ai.cmd_think_timer -= dt;
-                if !bot.ai.cmd_latched || bot.ai.cmd_think_timer <= 1e-4 {
+                let target_changed = match (bot.ai.latched_target, trace_target) {
+                    (None, None) => false,
+                    (Some(a), Some(b)) => {
+                        let dx = a[0] - b[0];
+                        let dy = a[1] - b[1];
+                        let dz = a[2] - b[2];
+                        dx * dx + dy * dy + dz * dz > 16.0 * 16.0
+                    }
+                    _ => true,
+                };
+                let stop_state_changed = (wish == [0.0, 0.0]) != (bot.ai.latched_wish == [0.0, 0.0]);
+                if !bot.ai.cmd_latched
+                    || target_changed
+                    || stop_state_changed
+                    || bot.ai.cmd_think_timer <= 1e-4
+                {
                     let move_bits = if wish == [0.0, 0.0] {
                         0u8
                     } else {
@@ -1334,12 +1353,17 @@ impl MapWorld {
                     };
                     let first_latch = !bot.ai.cmd_latched;
                     bot.ai.prev_move_bits = move_bits;
+                    bot.ai.latched_target = trace_target;
                     bot.ai.latched_wish = wish;
                     bot.ai.latched_wish_speed = effective_wish_speed;
                     bot.ai.latched_jump = bot_jump;
                     bot.ai.latched_pitch = bot_pitch;
                     bot.ai.cmd_latched = true;
-                    bot.ai.cmd_think_timer = if first_latch || bot.ai.cmd_think_timer <= -0.1 {
+                    bot.ai.cmd_think_timer = if first_latch
+                        || target_changed
+                        || stop_state_changed
+                        || bot.ai.cmd_think_timer <= -0.1
+                    {
                         0.1
                     } else {
                         bot.ai.cmd_think_timer + 0.1

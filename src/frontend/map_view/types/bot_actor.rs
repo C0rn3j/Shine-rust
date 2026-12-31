@@ -182,6 +182,7 @@ pub(in crate::frontend::map_view) struct BotAiRuntimeState {
     /// first press, `client_commands.cpp:323`).
     pub(in crate::frontend::map_view) cmd_think_timer: f32,
     pub(in crate::frontend::map_view) cmd_latched: bool,
+    pub(in crate::frontend::map_view) latched_target: Option<[f32; 3]>,
     pub(in crate::frontend::map_view) latched_wish: [f32; 2],
     pub(in crate::frontend::map_view) latched_wish_speed: Option<f32>,
     pub(in crate::frontend::map_view) latched_jump: bool,

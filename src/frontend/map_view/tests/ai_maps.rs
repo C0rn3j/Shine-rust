@@ -2640,4 +2640,15 @@ fn legacy_10hz_bot_cmd_latching_and_first_press_fraction() {
     let latched_wish = map.bots[0].ai.latched_wish;
     map.step_bots([9000.0, 9000.0, 9000.0], true, false, 0.05, None);
     assert_eq!(map.bots[0].ai.latched_wish, latched_wish);
+
+    // Changing latched_target far away forces an immediate re-latch and resets the 10 Hz timer.
+    map.bots[0].ai.latched_target = Some([9999.0, 9999.0, 9999.0]);
+    map.bots[0].ai.cmd_think_timer = 0.08;
+    map.step_bots([9000.0, 9000.0, 9000.0], true, false, 0.05, None);
+    assert_ne!(map.bots[0].ai.latched_target, Some([9999.0, 9999.0, 9999.0]));
+    assert!(
+        map.bots[0].ai.cmd_think_timer > 0.09,
+        "target change must reset 10 Hz BotCmd timer to 0.1, got {}",
+        map.bots[0].ai.cmd_think_timer
+    );
 }
