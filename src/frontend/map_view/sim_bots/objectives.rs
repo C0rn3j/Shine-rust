@@ -828,6 +828,10 @@ impl MapWorld {
                         if !self.dom_points.get(active_idx).is_some_and(|p| p.owner_team != bot_team) {
                             bot.dom_active_point = None;
                             bot.dom_last_failed_point = None;
+                            // Exact OG `GoKuda_Nito_Autorun` (`0x100bef70`) -> `FindItem_event_entry`
+                            // (`0x100b86b0`): wake `OB_FindItem` within `<= 0.2s` when the active
+                            // `DOM_OB_Check_Point` completes (`POINT_ALREADY_CHECKED`).
+                            bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
                         }
                     }
                     if !bot.ai.dom_think_initialized {
@@ -915,7 +919,8 @@ impl MapWorld {
                     if dom_preempts_take_item {
                         None
                     } else {
-                        find_best_item(bot, f32::INFINITY, best_dom_score, None)
+                        let min_score = if dom_think_fired { best_dom_score } else { 0.0 };
+                        find_best_item(bot, f32::INFINITY, min_score, None)
                     }
                 } else {
                     None
@@ -1364,6 +1369,7 @@ impl MapWorld {
             rp_cache: rp_cache.into_inner(),
             nav_handled,
             ran_find_item_think,
+            dom_think_fired,
             trace_on,
             trace_top_items,
             trace_role,

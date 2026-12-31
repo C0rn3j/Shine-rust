@@ -113,6 +113,11 @@ impl MapWorld {
                     self.dom_points.get(i).is_some_and(|p| p.owner_team != bot_team)
                 }) {
                     Some((active_idx, self.dom_points[active_idx].origin))
+                } else if !obj.dom_think_fired {
+                    // Match OG `DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`, 1.0s) /
+                    // `DOM_FREE_WALKER_Think` (`0x100995b0`, 1.5s): only emit a new
+                    // `DOM_S_Check_Point` when the DOM think timer fires.
+                    None
                 } else {
                 let own_owned = self.dom_points.iter().filter(|p| p.owner_team == bot_team).count();
                 let unowned_count = self.dom_points.len().saturating_sub(own_owned);

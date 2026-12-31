@@ -74,6 +74,7 @@ pub(super) struct BotObjectiveState {
     pub(super) rp_cache: std::collections::HashMap<[u32; 3], usize>,
     pub(super) nav_handled: bool,
     pub(super) ran_find_item_think: bool,
+    pub(super) dom_think_fired: bool,
     pub(super) trace_on: bool,
     pub(super) trace_top_items: String,
     pub(super) trace_role: &'static str,
