@@ -265,6 +265,186 @@
       "primary": true,
       "baseline_diffs": 1383,
       "notes": "2351/2353B (-2B, 41.2%); CRender3DOpenGL::mfOpenDrv; ReloadTextureRegistryAfterContextReset called as member (ecx=this); blocked on +0xa7 log scheduling (mov ecx,[eax] before push 4; push eax), which makes cross_jump_pair merge +0x14a into +0xa9, plus minor MaxTextureSize/GetVersionExA/stats scheduling diffs."
+    },
+    {
+      "source": "patch_collide_wip.cpp",
+      "name": "CCurvWorld::CreateBaseWindingForPlane",
+      "va": "0x20035850",
+      "end_va": "0x20035b35",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?CreateBaseWindingForPlane@CCurvWorld@@QAEPAUOGLWinding@@PAMM@Z",
+      "primary": true,
+      "baseline_diffs": 593,
+      "notes": "731/741B (-10B, 20.0%); Q3 cm_polylib.c BaseWindingForPlane (CCurvWorld::mfBaseWindingForPlane); initial WIP extraction."
+    },
+    {
+      "source": "patch_collide_wip.cpp",
+      "name": "CCurvWorld::ClipWindingAgainstPlane",
+      "va": "0x20035bd0",
+      "end_va": "0x20035f64",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?ClipWindingAgainstPlane@CCurvWorld@@QAEXPAPAUOGLWinding@@PAMMM@Z",
+      "primary": false,
+      "baseline_diffs": 573,
+      "notes": "913/916B (-3B, 37.4%); Q3 cm_polylib.c ChopWindingInPlace (CCurvWorld::mfClipWinding); initial WIP extraction."
+    },
+    {
+      "source": "patch_collide_wip.cpp",
+      "name": "FindPatchGridEdgePlane",
+      "va": "0x20034880",
+      "end_va": "0x20034c06",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "_FindPatchGridEdgePlane@20",
+      "primary": false,
+      "baseline_diffs": 808,
+      "notes": "580/902B (-322B, 10.4%); Q3 cm_patch.c CM_EdgePlaneNum (CCurvWorld::mfEdgePlaneNum); GridPlaneIdx should be inlined/duplicated per switch case."
+    },
+    {
+      "source": "patch_collide_wip.cpp",
+      "name": "CCurvWorld::SetPatchFacetBorderOrientation",
+      "va": "0x20033740",
+      "end_va": "0x20033a03",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?SetPatchFacetBorderOrientation@CCurvWorld@@QAEXPAUOGLPatchCollisionFacet@@PAUOGLPatchGrid@@QAY1IB@1HHHH@Z",
+      "primary": false,
+      "baseline_diffs": 595,
+      "notes": "688/707B (-19B, 15.8%); Q3 cm_patch.c CM_SetBorderInward (CCurvWorld::mfSetBorderInward); initial WIP extraction."
+    },
+    {
+      "source": "patch_collide_wip.cpp",
+      "name": "CCurvWorld::AddPatchFacetBevelPlanes",
+      "va": "0x20033b10",
+      "end_va": "0x20034454",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?AddPatchFacetBevelPlanes@CCurvWorld@@QAEXPAUOGLPatchCollisionFacet@@@Z",
+      "primary": false,
+      "baseline_diffs": 2110,
+      "notes": "1939/2372B (-433B, 11.0%); Q3 cm_patch.c CM_AddFacetBevels (CCurvWorld::mfAddFacetBevels); AddPlaneToFacet helper needs inlining."
+    },
+    {
+      "source": "patch_collide_wip.cpp",
+      "name": "BuildPatchCollisionFacets",
+      "va": "0x20033190",
+      "end_va": "0x20033735",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "_BuildPatchCollisionFacets@8",
+      "primary": false,
+      "baseline_diffs": 1176,
+      "notes": "1491/1445B (+46B, 21.1%); Q3 cm_patch.c CM_PatchCollideFromGrid; initial WIP extraction."
+    },
+    {
+      "source": "patch_collide_wip.cpp",
+      "name": "BuildPatchCollisionMesh",
+      "va": "0x20034c20",
+      "end_va": "0x20034fa2",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?BuildPatchCollisionMesh@OGLPatchCollideOwner@@QAEPAUOGLPatchCollisionMesh@@HHPAM@Z",
+      "primary": false,
+      "baseline_diffs": 691,
+      "notes": "884/898B (-14B, 23.1%); Q3 cm_patch.c CM_GeneratePatchCollide (CCurvWorld::mfGeneratePatchCollide); includes dual OGL_CATCH handlers."
+    },
+    {
+      "source": "patch_collide_wip.cpp",
+      "name": "TracePatchFacetsCached",
+      "va": "0x20034fb0",
+      "end_va": "0x20035257",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "_TracePatchFacetsCached@20",
+      "primary": false,
+      "baseline_diffs": 501,
+      "notes": "666/679B (-13B, 26.2%); Q3 cm_patch.c CM_TraceThroughPatchCollide cached path; initial WIP extraction."
+    },
+    {
+      "source": "patch_collide_wip.cpp",
+      "name": "OGLPatchCollisionMesh::TracePatchCollisionFacets",
+      "va": "0x20035260",
+      "end_va": "0x20035515",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?TracePatchCollisionFacets@OGLPatchTraceOwner@@QAEXPAUPatchTraceWork@@PAM1PAUPatchTrace@@PAUOGLPatchCollisionMesh@@H@Z",
+      "primary": false,
+      "baseline_diffs": 658,
+      "notes": "679/693B (-14B, 5.1%); Q3 cm_patch.c CM_TraceThroughPatchCollide; initial WIP extraction."
+    },
+    {
+      "source": "patch_collide_wip.cpp",
+      "name": "TestBoxAgainstPatchCollision",
+      "va": "0x20035520",
+      "end_va": "0x2003584e",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "_TestBoxAgainstPatchCollision@20",
+      "primary": false,
+      "baseline_diffs": 679,
+      "notes": "781/814B (-33B, 16.6%); Q3 cm_patch.c CM_PositionTestInPatchCollide; initial WIP extraction."
     }
   ]
 }
