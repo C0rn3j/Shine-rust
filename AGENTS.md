@@ -18,6 +18,7 @@ Use a change-specific validation matrix at the end of a run:
 ## Project and scope
 
 - `shine-rust/` is the Git repository. It contains:
+  - `decomp/` which contains 1:1 C++ decompiles, 99% complete for ShineEng.dll and mostly complete for RendOGL.dll at the time of writing, others are included but barely started
   - `Shine` (`src/bin/shine.rs`, `src/win32_bridge/`): a 32-bit Windows Rust replacement for `Shine.exe` with incremental `ShineEng.dll` / `RendOGL.dll` hooks and `thiscall` vtable bridges.
   - `ShineNative` (`src/bin/shine_native.rs`, `src/engine/`, `src/renderer/`, `src/frontend/`): an experimental cross-platform SDL3 + OpenGL native runtime (64-bit Linux `ShineNative`, 64-bit Windows `ShineNative.exe` loading `SDL3.dll` at runtime) with no game DLLs, using Shine.toml instead of Shine.ini.
   It should render and play like the original does - it should not reproduce exact code with its bugs however, it is fine to reimplement things differently in the back end as long as they work the same on the frontend.

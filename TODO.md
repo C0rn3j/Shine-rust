@@ -15,7 +15,7 @@
 - [ ] Optimize rendering and measure max FPS on various maps/positions? Probably wait until we decomp rendogl proper and have full demo playback parity
 - [ ] ShineEd.exe - SMD/model animation editor
 - [ ] git filter out the mess out of the history when the project stabilizes
-- [ ] arm64 builds for Windows & Linux for everything
+- [x] arm64 builds for Windows & Linux for everything - should be done
 - [ ] Test the easter egg mode implementation in shinenative - animations & (possibly)sounds are slightly off
 - [ ] Investigate and implement `savegame` / `loadgame` in ShineNative. The original `save` / `load` commands are no-ops.
   - [ ] Test a save/load round trip in a staged copy of the original game. Verify which modes support it, what state survives and whether the menus expose it.
@@ -23,7 +23,7 @@
   - [x] Complete `CSObjects.map` entity state and `EventHeap.sve` / `Events.map` serialization (`src/engine/savegame.rs` + `savegame`/`loadgame` player state round-tripping). Non-player world entities/movers/events remain future work.
 - [ ] Multiplayer
   - [ ] Dedicated headless server mode
-- [ ] Not all cvars are implemented, see [CONSOLE-COMMANDS.md](docs/CONSOLE-COMMANDS.md)
+- [ ] Some cvars are not implemented, see [CONSOLE-COMMANDS.md](docs/CONSOLE-COMMANDS.md)
 - [ ] ShineMap is the map compiler - Rust port has near-parity and already usable
 - [ ] TrenchBroom is a FOSS map editor - we should ship a config for HT:TG in it - opened over at https://github.com/TrenchBroom/TrenchBroom/pull/5679 - it also only supports .zip textures from the more normal formats and seemingly in a different folder structure than just a flat one
   - [ ] Port de_dust2 for fun
