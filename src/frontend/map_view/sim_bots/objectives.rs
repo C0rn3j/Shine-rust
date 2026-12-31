@@ -293,10 +293,13 @@ impl MapWorld {
                             let item_z = item_rp.map_or(p.origin[2], |rp_idx| {
                                 self.bot_patrol_graph[rp_idx].origin[2]
                             });
+                            // OG `FindItem_Think` (`ai_weapon_helpers.cpp:1338`, `ai_combat.cpp:337`,
+                            // `ai_decisions.cpp:340`) compares `node->origin[2]` against `owner->origin[2]`
+                            // (`b.feet[2] + 32.0`, hull center) rather than feet Z.
                             let mut fp = crate::engine::bot_logic::find_item_fp_factor_for_persona(
                                 b.ideal_profile.find_item_think_proc,
                                 visible_wp_count,
-                                b.feet[2],
+                                b.feet[2] + 32.0,
                                 item_z,
                                 hops,
                             );
