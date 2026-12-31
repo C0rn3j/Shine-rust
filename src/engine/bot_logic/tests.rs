@@ -1667,3 +1667,39 @@ fn patrol_graph_parses_freewatersurface() {
     assert!(!graph[1].free_water_surface);
     assert!(!graph[2].free_water_surface);
 }
+
+#[test]
+fn find_item_enemy_proximity_uses_known_pos_matching_og_cross_lr300() {
+    // Exact Cross_dm LR300 frame 3 numbers (cross_dm_383a8b37ecdf869d/Cache/LR300*.log):
+    // ammo_rockets (47) at (-80, 272, 256) gets In: -48.8 (+2.6 freshness - 51.36 danger)
+    // from unseen Baster's zero-initialized C_EnemyState.points[0] = (0, 0, 0).
+    let score = find_item_enemy_proximity_score_with_known_pos(
+        BotItemPersona::Lr300,
+        100.0,
+        0,
+        false,
+        false,
+        false,
+        [-64.0, 272.0, 32.0],
+        [-80.0, 272.0, 256.0],
+        &[([-128.0, -640.0, 288.0], [0.0, 0.0, 0.0], false, false)],
+    );
+    assert!(
+        (score - (-51.36)).abs() < 0.2,
+        "expected Cross_dm LR300 danger ~= -51.36, got {score}"
+    );
+
+    // Moving known_pos far away eliminates danger even when live_pos is nearby (no wallhack).
+    let far_score = find_item_enemy_proximity_score_with_known_pos(
+        BotItemPersona::Lr300,
+        100.0,
+        0,
+        false,
+        false,
+        false,
+        [-64.0, 272.0, 32.0],
+        [-80.0, 272.0, 256.0],
+        &[([-80.0, 272.0, 256.0], [2000.0, 0.0, 0.0], false, false)],
+    );
+    assert_eq!(far_score, 0.0);
+}

@@ -804,6 +804,40 @@ pub fn find_item_enemy_proximity_score(
     item_pos: [f32; 3],
     enemies: &[([f32; 3], bool, bool)], // (pos, is_current_enemy, targets_me)
 ) -> f32 {
+    let adapted: Vec<([f32; 3], [f32; 3], bool, bool)> = enemies
+        .iter()
+        .map(|&(epos, is_cur, targets_me)| (epos, epos, is_cur, targets_me))
+        .collect();
+    find_item_enemy_proximity_score_with_known_pos(
+        persona,
+        health,
+        armor,
+        has_usable_weapon,
+        has_usable_rl,
+        has_usable_rifle,
+        bot_pos,
+        item_pos,
+        &adapted,
+    )
+}
+
+/// Same as [`find_item_enemy_proximity_score`], separating live enemy origin (`live_pos`, used
+/// for `distances[i] = |enemy->origin - bot->origin|` with Z `* 0.7`) from `C_EnemyState.points[0]`
+/// (`known_pos`, used for item-to-enemy separation `|item->origin - points[0]|`).
+/// Matches `AICallback_Lr300_FindItem_Think` (`ai_combat.cpp:249-291`) and
+/// `AICallback_Mario_FindItem_Think` (`ai_decisions.cpp:265-305`).
+#[allow(clippy::too_many_arguments)]
+pub fn find_item_enemy_proximity_score_with_known_pos(
+    persona: BotItemPersona,
+    health: f32,
+    armor: i32,
+    has_usable_weapon: bool,
+    has_usable_rl: bool,
+    has_usable_rifle: bool,
+    bot_pos: [f32; 3],
+    item_pos: [f32; 3],
+    enemies: &[([f32; 3], [f32; 3], bool, bool)], // (live_pos, known_pos, is_current_enemy, targets_me)
+) -> f32 {
     let power = match persona {
         BotItemPersona::Mario => {
             let mut p = (health - 50.0) + (armor - 50) as f32 * 0.4;
@@ -820,17 +854,17 @@ pub fn find_item_enemy_proximity_score(
         _ => return 0.0,
     };
     let mut sum = 0.0f32;
-    for &(epos, is_cur, targets_me) in enemies {
-        let bx = epos[0] - bot_pos[0];
-        let by = epos[1] - bot_pos[1];
-        let mut bz = epos[2] - bot_pos[2];
-        if (power <= 0.0 && epos[2] > bot_pos[2]) || (power > 0.0 && epos[2] < bot_pos[2]) {
+    for &(live_pos, known_pos, is_cur, targets_me) in enemies {
+        let bx = live_pos[0] - bot_pos[0];
+        let by = live_pos[1] - bot_pos[1];
+        let mut bz = live_pos[2] - bot_pos[2];
+        if (power <= 0.0 && live_pos[2] > bot_pos[2]) || (power > 0.0 && live_pos[2] < bot_pos[2]) {
             bz *= 0.7;
         }
         let bot_dist = (bx * bx + by * by + bz * bz).sqrt();
-        let dx = item_pos[0] - epos[0];
-        let dy = item_pos[1] - epos[1];
-        let dz = item_pos[2] - epos[2];
+        let dx = item_pos[0] - known_pos[0];
+        let dy = item_pos[1] - known_pos[1];
+        let dz = item_pos[2] - known_pos[2];
         if dx.abs() <= 1024.0 && dy.abs() <= 1024.0 && dz.abs() <= 1024.0 {
             let d2 = dx * dx + dy * dy + dz * dz;
             if d2 <= 1_048_576.0 {

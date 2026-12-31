@@ -337,20 +337,38 @@ impl MapWorld {
                                     | crate::engine::bot_logic::BotItemPersona::Lr300
                             ) && hurt_damage_gt10.is_none()
                             {
-                                let mut enemies_prox: Vec<([f32; 3], bool, bool)> = snapshot
-                                    .iter()
-                                    .enumerate()
-                                    .filter(|&(oi, o)| {
-                                        oi != index
-                                            && o.1
-                                            && (!team_game || o.2.as_deref() != own_team)
-                                    })
-                                    .map(|(oi, o)| {
-                                        let is_cur = b.combat_target == Some(BotTarget::Bot(oi));
-                                        let targets_me = snapshot_combat[oi].1 == Some(BotTarget::Bot(index));
-                                        (o.0, is_cur, targets_me)
-                                    })
-                                    .collect();
+                                // Exact OG `AICallback_Lr300_FindItem_Think` (`ai_combat.cpp:249-291`)
+                                // and `AICallback_Mario_FindItem_Think` (`ai_decisions.cpp:265-305`):
+                                // compute `distances[i]` from live `enemy->origin`, but item danger `d`
+                                // from `C_EnemyState.points[0]` (`last_seen_pos`, zero-initialized in
+                                // `C_EnemyState_Init` `ideal_actor_callbacks.cpp:624-647` until spotted).
+                                // Default mode skips unseen enemies rather than emulating the `(0,0,0)` bug.
+                                let legacy_zero_unseen =
+                                    crate::engine::bot_logic::legacy_og_bugs_enabled();
+                                let mut enemies_prox: Vec<([f32; 3], [f32; 3], bool, bool)> =
+                                    Vec::new();
+                                for (oi, o) in snapshot.iter().enumerate() {
+                                    if oi == index
+                                        || !o.1
+                                        || (team_game && o.2.as_deref() == own_team)
+                                    {
+                                        continue;
+                                    }
+                                    let tid = BotTarget::Bot(oi);
+                                    let st_opt = b.ai.enemy_states.get(&tid);
+                                    let known_pos = match st_opt {
+                                        Some(st) if st.estimated_hp > 0.0 => st.last_seen_pos,
+                                        Some(_) => continue,
+                                        None if legacy_zero_unseen => [0.0, 0.0, 0.0],
+                                        None => continue,
+                                    };
+                                    let live_pos = [o.0[0], o.0[1], o.0[2] + 32.0];
+                                    let is_cur = b.combat_target == Some(tid);
+                                    let targets_me = st_opt.is_some_and(|st| {
+                                        st.attacker_target == Some(BotTarget::Bot(index))
+                                    });
+                                    enemies_prox.push((live_pos, known_pos, is_cur, targets_me));
+                                }
                                 for h in humans {
                                     let h_team = h.team.unwrap_or(crate::engine::ctf::Team::Blue);
                                     if !h.notarget
@@ -360,21 +378,30 @@ impl MapWorld {
                                             crate::engine::ctf::Team::Red => &b"2"[..],
                                         }))
                                     {
-                                        enemies_prox.push((
-                                            h.feet,
-                                            b.combat_target == Some(BotTarget::Human(h.id)),
-                                            h.aimed_bot == Some(index),
-                                        ));
+                                        let tid = BotTarget::Human(h.id);
+                                        let st_opt = b.ai.enemy_states.get(&tid);
+                                        let known_pos = match st_opt {
+                                            Some(st) if st.estimated_hp > 0.0 => st.last_seen_pos,
+                                            Some(_) => continue,
+                                            None if legacy_zero_unseen => [0.0, 0.0, 0.0],
+                                            None => continue,
+                                        };
+                                        let live_pos = [h.feet[0], h.feet[1], h.feet[2] + 32.0];
+                                        let is_cur = b.combat_target == Some(tid);
+                                        let targets_me = st_opt.is_some_and(|st| {
+                                            st.attacker_target == Some(BotTarget::Bot(index))
+                                        });
+                                        enemies_prox.push((live_pos, known_pos, is_cur, targets_me));
                                     }
                                 }
-                                score_init += crate::engine::bot_logic::find_item_enemy_proximity_score(
+                                score_init += crate::engine::bot_logic::find_item_enemy_proximity_score_with_known_pos(
                                     b.ideal_profile.find_item_think_proc,
                                     b.health as f32,
                                     b.armor,
                                     has_usable_weapon,
                                     b.owned_weapons[5] && b.ammo[5] > 0,
                                     b.owned_weapons[4] && b.ammo[4] > 0,
-                                    b.feet,
+                                    [b.feet[0], b.feet[1], b.feet[2] + 32.0],
                                     p.origin,
                                     &enemies_prox,
                                 );
