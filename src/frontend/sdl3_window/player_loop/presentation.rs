@@ -1026,6 +1026,44 @@ pub(super) fn consume_presentation_events(
     out
 }
 
+struct FilteringAudioSink<'a> {
+    inner: &'a mut SfxPlayer,
+    mute_all: bool,
+}
+
+impl GameplayAudioSink for FilteringAudioSink<'_> {
+    fn play(&mut self, rel: &str) { if !self.mute_all { self.inner.play(rel); } }
+    fn play_variant(&mut self, paths: &[&str]) { if !self.mute_all { self.inner.play_variant(paths); } }
+    fn play_variant_with_gain(&mut self, paths: &[&str], gain: f32) {
+        if !self.mute_all { self.inner.play_variant_with_gain(paths, gain); }
+    }
+    fn play_variant_at(&mut self, paths: &[&str], pos: [f32; 3], gain: f32) {
+        if !self.mute_all { self.inner.play_variant_at(paths, pos, gain); }
+    }
+    fn play_at(&mut self, rel: &str, pos: [f32; 3], gain: f32) {
+        if !self.mute_all { self.inner.play_at(rel, pos, gain); }
+    }
+    fn play_with_gain(&mut self, rel: &str, gain: f32) {
+        if !self.mute_all { self.inner.play_with_gain(rel, gain); }
+    }
+    fn play_player_model_sound(&mut self, model: &[u8], filename: &str, gain: f32) {
+        if !self.mute_all { self.inner.play_player_model_sound(model, filename, gain); }
+    }
+    fn play_player_model_sound_panned(&mut self, model: &[u8], filename: &str, gain: f32, pan: Option<(f32, f32)>) {
+        if !self.mute_all { self.inner.play_player_model_sound_panned(model, filename, gain, pan); }
+    }
+    fn play_bot_voice_at(&mut self, bot_id: u32, model: &[u8], voice: BotVoice, pos: [f32; 3]) {
+        if !self.mute_all { self.inner.play_bot_voice_at(bot_id, model, voice, pos); }
+    }
+    fn spatial_gains(&self, pos: [f32; 3], clip_dist: f32) -> (f32, f32) {
+        self.inner.spatial_gains(pos, clip_dist)
+    }
+    fn stop_door_loop(&mut self) { self.inner.stop_door_loop(); }
+    fn update_door_sounds(&mut self, sounds: crate::frontend::map_view::DoorSounds) {
+        if self.mute_all { self.inner.stop_door_loop(); } else { self.inner.update_door_sounds(sounds); }
+    }
+}
+
 impl Sdl3Window {
     /// Applies a frame's [`GameplayEvent`]s to camera, audio, particles, and HUD/console feedback.
     pub(in crate::frontend::sdl3_window) fn consume_gameplay_events(
@@ -1035,9 +1073,22 @@ impl Sdl3Window {
         cmd: &PlayerCommand,
     ) {
         let now_sec = self.start_time.elapsed().as_secs_f32();
+        let no_sound = self.cvar_bool("cg_nosound", false);
+        let no_steps = self.cvar_bool("cg_nostepsounds", false) || self.cvar_bool("cg_nofootsteps", false);
+        let filtered_events: Vec<GameplayEvent>;
+        let events_slice = if no_steps {
+            filtered_events = events
+                .into_iter()
+                .filter(|ev| !matches!(ev, GameplayEvent::Footstep { .. }))
+                .collect();
+            &filtered_events
+        } else {
+            &events
+        };
         let (camera_snap, console_messages) = if let (Some(map), Some(sess)) =
             (&mut self.active_map, &mut self.game_session)
         {
+            let mut audio = FilteringAudioSink { inner: &mut self.sfx, mute_all: no_sound };
             if frame_dt > 0.0 {
                 apply_presentation_timers(
                     map,
@@ -1048,7 +1099,7 @@ impl Sdl3Window {
                     frame_dt,
                     &self.game_options,
                     self.brass_trail,
-                    &mut self.sfx,
+                    &mut audio,
                     now_sec,
                 );
             }
@@ -1057,14 +1108,14 @@ impl Sdl3Window {
                 &sess.match_state,
                 &mut sess.presentation,
                 Some(sess.local_player_id),
-                &events,
+                events_slice,
                 &self.game_options,
                 self.cartridge_case_time,
                 self.display_settings.fov as f32,
                 &self.sub_menu.localization,
                 &mut self.hud_feed,
                 self.scr_centertime,
-                &mut self.sfx,
+                &mut audio,
                 now_sec,
             );
             (out.camera_snap, out.console_messages)
@@ -1091,7 +1142,7 @@ impl Sdl3Window {
                 p.feet_pos[1],
                 p.feet_pos[2] + p.eye_height(),
             ];
-            if frame_dt > 0.0 && sess.match_state.briefing_text.is_none() && (!p.noclip || p.death_cam.is_some()) {
+            if !no_sound && frame_dt > 0.0 && sess.match_state.briefing_text.is_none() && (!p.noclip || p.death_cam.is_some()) {
                 self.sfx.set_listener(self.cam_pos, self.cam_yaw);
                 let (ambient_one_shots, mut ambient_loops) =
                     map.step_target_speakers(self.cam_pos, frame_dt);
@@ -1111,6 +1162,8 @@ impl Sdl3Window {
                     }
                 }
                 self.sfx.update_ambient_loops(&ambient_loops);
+            } else if no_sound {
+                self.sfx.update_ambient_loops(&[]);
             }
         }
 

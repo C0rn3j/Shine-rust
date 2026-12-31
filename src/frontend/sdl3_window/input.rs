@@ -28,6 +28,10 @@ impl Sdl3Window {
             }
             return;
         }
+        if menu == "pause" && !self.pause_menu_open && !self.pausable {
+            self.push_console_line("Pause not allowed.");
+            return;
+        }
         self.pause_menu_open = matches!(menu, "pause" | "togglemenu") && !self.pause_menu_open;
         if self.pause_menu_open
             && let Some(sess) = self.game_session.as_mut()
@@ -138,12 +142,23 @@ impl Sdl3Window {
                     } else if let Some(slider) = self.active_slider {
                         self.update_display_slider_from_x(slider, gx);
                     } else if self.active_map.is_some() && !self.console_open && !self.pause_menu_open {
-                        let (dx, dy) = if self.relative_mouse {
+                        let (raw_dx, raw_dy) = if self.relative_mouse {
                             (raw.motion.xrel, raw.motion.yrel)
                         } else if self.mouse_look_dragging {
                             (raw.motion.x - self.last_mouse_x, raw.motion.y - self.last_mouse_y)
                         } else {
                             (0.0, 0.0)
+                        };
+                        let (dx, dy) = if self.mouse_filter {
+                            let avg = (
+                                (raw_dx + self.prev_mouse_delta.0) * 0.5,
+                                (raw_dy + self.prev_mouse_delta.1) * 0.5,
+                            );
+                            self.prev_mouse_delta = (raw_dx, raw_dy);
+                            avg
+                        } else {
+                            self.prev_mouse_delta = (raw_dx, raw_dy);
+                            (raw_dx, raw_dy)
                         };
                         if dx != 0.0 || dy != 0.0 {
                             let scale = self.game_session.as_ref().filter(|s| s.presentation.zoom.enabled)

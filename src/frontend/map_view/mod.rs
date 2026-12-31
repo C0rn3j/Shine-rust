@@ -53,12 +53,11 @@ use crate::renderer::formats::slv::CollisionData;
 
 #[cfg(feature = "frontend")]
 use gl::*;
-use loader_entities::*;
 #[cfg(feature = "frontend")]
 use loader::*;
 use types::*;
 
-pub use loader_entities::{find_map_file_ci, parse_spawn_point};
+pub use loader_entities::{find_map_file_ci, parse_spawn_point, MovementSettings, MOVEMENT_CVAR_NAMES};
 #[cfg(feature = "frontend")]
 pub use loader::{
     load_slv_map, load_slv_map_with_layers, load_slv_map_with_sky_uploader,
@@ -721,6 +720,7 @@ pub struct RenderOptions {
     pub sky_rend_type: bool,
     pub sky_color: [f32; 3],
     pub sky_always: bool,
+    pub sky_cull: bool,
     pub lens_flares: bool,
     pub coronas: bool,
     pub corona_fade: f32,
@@ -732,13 +732,23 @@ pub struct RenderOptions {
     pub no_bind_textures: bool,
     pub show_lines: bool,
     pub show_normals: bool,
+    pub normals_length: f32,
     pub no_vis: bool,
     pub lock_pvs: bool,
     pub mesh_model_lod_bias: f32,
     pub no_mesh_model: bool,
+    pub no_mot_model: bool,
     pub no_cull: bool,
+    pub face_plane_cull: bool,
     pub draw_world: bool,
+    pub draw_objects: bool,
+    pub draw_curves: bool,
+    pub curve_lod_bias_override: Option<f32>,
     pub no_draw: bool,
+    pub lightmap_only: bool,
+    pub gl_clear: bool,
+    pub polygon_offset_factor: f32,
+    pub polygon_offset_units: f32,
     pub wave_scale: f32,
     /// Captured renderer texture-coordinate clock. Defaults to scene time.
     pub material_time: Option<f32>,
@@ -798,6 +808,7 @@ impl Default for RenderOptions {
             sky_rend_type: true,
             sky_color: [0.0, 0.0, 0.0],
             sky_always: false,
+            sky_cull: true,
             lens_flares: true,
             coronas: true,
             corona_fade: 8.0,
@@ -809,13 +820,23 @@ impl Default for RenderOptions {
             no_bind_textures: false,
             show_lines: false,
             show_normals: false,
+            normals_length: 10.0,
             no_vis: false,
             lock_pvs: false,
             mesh_model_lod_bias: 250.0,
             no_mesh_model: false,
+            no_mot_model: false,
             no_cull: false,
+            face_plane_cull: true,
             draw_world: true,
+            draw_objects: true,
+            draw_curves: true,
+            curve_lod_bias_override: None,
             no_draw: false,
+            lightmap_only: false,
+            gl_clear: false,
+            polygon_offset_factor: -1.0,
+            polygon_offset_units: -2.0,
             wave_scale: 1.0,
             material_time: None,
             projection_aspect: None,

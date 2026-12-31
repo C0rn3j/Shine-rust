@@ -63,7 +63,7 @@ impl LoadedMap {
         glDisable(GL_DEPTH_TEST);
         glDepthMask(0);
         draw_sky_preview(sky, frame.time_sec, frame.opts.sky_rend_type, frame.camera.pos,
-            (!frame.opts.no_cull).then_some(&frame.frustum_planes));
+            (!frame.opts.no_cull && frame.opts.sky_cull).then_some(&frame.frustum_planes));
         if !self.sky_planets.is_empty() {
             glEnable(GL_BLEND);
             for planet in &self.sky_planets {
@@ -115,6 +115,9 @@ impl LoadedMap {
         if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
             continue;
         }
+        if !frame.opts.draw_curves && surf.patch_source.is_some() {
+            continue;
+        }
         if !frame.is_pvs_visible(surf_idx, surf) {
             continue;
         }
@@ -142,6 +145,7 @@ impl LoadedMap {
         // Alpha-tested grates need the separate depth-equal lightmap
         // pass. Inline modulation changes RGB rounding in shaded texels.
         let use_inline_lm = frame.modern_single_pass_lm
+            && !frame.opts.lightmap_only
             && surf.blend == SurfaceBlend::Opaque
             && has_lightmap
             && !has_decal
@@ -179,7 +183,7 @@ impl LoadedMap {
             continue;
         }
         let use_inline_lm = use_inline_lm && !has_extra;
-        apply_cull_mode(surf.cull_mode);
+        apply_cull_mode(if frame.opts.face_plane_cull { surf.cull_mode } else { 2 });
         let is_cutout = matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0;
         if is_cutout {
             glEnable(GL_ALPHA_TEST);
@@ -189,7 +193,10 @@ impl LoadedMap {
         } else {
             glDisable(GL_ALPHA_TEST);
         }
-        if surf.shared_lava_source && !self.lava_source_updated.get() {
+        if frame.opts.lightmap_only {
+            glDisable(GL_TEXTURE_2D);
+            glColor4f(1.0, 1.0, 1.0, 1.0);
+        } else if surf.shared_lava_source && !self.lava_source_updated.get() {
             glDisable(GL_TEXTURE_2D);
             glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
         } else if texture_id != 0 && !frame.opts.no_bind_textures {
@@ -307,7 +314,7 @@ impl LoadedMap {
         glEnable(GL_TEXTURE_2D);
         for &(cull, texture_id, lightmap_id, surf_idx) in &batched_opaque {
             let surf = &self.surfaces[surf_idx];
-            apply_cull_mode(cull);
+            apply_cull_mode(if frame.opts.face_plane_cull { cull } else { 2 });
             let lod_indices = surface_lod_indices(surf, frame.camera.pos, frame.cam_forward, frame.curve_lod_bias);
             draw_surface_animated_base(surf, &lod_indices, frame.camera.pos, None, frame.time_sec, frame.opts, Some((texture_id, lightmap_id)));
         }
@@ -498,6 +505,9 @@ impl LoadedMap {
         if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
             continue;
         }
+        if !frame.opts.draw_curves && surf.patch_source.is_some() {
+            continue;
+        }
         if !frame.is_pvs_visible(index, surf) { continue; }
         let Some(overlay) = surf.overlay else { continue };
         if frame.is_hidden_layer(surf) { continue; }
@@ -585,13 +595,14 @@ impl LoadedMap {
                 glEnd();
             }
             if frame.opts.show_normals {
+                let len = frame.opts.normals_length;
                 glBegin(GL_LINES);
                 for v in &surf.vertices {
                     glVertex3f(v.position[0], v.position[1], v.position[2]);
                     glVertex3f(
-                        v.position[0] + v.normal[0],
-                        v.position[1] + v.normal[1],
-                        v.position[2] + v.normal[2],
+                        v.position[0] + v.normal[0] * len,
+                        v.position[1] + v.normal[1] * len,
+                        v.position[2] + v.normal[2] * len,
                     );
                 }
                 glEnd();
@@ -1020,6 +1031,9 @@ impl LoadedMap {
     for &surf_idx in &self.translucent_surfaces {
         let surf = &self.surfaces[surf_idx];
         if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+            continue;
+        }
+        if !frame.opts.draw_curves && surf.patch_source.is_some() {
             continue;
         }
         if !frame.is_pvs_visible(surf_idx, surf) {

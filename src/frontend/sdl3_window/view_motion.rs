@@ -100,6 +100,12 @@ fn live_strafe_and_landing() {
     spring.land(200.);
     let offset = spring.step([0.; 3], [0.; 3], 0.05);
     assert!((offset[2] + 4.160391).abs() < 0.0001);
+    let (bob2, run2) = axes.motion_with_cvars([200., 100., 0.], 300., -1., false, 0.004, 0.01, 0.004, 0.006, 0.01);
+    assert!((run2[0] - 0.4).abs() < 1e-5);
+    assert!((run2[1] - 2.0).abs() < 1e-5);
+    assert!((bob2[0] - 1.2).abs() < 1e-5);
+    assert!((bob2[1] + 1.8).abs() < 1e-5);
+    assert!((bob2[2] - 3.0).abs() < 1e-5);
 }
 
 impl ViewAxes {
@@ -119,22 +125,71 @@ impl ViewAxes {
         stride: f32,
         ducked: bool,
     ) -> ([f32; 3], [f32; 2]) {
-        let (bob, run) = self.motion_wide(velocity, speed, stride, ducked);
+        // ShineEng's parsed v_RunRoll and v_BobUp are one float above 0.005.
+        self.motion_with_cvars(
+            velocity,
+            speed,
+            stride,
+            ducked,
+            0.002_f32,
+            0.0050000004_f32,
+            0.002_f32,
+            0.002_f32,
+            0.0050000004_f32,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn motion_with_cvars(
+        self,
+        velocity: [f32; 3],
+        speed: f32,
+        stride: f32,
+        ducked: bool,
+        run_pitch: f32,
+        run_roll: f32,
+        bob_pitch: f32,
+        bob_roll: f32,
+        bob_up: f32,
+    ) -> ([f32; 3], [f32; 2]) {
+        let (bob, run) = self.motion_wide_with_cvars(
+            velocity, speed, stride, ducked, run_pitch, run_roll, bob_pitch, bob_roll, bob_up,
+        );
         (bob.map(|x| x as f32), run.map(|x| x as f32))
     }
 
     fn motion_wide(self, velocity: [f32; 3], speed: f32, stride: f32, ducked: bool)
         -> ([f64; 3], [f64; 2])
     {
-        // ShineEng's parsed v_RunRoll and v_BobUp are one float above 0.005.
-        let roll = f64::from(0.0050000004_f32);
-        let pitch = f64::from(0.002_f32);
+        self.motion_wide_with_cvars(
+            velocity, speed, stride, ducked,
+            0.002_f32, 0.0050000004_f32, 0.002_f32, 0.002_f32, 0.0050000004_f32,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn motion_wide_with_cvars(
+        self,
+        velocity: [f32; 3],
+        speed: f32,
+        stride: f32,
+        ducked: bool,
+        run_pitch: f32,
+        run_roll: f32,
+        bob_pitch: f32,
+        bob_roll: f32,
+        bob_up: f32,
+    ) -> ([f64; 3], [f64; 2]) {
         let speed = f64::from(speed);
         let stride = f64::from(stride);
-        let tilt = pitch * stride * speed.max(200.) * if ducked { 3. } else { 1. };
+        let bob_p = f64::from(bob_pitch) * stride * speed.max(200.) * if ducked { 3. } else { 1. };
+        let bob_r = f64::from(bob_roll) * stride * speed.max(200.) * if ducked { 3. } else { 1. };
+        let bob_u = (f64::from(bob_up) * stride.abs() * speed).min(6.);
         let run = |axis: [f32; 3]| (0..3).map(|i| f64::from(axis[i]) * f64::from(velocity[i])).sum::<f64>();
-        ([tilt.abs(), tilt, (roll * stride.abs() * speed).min(6.)],
-         [pitch * run(self.forward), roll * run(self.right)])
+        (
+            [bob_p.abs(), bob_r, bob_u],
+            [f64::from(run_pitch) * run(self.forward), f64::from(run_roll) * run(self.right)],
+        )
     }
 }
 

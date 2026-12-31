@@ -763,6 +763,12 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
             name: "test".into(),
             gravity: 800.0,
             movement: MovementSettings::from_worldspawn(&entities),
+            item_respawn: ItemRespawnSettings::default(),
+            bodyque_time: 10.0,
+            weapons_stay: false,
+            allow_powerups: true,
+            team_game_pickups: false,
+            mark_time: 200.0,
             collision: CollisionData {
                 planes: Vec::new(),
                 brush_sides: Vec::new(),

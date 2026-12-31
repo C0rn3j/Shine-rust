@@ -427,8 +427,16 @@ impl Sdl3Window {
                 let factor = kick_factor(0.5 - pres.damage_view_kick.2);
                 let dp = pres.damage_view_kick.0 * factor;
                 let dr = pres.damage_view_kick.1 * factor;
-                let (bob_pru, rpr) = pres.previous_view.motion(
-                    p.velocity, pres.bob_xy_speed, stride_wave(p.bob_phase_byte()), p.crouching,
+                let (bob_pru, rpr) = pres.previous_view.motion_with_cvars(
+                    p.velocity,
+                    pres.bob_xy_speed,
+                    stride_wave(p.bob_phase_byte()),
+                    p.crouching,
+                    self.cvar_f32("v_runpitch", 0.002_f32),
+                    self.cvar_f32("v_runroll", 0.0050000004_f32),
+                    self.cvar_f32("v_bobpitch", 0.002_f32),
+                    self.cvar_f32("v_bobroll", 0.002_f32),
+                    self.cvar_f32("v_bobup", 0.0050000004_f32),
                 );
                 let tp = if let Some(cam) = p.death_cam {
                     Some((p.feet_pos, cam.yaw, [0.0; 3], p.active_weapon))
@@ -610,6 +618,7 @@ impl Sdl3Window {
                     sky_rend_type: self.sky_rend_type,
                     sky_color: self.sky_color,
                     sky_always: self.sky_always,
+                    sky_cull: self.sky_cull,
                     lens_flares: self.advanced_graphics.lens_flares,
                     coronas: self.advanced_graphics.coronas,
                     corona_fade: self.corona_fade,
@@ -621,13 +630,23 @@ impl Sdl3Window {
                     no_bind_textures: self.no_bind_textures,
                     show_lines: self.show_lines,
                     show_normals: self.show_normals,
+                    normals_length: self.normals_length,
                     no_vis: self.no_vis,
                     lock_pvs: self.lock_pvs,
                     mesh_model_lod_bias: self.mesh_model_lod_bias,
                     no_mesh_model: self.no_mesh_model,
+                    no_mot_model: self.no_mot_model,
                     no_cull: self.no_cull,
+                    face_plane_cull: self.face_plane_cull,
                     draw_world: self.draw_world,
+                    draw_objects: self.draw_objects,
+                    draw_curves: self.draw_curves,
+                    curve_lod_bias_override: self.curve_lod_bias_override,
                     no_draw: self.no_draw,
+                    lightmap_only: self.lightmap_only,
+                    gl_clear: self.gl_clear,
+                    polygon_offset_factor: self.polygon_offset_factor,
+                    polygon_offset_units: self.polygon_offset_units,
                     wave_scale: self.wave_scale,
                     material_time: self.demo_player.as_ref().zip(self.demo_last_snapshot.as_ref())
                         .map(|(player, snap)| player.material_time(snap, self.demo_timedemo.map(|(_, ticks)| ticks))),
@@ -738,10 +757,11 @@ impl Sdl3Window {
                     }
                 }
 
+                let draw_interface = self.cvar_bool("scr_drawinterface", true);
                 let briefing_active = self.game_session.as_ref().is_some_and(|s| s.match_state.briefing_text.is_some());
                 let cx = w * 0.5;
                 let cy = h * 0.5;
-                let target_bot = if !briefing_active && self.game_options.target_id
+                let target_bot = if !briefing_active && draw_interface && self.game_options.target_id
                     && self.game_session.as_ref().is_some_and(|s| s.local_player().health > 0)
                 {
                     let (fwd, _, _) = crate::frontend::map_view::camera_axes(self.cam_yaw, self.cam_pitch);
@@ -749,7 +769,7 @@ impl Sdl3Window {
                 } else { None };
                 // Crosshair (`ClientDrawCrosshair` 0x10021da0, `crosshairs.ses` Blend ONE ONE)
                 // Suppressed during task briefing (`CMF_HIDE_HUD` 0x4 in `ClientDrawHudAndHandleMenus`).
-                if !briefing_active {
+                if !briefing_active && draw_interface {
                 glBlendFunc(GL_ONE, GL_ONE);
                 let (rifle, shot, rifle_delay) = if let Some(s) = &self.game_session {
                     (s.local_player().active_weapon == 4, s.presentation.last_hud_shot, s.match_state.weapon_rules.rifle_delay)
@@ -782,7 +802,12 @@ impl Sdl3Window {
                         if self.crosshair_scale < target { self.crosshair_scale += step; }
                         if self.crosshair_scale > target { self.crosshair_scale -= step; }
                         self.crosshair_scale = self.crosshair_scale.clamp(0.5, 1.0);
-                        let size = (32.0 * self.crosshair_scale).trunc();
+                        let ch_override = self.cvar_f32("cl_crosshairesize", 0.0);
+                        let size = if ch_override > 0.0 {
+                            ch_override.clamp(4.0, 128.0)
+                        } else {
+                            (32.0 * self.crosshair_scale).trunc()
+                        };
                         let color = if delayed { [1., 0., 0., 1.] } else { [1.; 4] };
                         draw_tinted_textured_rect(tex, (cx - size * 0.5).floor(), (cy - size * 0.5).floor(), size, size, u0, 0.0, u1, 1.0, color);
                     } else {
@@ -834,7 +859,7 @@ impl Sdl3Window {
                 }
 
                 let domination = self.game_session.as_ref().is_some_and(|s| s.match_state.task_type.eq_ignore_ascii_case("Domination"));
-                if !briefing_active && let Some(font) = &self.font {
+                if !briefing_active && draw_interface && let Some(font) = &self.font {
                     let (title, mode, skill, bots_n, noclip, health, armor, weapon_idx, ammo_cnt) = if let Some(ref sess) = self.game_session {
                         let p = sess.local_player();
                         let widx = p.active_weapon.min(HUD_WEAPONS.len() - 1);
@@ -1649,6 +1674,9 @@ impl Sdl3Window {
                 self.draw_console_overlay(w);
                 glDisable(GL_BLEND);
                 crate::frontend::gl_backend::flush_frame();
+                if self.gl_finish {
+                    crate::frontend::gl_backend::glFinish();
+                }
                 #[cfg(test)]
                 demo_capture::readback(self.width, self.height);
                 SDL_GL_SwapWindow(self.window);

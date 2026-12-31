@@ -34,7 +34,20 @@ impl Sdl3Window {
             force_respawn_delay: self.force_respawn_delay,
             auto_switch_weapon: self.game_options.auto_switch_weapon,
             sim_time_sec: 0.0,
+            falling_damage: self.cvar_bool("g_fallingdamage", true),
+            friendly_fire: self.cvar_bool("g_friendlyfire", true),
         };
+        let weapons_stay = self.cvar_bool("g_weaponsstay", false) || self.cvar_bool("sv_weaponstay", false);
+        let allow_powerups = self.cvar_bool("g_allowpowerups", true);
+        let team_game_pickups = self
+            .game_session
+            .as_ref()
+            .is_some_and(|s| is_team_game(&s.match_state.task_type));
+        if let Some(map) = self.active_map.as_mut() {
+            map.weapons_stay = weapons_stay;
+            map.allow_powerups = allow_powerups;
+            map.team_game_pickups = team_game_pickups;
+        }
         let neutral_cmd = crate::engine::sim::PlayerCommand {
             aim_yaw_deg: self.cam_yaw,
             aim_pitch_deg: self.cam_pitch,

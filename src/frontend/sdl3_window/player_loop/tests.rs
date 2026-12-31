@@ -45,6 +45,8 @@ fn default_cfg(sim_time_sec: f32) -> MatchStepConfig {
         force_respawn_delay: 0.0,
         auto_switch_weapon: false,
         sim_time_sec,
+        falling_damage: true,
+        friendly_fire: true,
     }
 }
 

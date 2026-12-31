@@ -50,6 +50,13 @@ pub struct WeaponRulesOverrides {
     pub lead_dist_factor: i32,
     pub run_spread: f32,
     pub max_speed: f32,
+    pub blaster_speed: f32,
+    pub grenade_speed: f32,
+    pub grenade_delay: f32,
+    pub grenade_size: f32,
+    pub missile_speed: f32,
+    pub missile_size: f32,
+    pub bot_damage_factor: f32,
     pub sonic_shot_size: i32,
     pub sonic_speed: f32,
     pub sonic_damage: f32,
@@ -103,6 +110,13 @@ impl Default for WeaponRulesOverrides {
             lead_dist_factor: 2,
             run_spread: 0.0,
             max_speed: 320.0,
+            blaster_speed: 1400.0,
+            grenade_speed: 700.0,
+            grenade_delay: 2.2,
+            grenade_size: 8.0,
+            missile_speed: 950.0,
+            missile_size: 4.0,
+            bot_damage_factor: 1.0,
             sonic_shot_size: WEAPONS[8].ammo_per_shot,
             sonic_speed: WEAPONS[8].projectile_speed,
             sonic_damage: WEAPONS[8].damage as f32,
@@ -563,7 +577,14 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
             if let Ok(fv) = val.parse::<f32>() {
                 match key {
                     "w_grenade_damage_radius" if fv > 0.0 => out.grenade_radius = fv,
+                    "w_grenade_speed" if fv > 0.0 => out.grenade_speed = fv,
+                    "w_grenade_delay" if fv > 0.0 => out.grenade_delay = fv,
+                    "w_grenade_size" if fv > 0.0 => out.grenade_size = fv,
                     "w_missile_damage_radius" if fv > 0.0 => out.missile_radius = fv,
+                    "w_missile_speed" if fv > 0.0 => out.missile_speed = fv,
+                    "w_missile_size" if fv > 0.0 => out.missile_size = fv,
+                    "w_blaster_speed" if fv > 0.0 => out.blaster_speed = fv,
+                    "bot_damage_factor" if fv >= 0.0 => out.bot_damage_factor = fv,
                     "w_rifle_delay" if fv > 0.0 => out.rifle_delay = fv,
                     "w_max_lead_dist" if fv > 0.0 => out.max_lead_dist = fv,
                     "w_lead_dist_factor" => out.lead_dist_factor = fv as i32,
@@ -694,8 +715,9 @@ pub fn weapon_switch_duration(weapon: usize, is_draw: bool, frame_time: f32) -> 
     }
 }
 
-/// All 56 lowercase OG `ShineEng.dll` cvar names backed directly by [`WeaponRulesOverrides`].
+/// All 63 lowercase OG `ShineEng.dll` cvar names backed directly by [`WeaponRulesOverrides`].
 pub const WEAPON_RULE_CVAR_NAMES: &[&str] = &[
+    "bot_damage_factor",
     "pl_maxspeed",
     "tct_buhhh_kick_factor",
     "tct_critical_piersing",
@@ -713,8 +735,12 @@ pub const WEAPON_RULE_CVAR_NAMES: &[&str] = &[
     "tct_piersing_damage",
     "tct_piersing_factor",
     "tct_self_radius_damage_factor",
+    "w_blaster_speed",
     "w_grenade_damage",
     "w_grenade_damage_radius",
+    "w_grenade_delay",
+    "w_grenade_size",
+    "w_grenade_speed",
     "w_hyperblaster_damage",
     "w_hyperblaster_kick",
     "w_lead_dist_factor",
@@ -725,6 +751,8 @@ pub const WEAPON_RULE_CVAR_NAMES: &[&str] = &[
     "w_max_lead_dist",
     "w_missile_damage",
     "w_missile_damage_radius",
+    "w_missile_size",
+    "w_missile_speed",
     "w_pistol_damage",
     "w_pistol_hspread",
     "w_pistol_kick",
@@ -779,6 +807,9 @@ impl WeaponRulesOverrides {
             // Grenade
             "w_grenade_damage" => ("w_grenade_damage", self.damages[3].to_string(), "120"),
             "w_grenade_damage_radius" => ("w_grenade_damage_radius", self.grenade_radius.to_string(), "120"),
+            "w_grenade_delay" => ("w_grenade_delay", self.grenade_delay.to_string(), "2.2"),
+            "w_grenade_size" => ("w_grenade_size", self.grenade_size.to_string(), "8"),
+            "w_grenade_speed" => ("w_grenade_speed", self.grenade_speed.to_string(), "700"),
             // Rifle
             "w_rifle_damage" => ("w_rifle_damage", self.damages[4].to_string(), "65"),
             "w_rifle_kick" => ("w_rifle_kick", self.kicks[4].to_string(), "20"),
@@ -786,9 +817,14 @@ impl WeaponRulesOverrides {
             // Missile
             "w_missile_damage" => ("w_missile_damage", self.damages[5].to_string(), "90"),
             "w_missile_damage_radius" => ("w_missile_damage_radius", self.missile_radius.to_string(), "120"),
+            "w_missile_size" => ("w_missile_size", self.missile_size.to_string(), "4"),
+            "w_missile_speed" => ("w_missile_speed", self.missile_speed.to_string(), "950"),
             // Hyperblaster
+            "w_blaster_speed" => ("w_blaster_speed", self.blaster_speed.to_string(), "1400"),
             "w_hyperblaster_damage" => ("w_hyperblaster_damage", self.damages[6].to_string(), "8"),
             "w_hyperblaster_kick" => ("w_hyperblaster_kick", self.kicks[6].to_string(), "4"),
+            // Bot damage factor
+            "bot_damage_factor" => ("bot_damage_factor", self.bot_damage_factor.to_string(), "1"),
             // Sonic
             "w_sonicmaxdamage" => ("w_sonicmaxdamage", self.sonic_damage.to_string(), "20"),
             "w_sonic_shot_size" => ("w_sonic_shot_size", self.sonic_shot_size.to_string(), "20"),
@@ -891,6 +927,9 @@ impl WeaponRulesOverrides {
             // Grenade
             "w_grenade_damage" => set_i32!("w_grenade_damage", self.damages[3], parse_i32_nonneg, "Usage: w_grenade_damage <int >= 0>"),
             "w_grenade_damage_radius" => set_f32!("w_grenade_damage_radius", self.grenade_radius, parse_f32_pos, "Usage: w_grenade_damage_radius <float > 0>"),
+            "w_grenade_delay" => set_f32!("w_grenade_delay", self.grenade_delay, parse_f32_pos, "Usage: w_grenade_delay <float > 0>"),
+            "w_grenade_size" => set_f32!("w_grenade_size", self.grenade_size, parse_f32_pos, "Usage: w_grenade_size <float > 0>"),
+            "w_grenade_speed" => set_f32!("w_grenade_speed", self.grenade_speed, parse_f32_pos, "Usage: w_grenade_speed <float > 0>"),
             // Rifle
             "w_rifle_damage" => set_i32!("w_rifle_damage", self.damages[4], parse_i32_nonneg, "Usage: w_rifle_damage <int >= 0>"),
             "w_rifle_kick" => set_i32!("w_rifle_kick", self.kicks[4], parse_i32_any, "Usage: w_rifle_kick <int>"),
@@ -898,9 +937,14 @@ impl WeaponRulesOverrides {
             // Missile
             "w_missile_damage" => set_i32!("w_missile_damage", self.damages[5], parse_i32_nonneg, "Usage: w_missile_damage <int >= 0>"),
             "w_missile_damage_radius" => set_f32!("w_missile_damage_radius", self.missile_radius, parse_f32_pos, "Usage: w_missile_damage_radius <float > 0>"),
+            "w_missile_size" => set_f32!("w_missile_size", self.missile_size, parse_f32_pos, "Usage: w_missile_size <float > 0>"),
+            "w_missile_speed" => set_f32!("w_missile_speed", self.missile_speed, parse_f32_pos, "Usage: w_missile_speed <float > 0>"),
             // Hyperblaster
+            "w_blaster_speed" => set_f32!("w_blaster_speed", self.blaster_speed, parse_f32_pos, "Usage: w_blaster_speed <float > 0>"),
             "w_hyperblaster_damage" => set_i32!("w_hyperblaster_damage", self.damages[6], parse_i32_nonneg, "Usage: w_hyperblaster_damage <int >= 0>"),
             "w_hyperblaster_kick" => set_i32!("w_hyperblaster_kick", self.kicks[6], parse_i32_any, "Usage: w_hyperblaster_kick <int>"),
+            // Bot damage factor
+            "bot_damage_factor" => set_f32!("bot_damage_factor", self.bot_damage_factor, parse_f32_nonneg, "Usage: bot_damage_factor <float >= 0>"),
             // Sonic
             "w_sonicmaxdamage" => match parse_f32_nonneg() {
                 Some(v) => {
@@ -963,7 +1007,7 @@ mod cvar_tests {
 
     #[test]
     fn all_weapon_rule_cvar_names_are_queryable_and_settable() {
-        assert_eq!(WEAPON_RULE_CVAR_NAMES.len(), 56);
+        assert_eq!(WEAPON_RULE_CVAR_NAMES.len(), 63);
         let mut seen = std::collections::BTreeSet::new();
         for &name in WEAPON_RULE_CVAR_NAMES {
             assert!(seen.insert(name), "duplicate weapon rule cvar {name}");
@@ -1001,6 +1045,13 @@ mod cvar_tests {
         assert_eq!(rules.query_cvar("w_shotgun_nlead").unwrap().2, "12");
         assert_eq!(rules.query_cvar("tct_medipack_power").unwrap().2, "100");
         assert_eq!(rules.query_cvar("pl_maxspeed").unwrap().2, "320");
+        assert_eq!(rules.query_cvar("w_blaster_speed").unwrap().2, "1400");
+        assert_eq!(rules.query_cvar("w_grenade_speed").unwrap().2, "700");
+        assert_eq!(rules.query_cvar("w_grenade_delay").unwrap().2, "2.2");
+        assert_eq!(rules.query_cvar("w_grenade_size").unwrap().2, "8");
+        assert_eq!(rules.query_cvar("w_missile_speed").unwrap().2, "950");
+        assert_eq!(rules.query_cvar("w_missile_size").unwrap().2, "4");
+        assert_eq!(rules.query_cvar("bot_damage_factor").unwrap().2, "1");
         assert_eq!(rules.set_cvar("w_sonicmaxdamage", "42.6").unwrap(), Ok(("w_sonicmaxdamage", "42.6".to_string())));
         assert_eq!(rules.sonic_damage, 42.6);
         assert_eq!(rules.damages[8], 43);

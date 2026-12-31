@@ -519,15 +519,23 @@ impl MapWorld {
                 *on_ground = !hit.all_solid && hit.fraction < 1. && hit.normal[2] >= 0.7 && !separating;
             }
         }
-        // Exact OG `ShineEng.dll` water physics cvars (`RegisterVariablesOnce_1011e730`):
-        // `pl_WaterFriction = 1.0`, `pl_WaterAccelerate = 4.0`, `pl_SwimScale = 0.5`,
-        // `pl_WadeScale = 0.7`, `pl_waterjump_factor = 0.1`, `pl_DuckScale = 0.25`.
-        const OG_WATER_FRICTION: f32 = 1.0;
-        const OG_WATER_ACCELERATE: f32 = 4.0;
-        const OG_SWIM_SCALE: f32 = 0.5;
-        const OG_WADE_SCALE: f32 = 0.7;
-        const OG_WATERJUMP_FACTOR: f32 = 0.1;
-        const OG_DUCK_SCALE: f32 = 0.25;
+        let water_friction = self.movement.water_friction;
+        let water_accelerate = self.movement.water_accelerate;
+        let swim_scale = self.movement.swim_scale;
+        let wade_scale = self.movement.wade_scale;
+        let waterjump_factor = self.movement.waterjump_factor;
+        let duck_scale = self.movement.duck_scale;
+        let max_ladder_speed = self.movement.max_ladder_speed;
+        let max_ladder_h_speed = self.movement.max_ladder_h_speed;
+        let step_height = if self.movement.no_step { 0.0 } else { 18.0 };
+        let max_velocity = self.movement.max_velocity;
+        let clamp_vel = |v: &mut [f32; 3]| {
+            if max_velocity > 0.0 {
+                for comp in v.iter_mut() {
+                    *comp = comp.clamp(-max_velocity, max_velocity);
+                }
+            }
+        };
         let raw_wish = wish_speed_override.unwrap_or(self.movement.player_speed);
         let can_jump = match jump_held.as_deref() {
             Some(true) => false,
@@ -535,9 +543,8 @@ impl MapWorld {
         };
         let mut jumped = false;
         if on_ladder {
-            // OG `pl_maxladder_h_speed` (`0x101918d4`) = 50 u/s.
-            velocity[0] = wish_xy[0] * 50.0;
-            velocity[1] = wish_xy[1] * 50.0;
+            velocity[0] = wish_xy[0] * max_ladder_h_speed;
+            velocity[1] = wish_xy[1] * max_ladder_h_speed;
         } else if swimming {
             if can_jump && *on_ground {
                 // OG CheckPlayerJumpInput (0x10120580): jumping from the floor in waterlevel >= 2
@@ -552,7 +559,7 @@ impl MapWorld {
                     // OG CheckPlayerJumpInput (0x10120580) when off the floor (nGround_object_num == 0x3ff):
                     // ps->aVelocity[2] += pl_waterjump_factor * dt * pl_jump_speed * waterlevel * waterlevel.
                     let wl = water_level as f32;
-                    velocity[2] += OG_WATERJUMP_FACTOR * dt * self.movement.jump_speed * wl * wl;
+                    velocity[2] += waterjump_factor * dt * self.movement.jump_speed * wl * wl;
                 }
                 *on_ground = false;
                 // OG PlayerApplyMovementFriction (0x1011f9f0): water friction scales by waterlevel.
@@ -560,22 +567,22 @@ impl MapWorld {
                 if speed < 1.0 {
                     *velocity = [0.0; 3];
                 } else {
-                    let drop = (water_level as f32) * dt * OG_WATER_FRICTION * speed;
+                    let drop = (water_level as f32) * dt * water_friction * speed;
                     let scale = (speed - drop).max(0.0) / speed;
                     velocity[0] *= scale;
                     velocity[1] *= scale;
                     velocity[2] *= scale;
                 }
                 // OG PlayerFlyOrWaterMove (0x101207f0) + PlayerAccelerateWishVelocity (0x1011fc40).
-                let swim_speed = raw_wish.min(self.movement.max_speed) * OG_SWIM_SCALE;
+                let swim_speed = raw_wish.min(self.movement.max_speed) * swim_scale;
                 if wish_xy[0] != 0.0 || wish_xy[1] != 0.0 {
-                    accelerate_horizontal(velocity, wish_xy, swim_speed, OG_WATER_ACCELERATE, dt);
+                    accelerate_horizontal(velocity, wish_xy, swim_speed, water_accelerate, dt);
                 }
                 if crouch && !jump {
                     let current = -velocity[2];
                     let add_speed = swim_speed - current;
                     if add_speed > 0.0 {
-                        let accel_speed = (swim_speed * dt * OG_WATER_ACCELERATE).min(add_speed);
+                        let accel_speed = (swim_speed * dt * water_accelerate).min(add_speed);
                         velocity[2] -= accel_speed;
                     }
                 } else if wish_xy[0] == 0.0 && wish_xy[1] == 0.0 {
@@ -584,7 +591,7 @@ impl MapWorld {
                         let current = -velocity[2];
                         let add_speed = sink_speed - current;
                         if add_speed > 0.0 {
-                            let accel_speed = (sink_speed * dt * OG_WATER_ACCELERATE).min(add_speed);
+                            let accel_speed = (sink_speed * dt * water_accelerate).min(add_speed);
                             velocity[2] -= accel_speed;
                         }
                     }
@@ -592,7 +599,7 @@ impl MapWorld {
             }
         } else {
             if can_jump && *on_ground {
-                let jump_scale = if water_level == 1 { OG_WATERJUMP_FACTOR } else { 1.0 };
+                let jump_scale = if water_level == 1 { waterjump_factor } else { 1.0 };
                 velocity[2] += self.movement.jump_speed * jump_scale;
                 *on_ground = false;
                 jumped = true;
@@ -613,15 +620,15 @@ impl MapWorld {
                     apply_ground_friction(velocity, normal, self.movement, dt);
                 }
             }
-            let wade_scale = if water_level == 1 { OG_WADE_SCALE } else { 1.0 };
+            let cur_wade_scale = if water_level == 1 { wade_scale } else { 1.0 };
             let (speed, acceleration) = if *on_ground && !kicked {
                 let mut gs = raw_wish.min(self.movement.max_speed);
                 if is_ducked {
-                    gs = gs.min(self.movement.player_speed * OG_DUCK_SCALE);
+                    gs = gs.min(self.movement.player_speed * duck_scale);
                 }
-                (gs * wade_scale, self.movement.acceleration)
+                (gs * cur_wade_scale, self.movement.acceleration)
             } else {
-                (raw_wish.min(self.movement.max_air_speed) * wade_scale, self.movement.air_acceleration)
+                (raw_wish.min(self.movement.max_air_speed) * cur_wade_scale, self.movement.air_acceleration)
             };
             if wish_xy[0] != 0.0 || wish_xy[1] != 0.0 {
                 accelerate_horizontal(velocity, wish_xy, speed, acceleration, dt);
@@ -629,12 +636,11 @@ impl MapWorld {
         }
 
         if on_ladder {
-            // OG `pl_maxladderspeed` (`0x101918f0`) = 250 u/s.
             let moving = wish_xy[0].abs() > 0.05 || wish_xy[1].abs() > 0.05;
             if jump || (moving && pitch_deg <= 25.0 && !crouch) {
-                velocity[2] = 250.0;
+                velocity[2] = max_ladder_speed;
             } else if crouch || (moving && pitch_deg > 25.0) {
-                velocity[2] = -250.0;
+                velocity[2] = -max_ladder_speed;
             } else {
                 velocity[2] = 0.0;
             }
@@ -694,13 +700,14 @@ impl MapWorld {
             let restore_velocity = (kicked && !*on_ground || *landing_time > 0.)
                 && !swimming
                 && !on_ladder;
-            step_slide_candidate_ex(
+            step_slide_candidate_with_height(
                 &mut swept_feet,
                 &mut swept_velocity,
                 dt,
                 gravity,
                 ground_plane,
                 restore_velocity,
+                step_height,
                 &mut trace,
             );
         }
@@ -752,10 +759,10 @@ impl MapWorld {
             *on_ground = landed;
             // Landing categorizes the next command; friction runs at its start.
             velocity[2] += gravity_trigger_velocity_delta(&self.gravity_triggers, *feet, self.gravity, dt);
+            clamp_vel(velocity);
             return;
         }
 
-        const STEP_HEIGHT: f32 = 18.0;
         let solid = |pos| {
             let world_solid = if hull_min_z == 0.0 {
                 self.box_solid(pos, hull_radius, height)
@@ -788,7 +795,7 @@ impl MapWorld {
                 if !solid(candidate) {
                     *feet = candidate;
                 } else if *on_ground {
-                    if let Some(stepped) = try_sampled_step(*feet, axis, delta / steps as f32, STEP_HEIGHT,
+                    if step_height > 0.0 && let Some(stepped) = try_sampled_step(*feet, axis, delta / steps as f32, step_height,
                         solid) {
                         *feet = stepped;
                     } else {
@@ -830,6 +837,7 @@ impl MapWorld {
             velocity[2] = 0.0;
         }
         velocity[2] += gravity_trigger_velocity_delta(&self.gravity_triggers, *feet, self.gravity, dt);
+        clamp_vel(velocity);
     }
 
     fn drop_pickup_sweep_distance(
@@ -979,6 +987,9 @@ impl MapWorld {
                 }
                 continue;
             }
+            if !self.allow_powerups && matches!(p.kind, PickupKind::Powerup(_)) {
+                continue;
+            }
             let p_min = [
                 p.origin[0] + p.mins[0],
                 p.origin[1] + p.mins[1],
@@ -1034,8 +1045,8 @@ impl MapWorld {
                 }
                 if p.despawn_timer.is_some() {
                     p.despawn_timer = Some(0.0);
-                } else {
-                    p.respawn_timer = p.kind.respawn_delay();
+                } else if !self.weapons_stay || !matches!(p.kind, PickupKind::Weapon { .. }) {
+                    p.respawn_timer = p.kind.respawn_delay_with(&self.item_respawn, self.team_game_pickups);
                 }
                 collected.push((*pid, p.kind));
             } else if let Some(bot) = self.bots.iter_mut().find(|bot| {
@@ -1056,8 +1067,8 @@ impl MapWorld {
                 }
                 if p.despawn_timer.is_some() {
                     p.despawn_timer = Some(0.0);
-                } else {
-                    p.respawn_timer = p.kind.respawn_delay();
+                } else if !self.weapons_stay || !matches!(p.kind, PickupKind::Weapon { .. }) {
+                    p.respawn_timer = p.kind.respawn_delay_with(&self.item_respawn, self.team_game_pickups);
                 }
             }
         }

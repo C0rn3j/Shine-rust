@@ -419,11 +419,18 @@ pub fn run_native_sdl3_window(
         engine_state,
         None,
         |st, eng| {
+            let frame_start = Instant::now();
             window.poll_events(st, eng);
             let dt = window.last_frame_time.elapsed().as_secs_f32();
             window.update_demo(dt, eng);
             window.update_music();
             window.clear_and_swap();
+            if window.max_fps > 0.0 && window.demo_timedemo.is_none() {
+                let target = std::time::Duration::from_secs_f64(1.0 / f64::from(window.max_fps));
+                if let Some(remaining) = target.checked_sub(frame_start.elapsed()) {
+                    std::thread::sleep(remaining);
+                }
+            }
         },
         || start.elapsed().as_secs_f64(),
         |_| true,

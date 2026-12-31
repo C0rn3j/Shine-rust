@@ -1585,7 +1585,7 @@ impl LoadedMap {
         &self, origin: [f32; 3], normal: [f32; 3], radius: f32, kind: SurfaceMarkKind,
         color: [f32; 4], spawn_time: f32, tex_id: u32, rot_angle: f32,
     ) {
-        if tex_id == 0 || radius <= 0.0 {
+        if tex_id == 0 || radius <= 0.0 || self.mark_time <= 0.0 {
             return;
         }
         let flow = matches!(kind, SurfaceMarkKind::BloodFlow | SurfaceMarkKind::OilFlow)
@@ -1627,7 +1627,7 @@ impl LoadedMap {
             // FromClient truncates the vector sprite's 0.988235 to byte 251.
             color: if flow.is_some() { [251./255., 251./255., 251./255., 1.] } else { color },
             spawn_time,
-            lifetime: 200.0 + if flow.is_some() { PoolGrowth::DURATION } else { 0.0 },
+            lifetime: self.mark_time + if flow.is_some() { PoolGrowth::DURATION } else { 0.0 },
             fade_alpha_only,
         });
     }

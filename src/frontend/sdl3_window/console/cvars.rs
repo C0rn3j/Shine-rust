@@ -2,7 +2,7 @@
 //! audio, video, physics, match, and weapon/tactical rules state.
 
 use crate::engine::runtime::EngineFrameState;
-use crate::frontend::map_view::WeaponRulesOverrides;
+use crate::frontend::map_view::{ItemRespawnSettings, MovementSettings, WeaponRulesOverrides};
 
 use super::super::ffi::*;
 use super::super::settings::*;
@@ -143,6 +143,270 @@ impl Sdl3Window {
                     }
                 } else {
                     self.push_console_line(format_cvar_query("r_CurveSubdivisions", cur, "4"));
+                }
+                return true;
+            }
+            "r_drawobjects" => {
+                self.handle_bool_cvar("r_DrawObjects", "1", arg, |s| s.draw_objects, |s, v| s.draw_objects = v, false);
+                return true;
+            }
+            "r_curves" => {
+                self.handle_bool_cvar("r_Curves", "1", arg, |s| s.draw_curves, |s, v| s.draw_curves = v, false);
+                return true;
+            }
+            "r_curvelodbias" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<f32>().ok().filter(|v| v.is_finite() && *v > 0.0) {
+                        self.curve_lod_bias_override = Some(v);
+                        self.push_console_line(format!("\"r_CurveLodBias\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: r_CurveLodBias <float > 0>");
+                    }
+                } else {
+                    let cur = self.curve_lod_bias_override.unwrap_or(150.0);
+                    self.push_console_line(format_cvar_query("r_CurveLodBias", cur, "150"));
+                }
+                return true;
+            }
+            "r_nomotmodel" => {
+                self.handle_bool_cvar("r_NoMotModel", "0", arg, |s| s.no_mot_model, |s, v| s.no_mot_model = v, false);
+                return true;
+            }
+            "r_normalslength" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0) {
+                        self.normals_length = v;
+                        self.push_console_line(format!("\"r_NormalsLength\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: r_NormalsLength <float >= 0>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("r_NormalsLength", self.normals_length, "10"));
+                }
+                return true;
+            }
+            "r_skycull" => {
+                self.handle_bool_cvar("r_SkyCull", "1", arg, |s| s.sky_cull, |s, v| s.sky_cull = v, false);
+                return true;
+            }
+            "r_skycolor" => {
+                if let Some(raw) = arg {
+                    if let Some(rgb) = parse_sky_color(raw) {
+                        self.sky_color = rgb;
+                        self.sky_color_name = raw.trim().to_string();
+                        self.push_console_line(format!("\"r_SkyColor\" is \"{}\"", self.sky_color_name));
+                    } else {
+                        self.push_console_line("Usage: r_SkyColor <Black|White|Red|Green|Blue|Yellow|Cyan|Magenta|Gray|#RRGGBB|r g b>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("r_SkyColor", &self.sky_color_name, "Black"));
+                }
+                return true;
+            }
+            "r_lightmap" => {
+                self.handle_bool_cvar("r_LightMap", "0", arg, |s| s.lightmap_only, |s, v| s.lightmap_only = v, false);
+                return true;
+            }
+            "r_faceplanecull" => {
+                self.handle_bool_cvar("r_FacePlaneCull", "1", arg, |s| s.face_plane_cull, |s, v| s.face_plane_cull = v, false);
+                return true;
+            }
+            "gl_clear" => {
+                self.handle_bool_cvar("gl_Clear", "0", arg, |s| s.gl_clear, |s, v| s.gl_clear = v, false);
+                return true;
+            }
+            "gl_finish" => {
+                self.handle_bool_cvar("gl_Finish", "1", arg, |s| s.gl_finish, |s, v| s.gl_finish = v, false);
+                return true;
+            }
+            "gl_offsetfactor" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<f32>().ok().filter(|v| v.is_finite()) {
+                        self.polygon_offset_factor = v;
+                        self.push_console_line(format!("\"gl_OffsetFactor\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: gl_OffsetFactor <float>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("gl_OffsetFactor", self.polygon_offset_factor, "-1"));
+                }
+                return true;
+            }
+            "gl_offsetunits" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<f32>().ok().filter(|v| v.is_finite()) {
+                        self.polygon_offset_units = v;
+                        self.push_console_line(format!("\"gl_OffsetUnits\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: gl_OffsetUnits <float>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("gl_OffsetUnits", self.polygon_offset_units, "-2"));
+                }
+                return true;
+            }
+            "gl_texturefilter" => {
+                let current_name = match (
+                    self.display_settings.linear_filter,
+                    self.advanced_graphics.mip_mapping,
+                    self.advanced_graphics.trilinear_filter,
+                ) {
+                    (false, false, _) => "GL_NEAREST",
+                    (true, false, false) => "GL_LINEAR",
+                    (false, true, false) => "GL_NEAREST_MIPMAP_NEAREST",
+                    (true, true, false) => "GL_LINEAR_MIPMAP_NEAREST",
+                    (false, true, true) => "GL_NEAREST_MIPMAP_LINEAR",
+                    (_, _, true) => "GL_LINEAR_MIPMAP_LINEAR",
+                };
+                if let Some(raw) = arg {
+                    let upper = raw.trim().to_ascii_uppercase();
+                    let parsed = match upper.as_str() {
+                        "GL_NEAREST" => Some((false, false, false, "GL_NEAREST")),
+                        "GL_LINEAR" => Some((true, false, false, "GL_LINEAR")),
+                        "GL_NEAREST_MIPMAP_NEAREST" => Some((false, true, false, "GL_NEAREST_MIPMAP_NEAREST")),
+                        "GL_LINEAR_MIPMAP_NEAREST" => Some((true, true, false, "GL_LINEAR_MIPMAP_NEAREST")),
+                        "GL_NEAREST_MIPMAP_LINEAR" => Some((false, true, true, "GL_NEAREST_MIPMAP_LINEAR")),
+                        "GL_LINEAR_MIPMAP_LINEAR" => Some((true, true, true, "GL_LINEAR_MIPMAP_LINEAR")),
+                        _ => None,
+                    };
+                    if let Some((linear, mip, trilinear, canonical)) = parsed {
+                        self.display_settings.linear_filter = linear;
+                        self.advanced_graphics.mip_mapping = mip;
+                        self.advanced_graphics.trilinear_filter = trilinear;
+                        if let Some(map) = &self.active_map {
+                            map.set_texture_filter_options(
+                                linear,
+                                mip,
+                                trilinear,
+                                self.advanced_graphics.anisotropic_filtering,
+                            );
+                        }
+                        let _ = self.persist_config();
+                        self.push_console_line(format!("\"gl_TextureFilter\" is \"{canonical}\""));
+                    } else {
+                        self.push_console_line(format!("Bad texture filter name <{raw}>"));
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("gl_TextureFilter", current_name, "GL_LINEAR_MIPMAP_NEAREST"));
+                }
+                return true;
+            }
+            "bodyque_time" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0) {
+                        if let Some(map) = self.active_map.as_mut() {
+                            map.bodyque_time = v;
+                            self.push_console_line(format!("\"bodyque_time\" is \"{v}\""));
+                        } else {
+                            self.push_console_line("Not in a map.");
+                        }
+                    } else {
+                        self.push_console_line("Usage: bodyque_time <float >= 0>");
+                    }
+                } else {
+                    let cur = self.active_map.as_ref().map_or(10.0, |m| m.bodyque_time);
+                    self.push_console_line(format_cvar_query("bodyque_time", cur, "10"));
+                }
+                return true;
+            }
+            "pausable" => {
+                self.handle_bool_cvar("Pausable", "1", arg, |s| s.pausable, |s, v| s.pausable = v, false);
+                return true;
+            }
+            "maxfps" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0) {
+                        self.max_fps = v;
+                        self.push_console_line(format!("\"maxFPS\" is \"{v}\""));
+                    } else {
+                        self.push_console_line("Usage: maxFPS <float >= 0>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("maxFPS", self.max_fps, "90"));
+                }
+                return true;
+            }
+            "m_filter" => {
+                self.handle_bool_cvar("m_filter", "0", arg, |s| s.mouse_filter, |s, v| s.mouse_filter = v, false);
+                return true;
+            }
+            "cg_marktime" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0) {
+                        if let Some(map) = self.active_map.as_mut() {
+                            map.mark_time = v;
+                            self.push_console_line(format!("\"cg_MarkTime\" is \"{v}\""));
+                        } else {
+                            self.push_console_line("Not in a map.");
+                        }
+                    } else {
+                        self.push_console_line("Usage: cg_MarkTime <float >= 0>");
+                    }
+                } else {
+                    let cur = self.active_map.as_ref().map_or(200.0, |m| m.mark_time);
+                    self.push_console_line(format_cvar_query("cg_MarkTime", cur, "200"));
+                }
+                return true;
+            }
+            "cg_nofootsteps" | "cg_nosound" | "sv_weaponstay" => {
+                let canonical = match lower.as_str() {
+                    "cg_nofootsteps" => "cg_NoFootSteps",
+                    "cg_nosound" => "cg_NoSound",
+                    _ => "sv_weaponstay",
+                };
+                if let Some(raw) = arg {
+                    if let Ok(v) = raw.parse::<i32>() {
+                        let normalized = i32::from(v != 0).to_string();
+                        self.cvar_store.insert(lower, normalized.clone());
+                        self.push_console_line(format!("\"{canonical}\" is \"{normalized}\""));
+                    } else {
+                        self.push_console_line(format!("Usage: {canonical} <0|1>"));
+                    }
+                } else {
+                    let cur = i32::from(self.cvar_bool(&lower, false));
+                    self.push_console_line(format_cvar_query(canonical, cur, "0"));
+                }
+                return true;
+            }
+            "sv_ambient_volume" => {
+                if let Some(raw) = arg {
+                    if let Some(v) = raw.parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0) {
+                        self.sfx.ambient_volume = v.clamp(0.0, 2.0);
+                        self.push_console_line(format!("\"sv_ambient_volume\" is \"{}\"", self.sfx.ambient_volume));
+                    } else {
+                        self.push_console_line("Usage: sv_ambient_volume <0.0-2.0>");
+                    }
+                } else {
+                    self.push_console_line(format_cvar_query("sv_ambient_volume", self.sfx.ambient_volume, "0.5"));
+                }
+                return true;
+            }
+            "sv_rulemodgame" => {
+                if let Some(raw) = arg {
+                    let mode = if raw.eq_ignore_ascii_case("Tactical") {
+                        Some("Tactical")
+                    } else if raw.eq_ignore_ascii_case("Arcade") {
+                        Some("Arcade")
+                    } else {
+                        None
+                    };
+                    if let Some(canonical) = mode {
+                        self.cvar_store.insert("sv_rulemodgame".into(), canonical.to_string());
+                        if let Some(sess) = self.game_session.as_mut() {
+                            sess.match_state.weapon_rules.tactical_mode = canonical == "Tactical";
+                        }
+                        self.push_console_line(format!("\"sv_RuleModGame\" is \"{canonical}\""));
+                    } else {
+                        self.push_console_line("Usage: sv_RuleModGame <Arcade|Tactical>");
+                    }
+                } else {
+                    let cur = self
+                        .game_session
+                        .as_ref()
+                        .map(|s| if s.match_state.weapon_rules.tactical_mode { "Tactical" } else { "Arcade" })
+                        .or_else(|| self.cvar_store.get("sv_rulemodgame").map(String::as_str))
+                        .unwrap_or("Arcade");
+                    self.push_console_line(format_cvar_query("sv_RuleModGame", cur, "Arcade"));
                 }
                 return true;
             }
@@ -380,6 +644,7 @@ impl Sdl3Window {
                         self.sub_menu.bot_skill = s;
                         if let Some(sess) = self.game_session.as_mut() {
                             sess.match_state.bot_skill = s;
+                            sess.match_state.weapon_rules.bot_damage_factor = if s >= 3 { 1.5 } else { 1.0 };
                         }
                         self.push_console_line(format!("\"Skill\" is \"{s}\""));
                     } else {
@@ -405,13 +670,66 @@ impl Sdl3Window {
             _ => {}
         }
 
-        // 7. Weapon / sonic / tactical / speed cvars (56 cvars).
+        // 7. Item respawn cvars (11 cvars).
+        if let Some(raw) = arg {
+            if ItemRespawnSettings::default().query_cvar(&lower).is_some() {
+                if let Some(map) = self.active_map.as_mut() {
+                    if let Some(res) = map.item_respawn.set_cvar(&lower, raw) {
+                        match res {
+                            Ok((canonical, val)) => self.push_console_line(format!("\"{canonical}\" is \"{val}\"")),
+                            Err(usage) => self.push_console_line(usage),
+                        }
+                    }
+                } else {
+                    self.push_console_line("Not in a map.");
+                }
+                return true;
+            }
+        } else {
+            let defaults = ItemRespawnSettings::default();
+            let cfg = self.active_map.as_ref().map_or(&defaults, |m| &m.item_respawn);
+            if let Some((canonical, cur, default)) = cfg.query_cvar(&lower) {
+                self.push_console_line(format_cvar_query(canonical, cur, default));
+                return true;
+            }
+        }
+
+        // 8. Movement / server physics cvars (20 cvars).
+        if let Some(raw) = arg {
+            if MovementSettings::default().query_cvar(&lower).is_some() {
+                if let Some(map) = self.active_map.as_mut() {
+                    if let Some(res) = map.movement.set_cvar(&lower, raw) {
+                        match res {
+                            Ok((canonical, val)) => self.push_console_line(format!("\"{canonical}\" is \"{val}\"")),
+                            Err(usage) => self.push_console_line(usage),
+                        }
+                    }
+                } else {
+                    self.push_console_line("Not in a map.");
+                }
+                return true;
+            }
+        } else {
+            let defaults = MovementSettings::default();
+            let cfg = self.active_map.as_ref().map_or(&defaults, |m| &m.movement);
+            if let Some((canonical, cur, default)) = cfg.query_cvar(&lower) {
+                self.push_console_line(format_cvar_query(canonical, cur, default));
+                return true;
+            }
+        }
+
+        // 9. Weapon / sonic / tactical / speed / bot-damage cvars (63 cvars).
         if let Some(raw) = arg {
             if WeaponRulesOverrides::default().query_cvar(&lower).is_some() {
                 if let Some(sess) = self.game_session.as_mut() {
                     if let Some(res) = sess.match_state.weapon_rules.set_cvar(&lower, raw) {
                         match res {
                             Ok((canonical, val)) => {
+                                if lower == "pl_maxspeed"
+                                    && let Some(map) = self.active_map.as_mut()
+                                {
+                                    map.movement.max_speed = sess.match_state.weapon_rules.max_speed;
+                                }
                                 self.push_console_line(format!("\"{canonical}\" is \"{val}\""));
                             }
                             Err(usage) => self.push_console_line(usage),
@@ -461,4 +779,41 @@ impl Sdl3Window {
             self.push_console_line(format_cvar_query(canonical, i32::from(get(self)), default));
         }
     }
+}
+
+fn parse_sky_color(raw: &str) -> Option<[f32; 3]> {
+    let trimmed = raw.trim();
+    let named = match trimmed.to_ascii_lowercase().as_str() {
+        "black" => Some([0.0, 0.0, 0.0]),
+        "white" => Some([1.0, 1.0, 1.0]),
+        "red" => Some([1.0, 0.0, 0.0]),
+        "green" => Some([0.0, 1.0, 0.0]),
+        "blue" => Some([0.0, 0.0, 1.0]),
+        "yellow" => Some([1.0, 1.0, 0.0]),
+        "cyan" => Some([0.0, 1.0, 1.0]),
+        "magenta" => Some([1.0, 0.0, 1.0]),
+        "gray" | "grey" => Some([0.5, 0.5, 0.5]),
+        _ => None,
+    };
+    if named.is_some() {
+        return named;
+    }
+    if let Some(hex) = trimmed.strip_prefix('#').filter(|h| h.len() == 6) {
+        let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
+        let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
+        let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
+        return Some([r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0]);
+    }
+    let parts: Vec<&str> = trimmed.split_whitespace().collect();
+    if parts.len() == 3 {
+        let r = parts[0].parse::<f32>().ok()?;
+        let g = parts[1].parse::<f32>().ok()?;
+        let b = parts[2].parse::<f32>().ok()?;
+        if !r.is_finite() || !g.is_finite() || !b.is_finite() || r < 0.0 || g < 0.0 || b < 0.0 {
+            return None;
+        }
+        let scale = if r > 1.0 || g > 1.0 || b > 1.0 { 1.0 / 255.0 } else { 1.0 };
+        return Some([(r * scale).clamp(0.0, 1.0), (g * scale).clamp(0.0, 1.0), (b * scale).clamp(0.0, 1.0)]);
+    }
+    None
 }

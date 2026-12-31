@@ -39,6 +39,8 @@ pub struct MatchStepConfig {
     pub force_respawn_delay: f32,
     pub auto_switch_weapon: bool,
     pub sim_time_sec: f32,
+    pub falling_damage: bool,
+    pub friendly_fire: bool,
 }
 
 /// Advances the match using its fixed-tick [`MatchClock`](crate::engine::sim::MatchClock).
@@ -331,7 +333,9 @@ pub fn step_match(
         let pre_step_water_level = map.player_water_level_with_eye(p.feet_pos, p.eye_height());
         let pre_step_feet = p.feet_pos;
         let pre_step_vel = p.velocity;
-        if p.fly && p.health > 0 {
+        if map.movement.no_physics {
+            // sv_NoPhysics skips player movement/gravity integration while preserving aim/buttons.
+        } else if p.fly && p.health > 0 {
             let (forward, right, _) = camera_axes(cam_yaw, cam_pitch);
             let mut dir: [f32; 3] =
                 std::array::from_fn(|k| cmd.forward_move * forward[k] + cmd.side_move * right[k]);
@@ -392,7 +396,7 @@ pub fn step_match(
                     tactical_kick,
                     ground_jump_sound,
                 });
-                if fall_dmg > 1.0 && !p.god && !p.noclip && p.death_cam.is_none() {
+                if cfg.falling_damage && fall_dmg > 1.0 && !p.god && !p.noclip && p.death_cam.is_none() {
                     let take = if rules.tactical_mode {
                         let max_dmg = rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
                         p.tactical_organ_damage[2] =

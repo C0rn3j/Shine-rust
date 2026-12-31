@@ -578,6 +578,12 @@ pub unsafe fn glDepthFunc(func: u32) {
 }
 
 #[allow(non_snake_case)]
+pub unsafe fn glFinish() {
+    flush_frame();
+    unsafe { raw::glFinish() };
+}
+
+#[allow(non_snake_case)]
 pub unsafe fn glDepthMask(flag: u8) {
     ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
         ActiveBackend::Modern(ref mut s) => s.set_depth_mask(flag),

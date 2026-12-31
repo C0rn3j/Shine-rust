@@ -186,6 +186,8 @@ impl MatchRunner {
             force_respawn_delay: self.config.force_respawn_delay,
             auto_switch_weapon: self.config.auto_switch_weapon,
             sim_time_sec,
+            falling_damage: true,
+            friendly_fire: true,
         };
         step_match(&mut self.world, &mut self.match_state, commands, tick_dt, cfg)
     }
@@ -200,6 +202,8 @@ impl MatchRunner {
             force_respawn_delay: self.config.force_respawn_delay,
             auto_switch_weapon: self.config.auto_switch_weapon,
             sim_time_sec: 0.0,
+            falling_damage: true,
+            friendly_fire: true,
         };
         step_match_frame(&mut self.world, &mut self.match_state, frame_dt, commands_for_tick, cfg)
     }

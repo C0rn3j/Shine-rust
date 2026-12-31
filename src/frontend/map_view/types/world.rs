@@ -470,17 +470,121 @@ pub enum PickupKind {
     Medipack,
 }
 
+/// Lowercase OG `i_*` item respawn cvar names backed by [`ItemRespawnSettings`].
+pub const ITEM_RESPAWN_CVAR_NAMES: &[&str] = &[
+    "i_respawn_ammo",
+    "i_respawn_armor",
+    "i_respawn_health",
+    "i_respawn_holdable",
+    "i_respawn_medipack",
+    "i_respawn_megalealth",
+    "i_respawn_powerup",
+    "i_respawn_rlauncher",
+    "i_respawn_sonic",
+    "i_respawn_weapon",
+    "i_team_weapon",
+];
+
+/// Item respawn timers matching OG `ShineEng.dll` `i_Respawn_*` / `i_Team_Weapon` cvars.
+#[derive(Clone, Copy, Debug)]
+pub struct ItemRespawnSettings {
+    pub armor: f32,
+    pub team_weapon: f32,
+    pub health: f32,
+    pub ammo: f32,
+    pub holdable: f32,
+    pub megahealth: f32,
+    pub medipack: f32,
+    pub powerup: f32,
+    pub weapon: f32,
+    pub rlauncher: f32,
+    pub sonic: f32,
+}
+
+impl Default for ItemRespawnSettings {
+    fn default() -> Self {
+        Self {
+            armor: 20.0,
+            team_weapon: 30.0,
+            health: 30.0,
+            ammo: 30.0,
+            holdable: 60.0,
+            megahealth: 120.0,
+            medipack: 30.0,
+            powerup: 120.0,
+            weapon: 30.0,
+            rlauncher: 10.0,
+            sonic: 90.0,
+        }
+    }
+}
+
+impl ItemRespawnSettings {
+    pub fn query_cvar(&self, name: &str) -> Option<(&'static str, String, &'static str)> {
+        let lower = name.to_ascii_lowercase();
+        let (canonical, val, default) = match lower.as_str() {
+            "i_respawn_armor" => ("i_Respawn_Armor", self.armor, "20"),
+            "i_team_weapon" => ("i_Team_Weapon", self.team_weapon, "30"),
+            "i_respawn_health" => ("i_Respawn_Health", self.health, "30"),
+            "i_respawn_ammo" => ("i_Respawn_Ammo", self.ammo, "30"),
+            "i_respawn_holdable" => ("i_Respawn_Holdable", self.holdable, "60"),
+            "i_respawn_megalealth" => ("i_Respawn_Megalealth", self.megahealth, "120"),
+            "i_respawn_medipack" => ("i_Respawn_MediPack", self.medipack, "30"),
+            "i_respawn_powerup" => ("i_Respawn_PowerUp", self.powerup, "120"),
+            "i_respawn_weapon" => ("i_Respawn_Weapon", self.weapon, "30"),
+            "i_respawn_rlauncher" => ("i_Respawn_RLauncher", self.rlauncher, "10"),
+            "i_respawn_sonic" => ("i_Respawn_Sonic", self.sonic, "90"),
+            _ => return None,
+        };
+        Some((canonical, val.to_string(), default))
+    }
+
+    pub fn set_cvar(&mut self, name: &str, raw: &str) -> Option<Result<(&'static str, String), &'static str>> {
+        let lower = name.to_ascii_lowercase();
+        let (canonical, slot, usage): (&'static str, &mut f32, &'static str) = match lower.as_str() {
+            "i_respawn_armor" => ("i_Respawn_Armor", &mut self.armor, "Usage: i_Respawn_Armor <float >= 0>"),
+            "i_team_weapon" => ("i_Team_Weapon", &mut self.team_weapon, "Usage: i_Team_Weapon <float >= 0>"),
+            "i_respawn_health" => ("i_Respawn_Health", &mut self.health, "Usage: i_Respawn_Health <float >= 0>"),
+            "i_respawn_ammo" => ("i_Respawn_Ammo", &mut self.ammo, "Usage: i_Respawn_Ammo <float >= 0>"),
+            "i_respawn_holdable" => ("i_Respawn_Holdable", &mut self.holdable, "Usage: i_Respawn_Holdable <float >= 0>"),
+            "i_respawn_megalealth" => ("i_Respawn_Megalealth", &mut self.megahealth, "Usage: i_Respawn_Megalealth <float >= 0>"),
+            "i_respawn_medipack" => ("i_Respawn_MediPack", &mut self.medipack, "Usage: i_Respawn_MediPack <float >= 0>"),
+            "i_respawn_powerup" => ("i_Respawn_PowerUp", &mut self.powerup, "Usage: i_Respawn_PowerUp <float >= 0>"),
+            "i_respawn_weapon" => ("i_Respawn_Weapon", &mut self.weapon, "Usage: i_Respawn_Weapon <float >= 0>"),
+            "i_respawn_rlauncher" => ("i_Respawn_RLauncher", &mut self.rlauncher, "Usage: i_Respawn_RLauncher <float >= 0>"),
+            "i_respawn_sonic" => ("i_Respawn_Sonic", &mut self.sonic, "Usage: i_Respawn_Sonic <float >= 0>"),
+            _ => return None,
+        };
+        match raw.trim().parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0) {
+            Some(v) => {
+                *slot = v;
+                Some(Ok((canonical, v.to_string())))
+            }
+            None => Some(Err(usage)),
+        }
+    }
+}
+
 impl PickupKind {
     /// Original `GetItemRespawnDurationById` (`0x10064760`) / `i_Respawn_*` cvar defaults.
     pub fn respawn_delay(&self) -> f32 {
+        self.respawn_delay_with(&ItemRespawnSettings::default(), false)
+    }
+
+    /// Item respawn delay parameterized by live [`ItemRespawnSettings`] and team mode.
+    pub fn respawn_delay_with(&self, cfg: &ItemRespawnSettings, team_game: bool) -> f32 {
         match self {
-            PickupKind::Armor { .. } => 20.0,
-            PickupKind::Health { amount, .. } => if *amount >= 100 { 120.0 } else { 30.0 },
-            PickupKind::Ammo { .. } | PickupKind::Medipack => 30.0,
-            PickupKind::Weapon { weapon_idx: 5, .. } => 10.0,
-            PickupKind::Weapon { weapon_idx: 8, .. } => 90.0,
-            PickupKind::Weapon { .. } => 30.0,
-            PickupKind::Powerup(_) => 120.0,
+            PickupKind::Armor { .. } => cfg.armor,
+            PickupKind::Health { amount, overheal } => {
+                if *overheal || *amount >= 100 { cfg.megahealth } else { cfg.health }
+            }
+            PickupKind::Ammo { .. } => cfg.ammo,
+            PickupKind::Medipack => cfg.medipack,
+            PickupKind::Weapon { weapon_idx: 5, .. } => cfg.rlauncher,
+            PickupKind::Weapon { weapon_idx: 8, .. } => cfg.sonic,
+            PickupKind::Weapon { .. } => if team_game { cfg.team_weapon } else { cfg.weapon },
+            PickupKind::Powerup(PowerupKind::Pack) => cfg.holdable,
+            PickupKind::Powerup(_) => cfg.powerup,
         }
     }
 
@@ -747,11 +851,16 @@ pub(in crate::frontend::map_view) fn blaster_spawn_uses_view_right_and_rounds_wo
 
 impl Projectile {
     pub fn initial_lifetime(weapon_idx: usize) -> f32 {
+        Self::initial_lifetime_with_delay(weapon_idx, 2.2, 60.0)
+    }
+
+    pub fn initial_lifetime_with_delay(weapon_idx: usize, grenade_delay: f32, sonic_life_time: f32) -> f32 {
         match weapon_idx {
             // GrenadeFuseThink (0x1005ec70): detonate after g_cvar_w_grenade_delay (2.2s).
-            3 => 2.2,
+            3 => grenade_delay.max(0.01),
             // InitializeBlasterProjectile schedules detonation at server time + 60.
-            6 | 8 => 60.0,
+            6 => 60.0,
+            8 => sonic_life_time.max(0.01),
             // ExpireProjectileAfter60Seconds (0x1005f470), checked every 0.1 s.
             5 => 60.0,
             _ => 4.0,
@@ -813,6 +922,16 @@ pub(in crate::frontend::map_view) fn blaster_lifetime_limits_last_step_and_prese
     assert_eq!(Projectile::initial_lifetime(6), 60.0);
     assert_eq!(Projectile::initial_lifetime(3), 2.2);
     assert_eq!(Projectile::initial_lifetime(5), 60.0);
+    assert_eq!(Projectile::initial_lifetime_with_delay(3, 4.5, 9.0), 4.5);
+    assert_eq!(Projectile::initial_lifetime_with_delay(8, 4.5, 9.0), 9.0);
+    let mut respawn = ItemRespawnSettings::default();
+    assert_eq!(ITEM_RESPAWN_CVAR_NAMES.len(), 11);
+    for &name in ITEM_RESPAWN_CVAR_NAMES {
+        assert!(respawn.query_cvar(name).is_some(), "missing {name}");
+        assert!(respawn.set_cvar(name, "7").unwrap().is_ok(), "failed set {name}");
+    }
+    assert_eq!((PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 }).respawn_delay_with(&respawn, true), 7.0);
+    assert_eq!((PickupKind::Armor { amount: 50, max_armor: 100 }).respawn_delay_with(&respawn, false), 7.0);
     let mut projectile = Projectile { id: Default::default(), clock: Default::default(), weapon_idx: 6, pos: [0.0; 3], vel: [0.0; 3],
         gravity: 0.0, bounce: false, color: [0.0; 3], ttl: 60.0, in_water: false, spawn_time: 0.0, next_trail_time: 0.0, owner_actor: None, owner_bot: None, launch_angles: None };
     assert_eq!(projectile.blaster_step_time(59.5), (59.5, false));

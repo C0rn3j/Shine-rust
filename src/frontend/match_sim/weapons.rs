@@ -647,8 +647,8 @@ pub(super) fn step_player_weapon_and_fire(
             });
 
             if wdef.is_projectile {
-                let mut proj = Projectile::fire_player(
-                    widx, eye_pos, (dir, right, up), hand_sign, rules.sonic_speed, cfg.sim_time_sec,
+                let mut proj = Projectile::fire_player_with_rules(
+                    widx, eye_pos, (dir, right, up), hand_sign, &rules, cfg.sim_time_sec,
                 );
                 proj.id = entity_ids.allocate();
                 proj.owner_actor = Some(ActorId::Player(player_id));
@@ -852,6 +852,7 @@ pub(super) fn step_player_weapon_and_fire(
         if let Some(victim) = match_state.players.get_mut(target_id)
             && victim.health > 0
             && !victim.god
+            && (cfg.friendly_fire || !team_game || shooter_team.is_none() || shooter_team != victim.team)
         {
             let absorbed = apply_player_damage_raw(victim, dmg, &rules, Some(hit_pos), Some(dir));
             if absorbed > 0 {

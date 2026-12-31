@@ -31,7 +31,7 @@ impl LoadedMap {
             muzzle_flash,
             demo_muzzle_dlight: _,
         } = frame.weapon;
-    if !frame.opts.no_mesh_model && frame.opts.show_weapon && let Some(Some(hand)) = self.hand_models.get(active_weapon) {
+    if !frame.opts.no_mesh_model && !frame.opts.no_mot_model && frame.opts.show_weapon && let Some(Some(hand)) = self.hand_models.get(active_weapon) {
         // RendOGL maps the first-person weapon to depth range [0, 0.3] without clearing depth,
         // and leaves that range active for the stencil shadow overlay unless a later world
         // effector (such as a Sort >= 9 spray) restores [0, 1].

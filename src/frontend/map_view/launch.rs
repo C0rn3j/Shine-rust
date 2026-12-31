@@ -1,4 +1,4 @@
-use super::{PLAYER_EYE_HEIGHT, Projectile, WEAPONS, camera_axes};
+use super::{PLAYER_EYE_HEIGHT, Projectile, WEAPONS, WeaponRulesOverrides, camera_axes};
 
 type Vec3 = [f32; 3];
 
@@ -7,6 +7,24 @@ impl Projectile {
         weapon_idx: usize,
         pos: Vec3,
         vel: Vec3,
+        spawn_time: f32,
+        owner_bot: Option<usize>,
+    ) -> Self {
+        Self::from_motion_with_ttl(
+            weapon_idx,
+            pos,
+            vel,
+            Self::initial_lifetime(weapon_idx),
+            spawn_time,
+            owner_bot,
+        )
+    }
+
+    pub(super) fn from_motion_with_ttl(
+        weapon_idx: usize,
+        pos: Vec3,
+        vel: Vec3,
+        ttl: f32,
         spawn_time: f32,
         owner_bot: Option<usize>,
     ) -> Self {
@@ -20,7 +38,7 @@ impl Projectile {
             gravity: weapon.projectile_gravity,
             bounce: weapon_idx == 3,
             color: weapon.color,
-            ttl: Self::initial_lifetime(weapon_idx),
+            ttl,
             in_water: false,
             spawn_time,
             next_trail_time: spawn_time + 0.05,
@@ -60,6 +78,34 @@ impl Projectile {
             let pitch = (-dir[2]).atan2(horiz.max(1e-4)).to_degrees().round();
             let yaw = dir[1].atan2(dir[0]).to_degrees().round();
             proj.launch_angles = Some([pitch, yaw]);
+        }
+        proj
+    }
+
+    pub(crate) fn fire_player_with_rules(
+        weapon_idx: usize,
+        eye: Vec3,
+        (dir, right, up): (Vec3, Vec3, Vec3),
+        hand: f32,
+        rules: &WeaponRulesOverrides,
+        now: f32,
+    ) -> Self {
+        let mut proj = Self::fire_player(weapon_idx, eye, (dir, right, up), hand, rules.sonic_speed, now);
+        let speed = match weapon_idx {
+            3 => rules.grenade_speed,
+            5 => rules.missile_speed,
+            6 => rules.blaster_speed,
+            8 => rules.sonic_speed,
+            _ => WEAPONS[weapon_idx].projectile_speed,
+        };
+        if weapon_idx == 3 {
+            proj.vel = std::array::from_fn(|i| dir[i] * speed + up[i] * 100.0);
+            proj.ttl = rules.grenade_delay.max(0.01);
+        } else if weapon_idx == 5 || weapon_idx == 6 {
+            proj.vel = std::array::from_fn(|i| dir[i] * speed);
+        } else if weapon_idx == 8 {
+            proj.vel = dir.map(|x| (x * speed).round());
+            proj.ttl = rules.sonic_life_time.max(0.01);
         }
         proj
     }

@@ -363,11 +363,15 @@ pub(super) fn apply_bot_results_to_match(
             self_kill: false,
         });
     }
-    for (attacker, target_pid, bot_damage, exact_hit) in bot_attacks.human_damage {
+    for (attacker, target_pid, raw_bot_damage, exact_hit) in bot_attacks.human_damage {
         let Some(p) = match_state.players.get_mut(target_pid) else {
             continue;
         };
         if p.god || p.health <= 0 {
+            continue;
+        }
+        let bot_damage = ((raw_bot_damage as f32) * rules.bot_damage_factor).round().max(0.0) as i32;
+        if bot_damage <= 0 {
             continue;
         }
         let is_robot = is_robotic_player_model(&p.player_model);

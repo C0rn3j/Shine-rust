@@ -439,6 +439,7 @@ pub(super) fn step_projectiles_and_explosions(
                 let mut killer_credit = None;
                 if let Some(p) = match_state.players.get_mut(pid)
                     && p.health > 0
+                    && (is_self || cfg.friendly_fire || !team_game || owner_info.as_ref().and_then(|(_, t)| *t).is_none() || owner_info.as_ref().and_then(|(_, t)| *t) != p.team)
                     && let Some((raw_splash, vel_delta, duration)) =
                         map.player_splash_damage_and_knockback(
                             exp_pos,

@@ -57,16 +57,81 @@ pub(super) fn worldspawn_gravity(entities: &[ParsedEntity<'_>]) -> f32 {
         .map_or(800.0, |e| ent_f32(e, "sv_gravity", 800.0, |v| v.is_finite()))
 }
 
+/// Lowercase OG movement/physics cvar names backed by [`MovementSettings`].
+pub const MOVEMENT_CVAR_NAMES: &[&str] = &[
+    "pl_accelerate",
+    "pl_airaccelerate",
+    "pl_duckscale",
+    "pl_flightfriction",
+    "pl_flyaccelerate",
+    "pl_friction",
+    "pl_jump_speed",
+    "pl_maxairspeed",
+    "pl_maxladder_h_speed",
+    "pl_maxladderspeed",
+    "pl_stopspeed",
+    "pl_swimscale",
+    "pl_wadescale",
+    "pl_wateraccelerate",
+    "pl_waterfriction",
+    "pl_waterjump_factor",
+    "sv_maxvelocity",
+    "sv_nophysics",
+    "sv_nostep",
+    "sv_speed",
+];
+
 #[derive(Clone, Copy, Debug)]
-pub(super) struct MovementSettings {
-    pub(super) player_speed: f32,
-    pub(super) max_speed: f32,
-    pub(super) max_air_speed: f32,
-    pub(super) acceleration: f32,
-    pub(super) air_acceleration: f32,
-    pub(super) friction: f32,
-    pub(super) stop_speed: f32,
-    pub(super) jump_speed: f32,
+pub struct MovementSettings {
+    pub player_speed: f32,
+    pub max_speed: f32,
+    pub max_air_speed: f32,
+    pub acceleration: f32,
+    pub air_acceleration: f32,
+    pub friction: f32,
+    pub stop_speed: f32,
+    pub jump_speed: f32,
+    pub water_friction: f32,
+    pub flight_friction: f32,
+    pub duck_scale: f32,
+    pub swim_scale: f32,
+    pub wade_scale: f32,
+    pub water_accelerate: f32,
+    pub fly_accelerate: f32,
+    pub waterjump_factor: f32,
+    pub max_ladder_speed: f32,
+    pub max_ladder_h_speed: f32,
+    pub max_velocity: f32,
+    pub no_physics: bool,
+    pub no_step: bool,
+}
+
+impl Default for MovementSettings {
+    fn default() -> Self {
+        Self {
+            player_speed: 320.0,
+            max_speed: 320.0,
+            max_air_speed: 320.0,
+            acceleration: 10.0,
+            air_acceleration: 2.0,
+            friction: 6.0,
+            stop_speed: 100.0,
+            jump_speed: 300.0,
+            water_friction: 1.0,
+            flight_friction: 3.0,
+            duck_scale: 0.25,
+            swim_scale: 0.5,
+            wade_scale: 0.7,
+            water_accelerate: 4.0,
+            fly_accelerate: 8.0,
+            waterjump_factor: 0.1,
+            max_ladder_speed: 250.0,
+            max_ladder_h_speed: 50.0,
+            max_velocity: 2000.0,
+            no_physics: false,
+            no_step: false,
+        }
+    }
 }
 
 impl MovementSettings {
@@ -83,6 +148,85 @@ impl MovementSettings {
             friction: value("pl_friction", 6.0),
             stop_speed: value("pl_stopspeed", 100.0),
             jump_speed: value("pl_jump_speed", 300.0),
+            ..Self::default()
+        }
+    }
+
+    pub fn query_cvar(&self, name: &str) -> Option<(&'static str, String, &'static str)> {
+        let lower = name.to_ascii_lowercase();
+        let (canonical, val, default) = match lower.as_str() {
+            "sv_speed" => ("sv_Speed", self.player_speed.to_string(), "320"),
+            "pl_maxairspeed" => ("pl_maxairspeed", self.max_air_speed.to_string(), "320"),
+            "pl_accelerate" => ("pl_Accelerate", self.acceleration.to_string(), "10"),
+            "pl_airaccelerate" => ("pl_AirAccelerate", self.air_acceleration.to_string(), "2"),
+            "pl_friction" => ("pl_Friction", self.friction.to_string(), "6"),
+            "pl_stopspeed" => ("pl_StopSpeed", self.stop_speed.to_string(), "100"),
+            "pl_jump_speed" => ("pl_jump_speed", self.jump_speed.to_string(), "300"),
+            "pl_waterfriction" => ("pl_WaterFriction", self.water_friction.to_string(), "1"),
+            "pl_flightfriction" => ("pl_FlightFriction", self.flight_friction.to_string(), "3"),
+            "pl_duckscale" => ("pl_DuckScale", self.duck_scale.to_string(), "0.25"),
+            "pl_swimscale" => ("pl_SwimScale", self.swim_scale.to_string(), "0.5"),
+            "pl_wadescale" => ("pl_WadeScale", self.wade_scale.to_string(), "0.7"),
+            "pl_wateraccelerate" => ("pl_WaterAccelerate", self.water_accelerate.to_string(), "4"),
+            "pl_flyaccelerate" => ("pl_FlyAccelerate", self.fly_accelerate.to_string(), "8"),
+            "pl_waterjump_factor" => ("pl_waterjump_factor", self.waterjump_factor.to_string(), "0.1"),
+            "pl_maxladderspeed" => ("pl_maxladderspeed", self.max_ladder_speed.to_string(), "250"),
+            "pl_maxladder_h_speed" => ("pl_maxladder_h_speed", self.max_ladder_h_speed.to_string(), "50"),
+            "sv_maxvelocity" => ("sv_maxvelocity", self.max_velocity.to_string(), "2000"),
+            "sv_nophysics" => ("sv_NoPhysics", i32::from(self.no_physics).to_string(), "0"),
+            "sv_nostep" => ("sv_nostep", i32::from(self.no_step).to_string(), "0"),
+            _ => return None,
+        };
+        Some((canonical, val, default))
+    }
+
+    pub fn set_cvar(&mut self, name: &str, raw: &str) -> Option<Result<(&'static str, String), &'static str>> {
+        let lower = name.to_ascii_lowercase();
+        let trimmed = raw.trim();
+        match lower.as_str() {
+            "sv_nophysics" => return Some(match trimmed.parse::<i32>() {
+                Ok(v) => {
+                    self.no_physics = v != 0;
+                    Ok(("sv_NoPhysics", i32::from(self.no_physics).to_string()))
+                }
+                Err(_) => Err("Usage: sv_NoPhysics <0|1>"),
+            }),
+            "sv_nostep" => return Some(match trimmed.parse::<i32>() {
+                Ok(v) => {
+                    self.no_step = v != 0;
+                    Ok(("sv_nostep", i32::from(self.no_step).to_string()))
+                }
+                Err(_) => Err("Usage: sv_nostep <0|1>"),
+            }),
+            _ => {}
+        }
+        let (canonical, slot, usage): (&'static str, &mut f32, &'static str) = match lower.as_str() {
+            "sv_speed" => ("sv_Speed", &mut self.player_speed, "Usage: sv_Speed <float >= 0>"),
+            "pl_maxairspeed" => ("pl_maxairspeed", &mut self.max_air_speed, "Usage: pl_maxairspeed <float >= 0>"),
+            "pl_accelerate" => ("pl_Accelerate", &mut self.acceleration, "Usage: pl_Accelerate <float >= 0>"),
+            "pl_airaccelerate" => ("pl_AirAccelerate", &mut self.air_acceleration, "Usage: pl_AirAccelerate <float >= 0>"),
+            "pl_friction" => ("pl_Friction", &mut self.friction, "Usage: pl_Friction <float >= 0>"),
+            "pl_stopspeed" => ("pl_StopSpeed", &mut self.stop_speed, "Usage: pl_StopSpeed <float >= 0>"),
+            "pl_jump_speed" => ("pl_jump_speed", &mut self.jump_speed, "Usage: pl_jump_speed <float >= 0>"),
+            "pl_waterfriction" => ("pl_WaterFriction", &mut self.water_friction, "Usage: pl_WaterFriction <float >= 0>"),
+            "pl_flightfriction" => ("pl_FlightFriction", &mut self.flight_friction, "Usage: pl_FlightFriction <float >= 0>"),
+            "pl_duckscale" => ("pl_DuckScale", &mut self.duck_scale, "Usage: pl_DuckScale <float >= 0>"),
+            "pl_swimscale" => ("pl_SwimScale", &mut self.swim_scale, "Usage: pl_SwimScale <float >= 0>"),
+            "pl_wadescale" => ("pl_WadeScale", &mut self.wade_scale, "Usage: pl_WadeScale <float >= 0>"),
+            "pl_wateraccelerate" => ("pl_WaterAccelerate", &mut self.water_accelerate, "Usage: pl_WaterAccelerate <float >= 0>"),
+            "pl_flyaccelerate" => ("pl_FlyAccelerate", &mut self.fly_accelerate, "Usage: pl_FlyAccelerate <float >= 0>"),
+            "pl_waterjump_factor" => ("pl_waterjump_factor", &mut self.waterjump_factor, "Usage: pl_waterjump_factor <float >= 0>"),
+            "pl_maxladderspeed" => ("pl_maxladderspeed", &mut self.max_ladder_speed, "Usage: pl_maxladderspeed <float >= 0>"),
+            "pl_maxladder_h_speed" => ("pl_maxladder_h_speed", &mut self.max_ladder_h_speed, "Usage: pl_maxladder_h_speed <float >= 0>"),
+            "sv_maxvelocity" => ("sv_maxvelocity", &mut self.max_velocity, "Usage: sv_maxvelocity <float >= 0>"),
+            _ => return None,
+        };
+        match trimmed.parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0) {
+            Some(v) => {
+                *slot = v;
+                Some(Ok((canonical, v.to_string())))
+            }
+            None => Some(Err(usage)),
         }
     }
 }
@@ -238,25 +382,35 @@ pub(super) fn step_slide_candidate(
 pub(super) fn step_slide_candidate_ex(
     position: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, gravity: f32,
     ground_plane: Option<[f32; 3]>, restore_velocity: bool,
+    trace: impl FnMut([f32; 3], [f32; 3]) -> crate::renderer::formats::slv::BrushTrace,
+) {
+    step_slide_candidate_with_height(position, velocity, dt, gravity, ground_plane, restore_velocity, 18.0, trace);
+}
+
+pub(super) fn step_slide_candidate_with_height(
+    position: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, gravity: f32,
+    ground_plane: Option<[f32; 3]>, restore_velocity: bool, step_height: f32,
     mut trace: impl FnMut([f32; 3], [f32; 3]) -> crate::renderer::formats::slv::BrushTrace,
 ) {
     let start = *position;
     let original_velocity = *velocity;
-    if !slide_move_candidate_ex(position, velocity, dt, gravity, ground_plane, restore_velocity, &mut trace) {
+    if !slide_move_candidate_ex(position, velocity, dt, gravity, ground_plane, restore_velocity, &mut trace)
+        || step_height <= 0.0
+    {
         return;
     }
-    let down = [start[0], start[1], start[2] - 18.0];
+    let down = [start[0], start[1], start[2] - step_height];
     let ground = trace(start, down);
     if velocity[2] > 0.0 && (ground.fraction == 1.0 || ground.normal[2] < 0.7) {
         return;
     }
-    let raised = [start[0], start[1], start[2] + 18.0];
+    let raised = [start[0], start[1], start[2] + step_height];
     if trace(raised, raised).all_solid { return; }
     let unstepped = *position;
     *position = raised;
     *velocity = original_velocity;
     slide_move_candidate_ex(position, velocity, dt, gravity, ground_plane, restore_velocity, &mut trace);
-    let down = [position[0], position[1], position[2] - 18.0];
+    let down = [position[0], position[1], position[2] - step_height];
     let mut hit = trace(*position, down);
     if hit.all_solid {
         let distance = (0..3).map(|i| (position[i] - raised[i]).powi(2)).sum::<f32>().sqrt();
@@ -264,7 +418,7 @@ pub(super) fn step_slide_candidate_ex(
             *position = unstepped;
         } else {
             *position = std::array::from_fn(|i| (raised[i] + position[i]) * 0.5);
-            let down = [position[0], position[1], position[2] - 18.0];
+            let down = [position[0], position[1], position[2] - step_height];
             hit = trace(*position, down);
             if hit.all_solid {
                 *position = unstepped;

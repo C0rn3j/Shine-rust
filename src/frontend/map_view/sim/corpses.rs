@@ -85,7 +85,6 @@ impl MapWorld {
         weapon: Option<usize>,
     ) {
         const PLAYER_BODYQUE_SIZE: usize = 4;
-        const PLAYER_CORPSE_LIFETIME_SEC: f32 = 10.0;
         let slot = self.player_corpse_cursor % PLAYER_BODYQUE_SIZE;
         let corpse = PlayerCorpse {
             weapon,
@@ -96,7 +95,7 @@ impl MapWorld {
             on_ground,
             yaw: entity_yaw,
             death_time: time_sec - initial_age,
-            despawn_time: time_sec + PLAYER_CORPSE_LIFETIME_SEC,
+            despawn_time: time_sec + self.bodyque_time.max(0.0),
             death_variant,
             health: (raw_health + 60).max(1),
             is_robot,

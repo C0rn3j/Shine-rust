@@ -189,7 +189,11 @@ impl LoadedMap {
 
         if !opts.draw_world || opts.no_draw {
             unsafe {
-                glClearColor(0.0, 0.0, 0.0, 1.0);
+                if opts.gl_clear {
+                    glClearColor(opts.sky_color[0], opts.sky_color[1], opts.sky_color[2], 1.0);
+                } else {
+                    glClearColor(0.0, 0.0, 0.0, 1.0);
+                }
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
             }
             return;
@@ -221,7 +225,9 @@ impl LoadedMap {
         let model_basis = basis;
         let view_matrix = stored_view_matrix(basis, eff_cam_pos);
         let captured_view = Some(view_matrix);
-        let curve_lod_bias = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_lod_bias(self.world_detail);
+        let curve_lod_bias = opts.curve_lod_bias_override.unwrap_or_else(|| {
+            crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_lod_bias(self.world_detail)
+        });
         let frame = RenderFrame {
             camera,
             weapon,
@@ -349,10 +355,14 @@ impl LoadedMap {
 
             let ctf_visuals = ctf.map(|c| self.ctf_flag_visuals(c, time_sec));
             let dlights = self.collect_dynamic_lights(&frame, ctf_visuals.as_ref(), projectiles);
-            self.render_world_props(&frame, ctf_visuals.as_ref(), &dlights);
-            self.render_pickups(&frame, &dlights, &mut batch_shadows);
-            self.render_third_person_and_corpses(&frame, &dlights, &mut stencil_shadow_volumes);
-            self.render_bots(&frame, ctf, &dlights, &mut stencil_shadow_volumes, &mut batch_shadows);
+            if opts.draw_objects {
+                self.render_world_props(&frame, ctf_visuals.as_ref(), &dlights);
+                self.render_pickups(&frame, &dlights, &mut batch_shadows);
+                if !opts.no_mot_model {
+                    self.render_third_person_and_corpses(&frame, &dlights, &mut stencil_shadow_volumes);
+                    self.render_bots(&frame, ctf, &dlights, &mut stencil_shadow_volumes, &mut batch_shadows);
+                }
+            }
 
             if opts.enhanced_shadows {
                 self.push_inline_brush_stencil_shadows(
@@ -368,7 +378,9 @@ impl LoadedMap {
             glGetFloatv(GL_MODELVIEW_MATRIX, view.as_mut_ptr());
             let (waves, wave_order, wave_normals) = self.render_translucent_surfaces(&frame, &view, order);
 
-            self.render_simple_items(&frame, &view);
+            if opts.draw_objects {
+                self.render_simple_items(&frame, &view);
+            }
 
             let right_axis = [view[0], view[4], view[8]];
             let up_axis = [view[1], view[5], view[9]];
@@ -379,7 +391,9 @@ impl LoadedMap {
             self.render_debris_and_brass(&frame, &dlights, flare_dt, &mut batch_shadows);
             self.render_surface_marks_and_waves(&frame, &wave_order, &wave_normals);
             self.render_shadow_and_wake_marks(&frame);
-            self.render_projectile_models(projectiles, time_sec, &opts, &dlights, captured_view, &mut batch_shadows);
+            if opts.draw_objects {
+                self.render_projectile_models(projectiles, time_sec, &opts, &dlights, captured_view, &mut batch_shadows);
+            }
             self.render_particle_sprays_range(&frame, right_axis, up_axis, i32::MIN, 9);
             self.render_smoke_puffs(&frame, flare_dt, right_axis, up_axis, batch_shadows);
             if opts.enhanced_shadows && batch_shadows {
@@ -420,7 +434,9 @@ impl LoadedMap {
             }
 
             // Pass 5b: Recorded demo playback entities (before Pass 6 depth clear)
-            self.render_demo_entities(&frame, &dlights, &mut batch_shadows);
+            if opts.draw_objects && !opts.no_mot_model {
+                self.render_demo_entities(&frame, &dlights, &mut batch_shadows);
+            }
 
             if batch_shadows {
                 glEnable(GL_STENCIL_TEST);

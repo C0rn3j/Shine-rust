@@ -87,6 +87,7 @@ unsafe extern "system" {
         pixels: *mut c_void,
     );
     pub(crate) fn glLineWidth(width: f32);
+    pub(crate) fn glFinish();
     #[allow(dead_code)]
     pub(crate) fn glGetError() -> u32;
     #[allow(dead_code)]

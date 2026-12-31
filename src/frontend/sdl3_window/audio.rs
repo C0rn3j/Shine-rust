@@ -382,6 +382,7 @@ pub(super) struct SfxPlayer {
     pub(super) listener_pos: [f32; 3],
     pub(super) listener_right: [f32; 3],
     pub(super) volume: f32,
+    pub(super) ambient_volume: f32,
     pub(super) sound_3d: bool,
     pub(super) reverse_stereo: bool,
     pub(super) variant_seq: u32,
@@ -449,6 +450,7 @@ impl SfxPlayer {
             listener_pos: [0.0; 3],
             listener_right: [1.0, 0.0, 0.0],
             volume: volume.clamp(0.0, 1.0),
+            ambient_volume: 0.5,
             sound_3d: true,
             reverse_stereo: false,
             variant_seq: 0,
@@ -937,7 +939,8 @@ impl SfxPlayer {
     }
 
     pub(super) fn update_ambient_loops(&mut self, active: &[(String, f32, Option<[f32; 3]>)]) {
-        if self.volume <= 0.0 || active.is_empty() {
+        let amb_scale = (self.ambient_volume / 0.5).clamp(0.0, 4.0);
+        if self.volume <= 0.0 || amb_scale <= 0.0 || active.is_empty() {
             for (_, mut lp, _) in self.ambient_loops.drain(..) {
                 Self::destroy_loop_stream(&mut lp);
             }
@@ -945,7 +948,7 @@ impl SfxPlayer {
         }
         let mut wanted: Vec<(&str, f32, Option<(f32, f32)>)> = active
             .iter()
-            .map(|(p, g, pos)| (p.as_str(), *g, pos.map(|origin| self.spatial_pan(origin))))
+            .map(|(p, g, pos)| (p.as_str(), *g * amb_scale, pos.map(|origin| self.spatial_pan(origin))))
             .collect();
         wanted.sort_by(|a, b| b.1.total_cmp(&a.1));
         wanted.truncate(8);

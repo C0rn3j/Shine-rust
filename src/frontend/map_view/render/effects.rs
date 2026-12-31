@@ -1437,7 +1437,7 @@ impl LoadedMap {
             glEnable(GL_TEXTURE_2D);
             if frame.opts.bullet_marks && !marks.is_empty() {
                 glEnable(GL_POLYGON_OFFSET_FILL);
-                glPolygonOffset(-1.0, -1.0);
+                glPolygonOffset(frame.opts.polygon_offset_factor, frame.opts.polygon_offset_units);
                 let mut last_tex = 0u32;
                 let mut last_alpha_blend = true;
                 for mark in marks.iter_mut() {
@@ -1491,7 +1491,7 @@ impl LoadedMap {
                 // via ClientProjectSurfaceMark rather than drawing an unclipped quad.
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                 glEnable(GL_POLYGON_OFFSET_FILL);
-                glPolygonOffset(-1.0, -1.0);
+                glPolygonOffset(frame.opts.polygon_offset_factor, frame.opts.polygon_offset_units);
                 let mut last_tex = 0u32;
                 for w in waves.iter_mut() {
                     if w.last_step_time != Some(frame.time_sec) {
@@ -1965,7 +1965,7 @@ impl LoadedMap {
                     }
                 }
                 glEnable(GL_POLYGON_OFFSET_FILL);
-                glPolygonOffset(-1.0, -1.0);
+                glPolygonOffset(frame.opts.polygon_offset_factor, frame.opts.polygon_offset_units);
                 let bots = self.bots.iter().filter(|bot| bot.health > 0)
                     .filter(|bot| {
                         // Sample inside the actor; grounded feet can lie in a solid leaf.
