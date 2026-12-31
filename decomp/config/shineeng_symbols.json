@@ -94143,6 +94143,12 @@
           "end_va": "0x100a8ed0"
         },
         {
+          "name": "AICallback_RL_Deviation_Think",
+          "symbol": "_AICallback_RL_Deviation_Think",
+          "va": "0x100ab380",
+          "end_va": "0x100abf7c"
+        },
+        {
           "name": "AICallback_RL_Deviation_EventEntry",
           "symbol": "_AICallback_RL_Deviation_EventEntry",
           "va": "0x100abfd0",
@@ -94202,6 +94208,16 @@
         {
           "symbol": "__real@4@3ffbcccccd0000000000",
           "va": "0x10156694",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4000c000000000000000",
+          "va": "0x101566c0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffccccccd0000000000",
+          "va": "0x10156820",
           "size": 4
         },
         {

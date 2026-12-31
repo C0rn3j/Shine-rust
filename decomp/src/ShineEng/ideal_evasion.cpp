@@ -339,6 +339,226 @@ void AICallback_GL_Deviation_Think(CIdealObject* obj) {
     obj->nextThink = g_flServer_game_time + 0.1;
 }
 
+float ScoreRocketDeviationDirection(float*, float*, CIdealCircumstance*, CEntity*);
+int CollectNearbyRocketRefpoints(void*, CIdealObject*, CIdealCircumstance*);
+void EvaluateRocketDeviationDistances(CIdealCircumstance*, float*, float, float*, float*, float*);
+void EvaluateRocketDeviationDistancesWithGravity(CIdealCircumstance*, float*, float, float*, float*, float*);
+void AICallback_RL_Deviation_Think(CIdealObject* obj) {
+    CEntity* bot = obj->world->owner;
+    if (bot->health < 1) {
+        obj->nextThink = g_flServer_game_time + 1;
+        return;
+    }
+    float blast, closest, delay;
+    float dir[3], forward[3], right[3], point[3], up[3];
+    AnglesToForwardRightUpVectors(bot->angles, forward, right, up);
+    CIdealCircumstance* list = (CIdealCircumstance*)obj->BuildCircumstanceChain("C_RocketState");
+    if (list) {
+        dir[0] = 0.001f;
+        dir[1] = 0;
+        dir[2] = 0;
+        if (!obj->world->path.stuck) {
+            if (obj->world->path.direct) {
+                dir[0] = obj->world->mainObjective->point[0] - bot->origin[0];
+                dir[1] = obj->world->mainObjective->point[1] - bot->origin[1];
+                dir[2] = obj->world->mainObjective->point[2] - bot->origin[2];
+            } else {
+                // A missing waypoint uses the current position for this rocket check.
+                CopyPosition(point, bot->origin);
+                switch (obj->world->path.targets[obj->world->path.cursor].type) {
+                case 2:
+                case 4:
+                    dir[0] = obj->world->path.targets[obj->world->path.cursor].position[0] - bot->origin[0];
+                    dir[1] = obj->world->path.targets[obj->world->path.cursor].position[1] - bot->origin[1];
+                    dir[2] = obj->world->path.targets[obj->world->path.cursor].position[2] - bot->origin[2];
+                    break;
+                default:
+                    CWaypointNode* node = obj->world->path.targets[obj->world->path.cursor].node;
+                    if (node) {
+                        int sub = obj->world->path.targets[obj->world->path.cursor].subIndex;
+                        if (node->groundObject) {
+                            point[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[sub][0];
+                            point[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[sub][1];
+                            point[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[sub][2];
+                        } else {
+                            point[0] = node->envPoints[sub][0];
+                            point[1] = node->envPoints[sub][1];
+                            point[2] = node->envPoints[sub][2];
+                        }
+                        point[2] -= 30;
+                    }
+                    dir[0] = point[0] - bot->origin[0];
+                    dir[1] = point[1] - bot->origin[1];
+                    dir[2] = point[2] - bot->origin[2];
+                }
+            }
+        } else
+            CopyPosition(dir, bot->velocity);
+
+        if (CollectNearbyRocketRefpoints(bot->origin, obj, list) &&
+            obj->world->path.creationTime - g_flServer_game_time > 3)
+            obj->world->path.stuck = -1;
+
+        float speed = MeasureSpeed(bot->velocity);
+        Normalize(dir);
+        int action = 0;
+        if (bot->flags & 0x200) {
+            EvaluateRocketDeviationDistances(list, dir, speed, bot->origin, &closest, &blast);
+            if (blast > 200 && closest > 64) { action = 0; goto apply; }
+            {
+                float danger = ComputeProjectileDodgeDangerScore(closest, blast);
+                float cost;
+                if ((int)obj->GetStorageDword(0) < 3) {
+                    list = (CIdealCircumstance*)obj->BuildCircumstanceChain("C_RocketState");
+                    EvaluateRocketDeviationDistances(list, dir, 0, bot->origin, &closest, &blast);
+                    if (blast > 200 && closest > 64) {
+                        action = 1;
+                        goto apply;
+                    }
+                    cost = ComputeProjectileDodgeDangerScore(closest, blast);
+                    if (cost < danger) {
+                        danger = cost;
+                        action = 1;
+                    }
+                }
+
+                danger *= 1.1;
+                float jump = bot->GetEntityJumpSpeed();
+                Normalize(dir);
+                ScaleVelocity(dir, speed);
+                dir[2] += jump;
+                float length = MeasureSpeed(dir);
+                list = (CIdealCircumstance*)obj->BuildCircumstanceChain("C_RocketState");
+                EvaluateRocketDeviationDistancesWithGravity(list, dir, (float)(length * 1.0f), bot->origin,
+                                                            &closest, &blast);
+                if (blast > 200 && closest > 64) {
+                    action = 2;
+                    goto apply;
+                }
+                cost = ComputeProjectileDodgeDangerScore(closest, blast);
+                if (cost < danger) {
+                    danger = cost;
+                    action = 2;
+                }
+
+                dir[0] = dir[1] = 0;
+                dir[2] = 1;
+                list = (CIdealCircumstance*)obj->BuildCircumstanceChain("C_RocketState");
+                EvaluateRocketDeviationDistancesWithGravity(list, dir, (float)(jump * 1.0f), bot->origin,
+                                                            &closest, &blast);
+                if (blast > 200 && closest > 64) {
+                    action = 3;
+                    goto apply;
+                }
+                {
+                    cost = ComputeProjectileDodgeDangerScore(closest, blast);
+                    if (cost < danger) {
+                        danger = cost;
+                        action = 3;
+                    }
+
+                    ScalePoint(dir, right, 300);
+                    dir[2] += jump;
+                    cost = ScoreRocketDeviationDirection(bot->origin, dir, list, bot);
+                    if (cost < danger) {
+                        danger = cost;
+                        action = 10;
+                    }
+                    if (!danger) goto apply;
+                    ScalePoint(dir, right, -300);
+                    dir[2] += jump;
+                    cost = ScoreRocketDeviationDirection(bot->origin, dir, list, bot);
+                    if (cost < danger) {
+                        danger = cost;
+                        action = 9;
+                    }
+                    if (!danger) goto apply;
+                    ScalePoint(dir, forward, 300);
+                    dir[2] += jump;
+                    cost = ScoreRocketDeviationDirection(bot->origin, dir, list, bot);
+                    if (cost < danger) {
+                        danger = cost;
+                        action = 7;
+                    }
+                    if (!danger) goto apply;
+                    ScalePoint(dir, forward, -300);
+                    dir[2] += jump;
+                    cost = ScoreRocketDeviationDirection(bot->origin, dir, list, bot);
+                    if (cost < danger) action = 8;
+                }
+            }
+
+        apply:
+            delay = 2;
+            if (action == 1)
+                obj->SetStorageDword(0, obj->GetStorageDword(0) + 1);
+            else
+                obj->SetStorageDword(0, 0);
+
+            switch (action) {
+            case 0:
+                delay = 0.1f;
+                break;
+            case 1:
+                if (bot->flags & 0x200) {
+                    float speed = NormalizeDistance(bot->velocity) - 240;
+                    if (speed < 0) speed = 0;
+                    ScaleVelocity(bot->velocity, speed);
+                } else {
+                    float flat[3];
+                    flat[0] = bot->velocity[0];
+                    flat[1] = bot->velocity[1];
+                    flat[2] = 0;
+                    float speed = NormalizeDistance(flat) - 100;
+                    if (speed < 0) speed = 0;
+                    flat[0] = speed * flat[0];
+                    flat[1] = (float)(flat[1] * 1.0f) * speed;
+                    bot->velocity[0] = flat[0];
+                    bot->velocity[1] = flat[1];
+                }
+                delay = 0.1f;
+                break;
+            case 2:
+                delay = 0.2f;
+                obj->world->actionButtons |= 0x800;
+                break;
+            case 3:
+                if (bot->flags & 0x200) {
+                    float speed = NormalizeDistance(bot->velocity) - 240;
+                    if (speed < 0) speed = 0;
+                    ScaleVelocity(bot->velocity, speed);
+                    obj->world->actionButtons |= 0x800;
+                }
+                delay = 0.1f;
+                break;
+            case 7:
+                delay = 0.2f;
+                ScalePoint(bot->velocity, forward, 300);
+                obj->world->actionButtons |= 0x800;
+                break;
+            case 8:
+                delay = 0.2f;
+                ScalePoint(bot->velocity, forward, -300);
+                obj->world->actionButtons |= 0x800;
+                break;
+            case 9:
+                delay = 0.2f;
+                ScalePoint(bot->velocity, right, -300);
+                obj->world->actionButtons |= 0x800;
+                break;
+            case 10:
+                delay = 0.2f;
+                ScalePoint(bot->velocity, right, 300);
+                obj->world->actionButtons |= 0x800;
+                break;
+            }
+            obj->nextThink = g_flServer_game_time + (float)(delay * 1.0);
+            return;
+        }
+    }
+    obj->nextThink = g_flServer_game_time + 0.1;
+}
+
 void AICallback_RL_Deviation_EventEntry(CIdealObject* obj, void* data) {
     SHINE_GUARD("AIF_OBJ_RLAUNCHER_Deviation_EventEntry") {
         IdealEventRecord* event = (IdealEventRecord*)data;

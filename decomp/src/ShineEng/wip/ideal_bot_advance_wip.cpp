@@ -133,19 +133,18 @@ bool CIdealWorld::AdvanceBotWaypointIndex() {
             }
         }
         int i = path.count - 1;
+        CWaypointTargetDescriptor* target = path.targets + i;
         if (i >= 0) {
-            CWaypointTargetDescriptor* target = path.targets + i;
             do {
                 if (target->type != 4 && target->type != 8) {
                     if (HasBotReachedPathDescriptor(target, owner->origin, owner->velocity)) return true;
                 } else {
-                    if (predictedWaypoint == target->node) goto hitExact;
-                    int count = predictedWaypoint->neighborCount;
-                    for (int j = 0; j < count; ++j)
+                    if (target->node == predictedWaypoint) goto hitExact;
+                    for (int j = 0; j < predictedWaypoint->neighborCount; ++j)
                         if (predictedWaypoint->neighbors[j] == target->node) goto reached;
                 }
-                --target;
                 --i;
+                --target;
             } while (i >= 0);
             goto searchDir;
 hitExact:

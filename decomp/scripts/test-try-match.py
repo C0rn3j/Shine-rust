@@ -201,7 +201,7 @@ class TryMatchTests(unittest.TestCase):
         )
         self.assertEqual(len(results), 1)
         self.assertIsNone(results[0].error)
-        self.assertEqual(results[0].masked_diffs, 118)
+        self.assertEqual(results[0].masked_diffs, 27)
 
         cod = try_match.emit_facs(
             src,
@@ -254,7 +254,7 @@ class TryMatchTests(unittest.TestCase):
         self.assertIsNone(by_src["server_map_extract_wip.cpp"].result.error)
         self.assertEqual(by_src["server_map_extract_wip.cpp"].result.masked_diffs, 19)
         self.assertIsNone(by_src["ideal_bot_advance_wip.cpp"].result.error)
-        self.assertEqual(by_src["ideal_bot_advance_wip.cpp"].result.masked_diffs, 118)
+        self.assertEqual(by_src["ideal_bot_advance_wip.cpp"].result.masked_diffs, 27)
 
     def test_pch_stop_matches_non_pch(self):
         wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"
@@ -689,8 +689,8 @@ class TryMatchTests(unittest.TestCase):
         )
         self.assertEqual([i.offset for i in trimmed_zero], [0x0, 0x1, 0x3])
 
-        # Real WIP check: ai_rl_deviation_wip.cpp drops jump-table noise at >=0xbd0.
-        rl_src = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip" / "ai_rl_deviation_wip.cpp"
+        # Real matched check: ideal_evasion.cpp drops jump-table noise at >=0xbd0.
+        rl_src = try_match.DECOMP_ROOT / "src" / "ShineEng" / "ideal_evasion.cpp"
         rl_spec = try_match.resolve_target("ShineEng", va=0x100ab380, end_va=0x100abf7c)
         rl_flags = ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHc-"]
         with tempfile.TemporaryDirectory(prefix="test-rl-jt-") as td:
@@ -703,23 +703,23 @@ class TryMatchTests(unittest.TestCase):
                 score_mode="struct",
             )[0]
             self.assertIsNone(rl_res.error)
-            self.assertEqual(rl_res.struct_diffs, 4)
+            self.assertEqual(rl_res.masked_diffs, 0)
+            self.assertTrue(rl_res.exact)
+            self.assertEqual(rl_res.struct_diffs, 0)
             orig = try_match.load_target_bytes(rl_spec)
             funcs, relocs = diff_func.parse_obj_functions(Path(rl_res.obj_path))
             comp = diff_func.strip_nop_pad(funcs[rl_res.symbol])
             mask = relocs.get(rl_res.symbol, set())
             o_insns = try_match.disassemble_bytes(orig, rl_spec.va)
             c_insns = try_match.disassemble_bytes(comp, rl_spec.va, mask)
+            self.assertTrue(any(i.offset >= 0xbd0 for i in o_insns))
+            self.assertTrue(all(i.offset < 0xbd0 for i in c_insns))
             for mode in ("raw", "struct"):
                 with self.subTest(mode=mode):
                     diff_info = try_match.classify_diff(
                         o_insns, c_insns, mask, diff_mode=mode, spec=rl_spec
                     )
-                    for hunk in diff_info["hunks"]:
-                        for off, _ in hunk["orig"]:
-                            self.assertLess(off, 0xbd0, (mode, hunk))
-                        for off, _ in hunk["comp"]:
-                            self.assertLess(off, 0xbd0, (mode, hunk))
+                    self.assertEqual(diff_info["counts"], {}, (mode, diff_info))
 
     def test_classify_diff_skips_mask_reloc_pair_in_structural_modes(self):
         orig = [

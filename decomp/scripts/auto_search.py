@@ -942,19 +942,18 @@ def _render_advance(base_src: str, g: dict[str, str]) -> str:
 
     old_loop = (
         "        int i = path.count - 1;\n"
+        "        CWaypointTargetDescriptor* target = path.targets + i;\n"
         "        if (i >= 0) {\n"
-        "            CWaypointTargetDescriptor* target = path.targets + i;\n"
         "            do {\n"
         "                if (target->type != 4 && target->type != 8) {\n"
         "                    if (HasBotReachedPathDescriptor(target, owner->origin, owner->velocity)) return true;\n"
         "                } else {\n"
-        "                    if (predictedWaypoint == target->node) goto hitExact;\n"
-        "                    int count = predictedWaypoint->neighborCount;\n"
-        "                    for (int j = 0; j < count; ++j)\n"
+        "                    if (target->node == predictedWaypoint) goto hitExact;\n"
+        "                    for (int j = 0; j < predictedWaypoint->neighborCount; ++j)\n"
         "                        if (predictedWaypoint->neighbors[j] == target->node) goto reached;\n"
         "                }\n"
-        "                --target;\n"
         "                --i;\n"
+        "                --target;\n"
         "            } while (i >= 0);\n"
         "            goto searchDir;"
     )
@@ -1031,16 +1030,21 @@ def _render_advance(base_src: str, g: dict[str, str]) -> str:
         i_lhs = "int i"
 
     outer_tnode = "        CWaypointNode* tnode;\n" if ne == "outer_tnode" else ""
-    t_before = g["target_decl"] == "before_i" and not use_arr
-    t_init = "target = path.targets + i;" if t_before else "CWaypointTargetDescriptor* target = path.targets + i;"
-    t_pre = "        CWaypointTargetDescriptor* target;\n" if t_before else ""
+    t_decl = g["target_decl"]
+    t_before_i = t_decl == "before_i" and not use_arr
+    t_before_if = t_decl == "before_if" and not use_arr
+    t_init = "target = path.targets + i;" if t_before_i else "CWaypointTargetDescriptor* target = path.targets + i;"
+    t_pre = "        CWaypointTargetDescriptor* target;\n" if t_before_i else ""
+    if t_before_if:
+        t_head = f"        {t_init}\n        if (i >= 0) {{\n"
+    else:
+        t_head = f"        if (i >= 0) {{\n            {t_init}\n"
 
     if sl in ("dowhile_t_first", "dowhile_i_first"):
         decs = "                --target;\n                --i;" if sl == "dowhile_t_first" else "                --i;\n                --target;"
         new_loop = (
             f"{outer_tnode}{t_pre}        {i_lhs} = path.count - 1;\n"
-            "        if (i >= 0) {\n"
-            f"            {t_init}\n"
+            f"{t_head}"
             "            do {\n"
             f"{body}\n"
             f"{decs}\n"
@@ -1050,8 +1054,7 @@ def _render_advance(base_src: str, g: dict[str, str]) -> str:
     elif sl == "for_dual":
         new_loop = (
             f"{outer_tnode}{t_pre}        {i_lhs} = path.count - 1;\n"
-            "        if (i >= 0) {\n"
-            f"            {t_init}\n"
+            f"{t_head}"
             "            for (; i >= 0; --i, --target) {\n"
             f"{body}\n"
             "            }\n"
@@ -1078,8 +1081,7 @@ def _render_advance(base_src: str, g: dict[str, str]) -> str:
     elif sl == "while_target":
         new_loop = (
             f"{outer_tnode}{t_pre}        {i_lhs} = path.count - 1;\n"
-            "        if (i >= 0) {\n"
-            f"            {t_init}\n"
+            f"{t_head}"
             "            while (i >= 0) {\n"
             f"{body}\n"
             "                --i;\n"
@@ -1231,14 +1233,14 @@ PROFILES: dict[str, TargetProfile] = {
         key="advance",
         manifest_source="ideal_bot_advance_wip.cpp",
         pch_stop="entity_client.h",
-        description="CIdealWorld::AdvanceBotWaypointIndex (118 diffs)",
+        description="CIdealWorld::AdvanceBotWaypointIndex (27 diffs)",
         axes=(
-            Axis("scan_loop", ("dowhile_t_first", "dowhile_i_first", "for_dual", "for_arr_goto", "for_arr_break", "while_target", "while_arr")),
+            Axis("scan_loop", ("dowhile_i_first", "dowhile_t_first", "for_dual", "for_arr_goto", "for_arr_break", "while_target", "while_arr")),
             Axis("i_decl", ("local_int", "outer_if_int", "fn_top_int", "reg_int")),
-            Axis("target_decl", ("inside_if", "before_i")),
-            Axis("node_expr", ("hit_flipped", "cse_direct", "local_tnode", "outer_tnode", "cmp_flipped")),
+            Axis("target_decl", ("before_if", "inside_if", "before_i")),
+            Axis("node_expr", ("cse_direct", "hit_flipped", "local_tnode", "outer_tnode", "cmp_flipped")),
             Axis("branch_order", ("ne_first", "eq_first")),
-            Axis("neighbor_cnt", ("cached", "direct")),
+            Axis("neighbor_cnt", ("direct", "cached")),
             Axis("add_points", ("t_b0", "plain_ab", "t_a0", "plain_ba")),
             Axis("overlap_cd", ("mins_maxs", "orig_mins", "orig_maxs", "both_orig")),
             Axis("overlap_inline", ("forceinline", "static_inline")),

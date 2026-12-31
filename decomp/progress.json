@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "a62b93ddc44c0cfebbf8a03869843612eda88a15",
+  "revision": "2684711ff93365daa8b6c7b361c0770f5c12a6f2",
   "targets": [
     {
       "name": "RendOGL",
@@ -94006,6 +94006,18 @@
               "raw_matched_bytes": 2430,
               "masked_matched_bytes": 2896,
               "reloc_bytes": 480,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_RL_Deviation_Think",
+              "va": "0x100ab380",
+              "end_va": "0x100abf7c",
+              "orig_bytes": 3068,
+              "comp_bytes": 3068,
+              "raw_matched_bytes": 2590,
+              "masked_matched_bytes": 3068,
+              "reloc_bytes": 492,
               "exact": true,
               "status": "match"
             },

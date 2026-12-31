@@ -17,23 +17,6 @@
       "baseline_diffs": 10
     },
     {
-      "source": "ai_rl_deviation_wip.cpp",
-      "name": "AICallback_RL_Deviation_Think",
-      "va": "0x100ab380",
-      "end_va": "0x100abf7c",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/EHc-"
-      ],
-      "symbol": "_AICallback_RL_Deviation_Think",
-      "primary": true,
-      "baseline_diffs": 10
-    },
-    {
       "source": "ideal_bot_target_list_wip.cpp",
       "name": "CIdealWorld::FindBotPathToTargetList",
       "va": "0x100dbe50",
@@ -83,8 +66,8 @@
       ],
       "symbol": "?AdvanceBotWaypointIndex@CIdealWorld@@QAE_NXZ",
       "primary": true,
-      "baseline_diffs": 118,
-      "notes": "Requires ideal_object.h override. All differences are in the backward descriptor scan (+0x280..+0x56a). The second mover probe uses component-wise addition for the lower bound."
+      "baseline_diffs": 27,
+      "notes": "Requires ideal_object.h override. 5477/5477 B (99.5% byte, StrDiff=4 / 99.9%). Remaining diffs are the +0288 js scheduling order and +0301..+0321 g_local_rotation_cursor shift at hitExact."
     },
     {
       "source": "ideal_bot_ledge_drop_wip.cpp",
