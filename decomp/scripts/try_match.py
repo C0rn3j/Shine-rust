@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_left
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import csv
@@ -26,6 +27,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 import build
 import diff_func
+import pe_relocations
 
 DECOMP_ROOT = build.DECOMP_ROOT
 DEFAULT_FLAGS = ["/nologo", "/c", "/O2", "/G5", "/GX"]
@@ -44,6 +46,13 @@ _REG_NAMES = {
 _REG_RE = re.compile(r"\b(" + "|".join(sorted(_REG_NAMES, key=len, reverse=True)) + r")\b")
 _HEX_RE = re.compile(r"0x[0-9a-fA-F]+|\b[0-9a-fA-F]+\b")
 _STACK_DISP_RE = re.compile(r"\[(esp|ebp)([+-]0x[0-9a-fA-F]+)\]")
+_STACK_EXPR_RE = re.compile(r"\[(esp|ebp)((?:[+-][a-z0-9*]+)?)([+-]0x[0-9a-fA-F]+)\]")
+_GP_REG_NAMES = _REG_NAMES - {"esp", "sp"}
+_GP_REG_RE = re.compile(r"\b(" + "|".join(sorted(_GP_REG_NAMES, key=len, reverse=True)) + r")\b")
+_BRANCH_TARGET_RE = re.compile(r"^((?:j[a-z]+|loop[a-z]*)\s+)0x[0-9a-fA-F]+$", re.IGNORECASE)
+_FS_ZERO_RE = re.compile(r"\bfs:0x0\b", re.IGNORECASE)
+_VALID_DIFF_MODES = ("raw", "stack", "struct")
+_PE_HIGHLOW_CACHE: dict[tuple[Path, int], list[int] | None] = {}
 _OBJDUMP_INSN_RE = re.compile(
     r"^\s*([0-9a-fA-F]+):\s+((?:[0-9a-fA-F]{2}\s+)+)\s*(.*)$"
 )
@@ -106,6 +115,10 @@ class VariantResult:
     pct: float
     obj_path: str | None = None
     error: str | None = None
+    struct_diffs: int | None = None
+    struct_pct: float | None = None
+    struct_first_diff: int | None = None
+    struct_hunks: int | None = None
 
 
 @dataclass
@@ -794,15 +807,42 @@ def _score_obj(
     )
 
 
-def _rank_key(res: VariantResult) -> tuple:
+def _rank_key(res: VariantResult, score_mode: str = "raw") -> tuple:
     if res.error and res.symbol is None:
         return (2, 10**9, 10**9, 10**9)
+    if score_mode != "raw" and res.struct_diffs is not None:
+        return (
+            0 if res.exact else 1,
+            res.struct_diffs,
+            abs(res.len_delta),
+            res.masked_diffs,
+            -(res.struct_first_diff if res.struct_first_diff is not None else res.orig_len),
+        )
     return (
         0 if res.exact else 1,
         abs(res.len_delta),
         res.masked_diffs,
         -(res.first_diff if res.first_diff is not None else len(str(res.orig_len)) + res.orig_len),
     )
+
+
+def _populate_structural_score(
+    res: VariantResult,
+    orig_insns: list[Insn],
+    spec: TargetSpec,
+    score_mode: str,
+) -> None:
+    if res.error or not res.obj_path or not res.symbol:
+        return
+    funcs, relocs = diff_func.parse_obj_functions(Path(res.obj_path))
+    comp = diff_func.strip_nop_pad(funcs[res.symbol])
+    mask = relocs.get(res.symbol, set())
+    comp_insns = disassemble_bytes(comp, spec.va, mask)
+    stats = score_structural(orig_insns, comp_insns, mode=score_mode)
+    res.struct_diffs = stats["struct_diffs"]
+    res.struct_pct = stats["struct_pct"]
+    res.struct_first_diff = stats["struct_first_diff"]
+    res.struct_hunks = stats["struct_hunks"]
 
 
 def eval_variants(
@@ -820,6 +860,7 @@ def eval_variants(
     pch_cache_dir: Path | None = None,
     runner: str = DEFAULT_RUNNER,
     work_dir: Path | None = None,
+    score_mode: str = "raw",
 ) -> list[VariantResult]:
     """Compile one or more C++ files or source strings in parallel VC6 batches and rank them."""
     if not variants:
@@ -970,7 +1011,24 @@ def eval_variants(
             else:
                 results.append(_score_obj(label, label_to_src[label], obj_path, orig, symbol, spec))
 
-        results.sort(key=_rank_key)
+        if score_mode in ("stack", "struct"):
+            valid = [r for r in results if not r.error and r.obj_path and r.symbol]
+            if valid:
+                orig_insns = disassemble_bytes(orig, spec.va)
+                apply_orig_reloc_mask(orig_insns, orig_reloc_mask(spec, orig_insns))
+                if n_jobs > 1 and len(valid) > 1:
+                    with ThreadPoolExecutor(max_workers=min(n_jobs, len(valid))) as pool:
+                        futs = [
+                            pool.submit(_populate_structural_score, r, orig_insns, spec, score_mode)
+                            for r in valid
+                        ]
+                        for fut in futs:
+                            fut.result()
+                else:
+                    for r in valid:
+                        _populate_structural_score(r, orig_insns, spec, score_mode)
+
+        results.sort(key=lambda r: _rank_key(r, score_mode))
         return results
     finally:
         if tmp_ctx is not None:
@@ -1078,6 +1136,117 @@ def disassemble_bytes(data: bytes, base_va: int, mask: set[int] | None = None) -
     return insns
 
 
+def _get_pe_highlow_sites(dll_path: Path, image_base: int) -> list[int] | None:
+    key = (dll_path.resolve(), image_base)
+    if key not in _PE_HIGHLOW_CACHE:
+        try:
+            sites = pe_relocations.highlow_sites(key[0].read_bytes(), image_base) if key[0].is_file() else None
+        except ValueError:
+            sites = None
+        _PE_HIGHLOW_CACHE[key] = sites
+    return _PE_HIGHLOW_CACHE[key]
+
+
+def orig_reloc_mask(spec: TargetSpec, orig_insns: list[Insn]) -> set[int]:
+    """Compute byte offsets in orig needing relocation masking independent of comp offsets."""
+    mask: set[int] = set()
+    sites = _get_pe_highlow_sites(spec.dll_path, spec.image_base)
+    if sites is not None:
+        idx = bisect_left(sites, spec.va)
+        end_limit = spec.end_va - 4
+        while idx < len(sites) and sites[idx] <= end_limit:
+            off = sites[idx] - spec.va
+            mask.add(off)
+            mask.add(off + 1)
+            mask.add(off + 2)
+            mask.add(off + 3)
+            idx += 1
+
+    for insn in orig_insns:
+        if insn.mnemonic == "call" and len(insn.raw) == 5 and insn.raw[0] == 0xE8:
+            base_off = insn.offset + 1
+            mask.update((base_off, base_off + 1, base_off + 2, base_off + 3))
+        elif insn.mnemonic == "jmp" and len(insn.raw) == 5 and insn.raw[0] == 0xE9:
+            rel = int.from_bytes(insn.raw[1:5], "little", signed=True)
+            target = (insn.va + 5 + rel) & 0xFFFFFFFF
+            if target < spec.va or target >= spec.end_va:
+                base_off = insn.offset + 1
+                mask.update((base_off, base_off + 1, base_off + 2, base_off + 3))
+    return mask
+
+
+def apply_orig_reloc_mask(orig_insns: list[Insn], orig_mask: set[int]) -> None:
+    """Apply PE/call/tail-jmp relocation masking and fs:0x0 normalization to orig_insns."""
+    for insn in orig_insns:
+        if orig_mask and any((insn.offset + i) in orig_mask for i in range(len(insn.raw))):
+            insn.masked_text = _reloc_mask_token(insn.text, insn.raw, insn.offset, insn.va, orig_mask)
+        if _FS_ZERO_RE.search(insn.masked_text):
+            insn.masked_text = _FS_ZERO_RE.sub("fs:<REL>", insn.masked_text)
+
+
+def normalize_insn_text(text: str, mode: str) -> str:
+    """Normalize an already relocation-masked instruction string for structural comparison."""
+    if mode == "raw":
+        return text
+    if mode == "stack":
+        out = _FS_ZERO_RE.sub("fs:<REL>", text)
+        out = _STACK_EXPR_RE.sub(lambda m: f"[{m.group(1)}{m.group(2)}+STACK]", out)
+        out = _BRANCH_TARGET_RE.sub(r"\1<TGT>", out)
+        return out
+    if mode == "struct":
+        out = _FS_ZERO_RE.sub("fs:<REL>", text)
+        out = _STACK_EXPR_RE.sub(lambda m: f"[{m.group(1).upper()}{m.group(2)}+STACK]", out)
+        out = _BRANCH_TARGET_RE.sub(r"\1<TGT>", out)
+        out = _GP_REG_RE.sub("<REG>", out)
+        return out
+    raise ValueError(f"Unknown diff/score mode {mode!r} (expected one of: {', '.join(_VALID_DIFF_MODES)})")
+
+
+def align_normalized(
+    orig_insns: list[Insn],
+    comp_insns: list[Insn],
+    mode: str = "struct",
+) -> list[tuple[str, int, int, int, int]]:
+    """Return SequenceMatcher opcodes aligning normalized instruction streams."""
+    a = [normalize_insn_text(i.masked_text, mode) for i in orig_insns]
+    b = [normalize_insn_text(i.masked_text, mode) for i in comp_insns]
+    return difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+
+
+def score_structural(
+    orig_insns: list[Insn],
+    comp_insns: list[Insn],
+    mode: str = "struct",
+) -> dict:
+    """Compute structural alignment metrics (read-only on orig_insns and comp_insns)."""
+    opcodes = align_normalized(orig_insns, comp_insns, mode=mode)
+    diffs = 0
+    matched = 0
+    hunks = 0
+    first_diff: int | None = None
+    for tag, i1, i2, j1, j2 in opcodes:
+        if tag == "equal":
+            matched += i2 - i1
+        else:
+            hunks += 1
+            diffs += max(i2 - i1, j2 - j1)
+            if first_diff is None:
+                if i1 < len(orig_insns):
+                    first_diff = orig_insns[i1].offset
+                elif j1 < len(comp_insns):
+                    first_diff = comp_insns[j1].offset
+    total = max(len(orig_insns), len(comp_insns))
+    pct = (100.0 * matched / total) if total else 100.0
+    return {
+        "struct_diffs": diffs,
+        "struct_matched": matched,
+        "struct_total": total,
+        "struct_pct": pct,
+        "struct_first_diff": first_diff,
+        "struct_hunks": hunks,
+    }
+
+
 def _mask_reloc_pair(orig_insns: list[Insn], comp_insns: list[Insn], mask: set[int]) -> None:
     """Propagate compiled relocation masking to matching-offset original instructions."""
     if not mask:
@@ -1128,13 +1297,22 @@ def classify_diff(
     orig_insns: list[Insn],
     comp_insns: list[Insn],
     mask: set[int] | None = None,
+    *,
+    diff_mode: str = "raw",
+    spec: TargetSpec | None = None,
 ) -> dict:
     """Align instruction streams and classify each mismatch hunk."""
+    if diff_mode not in _VALID_DIFF_MODES:
+        raise ValueError(
+            f"Unknown diff_mode {diff_mode!r} (expected one of: {', '.join(_VALID_DIFF_MODES)})"
+        )
     use_mask = mask or set()
     _mask_reloc_pair(orig_insns, comp_insns, use_mask)
+    if diff_mode in ("stack", "struct") and spec is not None:
+        apply_orig_reloc_mask(orig_insns, orig_reloc_mask(spec, orig_insns))
 
-    a = [i.masked_text for i in orig_insns]
-    b = [i.masked_text for i in comp_insns]
+    a = [normalize_insn_text(i.masked_text, diff_mode) for i in orig_insns]
+    b = [normalize_insn_text(i.masked_text, diff_mode) for i in comp_insns]
     matcher = difflib.SequenceMatcher(None, a, b, autojunk=False)
 
     hunks: list[dict] = []
@@ -1142,6 +1320,23 @@ def classify_diff(
     slot_map: Counter[tuple[str, str]] = Counter()
 
     opcodes = matcher.get_opcodes()
+    struct_diffs = 0
+    struct_matched = 0
+    struct_first_diff: int | None = None
+    if diff_mode != "raw":
+        for tag, i1, i2, j1, j2 in opcodes:
+            if tag == "equal":
+                struct_matched += i2 - i1
+            else:
+                struct_diffs += max(i2 - i1, j2 - j1)
+                if struct_first_diff is None:
+                    if i1 < len(orig_insns):
+                        struct_first_diff = orig_insns[i1].offset
+                    elif j1 < len(comp_insns):
+                        struct_first_diff = comp_insns[j1].offset
+    struct_total = max(len(orig_insns), len(comp_insns))
+    struct_pct = (100.0 * struct_matched / struct_total) if struct_total else 100.0
+
     merged: list[tuple[str, int, int, int, int]] = []
     k = 0
     while k < len(opcodes):
@@ -1165,8 +1360,8 @@ def classify_diff(
             continue
         o_slice = orig_insns[i1:i2]
         c_slice = comp_insns[j1:j2]
-        o_texts = [i.masked_text for i in o_slice]
-        c_texts = [i.masked_text for i in c_slice]
+        o_texts = a[i1:i2]
+        c_texts = b[j1:j2]
 
         if tag == "schedule" or (len(o_texts) == len(c_texts) and Counter(o_texts) == Counter(c_texts)):
             category = "scheduling"
@@ -1196,20 +1391,41 @@ def classify_diff(
             }
         )
 
-    return {
+    out = {
         "counts": dict(counts),
         "stack_slot_map": {f"{o} -> {c}": n for (o, c), n in slot_map.most_common()},
         "hunks": hunks,
     }
+    if diff_mode != "raw":
+        out["diff_mode"] = diff_mode
+        out["struct_diffs"] = struct_diffs
+        out["struct_pct"] = struct_pct
+        out["struct_first_diff"] = struct_first_diff
+        out["struct_total"] = struct_total
+    return out
 
 
 def format_diff_report(diff_info: dict, max_hunks: int = 20) -> str:
     lines: list[str] = []
     counts = diff_info["counts"]
+    diff_mode = diff_info.get("diff_mode", "raw")
     if not counts:
+        if diff_mode != "raw":
+            return f"Instruction diff [{diff_mode}]: 0 hunks (100.0% structural match)"
         return "Instruction diff: 0 hunks (exact masked match)"
     summary = ", ".join(f"{k}={v}" for k, v in sorted(counts.items()))
-    lines.append(f"Instruction diff: {sum(counts.values())} hunk(s) ({summary})")
+    if diff_mode != "raw":
+        sd = diff_info.get("struct_diffs", 0)
+        st = diff_info.get("struct_total", 0)
+        sp = diff_info.get("struct_pct", 0.0)
+        sf = diff_info.get("struct_first_diff")
+        first_s = f"+0x{sf:x}" if sf is not None else "-"
+        lines.append(
+            f"Instruction diff [{diff_mode}]: {sum(counts.values())} hunk(s), "
+            f"{sd}/{st} insns ({sp:.1f}% match, first @{first_s}) ({summary})"
+        )
+    else:
+        lines.append(f"Instruction diff: {sum(counts.values())} hunk(s) ({summary})")
     slot_map = diff_info["stack_slot_map"]
     if slot_map:
         pairs = ", ".join(f"{k} (x{v})" for k, v in slot_map.items())
@@ -1294,6 +1510,7 @@ def run_wip_manifest(
     no_warm: bool = False,
     runner: str = DEFAULT_RUNNER,
     work_dir: Path | None = None,
+    score_mode: str = "raw",
 ) -> list[WipEntryResult]:
     """Compile and score all (or filtered) WIP drafts described by manifest_path."""
     target, entries = load_wip_manifest(manifest_path)
@@ -1414,6 +1631,8 @@ def run_wip_manifest(
                 )
 
         results: list[WipEntryResult] = []
+        orig_insns_cache: dict[tuple[Path, int, int], list[Insn]] = {}
+        struct_tasks: list[tuple[VariantResult, list[Insn], TargetSpec]] = []
         for entry, src_path, spec, compiler, flags, inc_dirs in prepared:
             label = entry["source"]
             orig_key = (spec.dll_path, spec.va, spec.end_va)
@@ -1459,6 +1678,12 @@ def run_wip_manifest(
                     )
                 else:
                     vres = _score_obj(label, str(src_path), obj_path, orig, entry.get("symbol"), spec)
+                    if score_mode in ("stack", "struct") and not vres.error and vres.obj_path and vres.symbol:
+                        if orig_key not in orig_insns_cache:
+                            insns = disassemble_bytes(orig, spec.va)
+                            apply_orig_reloc_mask(insns, orig_reloc_mask(spec, insns))
+                            orig_insns_cache[orig_key] = insns
+                        struct_tasks.append((vres, orig_insns_cache[orig_key], spec))
 
             results.append(
                 WipEntryResult(
@@ -1474,6 +1699,18 @@ def run_wip_manifest(
                     include_dirs=inc_dirs,
                 )
             )
+        if struct_tasks:
+            if n_jobs > 1 and len(struct_tasks) > 1:
+                with ThreadPoolExecutor(max_workers=min(n_jobs, len(struct_tasks))) as pool:
+                    futs = [
+                        pool.submit(_populate_structural_score, vr, oi, sp, score_mode)
+                        for vr, oi, sp in struct_tasks
+                    ]
+                    for fut in futs:
+                        fut.result()
+            else:
+                for vr, oi, sp in struct_tasks:
+                    _populate_structural_score(vr, oi, sp, score_mode)
         return results
     finally:
         if tmp_ctx is not None:
@@ -1559,21 +1796,43 @@ def _print_error_block(err_items: list[tuple[str, str]], max_err_lines: int) -> 
 
 
 def _print_table(results: list[VariantResult], top: int, *, max_err_lines: int = 8) -> None:
-    print(f"{'Rank':>4} {'Status':<7} {'Comp/Orig':>11} {'Delta':>6} {'Diffs':>6} {'First':>7} {'Match%':>7}  Label")
+    show_struct = any(r.struct_diffs is not None for r in results)
+    if show_struct:
+        print(
+            f"{'Rank':>4} {'Status':<7} {'Comp/Orig':>11} {'Delta':>6} {'Diffs':>6} "
+            f"{'First':>7} {'Match%':>7} {'StrDiff':>7} {'StrFirst':>8} {'Str%':>6}  Label"
+        )
+    else:
+        print(f"{'Rank':>4} {'Status':<7} {'Comp/Orig':>11} {'Delta':>6} {'Diffs':>6} {'First':>7} {'Match%':>7}  Label")
     err_items: list[tuple[str, str]] = []
     for idx, r in enumerate(results[:top], 1):
         if r.error and r.symbol is None:
             summary = _first_diagnostic_line(r.error)
             if len(summary) > 96:
                 summary = summary[:93] + "..."
-            print(f"{idx:>4} {'ERR':<7} {'-':>11} {'-':>6} {'-':>6} {'-':>7} {'-':>7}  {r.label} ({summary})")
+            if show_struct:
+                print(
+                    f"{idx:>4} {'ERR':<7} {'-':>11} {'-':>6} {'-':>6} "
+                    f"{'-':>7} {'-':>7} {'-':>7} {'-':>8} {'-':>6}  {r.label} ({summary})"
+                )
+            else:
+                print(f"{idx:>4} {'ERR':<7} {'-':>11} {'-':>6} {'-':>6} {'-':>7} {'-':>7}  {r.label} ({summary})")
             err_items.append((r.label, r.error))
             continue
         status = "MATCH" if r.exact else "DIFF"
         size_s = f"{r.comp_len}/{r.orig_len}"
         delta_s = f"{r.len_delta:+d}"
         first_s = f"+0x{r.first_diff:x}" if r.first_diff is not None else "-"
-        print(f"{idx:>4} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} {first_s:>7} {r.pct:>6.1f}%  {r.label}")
+        if show_struct:
+            sd_s = str(r.struct_diffs) if r.struct_diffs is not None else "-"
+            sf_s = f"+0x{r.struct_first_diff:x}" if r.struct_first_diff is not None else "-"
+            sp_s = f"{r.struct_pct:>5.1f}%" if r.struct_pct is not None else "-"
+            print(
+                f"{idx:>4} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} "
+                f"{first_s:>7} {r.pct:>6.1f}% {sd_s:>7} {sf_s:>8} {sp_s:>6}  {r.label}"
+            )
+        else:
+            print(f"{idx:>4} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} {first_s:>7} {r.pct:>6.1f}%  {r.label}")
         if r.error:
             err_items.append((r.label, r.error))
     if len(results) > top:
@@ -1582,7 +1841,14 @@ def _print_table(results: list[VariantResult], top: int, *, max_err_lines: int =
 
 
 def _print_wip_table(wip_results: list[WipEntryResult], *, max_err_lines: int = 8) -> None:
-    print(f"{'#':>3} {'Status':<7} {'Comp/Orig':>11} {'Delta':>6} {'Diffs':>6} {'Base':>6} {'First':>7} {'Match%':>7}  Draft")
+    show_struct = any(w.result.struct_diffs is not None for w in wip_results)
+    if show_struct:
+        print(
+            f"{'#':>3} {'Status':<7} {'Comp/Orig':>11} {'Delta':>6} {'Diffs':>6} "
+            f"{'Base':>6} {'First':>7} {'Match%':>7} {'StrDiff':>7} {'StrFirst':>8} {'Str%':>6}  Draft"
+        )
+    else:
+        print(f"{'#':>3} {'Status':<7} {'Comp/Orig':>11} {'Delta':>6} {'Diffs':>6} {'Base':>6} {'First':>7} {'Match%':>7}  Draft")
     err_items: list[tuple[str, str]] = []
     ok = 0
     errs = 0
@@ -1600,7 +1866,13 @@ def _print_wip_table(wip_results: list[WipEntryResult], *, max_err_lines: int = 
             if len(summary) > 96:
                 summary = summary[:93] + "..."
             tag_s = (" " + " ".join(tags)) if tags else ""
-            print(f"{idx:>3} {'ERR':<7} {'-':>11} {'-':>6} {'-':>6} {base_s:>6} {'-':>7} {'-':>7}  {w.source}{tag_s} ({summary})")
+            if show_struct:
+                print(
+                    f"{idx:>3} {'ERR':<7} {'-':>11} {'-':>6} {'-':>6} {base_s:>6} "
+                    f"{'-':>7} {'-':>7} {'-':>7} {'-':>8} {'-':>6}  {w.source}{tag_s} ({summary})"
+                )
+            else:
+                print(f"{idx:>3} {'ERR':<7} {'-':>11} {'-':>6} {'-':>6} {base_s:>6} {'-':>7} {'-':>7}  {w.source}{tag_s} ({summary})")
             err_items.append((w.source, r.error))
             continue
         ok += 1
@@ -1618,7 +1890,16 @@ def _print_wip_table(wip_results: list[WipEntryResult], *, max_err_lines: int = 
         delta_s = f"{r.len_delta:+d}"
         first_s = f"+0x{r.first_diff:x}" if r.first_diff is not None else "-"
         tag_s = (" " + " ".join(tags)) if tags else ""
-        print(f"{idx:>3} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} {base_s:>6} {first_s:>7} {r.pct:>6.1f}%  {w.source}{tag_s}")
+        if show_struct:
+            sd_s = str(r.struct_diffs) if r.struct_diffs is not None else "-"
+            sf_s = f"+0x{r.struct_first_diff:x}" if r.struct_first_diff is not None else "-"
+            sp_s = f"{r.struct_pct:>5.1f}%" if r.struct_pct is not None else "-"
+            print(
+                f"{idx:>3} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} {base_s:>6} "
+                f"{first_s:>7} {r.pct:>6.1f}% {sd_s:>7} {sf_s:>8} {sp_s:>6}  {w.source}{tag_s}"
+            )
+        else:
+            print(f"{idx:>3} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} {base_s:>6} {first_s:>7} {r.pct:>6.1f}%  {w.source}{tag_s}")
         if r.error:
             err_items.append((w.source, r.error))
     _print_error_block(err_items, max_err_lines)
@@ -1658,11 +1939,26 @@ def main() -> int:
         help="Header name for VC6 /Yc + /Yu precompiled header across candidates in each group",
     )
     parser.add_argument("--diff", action="store_true", help="Show structured instruction diff for best candidate")
+    parser.add_argument(
+        "--score-mode",
+        choices=_VALID_DIFF_MODES,
+        default="raw",
+        help="Scoring mode: raw bytes (default), stack-normalized, or struct (stack+reg-normalized)",
+    )
+    parser.add_argument(
+        "--diff-mode",
+        choices=_VALID_DIFF_MODES,
+        default=None,
+        help="Diff normalization mode (defaults to --score-mode)",
+    )
+    parser.add_argument("--stack-report", action="store_true", help="Show /FAcs stack-slot & live-range comparison for best candidate")
+    parser.add_argument("--all-slots", action="store_true", help="With --stack-report, include matched stack slots")
     parser.add_argument("--max-hunks", type=int, default=20, help="Max diff hunks to print")
     parser.add_argument("--facs", nargs="?", const="-", default=None, help="Emit VC6 /FAcs listing ('-' for stdout or path)")
     parser.add_argument("--facs-func", default=None, help="Symbol substring to extract from /FAcs listing")
     parser.add_argument("--json", action="store_true", help="Print results as JSON")
     args = parser.parse_args()
+    eff_diff_mode = args.diff_mode or args.score_mode
 
     if args.wip or args.wip_manifest is not None:
         manifest_path = args.wip_manifest or (
@@ -1679,6 +1975,7 @@ def main() -> int:
                 no_warm=args.no_warm,
                 runner=args.runner,
                 work_dir=Path(tmp_dir),
+                score_mode=args.score_mode,
             )
             for w in wip_results:
                 for msg in w.spec.warnings:
@@ -1710,13 +2007,17 @@ def main() -> int:
                 mask = relocs.get(first.result.symbol, set())
                 o_insns = disassemble_bytes(orig, first.spec.va)
                 c_insns = disassemble_bytes(comp, first.spec.va, mask)
-                report = format_diff_report(classify_diff(o_insns, c_insns, mask), max_hunks=args.max_hunks)
+                report = format_diff_report(
+                    classify_diff(o_insns, c_insns, mask, diff_mode=eff_diff_mode, spec=first.spec),
+                    max_hunks=args.max_hunks,
+                )
                 print("\n" + report)
 
-            if args.facs is not None and first is not None:
+            cached_cod: str | None = None
+            if (args.facs is not None or args.stack_report) and first is not None:
                 src_path = Path(first.result.source_path)
                 filter_sym = args.facs_func if args.facs_func is not None else first.result.symbol
-                cod = emit_facs(
+                cached_cod = emit_facs(
                     src_path,
                     compiler=first.compiler,
                     flags=first.flags,
@@ -1726,11 +2027,28 @@ def main() -> int:
                     no_warm=args.no_warm,
                     runner=args.runner,
                 )
+
+            if args.stack_report and first is not None and first.result.obj_path and first.result.symbol and cached_cod is not None:
+                import stack_slots
+
+                orig = load_target_bytes(first.spec)
+                funcs, relocs = diff_func.parse_obj_functions(Path(first.result.obj_path))
+                comp = diff_func.strip_nop_pad(funcs[first.result.symbol])
+                mask = relocs.get(first.result.symbol, set())
+                o_insns = disassemble_bytes(orig, first.spec.va)
+                c_insns = disassemble_bytes(comp, first.spec.va, mask)
+                align_mode = eff_diff_mode if eff_diff_mode in ("stack", "struct") else "struct"
+                srep = stack_slots.compare_stack_slots(
+                    first.spec, o_insns, c_insns, cached_cod, align_mode=align_mode
+                )
+                print("\n" + stack_slots.format_stack_report(srep, show_all=args.all_slots))
+
+            if args.facs is not None and cached_cod is not None:
                 if args.facs == "-":
-                    print("\n" + cod, end="" if cod.endswith("\n") else "\n")
+                    print("\n" + cached_cod, end="" if cached_cod.endswith("\n") else "\n")
                 else:
                     out_path = Path(args.facs)
-                    out_path.write_text(cod, encoding="utf-8")
+                    out_path.write_text(cached_cod, encoding="utf-8")
                     print(f"\nWrote /FAcs listing to {out_path}")
 
         has_err = any(w.result.error and w.result.symbol is None for w in wip_results)
@@ -1778,6 +2096,7 @@ def main() -> int:
             pch_stop=args.pch_stop,
             runner=args.runner,
             work_dir=Path(tmp_dir),
+            score_mode=args.score_mode,
         )
 
         if args.json:
@@ -1797,13 +2116,17 @@ def main() -> int:
             mask = relocs.get(best.symbol, set())
             o_insns = disassemble_bytes(orig, spec.va)
             c_insns = disassemble_bytes(comp, spec.va, mask)
-            report = format_diff_report(classify_diff(o_insns, c_insns, mask), max_hunks=args.max_hunks)
+            report = format_diff_report(
+                classify_diff(o_insns, c_insns, mask, diff_mode=eff_diff_mode, spec=spec),
+                max_hunks=args.max_hunks,
+            )
             print("\n" + report)
 
-        if args.facs is not None and best is not None:
+        cached_cod = None
+        if (args.facs is not None or args.stack_report) and best is not None:
             src_path = Path(best.source_path)
             filter_sym = args.facs_func if args.facs_func is not None else best.symbol
-            cod = emit_facs(
+            cached_cod = emit_facs(
                 src_path,
                 compiler=args.compiler,
                 flags=flags,
@@ -1813,11 +2136,28 @@ def main() -> int:
                 no_warm=args.no_warm,
                 runner=args.runner,
             )
+
+        if args.stack_report and best is not None and best.obj_path and best.symbol and cached_cod is not None:
+            import stack_slots
+
+            orig = load_target_bytes(spec)
+            funcs, relocs = diff_func.parse_obj_functions(Path(best.obj_path))
+            comp = diff_func.strip_nop_pad(funcs[best.symbol])
+            mask = relocs.get(best.symbol, set())
+            o_insns = disassemble_bytes(orig, spec.va)
+            c_insns = disassemble_bytes(comp, spec.va, mask)
+            align_mode = eff_diff_mode if eff_diff_mode in ("stack", "struct") else "struct"
+            srep = stack_slots.compare_stack_slots(
+                spec, o_insns, c_insns, cached_cod, align_mode=align_mode
+            )
+            print("\n" + stack_slots.format_stack_report(srep, show_all=args.all_slots))
+
+        if args.facs is not None and cached_cod is not None:
             if args.facs == "-":
-                print("\n" + cod, end="" if cod.endswith("\n") else "\n")
+                print("\n" + cached_cod, end="" if cached_cod.endswith("\n") else "\n")
             else:
                 out_path = Path(args.facs)
-                out_path.write_text(cod, encoding="utf-8")
+                out_path.write_text(cached_cod, encoding="utf-8")
                 print(f"\nWrote /FAcs listing to {out_path}")
 
     return 0 if (results and results[0].exact) else 1

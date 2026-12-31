@@ -15,6 +15,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 import auto_search
 import diff_func
+import stack_slots
 import try_match
 
 
@@ -377,6 +378,234 @@ class TryMatchTests(unittest.TestCase):
             [(r.masked_diffs, r.comp_len, r.first_diff, r.error) for r in wibo_res[:2]],
             [(r.masked_diffs, r.comp_len, r.first_diff, r.error) for r in wine_res],
         )
+
+    def test_normalize_insn_text_modes(self):
+        # Raw mode returns input unchanged.
+        sample = "mov eax,DWORD PTR [ebp+eax*4-0xfe8]"
+        self.assertEqual(try_match.normalize_insn_text(sample, "raw"), sample)
+        # Stack mode strips stack displacements, branch targets, and fs:0x0.
+        self.assertEqual(
+            try_match.normalize_insn_text(sample, "stack"),
+            "mov eax,DWORD PTR [ebp+eax*4+STACK]",
+        )
+        self.assertEqual(
+            try_match.normalize_insn_text("jne 0x100d2abc", "stack"),
+            "jne <TGT>",
+        )
+        self.assertEqual(
+            try_match.normalize_insn_text("mov eax,DWORD PTR fs:0x0", "stack"),
+            "mov eax,DWORD PTR fs:<REL>",
+        )
+        # Struct mode normalizes GP regs (including index reg) and keeps stack base tags,
+        # struct member offsets, numeric constants, and esp.
+        self.assertEqual(
+            try_match.normalize_insn_text(sample, "struct"),
+            "mov <REG>,DWORD PTR [EBP+<REG>*4+STACK]",
+        )
+        self.assertEqual(
+            try_match.normalize_insn_text("mov edx,DWORD PTR [esi+0x4c]", "struct"),
+            "mov <REG>,DWORD PTR [<REG>+0x4c]",
+        )
+        self.assertEqual(
+            try_match.normalize_insn_text("mov eax,DWORD PTR [esp+0x1c]", "struct"),
+            "mov <REG>,DWORD PTR [ESP+STACK]",
+        )
+        self.assertEqual(
+            try_match.normalize_insn_text("mov ebp,DWORD PTR [ebp-0x24]", "struct"),
+            "mov <REG>,DWORD PTR [EBP+STACK]",
+        )
+        self.assertEqual(
+            try_match.normalize_insn_text("sub esp,0x28", "struct"),
+            "sub esp,0x28",
+        )
+        self.assertEqual(
+            try_match.normalize_insn_text("je 0x100d1234", "struct"),
+            "je <TGT>",
+        )
+        with self.assertRaises(ValueError):
+            try_match.normalize_insn_text("nop", "bogus")
+
+    def test_score_structural_and_classify_diff_modes(self):
+        orig = [
+            _insn(0, "push ebp", b"\x55"),
+            _insn(1, "mov DWORD PTR [ebp-0x10],eax", b"\x89\x45\xf0"),
+            _insn(4, "mov eax,DWORD PTR fs:0x0", b"\x64\xa1\x00\x00\x00\x00"),
+            _insn(10, "je 0x10001020", b"\x74\x14"),
+            _insn(12, "mov esi,DWORD PTR [ebx+0x4c]", b"\x8b\x73\x4c"),
+        ]
+        comp = [
+            _insn(0, "push ebp", b"\x55"),
+            _insn(1, "mov DWORD PTR [ebp-0x20],ecx", b"\x89\x4d\xe0"),
+            _insn(4, "mov edx,DWORD PTR fs:<REL>", b"\x64\x8b\x15\x00\x00\x00\x00"),
+            _insn(11, "je 0x10001025", b"\x74\x12"),
+            _insn(13, "mov edi,DWORD PTR [eax+0x4c]", b"\x8b\x78\x4c"),
+        ]
+        comp[2].masked_text = "mov edx,DWORD PTR fs:<REL>"
+        stats_stack = try_match.score_structural(orig, comp, mode="stack")
+        self.assertGreater(stats_stack["struct_diffs"], 0)
+        stats_struct = try_match.score_structural(orig, comp, mode="struct")
+        self.assertEqual(stats_struct["struct_diffs"], 0)
+        self.assertEqual(stats_struct["struct_pct"], 100.0)
+        self.assertIsNone(stats_struct["struct_first_diff"])
+
+        # Shifted PE relocation + call rel32 masking works via orig_reloc_mask.
+        spec = try_match.resolve_target("ShineEng", va=0x100E3760)
+        orig_real = try_match.disassemble_bytes(try_match.load_target_bytes(spec), spec.va)
+        omask = try_match.orig_reloc_mask(spec, orig_real)
+        self.assertGreater(len(omask), 0)
+        try_match.apply_orig_reloc_mask(orig_real, omask)
+        self.assertTrue(any("<REL>" in i.masked_text for i in orig_real))
+
+        info = try_match.classify_diff(orig, comp, diff_mode="struct")
+        self.assertEqual(info["diff_mode"], "struct")
+        self.assertEqual(info["counts"], {})
+        self.assertIn("100.0% structural match", try_match.format_diff_report(info))
+
+    def test_auto_search_struct_scoring_and_beam(self):
+        a = {
+            "genome": {"x": "1"},
+            "exact": False,
+            "orig_len": 100,
+            "comp_len": 100,
+            "len_delta": 0,
+            "masked_diffs": 500,
+            "first_diff": 4,
+            "struct_diffs": 3,
+            "struct_first_diff": 40,
+        }
+        b = {
+            "genome": {"x": "2"},
+            "exact": False,
+            "orig_len": 100,
+            "comp_len": 100,
+            "len_delta": 0,
+            "masked_diffs": 200,
+            "first_diff": 20,
+            "struct_diffs": 10,
+            "struct_first_diff": 12,
+        }
+        self.assertLess(
+            auto_search._score_tuple(a, "struct"),
+            auto_search._score_tuple(b, "struct"),
+        )
+        self.assertGreater(
+            auto_search._score_tuple(a, "raw"),
+            auto_search._score_tuple(b, "raw"),
+        )
+        beam = auto_search._update_beam([], [b, a], beam_size=4, score_mode="struct")
+        self.assertEqual(beam[0]["genome"]["x"], "1")
+
+    def test_parse_facs_slots_and_compare(self):
+        cod = (
+            "_a$ = -4\n"
+            "_vec$ = -16\n"
+            "$T123 = -20\n"
+            "_Foo PROC NEAR\n"
+            "; 10   : a = 1;\n"
+            "  00000\t55\t\t push\t ebp\n"
+            "  00001\t8b ec\t\t mov\t ebp, esp\n"
+            "  00003\t83 ec 14\t sub\t esp, 20\n"
+            "; 11   : vec[1] = a;\n"
+            "  00006\tc7 45 fc 01 00\n"
+            "\t00 00\t\t mov\t DWORD PTR _a$[ebp], 1\n"
+            "  0000d\t8b 45 fc\t mov\t eax, DWORD PTR _a$[ebp]\n"
+            "  00010\t89 45 f4\t mov\t DWORD PTR _vec$[ebp+4], eax\n"
+            "; 12   : tmp = 2;\n"
+            "  00013\tc7 45 ec 02 00\n"
+            "\t00 00\t\t mov\t DWORD PTR $T123[ebp], 2\n"
+            "_Foo ENDP\n"
+        )
+        parsed = stack_slots.parse_facs_slots(cod)
+        self.assertEqual(parsed["vars"]["_a$"]["refs"], 2)
+        self.assertEqual(parsed["vars"]["_a$"]["first_line"], 11)
+        self.assertEqual(parsed["vars"]["_vec$"]["refs"], 1)
+        self.assertEqual(parsed["vars"]["_vec$"]["member_offsets"], [4])
+        self.assertEqual(parsed["vars"]["$T123"]["refs"], 1)
+        self.assertEqual(parsed["vars"]["$T123"]["first_off"], 0x13)
+
+        orig_insns = [
+            _insn(0x00, "push ebp"),
+            _insn(0x01, "mov ebp,esp"),
+            _insn(0x03, "sub esp,0x14"),
+            _insn(0x06, "mov DWORD PTR [ebp-0x8],0x1"),
+            _insn(0x0d, "mov eax,DWORD PTR [ebp-0x8]"),
+            _insn(0x10, "mov DWORD PTR [ebp-0xc],eax"),
+            _insn(0x13, "mov DWORD PTR [ebp-0x14],0x2"),
+            _insn(0x1a, "mov DWORD PTR [ebp-0x10],0x3"),
+        ]
+        comp_insns = [
+            _insn(0x00, "push ebp"),
+            _insn(0x01, "mov ebp,esp"),
+            _insn(0x03, "sub esp,0x14"),
+            _insn(0x06, "mov DWORD PTR [ebp-0x4],0x1"),
+            _insn(0x0d, "mov eax,DWORD PTR [ebp-0x4]"),
+            _insn(0x10, "mov DWORD PTR [ebp-0xc],eax"),
+            _insn(0x13, "mov DWORD PTR [ebp-0x14],0x2"),
+        ]
+        spec = try_match.TargetSpec(
+            target="Synthetic",
+            dll_path=Path("/nonexistent.dll"),
+            image_base=0x10000000,
+            va=0x10001000,
+            end_va=0x10001020,
+            name="Foo",
+        )
+        rep = stack_slots.compare_stack_slots(spec, orig_insns, comp_insns, cod)
+        by_slot = {r["comp_slot"]: r for r in rep["slots"]}
+        self.assertEqual(by_slot["[ebp-0x4]"]["status"], "PERM")
+        self.assertEqual(by_slot["[ebp-0x4]"]["primary_orig"], "[ebp-0x8]")
+        self.assertEqual(by_slot["[ebp-0xc]"]["status"], "MATCH")
+        self.assertEqual(by_slot["[ebp-0x14]"]["status"], "MATCH")
+        self.assertEqual(rep["counts"]["only_orig"], 1)
+        self.assertEqual(rep["unmatched_orig"][0]["orig_slot"], "[ebp-0x10]")
+
+    def test_structural_score_and_stack_slots_real_wips(self):
+        wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"
+        step_src = wip_dir / "ideal_bot_step_wip.cpp"
+        step_spec = try_match.resolve_target("ShineEng", va=0x100d2a20, end_va=0x100d6774)
+        step_res = try_match.eval_variants(
+            [("step", step_src)],
+            step_spec,
+            flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+            include_dirs=[wip_dir / "include"],
+            score_mode="struct",
+        )[0]
+        self.assertIsNone(step_res.error)
+        self.assertEqual(step_res.masked_diffs, 44)
+        self.assertIsNotNone(step_res.struct_diffs)
+        self.assertLess(step_res.struct_diffs, step_res.masked_diffs)
+        self.assertGreater(step_res.struct_pct, 99.0)
+
+        ai_src = wip_dir / "ai_other_deviation_wip.cpp"
+        ai_spec = try_match.resolve_target("ShineEng", va=0x100ac8a0, end_va=0x100add34)
+        ai_flags = ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHc-"]
+        with tempfile.TemporaryDirectory(prefix="test-stack-slots-") as td:
+            ai_res = try_match.eval_variants(
+                [("ai_other", ai_src)],
+                ai_spec,
+                flags=ai_flags,
+                work_dir=Path(td),
+            )[0]
+            self.assertIsNone(ai_res.error)
+            cod = try_match.emit_facs(ai_src, flags=ai_flags, symbol_substr=ai_res.symbol)
+            orig = try_match.load_target_bytes(ai_spec)
+            funcs, relocs = diff_func.parse_obj_functions(Path(ai_res.obj_path))
+            comp = diff_func.strip_nop_pad(funcs[ai_res.symbol])
+            mask = relocs.get(ai_res.symbol, set())
+            rep = stack_slots.compare_stack_slots(
+                ai_spec,
+                try_match.disassemble_bytes(orig, ai_spec.va),
+                try_match.disassemble_bytes(comp, ai_spec.va, mask),
+                cod,
+            )
+            by_slot = {r["comp_slot"]: r for r in rep["slots"]}
+            self.assertEqual(by_slot["[ebp-0x44]"]["status"], "PERM")
+            self.assertEqual(by_slot["[ebp-0x44]"]["primary_orig"], "[ebp-0x40]")
+            var_names = [v["name"] for v in by_slot["[ebp-0x44]"]["vars"]]
+            self.assertTrue(any("danger" in n for n in var_names), var_names)
+            self.assertEqual(by_slot["[ebp-0x30]"]["status"], "SPLIT")
+            split_vars = [v["name"] for v in by_slot["[ebp-0x30]"]["vars"]]
+            self.assertTrue(any(n.startswith("$T") for n in split_vars), split_vars)
 
 
 if __name__ == "__main__":

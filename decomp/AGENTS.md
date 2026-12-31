@@ -124,6 +124,21 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
    Keep profile axes to realistic clean C++ transformations (no `volatile`
    hacks), and remove a profile from `PROFILES` when its WIP entry is matched
    and removed from `manifest.json`.
+
+   For functions dominated by stack-slot or register-allocation cascades, use
+   structural scoring/diffing and the `/FAcs` stack-slot comparator:
+
+   - `try_match.py --score-mode {raw,stack,struct}` and
+     `--diff-mode {raw,stack,struct}` (plus `auto_search.py --score-mode`)
+     mask original PE `HIGHLOW` / `call rel32` / tail `jmp rel32` / `fs:0x0`
+     relocations independently of instruction offsets and align streams ignoring
+     stack displacements, branch targets, and (in `struct` mode) GP register
+     choices while keeping struct offsets, constants, and `esp` intact.
+   - `scripts/stack_slots.py` (or `try_match.py --stack-report [--all-slots]`)
+     maps aligned compiled `[ebp-XX]` / `[esp+XX]` stack slots and their VC6
+     `/FAcs` C++ local/temporary names (`$T...`, member offsets) against the
+     original binary's slot layout, reporting `PERM`/`SPLIT`/`MERGE`/`ONLY_COMP`/`ONLY_ORIG`,
+     reference counts, live spans, and `sort_stack_slots_by_density` ratios.
 4. Locate the first meaningful instruction difference. A changed instruction
    length can shift every later byte. Test one source hypothesis at a time;
    track attempted variants and their effects in temporary notes. If stalled,

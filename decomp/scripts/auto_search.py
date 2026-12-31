@@ -180,6 +180,7 @@ def _print_diff_best(
     include_dirs: list[Path],
     runner: str,
     max_hunks: int,
+    diff_mode: str = "raw",
 ) -> None:
     with tempfile.TemporaryDirectory(prefix="auto-diff-") as td:
         res = tm.eval_variants(
@@ -208,7 +209,10 @@ def _print_diff_best(
         mask = relocs.get(r.symbol, set())
         o_insns = tm.disassemble_bytes(orig, spec.va)
         c_insns = tm.disassemble_bytes(comp, spec.va, mask)
-        report = tm.format_diff_report(tm.classify_diff(o_insns, c_insns, mask), max_hunks=max_hunks)
+        report = tm.format_diff_report(
+            tm.classify_diff(o_insns, c_insns, mask, diff_mode=diff_mode, spec=spec),
+            max_hunks=max_hunks,
+        )
         print(report)
 
 
@@ -1264,9 +1268,17 @@ PROFILES: dict[str, TargetProfile] = {
 # Evolutionary / grid search engine
 # ---------------------------------------------------------------------------
 
-def _score_tuple(entry: dict) -> tuple:
+def _score_tuple(entry: dict, score_mode: str = "raw") -> tuple:
     if entry.get("error"):
         return (2, 10**9, 10**9, 10**9)
+    if score_mode != "raw" and entry.get("struct_diffs") is not None:
+        return (
+            0 if entry["exact"] else 1,
+            entry["struct_diffs"],
+            abs(entry["len_delta"]),
+            entry["masked_diffs"],
+            -(entry["struct_first_diff"] if entry.get("struct_first_diff") is not None else entry["orig_len"]),
+        )
     return (
         0 if entry["exact"] else 1,
         abs(entry["len_delta"]),
@@ -1334,8 +1346,8 @@ def _two_axis_samples(base: dict[str, str], axes: tuple[Axis, ...], rng: random.
     return out
 
 
-def _update_beam(beam: list[dict], new_entries: list[dict], beam_size: int) -> list[dict]:
-    merged = sorted(beam + new_entries, key=_score_tuple)
+def _update_beam(beam: list[dict], new_entries: list[dict], beam_size: int, score_mode: str = "raw") -> list[dict]:
+    merged = sorted(beam + new_entries, key=lambda e: _score_tuple(e, score_mode))
     kept: list[dict] = []
     sig_counts: dict[tuple, int] = {}
     seen_genomes: set[tuple] = set()
@@ -1348,7 +1360,10 @@ def _update_beam(beam: list[dict], new_entries: list[dict], beam_size: int) -> l
         gk = tuple(sorted(e["genome"].items()))
         if gk in seen_genomes:
             continue
-        sig = (e["comp_len"], e["masked_diffs"], e["first_diff"])
+        if score_mode != "raw":
+            sig = (e.get("struct_diffs"), e["comp_len"], e["masked_diffs"], e["first_diff"])
+        else:
+            sig = (e["comp_len"], e["masked_diffs"], e["first_diff"])
         if sig_counts.get(sig, 0) >= 2:
             continue
         seen_genomes.add(gk)
@@ -1509,10 +1524,12 @@ def run_search(args: argparse.Namespace) -> int:
         if best is not None:
             print(f"  Current best: {best['comp_len']}/{best['orig_len']} ({best['len_delta']:+d}) {best['masked_diffs']} diffs @+{best['first_diff']:#x}")
 
+    score_mode = args.score_mode
+    sm_banner = f" score_mode={score_mode}" if score_mode != "raw" else ""
     print(
         f"auto_search: target={profile.key} ({entry['source']}) "
         f"va=0x{va:x}..0x{end_va:x} ({spec.orig_len} B) "
-        f"mode={args.mode} runner={resolved_runner} jobs={jobs} pop={pop_size} batch={batch_size} "
+        f"mode={args.mode}{sm_banner} runner={resolved_runner} jobs={jobs} pop={pop_size} batch={batch_size} "
         f"pch={pch_stop or 'off'} space={profile.space_size():,} out={out_dir}"
     )
 
@@ -1573,6 +1590,7 @@ def run_search(args: argparse.Namespace) -> int:
             pch_stop=pch_stop,
             pch_cache_dir=pch_cache_dir,
             runner=resolved_runner,
+            score_mode=score_mode,
         )
         dt = time.monotonic() - tw0
         total_evals += len(results)
@@ -1595,6 +1613,11 @@ def run_search(args: argparse.Namespace) -> int:
                 "error": r.error,
                 "src": lbl_to_src[r.label],
             }
+            if score_mode != "raw":
+                rec["struct_diffs"] = r.struct_diffs
+                rec["struct_pct"] = round(r.struct_pct, 2) if r.struct_pct is not None else None
+                rec["struct_first_diff"] = r.struct_first_diff
+                rec["struct_hunks"] = r.struct_hunks
             entries_out.append(rec)
         return entries_out, errs, dt
 
@@ -1604,23 +1627,29 @@ def run_search(args: argparse.Namespace) -> int:
         for rec in entries_out:
             if rec.get("error"):
                 continue
-            if best is None or _score_tuple(rec) < _score_tuple(best):
+            if best is None or _score_tuple(rec, score_mode) < _score_tuple(best, score_mode):
                 src_text = rec["src"]
                 best_src = src_text
                 best = {k: v for k, v in rec.items() if k != "src"}
                 diff_map = _genome_diff(best["genome"], default_genome)
-                fname = (
-                    "EXACT_0diffs.cpp"
-                    if best["exact"]
-                    else f"best_{best['masked_diffs']}diffs_{best['comp_len']}B.cpp"
-                )
+                if best["exact"]:
+                    fname = "EXACT_0diffs.cpp"
+                elif score_mode != "raw" and best.get("struct_diffs") is not None:
+                    fname = f"best_s{best['struct_diffs']}_{best['masked_diffs']}diffs_{best['comp_len']}B.cpp"
+                else:
+                    fname = f"best_{best['masked_diffs']}diffs_{best['comp_len']}B.cpp"
                 save_path = out_dir / fname
                 save_path.write_text(src_text, encoding="utf-8")
                 tag = "*** EXACT MATCH (0 DIFFS!) ***" if best["exact"] else "*** NEW BEST ***"
                 fd_s = f"+0x{best['first_diff']:x}" if best["first_diff"] is not None else "none"
+                struct_s = (
+                    f" struct={best['struct_diffs']} ({best['struct_pct']:.1f}%)"
+                    if score_mode != "raw" and best.get("struct_diffs") is not None
+                    else ""
+                )
                 print(
                     f"{tag} {best['comp_len']}/{best['orig_len']} ({best['len_delta']:+d}) "
-                    f"{best['masked_diffs']} diffs ({best['pct']:.1f}%) first={fd_s} "
+                    f"{best['masked_diffs']} diffs ({best['pct']:.1f}%){struct_s} first={fd_s} "
                     f"changes={diff_map} -> {save_path}"
                 )
                 imp_rec = dict(best)
@@ -1697,7 +1726,7 @@ def run_search(args: argparse.Namespace) -> int:
             gen += 1
             res, errs, dt = eval_wave([default_genome])
             found = record_if_best(res)
-            beam = _update_beam(beam, res, beam_size)
+            beam = _update_beam(beam, res, beam_size, score_mode=score_mode)
             persist()
             if found and not args.keep_going:
                 return 0
@@ -1721,14 +1750,19 @@ def run_search(args: argparse.Namespace) -> int:
                 print(f"[gen {gen:02d}] ALL {len(res)} variant(s) failed to compile! First error:\n  {first_err}", flush=True)
 
             found_exact = record_if_best(res)
-            beam = _update_beam(beam, res, beam_size)
+            beam = _update_beam(beam, res, beam_size, score_mode=score_mode)
             persist()
 
             rate = len(res) / dt if dt > 0 else 0.0
             elapsed = _format_duration(time.monotonic() - t_start)
             if best is not None:
                 fd_s = f"+0x{best['first_diff']:x}" if best["first_diff"] is not None else "none"
-                best_s = f"{best['comp_len']}/{best['orig_len']} ({best['len_delta']:+d}) {best['masked_diffs']} diffs @{fd_s}"
+                struct_s = (
+                    f" struct={best['struct_diffs']} ({best['struct_pct']:.1f}%)"
+                    if score_mode != "raw" and best.get("struct_diffs") is not None
+                    else ""
+                )
+                best_s = f"{best['comp_len']}/{best['orig_len']} ({best['len_delta']:+d}) {best['masked_diffs']} diffs{struct_s} @{fd_s}"
             else:
                 best_s = "none"
             if not args.quiet:
@@ -1754,10 +1788,23 @@ def run_search(args: argparse.Namespace) -> int:
         f"state saved to {state_path}"
     )
     if best is not None:
-        print(f"Best: {best['comp_len']}/{best['orig_len']} ({best['len_delta']:+d}), {best['masked_diffs']} diffs")
+        struct_s = (
+            f", struct={best['struct_diffs']} ({best['struct_pct']:.1f}%)"
+            if score_mode != "raw" and best.get("struct_diffs") is not None
+            else ""
+        )
+        print(f"Best: {best['comp_len']}/{best['orig_len']} ({best['len_delta']:+d}), {best['masked_diffs']} diffs{struct_s}")
         if args.diff_best > 0 and not best["exact"] and best_src is not None:
             _print_diff_best(
-                best_src, spec, symbol, args.compiler, flags, include_dirs, resolved_runner, args.diff_best
+                best_src,
+                spec,
+                symbol,
+                args.compiler,
+                flags,
+                include_dirs,
+                resolved_runner,
+                args.diff_best,
+                diff_mode=score_mode,
             )
     return 0
 
@@ -1775,6 +1822,12 @@ def main() -> int:
     parser.add_argument("--flags", default=None, help="Space-separated VC6 compiler flags override")
     parser.add_argument("--include-dir", type=Path, action="append", default=None, help="Include directory (repeatable)")
     parser.add_argument("--mode", choices=("hybrid", "grid", "evolve", "exhaustive"), default="hybrid")
+    parser.add_argument(
+        "--score-mode",
+        choices=tm._VALID_DIFF_MODES,
+        default="raw",
+        help="Scoring mode: raw bytes (default), stack-normalized, or struct (stack+reg-normalized)",
+    )
     parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 1, help="Parallel CL.EXE batches")
     parser.add_argument("--batch-size", type=int, default=0, help="Candidates per batch (0 = auto)")
     parser.add_argument("--pop-size", type=int, default=0, help="Candidates per wave (0 = auto)")
