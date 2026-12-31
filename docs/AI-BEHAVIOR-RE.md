@@ -2,6 +2,33 @@
 
 Reference specification of bot AI behavior verified against `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`).
 
+### Eraser Bot comparison
+
+In the [developer retrospective](https://torick.ru/quake-3-po-russki-istoriya-hired-team-trial/),
+Alexander Landa describes Eraser Bot as an early design reference, followed by
+experiments with learning and a hybrid approach. The following comparisons
+support that influence but do not establish direct source reuse.
+
+- **Navigation.** [Pro-Eraser `bot_MoveAI`](https://github.com/Paril/quake2-source-archive/blob/6eb7a72cd2187dc0caef151f9af5e6f4b090dd8a/sources/pro-eraser/bot_ai.c#L1057)
+  consumes `PathToEnt_Node`. Its [route tables](https://github.com/Paril/quake2-source-archive/blob/6eb7a72cd2187dc0caef151f9af5e6f4b090dd8a/sources/pro-eraser/g_local.h#L1119)
+  store a next hop and distance per destination. Pro-Eraser omits `p_trail.c`;
+  [Ultra's related implementation](https://github.com/Paril/quake2-source-archive/blob/6eb7a72cd2187dc0caef151f9af5e6f4b090dd8a/sources/ultra/p_trail.c#L486)
+  illustrates the lookup. Its provenance relative to the original release is
+  uncertain. Shine's `FindBotPathToTargetList` (`0x100dbe50`) expands up to
+  ten neighbor layers and scores trajectory candidates before searching for a
+  path. Both engines index nodes in XY, but Shine's
+  [grid](../decomp/src/ShineEng/server_waypoints.cpp) (`0x10106f50`) uses
+  map-relative 296-unit cells and a separate list for moving nodes.
+- **Rocket avoidance.** [RocketInformDanger](https://github.com/Paril/quake2-source-archive/blob/6eb7a72cd2187dc0caef151f9af5e6f4b090dd8a/sources/pro-eraser/g_weapon.c#L620)
+  projects a rocket 0.25 seconds ahead and sets one `avoid_ent`.
+  [botJumpAvoidEnt](https://github.com/Paril/quake2-source-archive/blob/6eb7a72cd2187dc0caef151f9af5e6f4b090dd8a/sources/pro-eraser/bot_nav.c#L357)
+  picks a lateral direction and probes for lava or slime. Shine evaluates
+  multiple actions against a chain of threats (`0x100ab380`, §6).
+- **Aim.** [Pro-Eraser's rocket launcher](https://github.com/Paril/quake2-source-archive/blob/6eb7a72cd2187dc0caef151f9af5e6f4b090dd8a/sources/pro-eraser/bot_wpns.c#L832)
+  clamps positive target Z velocity to zero when leading a shot. The source
+  marks the change from 650 to 1000 units/s as a Pro-Eraser modification.
+  Shine's predictor (`0x100af1b0`, §5) models gravity and moving ground.
+
 ## 1. Key `CIdealWorld` Control Fields
 
 At spawn, [BotChooseRandomUnusedName](../decomp/src/ShineEng/bot_physics.cpp)
