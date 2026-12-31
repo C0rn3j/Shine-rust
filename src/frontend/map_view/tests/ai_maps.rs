@@ -3008,3 +3008,53 @@ fn dom_check_point_capture_does_not_wake_find_item_early() {
         map.bots[0].find_item_think_timer
     );
 }
+
+#[test]
+fn legacy_ctf_base_defender_populates_wp_cache_and_scores_spawn_armor() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else {
+        return;
+    };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Guards", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let [blue_base, red_base] = map.ctf_bases.unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=kc_301f n=KC").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=LR300 n=LR300").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Ron n=Ron").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Paul n=Paul").unwrap(),
+    ];
+    map.sv_game_type = "ctf".to_string();
+    map.spawn_bots_og_rules(data, &roster, true, true, |_| None);
+    let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
+
+    // Place Ron at Guards Red spawn 0 so Ron is assigned CTF_OB_BaseDefender with
+    // spawn_waypoint_initialized == false (skip the 0.35s OB_Respawn boot delay).
+    map.bots[2].feet = [-2880.0, 320.0, 256.0];
+    map.bots[2].ai.spawn_waypoint_initialized = false;
+    map.bots[2].ai.spawn_boot_initialized = true;
+    map.bots[2].ai.spawn_boot_timer = 0.0;
+    map.bots[2].active_pickup_target = None;
+    map.bots[2].find_item_think_timer = 0.0;
+
+    {
+        let _guard = crate::engine::bot_logic::ScopedLegacyOgBugs::enter(true);
+        map.step_bots([9000.0, 9000.0, 500.0], true, false, 0.05, Some(&ctf));
+    }
+
+    assert!(
+        map.bots[2].visible_wp_cache.count > 0,
+        "legacy CTF BaseDefender must keep visible_wp_cache populated on spawn"
+    );
+    let target = map.bots[2]
+        .active_pickup_target
+        .expect("legacy CTF BaseDefender on Guards should select spawn item_armor_combat");
+    let picked_armor = map.pickups.iter().any(|p| {
+        (p.origin[0] - target[0]).hypot(p.origin[1] - target[1]) < 8.0
+            && (p.origin[2] - target[2]).abs() < 8.0
+            && matches!(p.kind, PickupKind::Armor { .. })
+    });
+    assert!(
+        picked_armor,
+        "expected BaseDefender Ron to target item_armor_combat, got {target:?}"
+    );
+}

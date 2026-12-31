@@ -61,8 +61,32 @@ impl MapWorld {
                         let db = (b.origin[0] - bot.feet[0]).powi(2) + (b.origin[1] - bot.feet[1]).powi(2) + (b.origin[2] - bot.feet[2]).powi(2);
                         da.total_cmp(&db)
                     }).map(|(i, _)| i);
+                    let is_ctf_base_defender = ctf.is_some_and(|ctf| {
+                        let Some(team) = (match own_team {
+                            Some(b"1") => Some(crate::engine::ctf::Team::Blue),
+                            Some(b"2") => Some(crate::engine::ctf::Team::Red),
+                            _ => None,
+                        }) else {
+                            return false;
+                        };
+                        let actor = crate::engine::ctf::Actor {
+                            id: index + 1,
+                            team,
+                            position: bot.feet,
+                            alive: true,
+                            deaths: bot.deaths,
+                        };
+                        ctf.assign_role(ctf_actors, actor) == crate::engine::ctf::CtfRole::BaseDefender
+                    });
+                    // In OG `CTF_Main_Think` (`ideal_assault_callbacks.cpp:2215`), bots start as
+                    // `CTF_OB_Carrier` on frame 3 while `currentWaypoint == NULL`, and only demote
+                    // to `CTF_OB_BaseDefender` at frame 10 after `currentWaypoint` is initialized.
+                    // Because `ShineNative` skips that transient dual-commander race, avoid wiping
+                    // `visible_wp_cache` for `BaseDefender` on spawn or `CTF_R_BaseDefender`'s
+                    // `-1200` penalty (`ideal_assault_callbacks.cpp:2466`) rejects spawn armor.
                     let skip_spawn_wp_cache = crate::engine::bot_logic::legacy_og_bugs_enabled()
-                        && !bot.ai.spawn_waypoint_initialized;
+                        && !bot.ai.spawn_waypoint_initialized
+                        && !is_ctf_base_defender;
                     if skip_spawn_wp_cache {
                         bot.visible_wp_cache = Default::default();
                     } else if let Some(bot_rp) = brp {
