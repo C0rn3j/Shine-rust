@@ -2796,3 +2796,61 @@ fn og_change_by_point_and_jump_redirects_horizontal_velocity() {
         bot.velocity
     );
 }
+
+#[test]
+fn og_swimming_blocked_trace_inserts_env_portal_around_guards_pier() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+        return;
+    };
+    let data = std::path::Path::new(&data);
+    let mut map = load_slv_map("Guards", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=2 s=5 m=Mario n=Mario").unwrap(),
+    ];
+    map.spawn_bot_previews(data, &roster, true, |_| None);
+    let mut bot = map.bots.remove(0);
+    let find_near = |pos: [f32; 3]| {
+        map.bot_patrol_graph
+            .iter()
+            .min_by(|a, b| {
+                let da = (a.origin[0] - pos[0]).powi(2)
+                    + (a.origin[1] - pos[1]).powi(2)
+                    + (a.origin[2] - pos[2]).powi(2);
+                let db = (b.origin[0] - pos[0]).powi(2)
+                    + (b.origin[1] - pos[1]).powi(2)
+                    + (b.origin[2] - pos[2]).powi(2);
+                da.total_cmp(&db)
+            })
+            .expect("expected Guards refpoint")
+            .clone()
+    };
+    let n179 = find_near([-1430.8, -637.9, -290.0]);
+    let n178 = find_near([-1442.4, -738.7, -289.9]);
+    bot.feet = [-1434.1, -669.0, -182.6];
+    bot.on_ground = false;
+    bot.water_level = 2;
+    bot.active_nav_path = vec![n179.origin, n178.origin];
+    bot.nav_path_cursor = 1;
+    map.insert_og_portal_waypoint_if_drop_or_blocked(&mut bot);
+    assert!(
+        bot.active_nav_path.len() > 2,
+        "expected env portal around submerged Guards pier between #179 and #178, got {:?}",
+        bot.active_nav_path
+    );
+    assert!(
+        bot.active_nav_path[1][0] >= -1412.0,
+        "expected east-side open-water portal (x >= -1412), got {:?}",
+        bot.active_nav_path[1]
+    );
+    let n805 = find_near([-1468.2, -736.0, -202.9]);
+    bot.feet = [-1442.0, -736.0, -189.0];
+    bot.on_ground = false;
+    bot.water_level = 2;
+    bot.active_nav_path = vec![n178.origin, n805.origin];
+    bot.nav_path_cursor = 0;
+    map.advance_nav_path_cursor(&mut bot);
+    assert_eq!(
+        bot.nav_path_cursor, 1,
+        "expected swimming bot to advance past water floor node #178 (poi_type=6) to ladder #805"
+    );
+}

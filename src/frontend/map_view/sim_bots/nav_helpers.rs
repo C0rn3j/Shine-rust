@@ -141,12 +141,31 @@ impl MapWorld {
     /// `AdvanceBotWaypointIndex` (`0x100de9f0`). The original tracks refpoint
     /// identities, mover associations and descriptor types; the positional
     /// height hold below can retain a stale lower-floor node on a moving lift.
+    /// Matches OG `HasBotReachedPathDescriptor` (`ideal_path_transitions.cpp:160`):
+    /// classify a waypoint as a ladder node by its RMP `poi_type == 7` (`LadderPoi`),
+    /// falling back to `CONTENTS_LADDER` only when `wp` is not within 16u of a graph node.
+    fn is_ladder_waypoint(&self, wp: [f32; 3]) -> bool {
+        let mut best: Option<(f32, u8)> = None;
+        for n in &self.bot_patrol_graph {
+            let d2 = (n.origin[0] - wp[0]).powi(2)
+                + (n.origin[1] - wp[1]).powi(2)
+                + (n.origin[2] - wp[2]).powi(2);
+            if d2 <= 16.0 * 16.0 && best.is_none_or(|(bd2, _)| d2 < bd2) {
+                best = Some((d2, n.poi_type));
+            }
+        }
+        match best {
+            Some((_, poi_type)) => poi_type == 7,
+            None => self.player_on_ladder(wp),
+        }
+    }
+
     pub(in crate::frontend::map_view) fn advance_nav_path_cursor(&self, bot: &mut BotActor) {
         if bot.on_ground
             && bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
                 (wp[2] - bot.feet[2]).abs() > 160.0
                     && !self.waypoint_on_lift(self.live_waypoint_position(wp))
-                    && !self.player_on_ladder(wp)
+                    && !self.is_ladder_waypoint(wp)
             })
         {
             bot.active_nav_path.clear();
@@ -180,7 +199,7 @@ impl MapWorld {
             let is_transit_edge = !wp_on_lift && !is_drop_edge && (edge_xy > 400.0 || edge_dz > 160.0);
             let next_d_xy = (next_wp[0] - bot.feet[0]).hypot(next_wp[1] - bot.feet[1]);
             let bot_on_ladder = self.player_on_ladder(bot.feet);
-            let wp_on_ladder = self.player_on_ladder(wp);
+            let wp_on_ladder = self.is_ladder_waypoint(wp);
             let reached_wp = if is_jump_wp {
                 // Hold the jump launch waypoint until airborne so the `<= 40u` jump trigger fires.
                 (!bot.on_ground && d_xy <= 48.0) || next_d_xy < edge_xy * 0.5
@@ -236,8 +255,8 @@ impl MapWorld {
         &self,
         bot: &mut BotActor,
     ) {
-        if !bot.on_ground
-            || bot.water_level > 0
+        let swimming = bot.water_level > 0;
+        if (!bot.on_ground && !swimming)
             || self.player_on_ladder(bot.feet)
             || bot.active_nav_path.len() >= 60
             || bot.nav_path_cursor >= bot.active_nav_path.len()
@@ -246,7 +265,7 @@ impl MapWorld {
         }
         let raw_wp = bot.active_nav_path[bot.nav_path_cursor];
         let wp = self.live_waypoint_position(raw_wp);
-        if self.waypoint_on_lift(wp) || self.player_on_ladder(wp) {
+        if self.waypoint_on_lift(wp) {
             return;
         }
         if bot.ai.nav_jump_point.is_some_and(|jp| {
@@ -254,8 +273,8 @@ impl MapWorld {
         }) {
             return;
         }
-        // Intentional ledge drop.
-        if wp[2] < bot.feet[2] - 64.0 {
+        // Intentional ledge drop (land only).
+        if !swimming && wp[2] < bot.feet[2] - 64.0 {
             return;
         }
         let dx = wp[0] - bot.feet[0];
@@ -276,14 +295,29 @@ impl MapWorld {
             )
             .is_ok_and(|h| !h.start_solid && !h.all_solid && h.fraction >= 1.0)
         };
-        let has_drop = probe_drop((32.0 / d_xy).min(0.5)) || probe_drop(0.5);
-        let blocked_wall = self
-            .trace_world_box(
-                [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0],
-                [wp[0], wp[1], wp[2] - 12.0],
+        let has_drop = !swimming && (probe_drop((32.0 / d_xy).min(0.5)) || probe_drop(0.5));
+        let wp_trace_z = if swimming {
+            bot.feet[2].max(wp[2] - 12.0)
+        } else {
+            wp[2] - 12.0
+        };
+        let wall_end = [wp[0], wp[1], wp_trace_z];
+        let wall_trace = self.trace_world_box(
+            [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0],
+            wall_end,
+            [-15.5, -15.5, 0.5],
+            [15.5, 15.5, 63.5],
+        );
+        let wall_trace = match wall_trace {
+            Ok(h) if h.start_solid => self.trace_world_box(
+                bot.feet,
+                wall_end,
                 [-15.5, -15.5, 0.5],
                 [15.5, 15.5, 63.5],
-            )
+            ),
+            other => other,
+        };
+        let blocked_wall = wall_trace
             .is_ok_and(|h| !h.start_solid && !h.all_solid && h.fraction < 0.95);
         if !has_drop && !blocked_wall {
             return;
@@ -338,6 +372,8 @@ impl MapWorld {
 
         let mut best_unflagged: Option<([f32; 3], [f32; 3])> = None;
         let mut best_flagged: Option<([f32; 3], [f32; 3])> = None;
+        let mut best_blocked_unflagged: Option<([f32; 3], [f32; 3])> = None;
+        let mut best_blocked_flagged: Option<([f32; 3], [f32; 3])> = None;
         'outer: for &(dest, dest_flags) in &to.env_points {
             let dest_d2 =
                 (dest[0] - from.origin[0]).powi(2) + (dest[1] - from.origin[1]).powi(2);
@@ -353,11 +389,19 @@ impl MapWorld {
                     continue;
                 }
                 if (src[0] - bot.feet[0]).hypot(src[1] - bot.feet[1]) < 24.0
-                    && ((src[2] - 30.0) - bot.feet[2]).abs() < 16.0
+                    && (swimming || ((src[2] - 30.0) - bot.feet[2]).abs() < 16.0)
                 {
                     continue;
                 }
-                let src_end = [src[0], src[1], src[2] - 12.0];
+                let src_end = [
+                    src[0],
+                    src[1],
+                    if swimming {
+                        bot.feet[2].max(src[2] - 12.0)
+                    } else {
+                        src[2] - 12.0
+                    },
+                ];
                 let sweep = self.trace_world_box(
                     [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0],
                     src_end,
@@ -374,21 +418,32 @@ impl MapWorld {
                     other => other,
                 };
                 if !sweep.is_ok_and(|h| !h.start_solid && h.fraction >= 1.0) {
+                    if swimming && (dest[0] - src[0]).hypot(dest[1] - src[1]) <= 24.0 {
+                        if (src_flags & 3) == 0 && (dest_flags & 3) == 0 {
+                            if best_blocked_unflagged.is_none() {
+                                best_blocked_unflagged = Some((src, dest));
+                            }
+                        } else if best_blocked_flagged.is_none() {
+                            best_blocked_flagged = Some((src, dest));
+                        }
+                    }
                     continue;
                 }
-                let mid_x = (bot.feet[0] + src[0]) * 0.5;
-                let mid_y = (bot.feet[1] + src[1]) * 0.5;
-                let mid_z = (bot.feet[2] + (src[2] - 30.0)) * 0.5 + 18.0;
-                let mid_drop = self
-                    .trace_world_box(
-                        [mid_x, mid_y, mid_z],
-                        [mid_x, mid_y, mid_z - 54.0],
-                        [-15.5, -15.5, 0.5],
-                        [15.5, 15.5, 63.5],
-                    )
-                    .is_ok_and(|h| !h.start_solid && !h.all_solid && h.fraction >= 1.0);
-                if mid_drop {
-                    continue;
+                if !swimming {
+                    let mid_x = (bot.feet[0] + src[0]) * 0.5;
+                    let mid_y = (bot.feet[1] + src[1]) * 0.5;
+                    let mid_z = (bot.feet[2] + (src[2] - 30.0)) * 0.5 + 18.0;
+                    let mid_drop = self
+                        .trace_world_box(
+                            [mid_x, mid_y, mid_z],
+                            [mid_x, mid_y, mid_z - 54.0],
+                            [-15.5, -15.5, 0.5],
+                            [15.5, 15.5, 63.5],
+                        )
+                        .is_ok_and(|h| !h.start_solid && !h.all_solid && h.fraction >= 1.0);
+                    if mid_drop {
+                        continue;
+                    }
                 }
                 if (src_flags & 3) == 0 && (dest_flags & 3) == 0 {
                     best_unflagged = Some((src, dest));
@@ -398,7 +453,11 @@ impl MapWorld {
                 }
             }
         }
-        if let Some((src, dest)) = best_unflagged.or(best_flagged) {
+        if let Some((src, dest)) = best_unflagged
+            .or(best_flagged)
+            .or(best_blocked_unflagged)
+            .or(best_blocked_flagged)
+        {
             if (dest[0] - wp[0]).hypot(dest[1] - wp[1]) > 24.0 {
                 bot.active_nav_path.insert(bot.nav_path_cursor, dest);
             }
