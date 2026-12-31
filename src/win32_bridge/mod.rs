@@ -8216,14 +8216,12 @@ pub fn main() {
         let fix_bump_state = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_STATE");
         let fix_bump_format = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_FORMAT");
         let fix_bump_height = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_HEIGHT");
-        let fix_video_blink = !rust_renderer && replacement_enabled("SHINE_FIX_VIDEO_BLINK");
         let base_only = !rust_renderer && std::env::var("SHINE_BUMP_BASE_ONLY").as_deref() == Ok("1");
         if rust_renderer {
             log("experimental Rust renderer selected; original renderer fixes skipped");
         }
         if fix_gl_extensions || fix_sparks_page || fix_water_source || fix_bump_guard
-            || fix_bump_stride || fix_bump_layers || fix_bump_state || fix_bump_format
-            || fix_bump_height || fix_video_blink || base_only {
+            || fix_bump_stride || fix_bump_layers || fix_bump_state || fix_bump_format || fix_bump_height || base_only {
             let saved_error = GetLastError();
             let renderer = LoadLibraryA(b"RendOGL.dll\0".as_ptr().cast());
             if renderer.is_null() {
@@ -8233,9 +8231,6 @@ pub fn main() {
                     if let Err(error) = install_gl_extensions_fix(renderer) {
                         log(&format!("RendOGL extension fix not installed: {}; original renderer remains active", error));
                     }
-                }
-                if fix_video_blink {
-                    video_fix::install_renderer(renderer);
                 }
                 if fix_sparks_page {
                     if let Err(error) = install_sparks_page_fix(renderer) {
