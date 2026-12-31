@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "49583c0394954ab0fc760f6961ae1ac6444749e7",
+  "revision": "b09bf49ca0c81bf7300e94834b62d6c5d7359ae6",
   "targets": [
     {
       "name": "RendOGL",
@@ -21621,6 +21621,84 @@
               "raw_matched_bytes": 345,
               "masked_matched_bytes": 457,
               "reloc_bytes": 132,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_link.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTerrainSector::LinkTerrainSectorToSpatialNode",
+              "va": "0x20025100",
+              "end_va": "0x2002519f",
+              "orig_bytes": 159,
+              "comp_bytes": 159,
+              "raw_matched_bytes": 135,
+              "masked_matched_bytes": 159,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_collect.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTerrain::CollectVisibleTerrainNodeSectors",
+              "va": "0x200267f0",
+              "end_va": "0x200269ad",
+              "orig_bytes": 445,
+              "comp_bytes": 445,
+              "raw_matched_bytes": 410,
+              "masked_matched_bytes": 445,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_neighbors.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "BuildRoundedCenterAndNeighborPoints",
+              "va": "0x20028550",
+              "end_va": "0x2002867b",
+              "orig_bytes": 299,
+              "comp_bytes": 299,
+              "raw_matched_bytes": 203,
+              "masked_matched_bytes": 299,
+              "reloc_bytes": 104,
               "exact": true,
               "status": "match"
             }

@@ -12303,6 +12303,66 @@
           "end_va": "0x2007c119"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/terrain_link.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTerrainSector::LinkTerrainSectorToSpatialNode",
+          "symbol": "?LinkTerrainSectorToSpatialNode@OGLTerrainSector@@QAEXXZ",
+          "va": "0x20025100",
+          "end_va": "0x2002519f"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/terrain_collect.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTerrain::CollectVisibleTerrainNodeSectors",
+          "symbol": "?CollectVisibleTerrainNodeSectors@OGLTerrain@@QAEXPAUOGLTerrainSpatialNode@@@Z",
+          "va": "0x200267f0",
+          "end_va": "0x200269ad"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/terrain_neighbors.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "BuildRoundedCenterAndNeighborPoints",
+          "symbol": "_BuildRoundedCenterAndNeighborPoints",
+          "va": "0x20028550",
+          "end_va": "0x2002867b"
+        }
+      ]
     }
   ]
 }

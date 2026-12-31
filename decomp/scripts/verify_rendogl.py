@@ -812,6 +812,7 @@ def addresses(config):
         "_g_aTerrain_clipped_end": 0x20214638,
         "_g_aTerrain_clipped_start": 0x20214644,
         "_g_bTerrain_clip_valid": 0x20214650,
+        "_DAT_20214578": 0x20214578,
         "_g_aSkybox_axis_table": 0x200AB434,
         "_g_aPatch_planes": 0x20440778,
         "_g_aVec3_zero": 0x200EE744,
