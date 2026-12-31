@@ -139,6 +139,27 @@ impl BotRosterEntry {
         self.options.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case(key))
             .map(|(_, v)| v.as_slice())
     }
+
+    /// Formats this roster entry back into the space-delimited spec accepted by [`Self::parse`].
+    pub fn format_spec(&self) -> String {
+        let mut out = String::from_utf8_lossy(&self.logic).into_owned();
+        for (k, v) in &self.options {
+            out.push(' ');
+            out.push_str(&String::from_utf8_lossy(k));
+            out.push('=');
+            out.push_str(&String::from_utf8_lossy(v));
+        }
+        out
+    }
+}
+
+#[test]
+fn bot_roster_entry_format_spec_round_trips() {
+    let raw = b"Baster t=2 s=6 n=Rock Ray";
+    let parsed = BotRosterEntry::parse(raw).expect("parse roster entry");
+    let spec = parsed.format_spec();
+    assert_eq!(spec, "Baster t=2 s=6 n=Rock Ray");
+    assert_eq!(BotRosterEntry::parse(spec.as_bytes()), Some(parsed));
 }
 
 /// Parse brace-delimited records with quoted byte strings and `//` comments.

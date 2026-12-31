@@ -39,6 +39,7 @@ mod types;
 #[cfg(feature = "frontend")]
 mod view_weapon;
 mod weapon_rules;
+pub mod save_state;
 mod world;
 #[cfg(all(test, feature = "frontend"))]
 mod shinemap_audit;
@@ -227,6 +228,15 @@ impl std::ops::DerefMut for LoadedMap {
     #[inline]
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.world
+    }
+}
+
+#[cfg(feature = "frontend")]
+impl LoadedMap {
+    /// Clears all spawned bots and their loaded 3D models.
+    pub fn clear_bots(&mut self) {
+        self.world.bots.clear();
+        self.bot_models.clear();
     }
 }
 

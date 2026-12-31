@@ -133,12 +133,12 @@ impl Sdl3Window {
                 },
                 Err(msg) => self.push_console_line(msg),
             }
-        } else if matches!(verb, "path" | "load" | "save") {
-            // All three original registrations share the empty callback at 0x100041f0.
+        } else if verb == "path" {
+            // Original path registration shares the empty callback at 0x100041f0.
             return;
-        } else if let Some(arg) = cmd_arg("savegame") {
+        } else if let Some(arg) = cmd_arg("savegame").or_else(|| cmd_arg("save")) {
             self.handle_savegame(arg);
-        } else if let Some(arg) = cmd_arg("loadgame") {
+        } else if let Some(arg) = cmd_arg("loadgame").or_else(|| cmd_arg("load")) {
             self.handle_loadgame(arg, engine_state);
         } else if matches!(verb, "zoomon" | "zoomoff") {
             if let Some(sess) = self.game_session.as_mut().filter(|s| s.local_player().health > 0) {

@@ -71,7 +71,7 @@ measure dispatch coverage, not exact equivalence with the DLL.
 
 ### Functional names with native handlers (71)
 
-- [x] `savegame`, `loadgame`: local slot serialization of player state, `CServer.sve`, `CSObjects.map`, `EventHeap.sve`, and `Events.map` (see [SAVEGAME-RE.md](SAVEGAME-RE.md)). Non-player world entities, movers, and pending events remain open.
+- [x] `save`, `savegame`, `load`, `loadgame`: full native slot serialization (`ShineNative.sav`, v1) covering player state, lifts/doors/trains and area portals, rotating brushes, breakables, static and dropped pickups, bots (re-spawned with models and team skins), Domination and CTF objectives, in-flight projectiles, triggers, match timers/outcome, and `CVAR_SAVEGAME` cvars (see [SAVEGAME-RE.md](SAVEGAME-RE.md)). Accepts numeric (`1`), `slot<N>`, `s=<slot>`, or safe named slots, plus `u=<user>`. OG `Shine.exe` compatibility is not required; legacy `CServer.sve` fallback remains if `ShineNative.sav` is absent.
 
 - [x] `weapon`, `weapnext`, `weapprev`: local weapon selection and cycling
   (see below). Network forwarding is still pending.
@@ -97,7 +97,6 @@ Known gaps to address:
 - [ ] `spawn`: implement the server sign-on step. Native currently treats it as `respawn`.
 - [ ] `give`: local items work; original server cheat authorization remains open.
 - [ ] `status`, `name`, `disconnect`: cover server/client reporting, network updates and connection teardown. Native handles local state.
-- [ ] `savegame`, `loadgame`: restore remaining non-player world entities, movers, projectiles, and pending events.
 
 Other handlers to verify against original behavior: `quit`, `version`,
 `noclip`, `kill`, `drop`, `usemedipack`, `record`, `stop`, `play`, `timedemo`.

@@ -7,6 +7,77 @@ use std::fmt::Write as _;
 /// Savegame format version checked by `ServerLoadSaveGameFiles` (`0x10058730`).
 pub const SAVEGAME_VERSION: i32 = 2;
 
+/// Native `ShineNative` full-state save format version.
+pub const NATIVE_SAVE_VERSION: u32 = 1;
+
+/// Filename inside each native save slot directory (`<Save>/<user>/<slot>/ShineNative.sav`).
+pub const NATIVE_SAVE_FILENAME: &str = "ShineNative.sav";
+
+/// Normalizes a native save/load slot name:
+/// - Digits only (e.g. `"1"`) -> `"slot1"`
+/// - Case-insensitive `"slot<digits>"` (e.g. `"SLOT12"`) -> `"slot12"`
+/// - Safe named slot (`[A-Za-z0-9_-]{1,64}`) -> preserved as-is
+/// Rejects path traversal (`/`, `\`, `:`, `.`) and invalid characters.
+fn normalize_native_slot_name(raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim_matches('"').trim();
+    if trimmed.is_empty() {
+        return Err("Save slot name cannot be empty.".to_string());
+    }
+    if trimmed.len() > 64 {
+        return Err(format!("Save slot name '{trimmed}' is too long (max 64 chars)."));
+    }
+    if trimmed.bytes().all(|b| b.is_ascii_digit()) {
+        return Ok(format!("slot{trimmed}"));
+    }
+    if trimmed.len() > 4
+        && trimmed[..4].eq_ignore_ascii_case("slot")
+        && trimmed[4..].bytes().all(|b| b.is_ascii_digit())
+    {
+        return Ok(format!("slot{}", &trimmed[4..]));
+    }
+    if trimmed
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    {
+        return Ok(trimmed.to_string());
+    }
+    Err(format!("Invalid save slot name '{trimmed}'."))
+}
+
+/// Validates a native save user directory name.
+fn validate_native_user_name(raw: &str) -> Result<String, String> {
+    let clean = raw.trim_matches('"').trim();
+    if clean.is_empty()
+        || clean.len() > 64
+        || !clean
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b' ')
+    {
+        return Err(format!("Invalid save user name '{clean}'."));
+    }
+    Ok(clean.to_string())
+}
+
+/// Parses native `save`/`savegame` and `load`/`loadgame` arguments.
+/// Accepts `s=<slot>`, bare `<slot>` (digits, `slot<digits>`, or named slot),
+/// and `u=<user>`. Rejects path traversal and unsafe characters.
+pub fn parse_native_save_args(args: &str) -> Result<(Option<String>, Option<String>), String> {
+    let mut slot = None;
+    let mut user = None;
+    for tok in args.split_whitespace() {
+        if let Some(rest) = tok.strip_prefix("s=").or_else(|| tok.strip_prefix("S=")) {
+            slot = Some(normalize_native_slot_name(rest)?);
+        } else if let Some(rest) = tok.strip_prefix("u=").or_else(|| tok.strip_prefix("U=")) {
+            user = Some(validate_native_user_name(rest)?);
+        } else if slot.is_none() {
+            slot = Some(normalize_native_slot_name(tok)?);
+        } else {
+            return Err(format!("Unexpected argument '{tok}'."));
+        }
+    }
+    Ok((slot, user))
+}
+
 /// Parsed contents of a `slot<N>/CServer.sve` file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SaveGameMeta {
@@ -371,6 +442,30 @@ mod tests {
         assert_eq!(parse_savegame_args("7", true), (Some(7), None));
         assert_eq!(parse_savegame_args("7", false), (None, None));
         assert_eq!(parse_savegame_args("s=2 u=../evil", false), (Some(2), None));
+    }
+
+    #[test]
+    fn native_save_args_normalize_slots_and_reject_traversal() {
+        assert_eq!(parse_native_save_args(""), Ok((None, None)));
+        assert_eq!(parse_native_save_args("1"), Ok((Some("slot1".into()), None)));
+        assert_eq!(parse_native_save_args("slot1"), Ok((Some("slot1".into()), None)));
+        assert_eq!(parse_native_save_args("SLOT12"), Ok((Some("slot12".into()), None)));
+        assert_eq!(
+            parse_native_save_args("s=4 u=Alice"),
+            Ok((Some("slot4".into()), Some("Alice".into())))
+        );
+        assert_eq!(
+            parse_native_save_args("quicksave"),
+            Ok((Some("quicksave".into()), None))
+        );
+        assert_eq!(
+            parse_native_save_args("enter-mid_2"),
+            Ok((Some("enter-mid_2".into()), None))
+        );
+        assert!(parse_native_save_args("s=2 u=../evil").is_err());
+        assert!(parse_native_save_args("../escape").is_err());
+        assert!(parse_native_save_args("a/b").is_err());
+        assert!(parse_native_save_args("slot1 extra").is_err());
     }
 
     #[test]

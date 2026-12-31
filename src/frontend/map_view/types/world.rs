@@ -896,6 +896,16 @@ impl DominationClock {
             self.deadlines[i] = self.elapsed + 2.0 * points.len() as f32 / count as f32;
         }
     }
+
+    pub(in crate::frontend::map_view) fn snapshot(&self) -> [f32; 4] {
+        [self.elapsed, self.next_poll, self.deadlines[0], self.deadlines[1]]
+    }
+
+    pub(in crate::frontend::map_view) fn restore(&mut self, state: [f32; 4]) {
+        self.elapsed = state[0];
+        self.next_poll = state[1];
+        self.deadlines = [state[2], state[3]];
+    }
 }
 
 #[derive(Clone, Debug)]

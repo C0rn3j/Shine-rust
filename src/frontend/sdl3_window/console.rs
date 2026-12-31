@@ -864,7 +864,7 @@ impl Sdl3Window {
         pairs
     }
 
-    pub(super) fn savegame_slot_dir(&self, slot: u32, user: Option<&str>) -> Result<PathBuf, String> {
+    pub(super) fn savegame_slot_dir(&self, slot_name: &str, user: Option<&str>) -> Result<PathBuf, String> {
         let base = native_progress_dir()
             .and_then(|p| p.parent().map(|d| d.join("Save")))
             .ok_or_else(|| "No user data directory.".to_string())?;
@@ -876,138 +876,207 @@ impl Sdl3Window {
                 raw
             }
         });
-        Ok(base.join(user_dir).join(format!("slot{slot}")))
+        Ok(base.join(user_dir).join(slot_name))
     }
 
     pub(super) fn handle_savegame(&mut self, args: &str) {
-        let Some(map_name) = self
-            .restart_source
-            .as_ref()
-            .map(|s| s.name.clone())
-            .filter(|_| self.active_map.is_some())
+        let (Some(loaded), Some(sess)) = (self.active_map.as_ref(), self.game_session.as_ref())
         else {
             self.push_console_line("The server is not active...");
             return;
         };
-        let (slot_opt, user) = crate::engine::savegame::parse_savegame_args(args, false);
-        let slot = slot_opt.unwrap_or(0);
-        let dir = match self.savegame_slot_dir(slot, user.as_deref()) {
+        let map_name = self
+            .restart_source
+            .as_ref()
+            .map(|s| s.name.clone())
+            .unwrap_or_else(|| loaded.world.name.clone());
+        let (slot_opt, user) = match crate::engine::savegame::parse_native_save_args(args) {
+            Ok(parsed) => parsed,
+            Err(e) => {
+                self.push_console_line(format!("save failed: {e}"));
+                return;
+            }
+        };
+        let slot_name = slot_opt
+            .or_else(|| self.last_save_slot.clone())
+            .unwrap_or_else(|| "slot0".to_string());
+        let dir = match self.savegame_slot_dir(&slot_name, user.as_deref()) {
             Ok(d) => d,
             Err(e) => {
                 self.push_console_line(e);
                 return;
             }
         };
-        let match_time = self.game_session.as_ref().map_or(0.0, |s| s.match_state.match_elapsed);
         let cvar_val = |name: &str, default: &str| {
             let k = name.to_ascii_lowercase();
             self.cvar_store.get(&k).map(String::as_str).unwrap_or(default).to_string()
         };
-        let meta = crate::engine::savegame::SaveGameMeta {
-            version: crate::engine::savegame::SAVEGAME_VERSION,
-            sv_rule_profile: cvar_val("sv_RuleProfile", "Custom"),
-            sv_game_type: self.sv_game_type.clone(),
-            sv_rule_task: cvar_val("sv_RuleTask", "None"),
-            sv_rule_task_num: cvar_val("sv_RuleTaskNum", "0").parse::<f32>().unwrap_or(0.0),
+        let ms = &sess.match_state;
+        let header = crate::frontend::map_view::save_state::NativeSaveHeader::from_world_and_match(
+            &loaded.world,
+            ms,
             map_name,
-            area_count: 0,
-            area_connections: Vec::new(),
-            match_time,
-            server_game_time: match_time,
-            interned_strings: Vec::new(),
-            reload_waypoints: false,
-            cvars: self.savegame_cvar_pairs(),
-        };
+            self.sv_game_type.clone(),
+            cvar_val("sv_RuleProfile", "Custom"),
+            cvar_val("sv_RuleTask", "None"),
+            cvar_val("sv_RuleTaskNum", "0").parse::<f32>().unwrap_or(0.0),
+        );
+        let cvars = self.savegame_cvar_pairs();
+        let blocks = crate::frontend::map_view::save_state::export_world_and_match_blocks(
+            &loaded.world,
+            ms,
+            sess.local_player(),
+            self.cam_yaw,
+            self.cam_pitch,
+            &header,
+            &cvars,
+        );
         if let Err(e) = std::fs::create_dir_all(&dir) {
-            self.push_console_line(format!("savegame failed: {e}"));
+            self.push_console_line(format!("save failed: {e}"));
             return;
         }
-        let path = dir.join("CServer.sve");
-        if let Err(e) = std::fs::write(&path, meta.serialize()) {
-            self.push_console_line(format!("savegame failed: {e}"));
-            return;
-        }
-        let heap = crate::engine::savegame::EventHeapMeta::default();
-        if let Err(e) = std::fs::write(dir.join("EventHeap.sve"), heap.serialize()) {
-            self.push_console_line(format!("savegame failed (EventHeap.sve): {e}"));
-            return;
-        }
-        if let Err(e) = std::fs::write(dir.join("Events.map"), "") {
-            self.push_console_line(format!("savegame failed (Events.map): {e}"));
-            return;
-        }
-        let objects = self.build_savegame_object_blocks(&meta.map_name);
+        let save_path = dir.join(crate::engine::savegame::NATIVE_SAVE_FILENAME);
         if let Err(e) = std::fs::write(
-            dir.join("CSObjects.map"),
-            crate::engine::savegame::serialize_object_blocks(&objects),
+            &save_path,
+            crate::engine::savegame::serialize_object_blocks(&blocks),
         ) {
-            self.push_console_line(format!("savegame failed (CSObjects.map): {e}"));
+            self.push_console_line(format!("save failed: {e}"));
             return;
         }
-        self.push_console_line(format!("game saved on the directory {}", dir.display()));
-    }
-
-    fn build_savegame_object_blocks(&self, map_name: &str) -> Vec<crate::engine::savegame::ObjectBlock> {
-        use crate::engine::savegame::ObjectBlock;
-        let mut blocks = Vec::new();
-        blocks.push(ObjectBlock {
-            pairs: vec![
-                ("classname".into(), "worldspawn".into()),
-                ("ObjectType".into(), "0".into()),
-                ("ObjectSubType".into(), "0".into()),
-                ("map".into(), map_name.to_string()),
-            ],
-        });
-        if let Some(sess) = self.game_session.as_ref() {
-            let p = sess.local_player();
-            let owned_mask = p.owned_weapons.iter().enumerate().fold(0u32, |acc, (i, &own)| {
-                acc | (u32::from(own) << i)
-            });
-            let ammo_str = p.ammo.iter().map(i32::to_string).collect::<Vec<_>>().join(" ");
-            blocks.push(ObjectBlock {
-                pairs: vec![
-                    ("classname".into(), "player".into()),
-                    ("ObjectType".into(), "1".into()),
-                    ("ObjectSubType".into(), "0".into()),
-                    ("origin".into(), format!("{} {} {}", p.feet_pos[0], p.feet_pos[1], p.feet_pos[2])),
-                    ("velocity".into(), format!("{} {} {}", p.velocity[0], p.velocity[1], p.velocity[2])),
-                    ("angles".into(), format!("{} {}", self.cam_yaw, self.cam_pitch)),
-                    ("health".into(), p.health.to_string()),
-                    ("armor".into(), p.armor.to_string()),
-                    ("frags".into(), p.frags.to_string()),
-                    ("deaths".into(), p.deaths.to_string()),
-                    ("active_weapon".into(), p.active_weapon.to_string()),
-                    ("owned_weapons".into(), owned_mask.to_string()),
-                    ("ammo".into(), ammo_str),
-                    ("medipacks".into(), p.medipacks.to_string()),
-                    ("god".into(), i32::from(p.god).to_string()),
-                    ("noclip".into(), i32::from(p.noclip).to_string()),
-                    ("notarget".into(), i32::from(p.notarget).to_string()),
-                    ("fly".into(), i32::from(p.fly).to_string()),
-                ],
-            });
-        }
-        blocks
+        self.last_save_slot = Some(slot_name.clone());
+        self.push_console_line(format!("Saved game to {slot_name} ({})", dir.display()));
     }
 
     pub(super) fn handle_loadgame(&mut self, args: &str, engine_state: &mut EngineFrameState) {
-        let (slot_opt, user) = crate::engine::savegame::parse_savegame_args(args, true);
-        let Some(slot) = slot_opt else {
-            self.push_console_line("Usage: loadgame <slot|s=slot> [u=user]");
-            return;
+        let (slot_opt, user) = match crate::engine::savegame::parse_native_save_args(args) {
+            Ok(parsed) => parsed,
+            Err(e) => {
+                self.push_console_line(format!("load failed: {e}"));
+                return;
+            }
         };
-        let dir = match self.savegame_slot_dir(slot, user.as_deref()) {
+        let slot_name = slot_opt
+            .or_else(|| self.last_save_slot.clone())
+            .unwrap_or_else(|| "slot0".to_string());
+        let dir = match self.savegame_slot_dir(&slot_name, user.as_deref()) {
             Ok(d) => d,
             Err(e) => {
                 self.push_console_line(e);
                 return;
             }
         };
+        let native_path = dir.join(crate::engine::savegame::NATIVE_SAVE_FILENAME);
+        if native_path.is_file() {
+            let text = match std::fs::read_to_string(&native_path) {
+                Ok(t) => t,
+                Err(e) => {
+                    self.push_console_line(format!("load failed ({}): {e}", native_path.display()));
+                    return;
+                }
+            };
+            let blocks = match crate::engine::savegame::parse_object_blocks(&text) {
+                Ok(b) => b,
+                Err(e) => {
+                    self.push_console_line(format!("load failed: {e}"));
+                    return;
+                }
+            };
+            let (header, cvars) = match crate::frontend::map_view::save_state::parse_native_header(&blocks) {
+                Ok(h) => h,
+                Err(e) => {
+                    self.push_console_line(format!("load failed: {e}"));
+                    return;
+                }
+            };
+            self.cvar_store.insert("sv_ruleprofile".into(), header.sv_rule_profile.clone());
+            self.sv_game_type = header.sv_game_type.clone();
+            self.cvar_store.insert("sv_ruletask".into(), header.sv_rule_task.clone());
+            self.cvar_store.insert("sv_ruletasknum".into(), format!("{:.0}", header.sv_rule_task_num));
+            for (name, val) in &cvars {
+                self.apply_savegame_cvar(name, val);
+            }
+            self.load_map(&header.map_name, header.mission_index, engine_state);
+            if self.active_map.is_none() || self.game_session.is_none() {
+                self.push_console_line(format!("load failed: could not load map '{}'", header.map_name));
+                return;
+            }
+            let roster = crate::frontend::map_view::save_state::extract_bot_roster(&blocks);
+            let team_game = is_team_game(&header.task_type);
+            let tex_dirs = self.active_texture_dirs();
+            let world_tex_opts = TextureUploadOptions {
+                half_resolution: !self.advanced_graphics.texture_quality_high,
+                generate_mipmaps: true,
+                simple_mipmaps: !self.advanced_graphics.mipmap_quality_high,
+                compressed: self.advanced_graphics.compressed_textures,
+            };
+            let layers = self.active_data_layers.clone();
+            let mut extra_textures = Vec::new();
+            if let Some(loaded) = self.active_map.as_mut() {
+                if roster.is_empty() {
+                    loaded.clear_bots();
+                } else if let Some(ref layers) = layers {
+                    let warnings = loaded.spawn_bot_previews_with_layers(
+                        layers,
+                        &roster,
+                        team_game,
+                        |tex_name| {
+                            let tex = upload_rgba_texture_from_dirs(&tex_dirs, tex_name, true, world_tex_opts)?;
+                            extra_textures.push((tex.id, tex_name.to_vec(), false));
+                            Some(tex.id)
+                        },
+                    );
+                    for w in warnings {
+                        self.push_console_line(w);
+                    }
+                }
+            }
+            self.active_map_textures.extend(extra_textures);
+            let apply_res = {
+                let loaded = self.active_map.as_mut().unwrap();
+                let sess = self.game_session.as_mut().unwrap();
+                crate::frontend::map_view::save_state::apply_world_and_match_blocks(
+                    &mut loaded.world,
+                    &mut sess.match_state,
+                    sess.local_player_id,
+                    &blocks,
+                )
+            };
+            let cam_angles = match apply_res {
+                Ok(a) => a,
+                Err(e) => {
+                    self.push_console_line(format!("load failed: {e}"));
+                    return;
+                }
+            };
+            if let Some(sess) = self.game_session.as_ref() {
+                let p = sess.local_player();
+                let eye_h = if p.crouching {
+                    crate::frontend::map_view::PLAYER_EYE_HEIGHT * 0.6
+                } else {
+                    crate::frontend::map_view::PLAYER_EYE_HEIGHT
+                };
+                self.cam_pos = [p.feet_pos[0], p.feet_pos[1], p.feet_pos[2] + eye_h];
+                if let Some((y, pt)) = cam_angles {
+                    self.cam_yaw = y;
+                    self.cam_pitch = pt;
+                }
+            }
+            self.console_open = false;
+            self.welcome_open = false;
+            self.keys_held.clear();
+            self.input_accumulator.clear();
+            self.set_relative_mouse(true);
+            self.last_save_slot = Some(slot_name.clone());
+            self.push_console_line(format!("Loaded game from {slot_name} ({})", dir.display()));
+            return;
+        }
+
+        // Legacy OG CServer.sve fallback if present in slot directory
         let path = dir.join("CServer.sve");
         let text = match std::fs::read_to_string(&path) {
             Ok(t) => t,
-            Err(e) => {
-                self.push_console_line(format!("loadgame failed ({}): {e}", path.display()));
+            Err(_) => {
+                self.push_console_line(format!("load failed: save slot '{slot_name}' not found"));
                 return;
             }
         };
