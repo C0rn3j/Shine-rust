@@ -13,9 +13,25 @@
 //!
 //! Opt out with `SHINE_FIX_VIDEO_BLINK=0`.
 
+use std::ptr;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicUsize, Ordering};
 
-use super::{Handle, install_call_hook, log, replacement_enabled};
+use super::{
+    FlushInstructionCache, GetCurrentProcess, GetLastError, Handle, VirtualProtect,
+    install_call_hook, log, replacement_enabled, verify_engine,
+};
+
+// WndProc case WM_KILLFOCUS (8):
+//   101311e2: 6a 07                push 7               ; SW_SHOWMINNOACTIVE
+//   101311e4: 50                   push eax             ; ghWnd
+//   101311e5: ff 15 74 62 15 10    call [ShowWindow]
+// NOPing this prevents Wine/Wayland spurious WM_KILLFOCUS from minimizing the
+// fullscreen window and triggering RendOGL's ChangeDisplaySettings/re-init loop.
+const RVA_WM_KILLFOCUS_SHOW_WINDOW: usize = 0x1311e2;
+const EXPECTED_WM_KILLFOCUS_SHOW_WINDOW: [u8; 9] = [
+    0x6a, 0x07, 0x50, 0xff, 0x15, 0x74, 0x62, 0x15, 0x10,
+];
+const PATCH_WM_KILLFOCUS_SHOW_WINDOW: [u8; 9] = [0x90; 9];
 
 const RVA_VIDEO_APPLY_MODE_CALL: usize = 0x13d8d9;
 const EXPECTED_VIDEO_APPLY_MODE_CALL: [u8; 5] = [0xe8, 0x62, 0x03, 0x00, 0x00];
@@ -142,12 +158,49 @@ unsafe extern "C" fn video_apply_mode_hook() {
     LAST_DEPTH.store(d, Ordering::Relaxed);
 }
 
+unsafe fn patch_wm_killfocus_minimize(engine: Handle) {
+    if let Err(err) = verify_engine(engine) {
+        log(&format!("video_fix: WM_KILLFOCUS minimize patch skipped: {err}"));
+        return;
+    }
+    let site = (engine as usize + RVA_WM_KILLFOCUS_SHOW_WINDOW) as *mut u8;
+    if std::slice::from_raw_parts(site, EXPECTED_WM_KILLFOCUS_SHOW_WINDOW.len())
+        != EXPECTED_WM_KILLFOCUS_SHOW_WINDOW
+    {
+        log("video_fix: WM_KILLFOCUS bytes differ from baseline; skipping patch");
+        return;
+    }
+    let mut old = 0;
+    if VirtualProtect(site.cast(), PATCH_WM_KILLFOCUS_SHOW_WINDOW.len(), 0x40, &mut old) == 0 {
+        log(&format!("video_fix: VirtualProtect failed on WM_KILLFOCUS: {}", GetLastError()));
+        return;
+    }
+    ptr::copy_nonoverlapping(
+        PATCH_WM_KILLFOCUS_SHOW_WINDOW.as_ptr(),
+        site,
+        PATCH_WM_KILLFOCUS_SHOW_WINDOW.len(),
+    );
+    let mut ignored = 0;
+    if VirtualProtect(site.cast(), PATCH_WM_KILLFOCUS_SHOW_WINDOW.len(), old, &mut ignored) == 0
+        || FlushInstructionCache(
+            GetCurrentProcess(),
+            site.cast(),
+            PATCH_WM_KILLFOCUS_SHOW_WINDOW.len(),
+        ) == 0
+    {
+        log("fatal: video_fix failed to restore protection/flush cache on WM_KILLFOCUS");
+        std::process::exit(1);
+    }
+    log("video_fix: WM_KILLFOCUS fullscreen minimize patch installed (RVA=0x1311e2)");
+}
+
 pub(super) unsafe fn install(engine: Handle) {
     if !replacement_enabled("SHINE_FIX_VIDEO_BLINK") {
         log("video_fix disabled (SHINE_FIX_VIDEO_BLINK=0)");
         return;
     }
     ENGINE_BASE.store(engine as usize, Ordering::Relaxed);
+    patch_wm_killfocus_minimize(engine);
     if let Err(err) = install_call_hook(
         engine,
         RVA_VIDEO_APPLY_MODE_CALL,
