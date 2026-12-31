@@ -194,6 +194,24 @@
       "primary": false,
       "baseline_diffs": 305,
       "notes": "419/440B (-21B, 30.7%); Spencer Thomas inv_cmap blueloop (__cdecl, 1 stack arg); reuses restart parameter as detect flag"
+    },
+    {
+      "source": "poly_blend_sprite_wip.cpp",
+      "name": "OGLPolyBlendRenderElement::ComputeSpritePositionAndColor",
+      "va": "0x2002f6d0",
+      "end_va": "0x2002f94d",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "symbol": "?ComputeSpritePositionAndColor@OGLPolyBlendSprite@@QAEHPAUOGLSceneObject@@PAMAAUOGLCF@@@Z",
+      "primary": true,
+      "baseline_diffs": 328,
+      "notes": "637/637B (+0B, 48.5%); +0x00..+0xb6 byte-identical using default-copy 16B OGLCF struct; remaining diffs are r/g/b/a spill order and rgb_style/alpha_style if vs switch"
     }
   ]
 }
