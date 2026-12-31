@@ -212,6 +212,25 @@
       "primary": true,
       "baseline_diffs": 328,
       "notes": "637/637B (+0B, 48.5%); +0x00..+0xb6 byte-identical using default-copy 16B OGLCF struct; remaining diffs are r/g/b/a spill order and rgb_style/alpha_style if vs switch"
+    },
+    {
+      "source": "portal_leading_wip.cpp",
+      "name": "ProcessLeadingPortalSurfaces",
+      "va": "0x2004b3a0",
+      "end_va": "0x2004b635",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "symbol": "?ProcessLeadingPortalSurfaces@OGLLeadPortalRenderer@@QAEHPAUOGLLeadSortedSurface@@H@Z",
+      "primary": true,
+      "baseline_diffs": 508,
+      "notes": "656/661B (-5B, 23.1%); original keeps this in edx (spilled [ebp-0x14]) with eax as zero reg and n in ebx; ours puts this in esi. Variable-order variants (i/n/group_count inside/outside try) produce identical code. Calls GroupRenderSurfacesByKeyAndEntity with ecx=this (member alias needed in verify)."
     }
   ]
 }
