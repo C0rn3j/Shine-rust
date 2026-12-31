@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "612ee8fac84eca761fdec71fbbb2d160af5ce48b",
+  "revision": "7a19b956b1beabbd9b8866543e05a5474f26f257",
   "targets": [
     {
       "name": "RendOGL",
@@ -21725,6 +21725,32 @@
               "raw_matched_bytes": 328,
               "masked_matched_bytes": 460,
               "reloc_bytes": 136,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/portal_render.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::RenderPortalViewAndSurfaces",
+              "va": "0x20075380",
+              "end_va": "0x2007557e",
+              "orig_bytes": 510,
+              "comp_bytes": 510,
+              "raw_matched_bytes": 432,
+              "masked_matched_bytes": 510,
+              "reloc_bytes": 96,
               "exact": true,
               "status": "match"
             }

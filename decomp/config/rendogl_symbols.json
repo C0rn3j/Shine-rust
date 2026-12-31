@@ -12383,6 +12383,26 @@
           "end_va": "0x20073cdc"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/portal_render.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLRenderer::RenderPortalViewAndSurfaces",
+          "symbol": "?RenderPortalViewAndSurfaces@OGLPortalRenderer@@QAEHPAUOGLPortalGroup@@PAUOGLViewState@@@Z",
+          "va": "0x20075380",
+          "end_va": "0x2007557e"
+        }
+      ]
     }
   ]
 }
