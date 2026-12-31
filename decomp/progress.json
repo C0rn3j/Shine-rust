@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "94576b35a4ba169d485adda0f109b0309c3e5b62",
+  "revision": "8875955b7bf73fe4a60b433282bac54ef13ece9b",
   "targets": [
     {
       "name": "RendOGL",
@@ -21959,6 +21959,33 @@
               "raw_matched_bytes": 468,
               "masked_matched_bytes": 602,
               "reloc_bytes": 152,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/poly_blend_params.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLPolyBlendRenderElement::ParseSpriteEffectorParameters",
+              "va": "0x20030d20",
+              "end_va": "0x20030fd0",
+              "orig_bytes": 688,
+              "comp_bytes": 688,
+              "raw_matched_bytes": 522,
+              "masked_matched_bytes": 688,
+              "reloc_bytes": 184,
               "exact": true,
               "status": "match"
             }
