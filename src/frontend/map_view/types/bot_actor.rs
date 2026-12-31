@@ -161,6 +161,8 @@ pub(in crate::frontend::map_view) struct BotAiRuntimeState {
     pub(in crate::frontend::map_view) spawn_waypoint_initialized: bool,
     /// Launch edge position from OG `FindBotJumpPathToTarget` (`0x100e0500`, `CHANGE_BY_POINT_AND_JUMP`).
     pub(in crate::frontend::map_view) nav_jump_point: Option<[f32; 3]>,
+    /// Drop-off edge coordinate for an active `CHANGE_BY_POINT_AND_FLY` nav path.
+    pub(in crate::frontend::map_view) nav_fly_point: Option<[f32; 3]>,
     /// Seconds spent waiting motionless on a stopped lift (`ideal_bot_step_wip.cpp:301` 3.0s abort).
     pub(in crate::frontend::map_view) lift_wait_time: f32,
     /// 10 Hz timer for OG `UpdateBotAimAndMovementVectors` (`mfStayIfAheadHole`).

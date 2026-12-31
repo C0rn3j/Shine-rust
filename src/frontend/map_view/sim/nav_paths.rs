@@ -992,6 +992,7 @@ pub(crate) fn find_og_ledge_drop_path(
         },
         los_clear,
     )
+    .0
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1011,11 +1012,11 @@ pub(crate) fn find_og_ledge_drop_path_with_mode(
     fast_rand_idx: &mut u8,
     mover_allows_link: &dyn Fn(&crate::engine::bot_logic::PatrolPoint, i32, f32) -> bool,
     mut los_clear: impl FnMut([f32; 3], [f32; 3]) -> bool,
-) -> Vec<[f32; 3]> {
+) -> (Vec<[f32; 3]>, Option<[f32; 3]>) {
     use std::collections::{HashSet, VecDeque};
 
     if graph.is_empty() {
-        return Vec::new();
+        return (Vec::new(), None);
     }
     let dist_sq = |a: [f32; 3], b: [f32; 3]| {
         (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
@@ -1040,7 +1041,7 @@ pub(crate) fn find_og_ledge_drop_path_with_mode(
         .map(|(i, _)| i)
         .unwrap();
     if start_idx == goal_idx {
-        return Vec::new();
+        return (Vec::new(), None);
     }
     let goal_orig = graph[goal_idx].origin;
 
@@ -1089,7 +1090,7 @@ pub(crate) fn find_og_ledge_drop_path_with_mode(
         })
         .collect();
     if candidates.is_empty() {
-        return Vec::new();
+        return (Vec::new(), None);
     }
     candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
 
@@ -1190,7 +1191,7 @@ pub(crate) fn find_og_ledge_drop_path_with_mode(
         break;
     }
     let Some((ledge_idx, approach, drop_pt)) = chosen else {
-        return Vec::new();
+        return (Vec::new(), None);
     };
 
     // Step 3 (`0x100daad0:434-606` + `ScanNearbyNavigationTargets` `0x101036e0`).
@@ -1379,12 +1380,12 @@ pub(crate) fn find_og_ledge_drop_path_with_mode(
                 out.extend(approach.iter().map(|&idx| graph[idx].origin));
                 out.push(drop_pt);
                 out.extend(landing_to_goal);
-                return out;
+                return (out, Some(drop_pt));
             }
         }
     }
 
-    Vec::new()
+    (Vec::new(), None)
 }
 
 /// Exact OG `CalculateBotJumpHeightMargin` (`0x100e0b70`): vertical clearance margin at XY arrival.

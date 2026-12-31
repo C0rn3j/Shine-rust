@@ -345,7 +345,7 @@ impl MapWorld {
             if need_repath && !self.bot_patrol_graph.is_empty() {
                 let mut fr = self.fast_rand_idx;
                 let vis = bot.visible_wp_cache.hops.clone();
-                let (path, jump_pt) = self.compute_bot_nav_path(
+                let (path, jump_pt, fly_pt) = self.compute_bot_nav_path(
                     index,
                     bot.feet,
                     bot.health,
@@ -359,6 +359,7 @@ impl MapWorld {
                 bot.nav_path_cursor = 0;
                 bot.nav_path_target = Some(target_pt);
                 bot.ai.nav_jump_point = jump_pt;
+                bot.ai.nav_fly_point = fly_pt;
             }
             let steer = bot
                 .active_nav_path
@@ -1048,6 +1049,7 @@ impl MapWorld {
                             bot.nav_path_cursor = 0;
                             bot.nav_path_target = None;
                             bot.ai.nav_jump_point = None;
+                            bot.ai.nav_fly_point = None;
                             bot.patrol_target = None;
                             bot_pitch = 45.0;
                         }
@@ -1144,6 +1146,71 @@ impl MapWorld {
                 }
                 bot_jump = true;
                 jump_launch = true;
+            }
+            // Exact OG `StepBotNavigationPath` `case Fly:` (`ideal_bot_step_wip.cpp:192-265`):
+            // when approaching a `CHANGE_BY_POINT_AND_FLY` ledge-drop edge over open air,
+            // blend horizontal takeoff speed toward `((d_xy - 32).max(32) / sqrt(2*fall/g)).min(max_speed)`.
+            if bot.on_ground
+                && !on_ladder_now
+                && bot.water_level == 0
+                && let Some(fp) = bot.ai.nav_fly_point
+                && bot.nav_path_cursor + 1 < bot.active_nav_path.len()
+                && bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
+                    (wp[0] - fp[0]).hypot(wp[1] - fp[1]) < 8.0 && (wp[2] - fp[2]).abs() < 8.0
+                })
+            {
+                let fdx = fp[0] - bot.feet[0];
+                let fdy = fp[1] - bot.feet[1];
+                let flen = fdx.hypot(fdy);
+                let dir_xy = if flen > 1e-4 { [fdx / flen, fdy / flen] } else { [0.0, 0.0] };
+                let probe_start = [
+                    fp[0] + dir_xy[0] * 40.0,
+                    fp[1] + dir_xy[1] * 40.0,
+                    fp[2] + 10.0,
+                ];
+                let probe_end = [probe_start[0], probe_start[1], probe_start[2] - 86.0];
+                let open_drop = self
+                    .trace_world_box(
+                        probe_start,
+                        probe_end,
+                        [-15.5, -15.5, 0.5],
+                        [15.5, 15.5, 63.5],
+                    )
+                    .is_ok_and(|h| !h.start_solid && !h.all_solid && h.fraction >= 1.0);
+                if open_drop {
+                    let next_wp =
+                        self.live_waypoint_position(bot.active_nav_path[bot.nav_path_cursor + 1]);
+                    let fall = fp[2] - next_wp[2];
+                    if fall > 1.0 {
+                        let d_xy = (next_wp[0] - fp[0]).hypot(next_wp[1] - fp[1]);
+                        let dist = (d_xy - 32.0).max(32.0);
+                        let time = ((fall + fall) / self.gravity.max(1.0)).sqrt();
+                        let target_speed = (dist / time).min(self.movement.max_speed);
+                        let cur_speed = (bot.velocity[0] * bot.velocity[0]
+                            + bot.velocity[1] * bot.velocity[1]
+                            + bot.velocity[2] * bot.velocity[2])
+                            .sqrt();
+                        let stepped_speed = if cur_speed > target_speed {
+                            (cur_speed - 120.0).max(target_speed)
+                        } else {
+                            (cur_speed + 120.0).min(target_speed)
+                        };
+                        let vdir = if cur_speed > 1e-4 {
+                            [
+                                bot.velocity[0] / cur_speed,
+                                bot.velocity[1] / cur_speed,
+                                bot.velocity[2] / cur_speed,
+                            ]
+                        } else if d_xy > 1e-4 {
+                            [(next_wp[0] - fp[0]) / d_xy, (next_wp[1] - fp[1]) / d_xy, 0.0]
+                        } else {
+                            [0.0; 3]
+                        };
+                        for i in 0..3 {
+                            bot.velocity[i] = 0.5 * (bot.velocity[i] + vdir[i] * stepped_speed);
+                        }
+                    }
+                }
             }
             if bot.on_ground
                 && !on_ladder_now
@@ -1315,6 +1382,7 @@ impl MapWorld {
                     bot.nav_path_cursor = 0;
                     bot.nav_path_target = None;
                     bot.ai.nav_jump_point = None;
+                    bot.ai.nav_fly_point = None;
                     bot_jump = true;
                 }
             }

@@ -160,6 +160,12 @@ impl MapWorld {
         }
     }
 
+    fn is_fly_point(bot: &BotActor, wp: [f32; 3]) -> bool {
+        bot.ai.nav_fly_point.is_some_and(|fp| {
+            (wp[0] - fp[0]).hypot(wp[1] - fp[1]) < 8.0 && (wp[2] - fp[2]).abs() < 8.0
+        })
+    }
+
     pub(in crate::frontend::map_view) fn advance_nav_path_cursor(&self, bot: &mut BotActor) {
         if bot.on_ground
             && bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
@@ -172,6 +178,7 @@ impl MapWorld {
             bot.nav_path_cursor = 0;
             bot.nav_path_target = None;
             bot.ai.nav_jump_point = None;
+            bot.ai.nav_fly_point = None;
             return;
         }
         while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
@@ -192,7 +199,8 @@ impl MapWorld {
             // Exact OG `HasBotReachedPathDescriptor` (`0x100d6fd0:149-163`): for downward
             // `CHANGE_BY_POINT_AND_FLY` ledge-drop descriptors, advance only once airborne
             // (or already past halfway / at landing floor height).
-            let is_drop_edge = !wp_on_lift && next_wp[2] < wp[2] - 96.0;
+            let is_fly_wp = Self::is_fly_point(bot, wp);
+            let is_drop_edge = is_fly_wp || (!wp_on_lift && next_wp[2] < wp[2] - 96.0);
             let is_jump_wp = bot.ai.nav_jump_point.is_some_and(|jp| {
                 (wp[0] - jp[0]).hypot(wp[1] - jp[1]) < 8.0 && (wp[2] - jp[2]).abs() < 8.0
             });
@@ -270,7 +278,8 @@ impl MapWorld {
         }
         if bot.ai.nav_jump_point.is_some_and(|jp| {
             (wp[0] - jp[0]).hypot(wp[1] - jp[1]) < 8.0 && (wp[2] - jp[2]).abs() < 8.0
-        }) {
+        }) || Self::is_fly_point(bot, wp)
+        {
             return;
         }
         // Intentional ledge drop (land only).
@@ -478,7 +487,7 @@ impl MapWorld {
         })
     }
 
-    pub(super) fn select_bot_nav_8way_wish(
+    pub(in crate::frontend::map_view) fn select_bot_nav_8way_wish(
         &self,
         bot: &BotActor,
         desired: [f32; 2],
@@ -490,7 +499,7 @@ impl MapWorld {
             .active_nav_path
             .get(bot.nav_path_cursor)
             .zip(bot.active_nav_path.get(bot.nav_path_cursor + 1))
-            .is_some_and(|(&wp, &next_wp)| next_wp[2] < wp[2] - 96.0);
+            .is_some_and(|(&wp, &next_wp)| Self::is_fly_point(bot, wp) || next_wp[2] < wp[2] - 96.0);
         let enable_step_probe = bot.on_ground
             && bot.stuck_time < 0.75
             && !on_ladder
@@ -592,7 +601,7 @@ impl MapWorld {
 
     /// Matches OG `CIdealWorld::UpdateBotAimAndMovementVectors` (`mfStayIfAheadHole`,
     /// `ideal_bot_steering.cpp:144-252`): called at 10 Hz when grounded out of water.
-    pub(super) fn apply_og_stay_if_ahead_hole(
+    pub(in crate::frontend::map_view) fn apply_og_stay_if_ahead_hole(
         &self,
         bot: &mut BotActor,
         active_wp: [f32; 3],
@@ -603,6 +612,7 @@ impl MapWorld {
             || bot.water_level > 0
             || on_ladder_now
             || bot.ai.nav_jump_point.is_some()
+            || Self::is_fly_point(bot, active_wp)
             || self.waypoint_on_lift(bot.feet)
             || active_wp[2] < bot.feet[2] - 48.0
         {
@@ -612,7 +622,7 @@ impl MapWorld {
             .active_nav_path
             .get(bot.nav_path_cursor)
             .zip(bot.active_nav_path.get(bot.nav_path_cursor + 1))
-            .is_some_and(|(&wp, &next_wp)| next_wp[2] < wp[2] - 96.0);
+            .is_some_and(|(&wp, &next_wp)| Self::is_fly_point(bot, wp) || next_wp[2] < wp[2] - 96.0);
         if next_is_drop {
             return;
         }
@@ -677,7 +687,7 @@ impl MapWorld {
         let is_jump_pt = |p: [f32; 3]| {
             bot.ai.nav_jump_point.is_some_and(|jp| {
                 (p[0] - jp[0]).hypot(p[1] - jp[1]) < 8.0 && (p[2] - jp[2]).abs() < 8.0
-            })
+            }) || Self::is_fly_point(bot, p)
         };
         let same_floor = |p: [f32; 3]| (p[2] - bot.feet[2]).abs() < 64.0;
         let mut safe_limit = bot.nav_path_cursor;
@@ -831,7 +841,7 @@ impl MapWorld {
         visible_hops: &std::collections::HashMap<usize, u8>,
         target_point: [f32; 3],
         fast_rand_idx: &mut u8,
-    ) -> (Vec<[f32; 3]>, Option<[f32; 3]>) {
+    ) -> (Vec<[f32; 3]>, Option<[f32; 3]>, Option<[f32; 3]>) {
         let mode = NavPathMode::from_env();
         let mut seed = (bot_idx as u32).wrapping_mul(0x9e37_79b9)
             ^ self.rotator_time.to_bits()
@@ -915,7 +925,7 @@ impl MapWorld {
             };
             // Exact OG `UpdateBotIdealNavigationAndCombat` (`0x100cb570:404-411`).
             if need_drop {
-                let drop_path = find_og_ledge_drop_path_with_mode(
+                let (drop_path, fly_pt) = find_og_ledge_drop_path_with_mode(
                     &self.bot_patrol_graph,
                     visible_hops,
                     bot_feet,
@@ -936,7 +946,7 @@ impl MapWorld {
                     },
                 );
                 if !drop_path.is_empty() && (path.is_empty() || drop_path.len() < path.len()) {
-                    return (drop_path, None);
+                    return (drop_path, None, fly_pt);
                 }
             }
             // Exact OG `UpdateBotIdealNavigationAndCombat` (`0x100cb570:481-514`):
@@ -961,11 +971,11 @@ impl MapWorld {
                     },
                 );
                 if !jump_path.is_empty() {
-                    return (jump_path, jump_pt);
+                    return (jump_path, jump_pt, None);
                 }
             }
         }
-        (path, None)
+        (path, None, None)
     }
 
     /// Exact OG `IsBotAirborneOrFalling` (`0x100da6c0`) ground-probe check.

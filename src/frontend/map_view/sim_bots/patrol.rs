@@ -202,7 +202,7 @@ impl MapWorld {
                     });
                     if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
                         let mut fr = self.fast_rand_idx;
-                        let (path, jump_pt) = self.compute_bot_nav_path(
+                        let (path, jump_pt, fly_pt) = self.compute_bot_nav_path(
                             index,
                             bot.feet,
                             bot.health,
@@ -216,12 +216,13 @@ impl MapWorld {
                         bot.nav_path_cursor = 0;
                         bot.nav_path_target = Some(target_point);
                         bot.ai.nav_jump_point = jump_pt;
+                        bot.ai.nav_fly_point = fly_pt;
                         crate::engine::bot_logic::slim_polish_trigger_hurt_detour(
                             &self.bot_patrol_graph,
                             &mut bot.active_nav_path,
                             bot.nav_path_cursor,
                         );
-                        if bot.ai.nav_jump_point.is_none() {
+                        if bot.ai.nav_jump_point.is_none() && bot.ai.nav_fly_point.is_none() {
                             let p_skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
                                 .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
                             let p_qual = bot.ideal_profile.polish_quality_for_skill(p_skill);
@@ -388,6 +389,7 @@ impl MapWorld {
                     bot.nav_path_cursor = 0;
                     bot.nav_path_target = None;
                     bot.ai.nav_jump_point = None;
+                    bot.ai.nav_fly_point = None;
                     // Exact OG `S_Walk` emission (`0x100b7c90:117`, `0x1007b350:106`,
                     // `0x10081800:98`): only `OB_FindItem` emits `S_Walk` on its `4.0s` think
                     // cadence. And `AICallback_CTF_R_BaseDefender` (`0x10096c60:74-91`) applies
@@ -586,6 +588,7 @@ impl MapWorld {
                     bot.nav_path_cursor = 0;
                     bot.nav_path_target = None;
                     bot.ai.nav_jump_point = None;
+                    bot.ai.nav_fly_point = None;
                     }
                 }
                 if walk_active {
@@ -598,7 +601,7 @@ impl MapWorld {
                 });
                 if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
                     let mut fr = self.fast_rand_idx;
-                    let (path, jump_pt) = self.compute_bot_nav_path(
+                    let (path, jump_pt, fly_pt) = self.compute_bot_nav_path(
                         index,
                         bot.feet,
                         bot.health,
@@ -626,6 +629,7 @@ impl MapWorld {
                         bot.nav_path_cursor = 0;
                         bot.nav_path_target = None;
                         bot.ai.nav_jump_point = None;
+                        bot.ai.nav_fly_point = None;
                         bot.patrol_target = None;
                         bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
                     } else {
@@ -633,12 +637,13 @@ impl MapWorld {
                         bot.nav_path_cursor = 0;
                         bot.nav_path_target = Some(target_point);
                         bot.ai.nav_jump_point = jump_pt;
+                        bot.ai.nav_fly_point = fly_pt;
                         crate::engine::bot_logic::slim_polish_trigger_hurt_detour(
                             &self.bot_patrol_graph,
                             &mut bot.active_nav_path,
                             bot.nav_path_cursor,
                         );
-                        if bot.ai.nav_jump_point.is_none() {
+                        if bot.ai.nav_jump_point.is_none() && bot.ai.nav_fly_point.is_none() {
                             let p_skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
                                 .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
                             let p_qual = bot.ideal_profile.polish_quality_for_skill(p_skill);

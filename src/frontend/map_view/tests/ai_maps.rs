@@ -1175,7 +1175,7 @@ fn og_ledge_drop_path_escapes_enter_megahealth_platform() {
     assert_eq!(map.bot_patrol_graph.len(), 551);
     let vis = std::collections::HashMap::new();
     let mut fr = 0u8;
-    let (path, _) = map.compute_bot_nav_path(
+    let (path, _, _) = map.compute_bot_nav_path(
         0,
         [184.4, -422.5, 264.0],
         200,
@@ -2255,7 +2255,7 @@ fn requiem_bsod_retracted_bridge_is_not_traversed_and_live_func_door_up_blocks_l
     // Even if a bot queries a path while `bsod` is retracted (Bottom), it must route south.
     let mut fr = 0u8;
     let vis = std::collections::HashMap::new();
-    let (path, _jp) = map.compute_bot_nav_path(
+    let (path, _jp, _fp) = map.compute_bot_nav_path(
         0,
         [240.0, 1488.0, -128.0],
         100,
@@ -2852,5 +2852,48 @@ fn og_swimming_blocked_trace_inserts_env_portal_around_guards_pier() {
     assert_eq!(
         bot.nav_path_cursor, 1,
         "expected swimming bot to advance past water floor node #178 (poi_type=6) to ladder #805"
+    );
+}
+
+#[test]
+fn og_ledge_drop_fly_point_disables_step_probe_and_clears_tmm_dom_gap() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+        return;
+    };
+    let data = std::path::Path::new(&data);
+    let mut map = load_slv_map("tmm_dom", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 n=LR300").unwrap(),
+    ];
+    map.spawn_bot_previews(data, &roster, false, |_| None);
+    let mut bot = map.bots.remove(0);
+    let fp = [-179.0, 352.0, -98.0];
+    let landing = [-262.0, 213.7, -175.9];
+    bot.feet = [-175.1, 386.4, -111.9];
+    bot.yaw = -95.0;
+    bot.velocity = [0.0, -240.0, 0.0];
+    bot.on_ground = true;
+    bot.water_level = 0;
+    bot.active_nav_path = vec![fp, landing];
+    bot.nav_path_cursor = 0;
+    bot.nav_path_target = Some(landing);
+    bot.ai.nav_fly_point = Some(fp);
+
+    let dx = fp[0] - bot.feet[0];
+    let dy = fp[1] - bot.feet[1];
+    let dlen = dx.hypot(dy);
+    let desired = [dx / dlen, dy / dlen];
+    let wish = map.select_bot_nav_8way_wish(&bot, desired, fp);
+    assert!(
+        wish[0] * desired[0] + wish[1] * desired[1] > 0.5,
+        "expected non-zero wish toward CHANGE_BY_POINT_AND_FLY edge {fp:?}, got {wish:?}"
+    );
+
+    let orig_vel = bot.velocity;
+    bot.partial_ground = true;
+    map.apply_og_stay_if_ahead_hole(&mut bot, fp, false);
+    assert_eq!(
+        bot.velocity, orig_vel,
+        "mfStayIfAheadHole must not brake velocity when nav_fly_point is active"
     );
 }
