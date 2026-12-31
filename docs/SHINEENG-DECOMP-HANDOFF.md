@@ -75,7 +75,7 @@ Ordered by proximity to exact match (verified live via `try_match.py --wip --che
 | 2 | `AICallback_RL_Deviation_Think` | `0x100ab380..0x100abf7c` (3,068 B) | **10** (99.7%) | `ai_rl_deviation_wip.cpp` | `/O2 /G5 /GX /EHc-` |
 | 3 | `CIdealWorld::FindBotPathToTargetList` | `0x100dbe50..0x100dc4a8` (1,624 B) | **13** (99.2%) vol; **19** plain | `ideal_bot_target_list_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154260`/`0x10163968` |
 | 4 | `ServerExtractMapNameAndIntermissionSpawn` | `0x10055b10..0x10055ef7` (999 B) | **19** (98.1%) | `server_map_extract_wip.cpp` | `/O2 /G5 /GX`, EH `0x10152ff0`/`0x10160640` |
-| 5 | `AICallback_Walk_GetTargetsFild` | `0x100bb610..0x100bbcc8` (1,720 B unpadded; padded end `0x100bbcd0`) | **33** (98.1%) | `ai_walk_targets_wip.cpp` | `/O2 /G5 /GX` (**no** `/EHc-`), EH `0x10153db0`/`0x10162c50` |
+| 5 | `AICallback_Walk_GetTargetsFild` | `0x100bb610..0x100bbcc8` (1,720 B unpadded; padded end `0x100bbcd0`) | **31** (98.2%) | `ai_walk_targets_wip.cpp` | `/O2 /G5 /GX` (**no** `/EHc-`), EH `0x10153db0`/`0x10162c50` |
 | 6 | `CIdealWorld::StepBotNavigationPath` | `0x100d2a20..0x100d6774` (15,700 B) | **44** (99.7%) | `ideal_bot_step_wip.cpp` (`-I decomp/src/ShineEng/wip/include`) | `/O2 /G5 /GX`, EH `0x10154210` |
 | 7 | `AICallback_OTHER_Deviation_Think` | `0x100ac8a0..0x100add34` (5,268 B) | **116** (97.8%, **exact size**) | `ai_other_deviation_wip.cpp` (requires `FpoContext0` helper) | `/O2 /G5 /GX /EHc-`, EH `0x10153c70`/`0x10162430` |
 | 8 | `CIdealWorld::AdvanceBotWaypointIndex` | `0x100de9f0..0x100dff55` (5,477 B) | **121** (97.8%) | `ideal_bot_advance_wip.cpp` (`-I decomp/src/ShineEng/wip/include`) | `/O2 /G5 /GX` |
@@ -129,8 +129,8 @@ Note: `FindBotLedgeDropPath` (`0x100daad0`) and `FindBotPathToTargetList` (`0x10
    - Confirmed `memset(counts, 0, sizeof(counts))` is genuine (explicit `counts[0..3]=0` shrinks `-8 B` to `991 B`).
    - Exhausted: `msvc6.5`, all 24 `TYCF` decl/init perms, `split_text_*`, `allow_before_T_*`, `ReadMapEntity` pointer/ref/bool variants (`rme4_*`), `MapCursor`, `ReadNext`, `while(1)`/`for(;;)`/`do..while`/`while(char* cur=text)`/`register`, `vfound`/`vtypes`, splicing into `server_map_lifecycle.cpp`, `/EHc-`.
 
-6. **`AICallback_Walk_GetTargetsFild` (`0x100bb610..0x100bbcc8`, 1,720 B unpadded, 33 diffs — closes 5 linker gaps!):**
-   - `ai_walk_targets_wip.cpp` reproduces `1,720/1,720 B`, **33 diffs** (flags `/O2 /G5 /GX`, **no** `/EHc-`; unpadded end `0x100bbcc8`). Owns `.rdata` `"AIF_OBJ_Walk_GetTargetsFild"` (`0x1015a207`), `1300.0f` (`0x1015a3cc`), and EH `0x10153db0`/`0x10162c50`.
+6. **`AICallback_Walk_GetTargetsFild` (`0x100bb610..0x100bbcc8`, 1,720 B unpadded, 31 diffs):**
+   - `ai_walk_targets_wip.cpp` copies X/Z/Y and stores X/Z, `moveTo`, Y, `waypoint` (`walk` profile `021`/`02m1w`). This ties for best among 5,040 interleavings that read each coordinate before storing it. The first differing byte is `+0x5f5`: VC6 loads Z into `eax` instead of `edx`. Owns `.rdata` `"AIF_OBJ_Walk_GetTargetsFild"` (`0x1015a207`), `1300.0f` (`0x1015a3cc`), and EH `0x10153db0`/`0x10162c50`.
    - **Exact compiler-physics proof:**
      - `orig` at `+0615..+0628` hoists `mov eax, [ebp-0x28]` (`history`) **above** `obj->moveTo = 2; obj->point[2] = dest[2]; obj->waypoint = best;`, then emits `lea esi, [eax-1]`.
      - Taking `&history` anywhere sets `ADDRTAKEN=1`, which makes hoisting `history` above `obj->moveTo = 2` illegal (`-2 B`, `1718 B`) AND excludes `history` from `color()`. Therefore `orig` definitely had **non-volatile `int history`**.
@@ -316,7 +316,7 @@ When a function reaches 0 diffs with `try_match.py`:
 The remaining 10 functions fall into two distinct buckets:
 
 - **Bucket A — 8 near-exact functions (10–121 diffs, 97.8%–99.7%):**
-  `WorldClipBoxTraceToBrush` (10), `AICallback_RL_Deviation_Think` (10), `FindBotPathToTargetList` (13/19), `ServerExtractMapNameAndIntermissionSpawn` (19), `AICallback_Walk_GetTargetsFild` (33), `StepBotNavigationPath` (44), `AICallback_OTHER_Deviation_Think` (116), `AdvanceBotWaypointIndex` (121).
+  `WorldClipBoxTraceToBrush` (10), `AICallback_RL_Deviation_Think` (10), `FindBotPathToTargetList` (13/19), `ServerExtractMapNameAndIntermissionSpawn` (19), `AICallback_Walk_GetTargetsFild` (31), `StepBotNavigationPath` (44), `AICallback_OTHER_Deviation_Think` (116), `AdvanceBotWaypointIndex` (121).
   - Algorithm, CFG, and size (except `StepBotNavigationPath`'s `float inv` `+2 B` trade-off) are already solved.
   - We are stuck on **VC6 SP4 `c2.dll` micro-tie-breaking**: register-coloring (`color()`) tie order, Pentium `/G5` instruction scheduler ties (e.g., `WorldClipBoxTraceToBrush` `+049a`), stack-slot coloring/packing order (`StepBotNavigationPath`, `OTHER_Deviation`), and `ADDRTAKEN` / `volatile` trade-offs (`Walk_GetTargetsFild`, `RL_Deviation`, `FindBotPathToTargetList`, `ServerExtractMapNameAndIntermissionSpawn`).
 
@@ -345,4 +345,4 @@ All unmatched drafts live unregistered in `decomp/src/ShineEng/wip/` (not in `sh
 python3 decomp/scripts/try_match.py --wip --check-regression
 ```
 
-You can also pass filename/name filters. `wip/include/` stores only the modified `ideal_object.h` override (adding `bool AdvanceBotWaypointIndex();`); `try_match.py -I` overlays it at runtime over live headers so quoted includes resolve transitively without duplicating the header tree. All 11 remaining drafts compile cleanly with 0 regressions vs baseline: `ai_walk_targets_wip.cpp` (1,720/1,720 B, 33 diffs; `/O2 /G5 /GX`, **no** `/EHc-`, unpadded end `0x100bbcc8`) and `ai_other_deviation_wip.cpp` (5,268/5,268 B, 116 diffs; `/O2 /G5 /GX /EHc-`, needs `FpoContext0`).
+You can also pass filename/name filters. `wip/include/` stores only the modified `ideal_object.h` override (adding `bool AdvanceBotWaypointIndex();`); `try_match.py -I` overlays it at runtime over live headers so quoted includes resolve transitively without duplicating the header tree. Check `wip/manifest.json` for per-draft baselines and flags. `ai_walk_targets_wip.cpp` uses `/O2 /G5 /GX` without `/EHc-`, while `ai_other_deviation_wip.cpp` requires `/EHc-` and `FpoContext0`.

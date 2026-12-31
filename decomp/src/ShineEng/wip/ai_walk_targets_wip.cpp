@@ -1,4 +1,4 @@
-// WIP unmatched draft for AICallback_Walk_GetTargetsFild (0x100bb610..0x100bbcc8): 1720/1720 B, 33 diffs
+// WIP unmatched draft for AICallback_Walk_GetTargetsFild (0x100bb610..0x100bbcc8): 1720/1720 B, 31 diffs
 // Flags: /nologo /c /O2 /G5 /GX   (NO /EHc-; use --end-va 0x100bbcc8)
 #include "ideal_classes.h"
 #include "entity_client.h"
@@ -24,7 +24,6 @@ unsigned __cdecl strlen(const char*);
 #define ITEM_WEIGHT (*(float*)&op->args[0])
 
 #define RANDOM_UNIT ((rand() & 32767) * (1.0f / 32767))
-#define COPY3(a,b) (a)[0]=(b)[0]; (a)[1]=(b)[1]; (a)[2]=(b)[2]
 #define SUB3(d,a,b) (d)[0]=(a)[0]-(b)[0]; (d)[1]=(a)[1]-(b)[1]; (d)[2]=(a)[2]-(b)[2]
 #define DOT(a,b) ((a)[0]*(b)[0] + (a)[1]*(b)[1] + (a)[2]*(b)[2])
 
@@ -136,11 +135,13 @@ void AICallback_Walk_GetTargetsFild(CIdealObjective* obj) {
         }
         CWaypointNode* best = nodes[n];
         float dest[3];
-        COPY3(dest, best->origin);
+        dest[0] = best->origin[0];
+        dest[2] = best->origin[2];
+        dest[1] = best->origin[1];
         obj->point[0] = dest[0];
-        obj->point[1] = dest[1];
-        obj->moveTo = 2;
         obj->point[2] = dest[2];
+        obj->moveTo = 2;
+        obj->point[1] = dest[1];
         obj->waypoint = best;
         for (n = *(volatile int*)&history - 1; n > 0; --n)
             obj->SetStorageDword(n, obj->GetStorageDword(n-1));

@@ -63,7 +63,8 @@
       ],
       "symbol": "?ServerExtractMapNameAndIntermissionSpawn@@YAXPAD@Z",
       "primary": true,
-      "baseline_diffs": 19
+      "baseline_diffs": 19,
+      "notes": "999/999 B (98.1%); setup only (+0x41..+0x83). The direct while (1) parser loop from engine_commands.cpp adds 9 B. Cursor wrappers, counter declaration permutations and caching entity->className did not improve the match."
     },
     {
       "source": "ai_walk_targets_wip.cpp",
@@ -79,8 +80,8 @@
       ],
       "symbol": "_AICallback_Walk_GetTargetsFild",
       "primary": true,
-      "baseline_diffs": 33,
-      "notes": "no /EHc-; unpadded end 0x100bbcc8"
+      "baseline_diffs": 31,
+      "notes": "1720/1720 B (98.2%); no /EHc-; unpadded end 0x100bbcc8. Best of 5040 valid coordinate copy/store interleavings: 021/02m1w. First diff +0x5f5 (Z in eax instead of edx); history uses mov/dec instead of mov/lea. Plain history fixes the tail but changes earlier register allocation."
     },
     {
       "source": "ideal_bot_step_wip.cpp",

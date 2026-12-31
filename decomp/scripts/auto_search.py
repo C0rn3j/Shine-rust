@@ -627,11 +627,13 @@ def _render_walk(base_src: str, g: dict[str, str]) -> str:
     old_tail = (
         "        CWaypointNode* best = nodes[n];\n"
         "        float dest[3];\n"
-        "        COPY3(dest, best->origin);\n"
+        "        dest[0] = best->origin[0];\n"
+        "        dest[2] = best->origin[2];\n"
+        "        dest[1] = best->origin[1];\n"
         "        obj->point[0] = dest[0];\n"
-        "        obj->point[1] = dest[1];\n"
-        "        obj->moveTo = 2;\n"
         "        obj->point[2] = dest[2];\n"
+        "        obj->moveTo = 2;\n"
+        "        obj->point[1] = dest[1];\n"
         "        obj->waypoint = best;\n"
         "        for (n = *(volatile int*)&history - 1; n > 0; --n)\n"
         "            obj->SetStorageDword(n, obj->GetStorageDword(n-1));\n"
@@ -1341,12 +1343,12 @@ PROFILES: dict[str, TargetProfile] = {
         key="walk",
         manifest_source="ai_walk_targets_wip.cpp",
         pch_stop="ai_weapon_helpers.h",
-        description="AICallback_Walk_GetTargetsFild (33 diffs, closes 5 linker gaps)",
+        description="AICallback_Walk_GetTargetsFild (31 diffs, closes 5 linker gaps)",
         axes=(
             Axis("history_mode", ("baseline_vol", "plain")),
             Axis("history_init", ("if_lt24", "ternary", "if_else")),
-            Axis("copy_order", ("012", "021", "102", "120", "201", "210", "direct_no_dest")),
-            Axis("store_order", ("01m2w", "012mw", "m012w", "021mw", "012wm", "w012m")),
+            Axis("copy_order", ("021", "012", "102", "120", "201", "210", "direct_no_dest")),
+            Axis("store_order", ("02m1w", "01m2w", "012mw", "m012w", "021mw", "012wm", "w012m")),
             Axis("tail_loop", ("for_h_minus_1", "while_predec", "for_predec", "while_h_gt_0", "for_split_prev", "dowhile_guard")),
             Axis("inner_hist", ("baseline_guard", "plain_for", "cached_prev", "plain_obj_no_vol")),
             Axis("n_scope", ("reuse_n", "local_i")),

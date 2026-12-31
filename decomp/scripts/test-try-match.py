@@ -240,7 +240,7 @@ class TryMatchTests(unittest.TestCase):
         by_src = {w.source: w for w in res}
         self.assertEqual(set(by_src), {"ai_walk_targets_wip.cpp", "ideal_bot_advance_wip.cpp"})
         self.assertIsNone(by_src["ai_walk_targets_wip.cpp"].result.error)
-        self.assertEqual(by_src["ai_walk_targets_wip.cpp"].result.masked_diffs, 33)
+        self.assertEqual(by_src["ai_walk_targets_wip.cpp"].result.masked_diffs, 31)
         self.assertIsNone(by_src["ideal_bot_advance_wip.cpp"].result.error)
         self.assertEqual(by_src["ideal_bot_advance_wip.cpp"].result.masked_diffs, 121)
 
