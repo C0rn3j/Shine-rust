@@ -111,7 +111,8 @@ struct OGLRenderer : OGLRendererBase {
 #undef OGL_DESTRUCTOR
     struct WindowsDisplay {
         int unknown_00, driver_kind;
-        uchar rest[0x14];
+        int allow_generic_renderer;
+        uchar rest[0x10];
     } windows_display;
     char driver_path[80];
     void* gl_library;
@@ -127,7 +128,12 @@ struct OGLRenderer : OGLRendererBase {
     int filter_enums[2];
     uint bound_texture[2];
     int active_texture_unit;
-    uchar unknown_4ca0[0x18];
+    int unknown_4ca0;
+    int gl_max_texture_units;
+    int unknown_4ca8;
+    int compressed_texture_format_count;
+    uint* compressed_texture_formats;
+    int unknown_4cb4;
     uint enabled_light_mask;
     uint packed_render_state;
     uchar texgen_mode[2], unknown_4cc2[2];
@@ -178,6 +184,8 @@ struct OGLRenderer : OGLRendererBase {
     void OpenGLResolveFunctionPointer(void** slot, const char* name, const char* group,
                                       uchar* available, int reload);
     void OpenGLResolveCoreAndExtensionFunctions(int reload);
+    int InitializeWindowsOpenGLContext();
+    int OpenGLDetectExtensionsAndHardwareEffectorModes();
     void LogWindowsPixelFormat(void* dc, int format);
     void DrawMeshUntexturedWhite(void* mesh);
     void DrawMeshNormalLines(void* mesh);

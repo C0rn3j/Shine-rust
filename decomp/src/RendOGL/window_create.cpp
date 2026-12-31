@@ -43,7 +43,6 @@ __declspec(dllimport) int __stdcall SetFocus(void*);
 }
 
 struct OGLWindowCreateRenderer : OGLRenderer {
-    int InitializeWindowsOpenGLContext();
     int CreateWindowsRendererWindowAndContext(int client_width, int client_height, int fullscreen);
 };
 

@@ -4298,6 +4298,18 @@
           "end_va": "0x2005f013"
         },
         {
+          "name": "OGLRenderer::InitializeWindowsOpenGLContext",
+          "symbol": "?InitializeWindowsOpenGLContext@OGLRenderer@@QAEHXZ",
+          "va": "0x2005aea0",
+          "end_va": "0x2005b4be"
+        },
+        {
+          "name": "OGLRenderer::OpenGLDetectExtensionsAndHardwareEffectorModes",
+          "symbol": "?OpenGLDetectExtensionsAndHardwareEffectorModes@OGLRenderer@@QAEHXZ",
+          "va": "0x2005f020",
+          "end_va": "0x2005f994"
+        },
+        {
           "name": "OGLRenderer::LogWindowsPixelFormat",
           "symbol": "?LogWindowsPixelFormat@OGLRenderer@@QAEXPAXH@Z",
           "va": "0x2007a0f0",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "a349324e6a4b2a1725a3fd05841a12de7b14f324",
+  "revision": "ef02b6b5feee79105dcd2bf2895ec34b64816b95",
   "targets": [
     {
       "name": "RendOGL",
@@ -8546,6 +8546,30 @@
               "status": "match"
             },
             {
+              "name": "OGLRenderer::InitializeWindowsOpenGLContext",
+              "va": "0x2005aea0",
+              "end_va": "0x2005b4be",
+              "orig_bytes": 1566,
+              "comp_bytes": 1566,
+              "raw_matched_bytes": 1218,
+              "masked_matched_bytes": 1566,
+              "reloc_bytes": 372,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::OpenGLDetectExtensionsAndHardwareEffectorModes",
+              "va": "0x2005f020",
+              "end_va": "0x2005f994",
+              "orig_bytes": 2420,
+              "comp_bytes": 2420,
+              "raw_matched_bytes": 1566,
+              "masked_matched_bytes": 2420,
+              "reloc_bytes": 856,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "OGLRenderer::LogWindowsPixelFormat",
               "va": "0x2007a0f0",
               "end_va": "0x2007a4c0",
@@ -13893,8 +13917,8 @@
               "end_va": "0x2004b7ec",
               "orig_bytes": 396,
               "comp_bytes": 396,
-              "raw_matched_bytes": 101,
-              "masked_matched_bytes": 172,
+              "raw_matched_bytes": 99,
+              "masked_matched_bytes": 170,
               "reloc_bytes": 88,
               "exact": false,
               "status": "diff"

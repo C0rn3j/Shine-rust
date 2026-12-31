@@ -53,7 +53,7 @@ decomp/
 │   ├── combiner_*.cpp          # error collection and lifetime (8 functions)
 │   ├── curve_grid.cpp          # vertex averaging and grid transpose
 │   ├── fan_*.cpp               # 2048-entry 2D and 3D queues
-│   ├── gl_driver.cpp           # driver loading, logging, lookup and errors (10 functions)
+│   ├── gl_driver.cpp           # driver loading, logging, lookup and errors (12 functions)
 │   ├── math_util.cpp           # math/matrix/plane helper unit (14 functions)
 │   ├── names.cpp               # interned name table (12 functions)
 │   ├── path_util.cpp           # path, formatting and file-length helpers (7 functions)
@@ -218,7 +218,9 @@ The verifier checks the 26-slot base, inline brush and SMM model tables and the 
 
 VC6 emits the named color initializer (`0x20083b30`) as `_$E1`. It inlines the first 37 entries and calls constructors for the rest. The `char*` label type affects that cutoff. `ParseNamedOrNumericColor` (`0x20084af0`) scales only RGB for a named color and clamps only numeric inputs. Its comparison includes the four switch targets after the return.
 
-### `src/RendOGL/gl_driver.cpp` and `path_util.cpp` (17 / 17 matched — 20,442 B)
+### `src/RendOGL/gl_driver.cpp` and `path_util.cpp` (19 / 19 matched — 24,428 B)
+
+`InitializeWindowsOpenGLContext` (`0x2005aea0`, 1,513 B + 53 B catch, `mfInitGLContext`) and `OpenGLDetectExtensionsAndHardwareEffectorModes` (`0x2005f020`, 2,420 B) complete the GL driver setup and extension-gating paths. `mfInitGLContext` uses Unreal 224v's `DescribePixelFormat` enumeration loop with Shine's WGL/GDI branch; `0x2005f020` preserves the copy-paste `GL_NV_vertex_program not found` log on missing `GL_NV_texture_rectangle`.
 
 `LogWindowsPixelFormat` (`0x2007a0f0`) matches 923 bytes of main code and 53 bytes of catch handlers. Unreal 224v's `OpenGLDrv/Src/OpenGL.cpp:611` provides the flag order and buffer layout. Shine selects WGL or GDI using `windows_display.driver_kind` and changes the log formatting. VC6 puts the empty string used to initialize the buffer in `.bss` at `0x2021469c`.
 
