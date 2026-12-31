@@ -1092,15 +1092,30 @@ impl MapWorld {
                             && (n.origin[2] - wp[2]).abs() <= 48.0
                     })
                 });
-                if crate::engine::bot_logic::swimming_should_ascend(
-                    bot.water_level,
-                    bot.air_timer,
-                    bot.stuck_time >= 0.5,
-                    trace_target.is_some(),
-                    target_dist,
-                    wp_is_ladder,
-                    direct_path,
-                ) {
+                let wp_free_water_surface = self
+                    .bot_patrol_graph
+                    .iter()
+                    .min_by(|a, b| {
+                        let da = (a.origin[0] - bot.feet[0]).powi(2)
+                            + (a.origin[1] - bot.feet[1]).powi(2)
+                            + (a.origin[2] - bot.feet[2]).powi(2);
+                        let db = (b.origin[0] - bot.feet[0]).powi(2)
+                            + (b.origin[1] - bot.feet[1]).powi(2)
+                            + (b.origin[2] - bot.feet[2]).powi(2);
+                        da.total_cmp(&db)
+                    })
+                    .is_none_or(|n| n.free_water_surface);
+                if wp_free_water_surface
+                    && crate::engine::bot_logic::swimming_should_ascend(
+                        bot.water_level,
+                        bot.air_timer,
+                        bot.stuck_time >= 0.5,
+                        trace_target.is_some(),
+                        target_dist,
+                        wp_is_ladder,
+                        direct_path,
+                    )
+                {
                     bot_jump = true;
                 }
             }

@@ -1631,3 +1631,37 @@ fn og_select_8way_move_wish_with_step_probe_returns_zero_when_all_unsupported() 
     );
     assert_eq!(wish_drift, [0.0, 0.0]);
 }
+
+#[test]
+fn patrol_graph_parses_freewatersurface() {
+    let rmp = br#"
+{
+"classname" "refpoint"
+"num" "1"
+"origin" "0 0 0"
+"freewatersurface" "1"
+"nofneis" "0"
+"referenceneis" ""
+}
+{
+"classname" "refpoint"
+"num" "2"
+"origin" "100 0 0"
+"freewatersurface" "0"
+"nofneis" "0"
+"referenceneis" ""
+}
+{
+"classname" "refpoint"
+"num" "3"
+"origin" "200 0 0"
+"nofneis" "0"
+"referenceneis" ""
+}
+"#;
+    let graph = patrol_graph(rmp).expect("expected valid synthetic RMP graph");
+    assert_eq!(graph.len(), 3);
+    assert!(graph[0].free_water_surface);
+    assert!(!graph[1].free_water_surface);
+    assert!(!graph[2].free_water_surface);
+}

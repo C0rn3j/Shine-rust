@@ -372,6 +372,8 @@ pub struct PatrolPoint {
     pub has_water: bool,
     /// Optional `waterlevel` field from `BotMaps/*_rmp.map` (`CWaypointNode::flWater_level`).
     pub water_level: Option<f32>,
+    /// `freewatersurface` field from `BotMaps/*_rmp.map` (`CWaypointNode::navFlags`).
+    pub free_water_surface: bool,
     /// `poitype` field from `BotMaps/*_rmp.map` (`CRefPoint+0xfc`; `7` = ladder).
     pub poi_type: u8,
     /// Optional `ladder_dir` unit facing vector (`CRefPoint+0x74/+0x78/+0x7c`).
@@ -552,6 +554,9 @@ fn patrol_graph_from_entities(
         let water_level = text(b"waterlevel")
             .and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|v| v.is_finite());
+        let free_water_surface = text(b"freewatersurface")
+            .and_then(|s| s.trim().parse::<i32>().ok())
+            .is_some_and(|v| v != 0);
         let poi_type = text(b"poitype")
             .and_then(|s| s.trim().parse::<u8>().ok())
             .unwrap_or(0);
@@ -642,6 +647,7 @@ fn patrol_graph_from_entities(
             has_door_trigger,
             has_water,
             water_level,
+            free_water_surface,
             poi_type,
             ladder_dir,
             env_point_count,
@@ -651,7 +657,7 @@ fn patrol_graph_from_entities(
         ));
     }
     if pending.is_empty() { return None; }
-    let graph: Vec<PatrolPoint> = pending.into_iter().map(|(source_id, origin, neighbors, static_neighbor_count, ground_class, ground_num, ground_target_name, cargo_origin, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, water_level, poi_type, ladder_dir, env_point_count, ledge_points, jump_edge_points, env_points)| {
+    let graph: Vec<PatrolPoint> = pending.into_iter().map(|(source_id, origin, neighbors, static_neighbor_count, ground_class, ground_num, ground_target_name, cargo_origin, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, water_level, free_water_surface, poi_type, ladder_dir, env_point_count, ledge_points, jump_edge_points, env_points)| {
         let resolved_mgm_links = moving_ground_links
             .iter()
             .filter_map(|link| ids.get(&link.target_id).copied().map(|idx| (idx, link.frame_index)))
@@ -690,6 +696,7 @@ fn patrol_graph_from_entities(
             has_door_trigger,
             has_water,
             water_level,
+            free_water_surface,
             poi_type,
             ladder_dir,
             env_point_count,
