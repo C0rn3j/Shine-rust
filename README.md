@@ -46,6 +46,7 @@ Liberties taken:
 * Main menu spinning logo was fixed to render the fire correctly on all of its edges
 * `give all` command sets 200/200 not 100/100 for health/armor
 * Fix World Detail having inverted rule on long-range rendering, making Low render better than High at a distance (but not at short range)
+* Added Save/Load (original game had a completely broken and hidden implementation of it)
 
 ## Modified Shine.exe
  * [Modified Shine.exe](https://github.com/C0rn3j/Shine-rust/releases) for the latest 2.20 patched copy of the game, which hooks into the C++ DLLs, and rewrites/patches portions of them in Rust, to implement various fixes

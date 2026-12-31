@@ -48,6 +48,7 @@
 - [ ] Swap Rust dep to `hasenbanck/sevenz-rust2` after a tag past v0.30.0 exists https://github.com/hasenbanck/sevenz-rust2/tags
 
 ## Notes
+- [ ] Savegame/Loadgame is completely bust on Shine.exe - we're hooking it to the point where it loads without 10 different crashes, but it's still unplayable
 - [ ] Fix OG bug swith mirrors darkening - we didn't have this one but more correct rendering parity introduced it - hide it behind a legacy flag
 - [ ] Being on the semi-secret ceiling railing on Enter and shooting at the rotating smg pickup deletes shadows for a couple seconds, this is an OG bug
 - [ ] Shooting out screens does audio which the OG game does not do, but it sounds good, decide whether to keep it, if so, note it in Liberties Taken section and make sure all displays have the sound
