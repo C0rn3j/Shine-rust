@@ -846,17 +846,25 @@ pub fn find_item_enemy_proximity_score(
 
 /// Per-bot `R_*_BaseOrgCtrl` (`Baster` `0x1007a100`, `Mario` `0x10080620`,
 /// `Lr300`/`Ron`/`Gregor` shared `0x1008c500`). Unlike generic `AICallback_R_BaseOrgCtrl`
-/// (`0x100c2e60`), none of the 5 shipped bot overrides apply the breakaway/ledge penalty.
+/// (`0x100c2e60`), none of the 5 shipped bot overrides apply the underwater item penalty.
 pub fn base_org_ctrl_item_score_delta_for_persona(
     persona: BotItemPersona,
     dist: f32,
     bad_pos_near: bool,
-    has_breakaway: bool,
+    item_has_water: bool,
     in_water: bool,
+    item_free_water_surface: bool,
     same_rp: bool,
 ) -> f32 {
     if persona == BotItemPersona::Generic {
-        base_org_ctrl_item_score_delta(dist, bad_pos_near, has_breakaway, in_water, same_rp)
+        base_org_ctrl_item_score_delta(
+            dist,
+            bad_pos_near,
+            item_has_water,
+            in_water,
+            item_free_water_surface,
+            same_rp,
+        )
     } else {
         let mut score = 100.0 - dist * 0.03;
         if bad_pos_near {
@@ -1063,22 +1071,27 @@ pub fn take_item_combat_movement_penalty_for_persona(
 }
 
 
-/// Exact OG `AICallback_R_BaseOrgCtrl` (`0x100c2e60`) item pickup scoring modifier.
+/// Exact OG `AICallback_R_BaseOrgCtrl` (`0x100c2e60`, `ai_item_scoring.cpp:586-596`)
+/// item pickup scoring modifier.
 pub fn base_org_ctrl_item_score_delta(
     dist_to_bot: f32,
     bad_pos_near: bool,
-    has_breakaway: bool,
+    item_has_water: bool,
     in_water: bool,
+    item_free_water_surface: bool,
     same_refpoint: bool,
 ) -> f32 {
     let mut score = 100.0 - dist_to_bot * 0.03;
     if bad_pos_near {
         score -= 400.0;
     }
-    if has_breakaway {
+    if item_has_water {
         score -= 100.0;
         if !in_water {
             score -= 300.0;
+        }
+        if !item_free_water_surface {
+            score -= 400.0;
         }
         if !same_refpoint {
             score -= 50.0;

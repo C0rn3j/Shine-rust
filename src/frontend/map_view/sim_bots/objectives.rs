@@ -511,7 +511,9 @@ impl MapWorld {
                                             && dx * dx + dy * dy + dz * dz <= 4096.0
                                     })
                                 });
-                                let has_breakaway = item_rp.is_some_and(|idx| self.bot_patrol_graph[idx].has_breakaway);
+                                let item_has_water = item_rp.is_some_and(|idx| self.bot_patrol_graph[idx].has_water);
+                                let item_free_water_surface =
+                                    item_rp.is_some_and(|idx| self.bot_patrol_graph[idx].free_water_surface);
                                 let bot_rp = cached_bot_rp;
                                 let same_rp = item_rp.is_some() && item_rp == bot_rp;
                                 // Match OG `IsBotAirborneOrFalling` (`0x100da6c0`): only suppress
@@ -524,8 +526,9 @@ impl MapWorld {
                                     b.ideal_profile.base_org_ctrl_proc,
                                     d,
                                     bad_pos_near,
-                                    has_breakaway,
+                                    item_has_water,
                                     b.water_level > 0,
+                                    item_free_water_surface,
                                     same_rp,
                                 ) + crate::engine::bot_logic::base_org_ctrl_airborne_item_penalty(
                                     b.ideal_profile.base_org_ctrl_proc,

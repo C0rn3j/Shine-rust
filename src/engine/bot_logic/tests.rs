@@ -143,11 +143,13 @@ fn preserves_records_and_bytes() {
 
 #[test]
 fn base_org_ctrl_and_fighting_evas_and_dom_points_defender_match_og() {
-    // `AICallback_R_BaseOrgCtrl` (`0x100c2e60`)
-    assert!((base_org_ctrl_item_score_delta(100.0, false, false, false, true) - 97.0).abs() < 1e-3);
-    assert!((base_org_ctrl_item_score_delta(100.0, true, false, false, true) - (-303.0)).abs() < 1e-3);
-    let brk = base_org_ctrl_item_score_delta(300.0, false, true, false, false);
-    assert!((brk - (91.0 - 100.0 - 300.0 - 50.0 - 2000.0)).abs() < 1e-3);
+    // `AICallback_R_BaseOrgCtrl` (`0x100c2e60`, `ai_item_scoring.cpp:586-596`)
+    assert!((base_org_ctrl_item_score_delta(100.0, false, false, false, true, true) - 97.0).abs() < 1e-3);
+    assert!((base_org_ctrl_item_score_delta(100.0, true, false, false, true, true) - (-303.0)).abs() < 1e-3);
+    let water_free = base_org_ctrl_item_score_delta(300.0, false, true, false, true, false);
+    assert!((water_free - (91.0 - 100.0 - 300.0 - 50.0 - 2000.0)).abs() < 1e-3);
+    let water_submerged = base_org_ctrl_item_score_delta(300.0, false, true, false, false, false);
+    assert!((water_submerged - (water_free - 400.0)).abs() < 1e-3);
 
     // `AICallback_R_FightingEvas` (`0x100c3430`): early return when `enemy_dist > item_dist * 0.7`.
     assert!((fighting_evas_item_score_delta(0, 20.0, false, true, 500.0, 200.0, 1.0) - (-40.0)).abs() < 1e-3);
@@ -701,13 +703,13 @@ fn per_bot_item_goal_scores_match_og_baster_and_lr300_logs() {
     assert!((evaluate_bot_item_goal_ron(0x1f, &s).unwrap() - 2250.0).abs() < 1e-3);
     // Gregor (`0x10090640`, staleness=0 -> mult=0.9): Sonic = (2600 + 780) * 0.9 = 3042.0
     assert!((evaluate_bot_item_goal_gregor(0x0f, &s).unwrap() - 3042.0).abs() < 1e-3);
-    // Per-bot `R_*_BaseOrgCtrl` (`0x1007a100`/`0x10080620`/`0x1008c500`) skips breakaway penalty.
+    // Per-bot `R_*_BaseOrgCtrl` (`0x1007a100`/`0x10080620`/`0x1008c500`) skips underwater penalty.
     assert_eq!(
-        base_org_ctrl_item_score_delta_for_persona(BotItemPersona::Baster, 200.0, false, true, false, false),
+        base_org_ctrl_item_score_delta_for_persona(BotItemPersona::Baster, 200.0, false, true, false, false, false),
         100.0 - 200.0 * 0.03
     );
     assert!(
-        base_org_ctrl_item_score_delta_for_persona(BotItemPersona::Generic, 200.0, false, true, false, false)
+        base_org_ctrl_item_score_delta_for_persona(BotItemPersona::Generic, 200.0, false, true, false, false, false)
             < -1000.0
     );
     // `Lr300_FindItem_Think` (`0x10081800`) uses linear `(52 - hops) * urge * 0.03` inside BFS
