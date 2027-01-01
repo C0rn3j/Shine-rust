@@ -1,4 +1,5 @@
 #include "entity_client.h"
+#include "input_buttons.h"
 #include "input_direct.h"
 #include "network_schedule.h"
 #include "path_host.h"
@@ -309,12 +310,6 @@ void ClientEffectGroup::InitializeClientVariableBatchAndRecords() {
     second.InitializeVectorRecordDefaults();
 }
 
-enum ClientButton {
-    MouseLook, TurnLeft, TurnRight, Forward, Back, LookUp, LookDown,
-    MoveLeft, MoveRight, Strafe, Speed, Medipack, Jump, Attack, MoveUp, MoveDown
-};
-enum ClientButtonBits { Held = 1, Pressed = 2, Released = 4 };
-
 float ClientEffectGroup::ClientInputConsumeButtonFraction(InputButton* button) {
     int pressed = button->flags & Pressed;
     int released = button->flags & Released;
@@ -345,11 +340,10 @@ void ClientEffectGroup::ClientInputUpdateViewAnglesForCommand(CUserCmd* cmd) {
         float speed;
         if (buttons[Speed].flags & Held) {
             speed = frameDelta * g_cvar_cl_anglespeedkey.numericValue;
-            // VC6 narrows this signed short mask to an AND on the low byte.
-            reinterpret_cast<short&>(cmd->buttons) &= ~16;
+            SignedCommandButtons(cmd) &= ~BUTTON_WALK;
         } else {
             speed = frameDelta;
-            cmd->buttons |= 16;
+            cmd->buttons |= BUTTON_WALK;
         }
         speed *= g_clientAngleScale;
         if (!(buttons[Strafe].flags & Held)) {
@@ -399,16 +393,7 @@ void ClientEffectGroup::ClientInputBuildUserCommand(CUserCmd* cmd) {
             right *= g_cvar_cl_movespeedkey.numericValue;
             up *= g_cvar_cl_movespeedkey.numericValue;
         }
-        if (forward > 127) forward = 127; else if (forward < -128) forward = -128;
-        cmd->forward = (char)forward;
-        if (right > 127) right = 127; else if (right < -128) right = -128;
-        cmd->right = (char)right;
-        if (up > 127) up = 127; else if (up < -128) up = -128;
-        cmd->up = (char)up;
-        if (buttons[Attack].flags & (Held | Pressed)) cmd->buttons |= 1;
-        buttons[Attack].flags &= ~Pressed;
-        if (buttons[Jump].flags & (Held | Pressed)) cmd->buttons |= 2;
-        buttons[Jump].flags &= ~Pressed;
+        PackCommandMovement(cmd, buttons, forward, right, up);
     } else {
         for (int i = 0; i < 3; ++i)
             cmd->angles[i] = (short)(viewAngles[i] * (65536.0f / 360.0f));

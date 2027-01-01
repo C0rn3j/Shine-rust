@@ -56,6 +56,21 @@ direction. The DirectInput mouse path queues a button transition with its
 coordinates when a button is present; otherwise nonzero motion produces
 event type 3. The light-gun path uses types 8 and 9.
 
+### Building a movement command
+
+The [client](../decomp/src/ShineEng/client_commands.cpp) (`0x1001c340`)
+and [bot](../decomp/src/ShineEng/bot_input.cpp) (`0x100f7d50`) share
+[button states and command packing](../decomp/src/ShineEng/input_buttons.h).
+Both clamp forward, right and up to `[-128, 127]` before converting to
+signed bytes. A held button or a pending press sets attack (`1`) or jump
+(`2`) in `CUserCmd`. Packing clears the pending press and preserves the
+held state, so a press followed by a release between commands still counts.
+
+The client uses `cl_alwaysrun` and the speed button to decide whether to
+apply `cl_movespeedkey`. The bot applies the multiplier whenever its speed
+button is up. See [bot input](AI-BEHAVIOR-RE.md#bot-input-static-analysis)
+for how the AI supplies these states.
+
 ### Command history
 
 [`ClientInputGenerateAndSendCommands`](../decomp/src/ShineEng/client_commands.cpp)

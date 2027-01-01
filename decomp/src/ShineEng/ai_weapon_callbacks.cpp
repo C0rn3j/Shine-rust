@@ -2,10 +2,11 @@
 #include "ideal_actor_callbacks.h"
 #include "entity_client.h"
 #include "server_trace.h"
+#include "bot_movement.h"
 
 void __cdecl AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
-enum { AimAtTarget = 0x8000, Attack = 0x1000 };
+using namespace BotMovement;
 
 static inline void NormalizeAim(float* v) {
     float square = v[0]*v[0] + v[1]*v[1] + v[2]*v[2];
@@ -74,9 +75,9 @@ static inline float NormalizeDistance(float* v) {
         float last = (int)obj->GetStorageDword(0)*0.1; \
         if (last + (9-skill)*delay < g_flServer_game_time) { \
             obj->SetStorageDword(0, (int)(g_flServer_game_time*10)); \
-            if (dot > cone) obj->world->actionButtons |= Attack; \
+            if (dot > cone) obj->world->actionButtons |= AttackButton; \
         } \
-    } else if (dot > cone) obj->world->actionButtons |= Attack
+    } else if (dot > cone) obj->world->actionButtons |= AttackButton
 #define TIMED_SHOT(test, delay, cone) \
     TRY_SHOT(test, delay, cone); \
     result->result = 0
@@ -87,8 +88,8 @@ void AICallback_RIFLE_Fire_Check(CIdealObjective* obj, void*, void* output) {
     if ((int)state->lastValue == 1) {
         COPY_POINT(enemy->origin, obj->world->aimTarget);
         obj->world->aimTarget[2] += 32;
-        obj->world->controlFlags |= AimAtTarget;
-        REQUEST(4);
+        obj->world->controlFlags |= AimPoint;
+        REQUEST(WEAPON_RIFLE);
         float dir[3], forward[3];
         AIM_FROM_EYES(obj->world->aimTarget);
         TIMED_SHOT(skill < 9, 0.2, 0.95);
@@ -101,8 +102,8 @@ void AICallback_GLAUNCHER_Fire_Check(CIdealObjective* obj, void*, void* output) 
     if ((int)state->lastValue == 1) {
         COPY_POINT(enemy->origin, obj->world->aimTarget);
         obj->world->aimTarget[2] += 32;
-        obj->world->controlFlags |= AimAtTarget;
-        REQUEST(3);
+        obj->world->controlFlags |= AimPoint;
+        REQUEST(WEAPON_GRENADE_LAUNCHER);
         float dir[3], forward[3];
         AIM_FROM_EYES(enemy->origin);
         TIMED_SHOT(skill < 9, 0.35, 0.85);
@@ -124,8 +125,8 @@ void AICallback_RLAUNCHER_Fire_Check(CIdealObjective* obj, void*, void* output) 
     }
     if ((int)state->lastValue == 1) {
         COPY_POINT(enemy->origin, obj->world->aimTarget);
-        obj->world->controlFlags |= AimAtTarget;
-        REQUEST(5);
+        obj->world->controlFlags |= AimPoint;
+        REQUEST(WEAPON_ROCKET_LAUNCHER);
         float dir[3], forward[3];
         AIM_FROM_EYES(enemy->origin);
         // The base rocket callback gates the delay on nonzero skill.
@@ -143,8 +144,8 @@ void AICallback_SHOTGUN_Fire_Check(CIdealObjective* obj, void*, void* output) {
     if ((int)state->lastValue == 1) {
         COPY_POINT(enemy->origin, obj->world->aimTarget);
         obj->world->aimTarget[2] += 32;
-        obj->world->controlFlags |= AimAtTarget;
-        REQUEST(2);
+        obj->world->controlFlags |= AimPoint;
+        REQUEST(WEAPON_SHOTGUN);
         float dir[3], forward[3];
         DIFFERENCE(enemy->origin, bot->origin, dir);
         float distance = NormalizeDistance(dir);
@@ -168,8 +169,8 @@ void AICallback_SHOTGUN_Fire_Check_1(CIdealObjective* obj, void*, void* output) 
         float distance = NormalizeDistance(dir);
         obj->world->aimTarget[2] += 32;
         LIFT(200, 23, 0.005, 100, 6);
-        obj->world->controlFlags |= AimAtTarget;
-        REQUEST(2);
+        obj->world->controlFlags |= AimPoint;
+        REQUEST(WEAPON_SHOTGUN);
         AIM_FROM_EYES(obj->world->aimTarget);
         TIMED_SHOT(skill < 9, 0.2, 0.85);
     } else { UNSEEN; }
@@ -181,8 +182,8 @@ void AICallback_RIFLE_Fire_Check_1(CIdealObjective* obj, void*, void* output) {
     if ((int)state->lastValue == 1) {
         COPY_POINT(enemy->origin, obj->world->aimTarget);
         obj->world->aimTarget[2] += 32;
-        obj->world->controlFlags |= AimAtTarget;
-        REQUEST(4);
+        obj->world->controlFlags |= AimPoint;
+        REQUEST(WEAPON_RIFLE);
         float dir[3], forward[3];
         DIFFERENCE(enemy->origin, bot->origin, dir);
         float distance = NormalizeDistance(dir);
@@ -202,10 +203,10 @@ void AICallback_PISTOL_Fire_Check(CIdealObjective* obj, void*, void* output) {
         DIFFERENCE(enemy->origin, bot->origin, dir);
         float distance = NormalizeDistance(dir);
         LIFT(500, 23, 0.002, 200, 3);
-        obj->world->controlFlags |= AimAtTarget;
+        obj->world->controlFlags |= AimPoint;
         bot = obj->world->owner;
-        if (GetEntityActiveWeaponIndex(bot) != 0) {
-            obj->world->actionButtons |= 0x8000;
+        if (GetEntityActiveWeaponIndex(bot) != WEAPON_PISTOL) {
+            obj->world->actionButtons |= BotMovement::PistolButton;
             result->result = 0;
             return;
         }
@@ -218,8 +219,8 @@ void AICallback_PISTOL_Fire_Check(CIdealObjective* obj, void*, void* output) {
             if (last + (9-skill)*0.22 < g_flServer_game_time)
                 obj->SetStorageDword(0, (int)(g_flServer_game_time*10));
             else goto done;
-            if (dot > 0.75) obj->world->actionButtons |= Attack;
-        } else if (dot > 0.75) obj->world->actionButtons |= Attack;
+            if (dot > 0.75) obj->world->actionButtons |= AttackButton;
+        } else if (dot > 0.75) obj->world->actionButtons |= AttackButton;
     } else if (!state->GetStorageWord1(14)) { UNSEEN; }
 done:
     result->result = 0;
@@ -243,9 +244,9 @@ void AICallback_SUPERSONIC_Fire_Check(CIdealObjective* obj, void*, void* output)
     if ((int)state->lastValue == 1) {
         COPY_POINT(enemy->origin, obj->world->aimTarget);
         if (enemy->origin[2] > bot->origin[2]) obj->world->aimTarget[2] += 32;
-        obj->world->controlFlags |= AimAtTarget;
-        if (GetEntityActiveWeaponIndex(bot) != 8) {
-            obj->world->actionButtons |= 0x800000;
+        obj->world->controlFlags |= AimPoint;
+        if (GetEntityActiveWeaponIndex(bot) != WEAPON_SUPERSONIC) {
+            obj->world->actionButtons |= BotMovement::SupersonicButton;
             result->result = 0;
             return;
         }
@@ -265,7 +266,7 @@ void AICallback_SUPERSONIC_Fire_Check(CIdealObjective* obj, void*, void* output)
             float last = (int)obj->GetStorageDword(0)*0.1;
             if (last + (9-skill)*0.35 < g_flServer_game_time) {
                 obj->SetStorageDword(0, (int)(g_flServer_game_time*10));
-                obj->world->actionButtons |= Attack;
+                obj->world->actionButtons |= AttackButton;
             }
         }
         result->result = 0;
@@ -281,13 +282,13 @@ void AICallback_SUPERSONIC_Fire_Check(CIdealObjective* obj, void*, void* output)
         if (start < stop) { \
             if (stop < g_flServer_game_time - (9-skill)*0.2) { \
                 obj->SetStorageDword(0, (int)(g_flServer_game_time*10)); \
-                if (dot > cone) obj->world->actionButtons |= Attack; \
+                if (dot > cone) obj->world->actionButtons |= AttackButton; \
             } \
         } else if (start + skill*0.2 + 1.5 < g_flServer_game_time) { \
             if (start > stop) obj->SetStorageDword(1, (int)(g_flServer_game_time*10)); \
-            if (dot > cone) obj->world->actionButtons |= Attack; \
+            if (dot > cone) obj->world->actionButtons |= AttackButton; \
         } \
-    } else if (dot > cone) obj->world->actionButtons |= Attack
+    } else if (dot > cone) obj->world->actionButtons |= AttackButton
 
 static __forceinline void CheckBurstFire(CIdealObjective* obj, void* output, int weapon) {
     FIRE_CHECK(bot->playerState->ammo[3]);
@@ -295,7 +296,7 @@ static __forceinline void CheckBurstFire(CIdealObjective* obj, void* output, int
     if ((int)state->lastValue == 1) {
         COPY_POINT(enemy->origin, obj->world->aimTarget);
         obj->world->aimTarget[2] += 32;
-        obj->world->controlFlags |= AimAtTarget;
+        obj->world->controlFlags |= AimPoint;
         float dir[3], forward[3];
         DIFFERENCE(enemy->origin, bot->origin, dir);
         float distance = NormalizeDistance(dir);
@@ -308,11 +309,11 @@ static __forceinline void CheckBurstFire(CIdealObjective* obj, void* output, int
 }
 
 void AICallback_MACHINEGUN_Fire_Check(CIdealObjective* obj, void*, void* output) {
-    CheckBurstFire(obj, output, 1);
+    CheckBurstFire(obj, output, WEAPON_MACHINEGUN);
 }
 
 void AICallback_ELEKTRA_Fire_Check(CIdealObjective* obj, void*, void* output) {
-    CheckBurstFire(obj, output, 7);
+    CheckBurstFire(obj, output, WEAPON_ELEKTRA);
 }
 
 // The original timeout leaves a reason string but clears the return code.
@@ -329,18 +330,18 @@ void AICallback_HYPERBLASTER_Fire_Check(CIdealObjective* obj, void*, void* outpu
     ENEMY_STATE;
     float dir[3], forward[3];
     if ((int)state->lastValue == 1) {
-        obj->world->controlFlags |= AimAtTarget;
+        obj->world->controlFlags |= AimPoint;
         COPY_POINT(enemy->origin, obj->world->aimTarget);
         obj->world->aimTarget[2] += 40;
-        REQUEST(6);
+        REQUEST(WEAPON_HYPERBLASTER);
         AIM_FROM_EYES(obj->world->aimTarget);
-        if (DOT(forward, dir) > 0.65) obj->world->actionButtons |= Attack;
+        if (DOT(forward, dir) > 0.65) obj->world->actionButtons |= AttackButton;
     } else {
         LAST_SEEN(0.3);
         COPY_POINT(state->points[2], obj->world->aimTarget);
         obj->world->aimTarget[2] += 40;
-        obj->world->controlFlags |= AimAtTarget;
-        REQUEST(6);
+        obj->world->controlFlags |= AimPoint;
+        REQUEST(WEAPON_HYPERBLASTER);
         DIFFERENCE(obj->world->aimTarget, bot->origin, dir);
         NormalizeAim(dir);
         AnglesToForwardRightUpVectors(bot->playerState->viewAngles, forward, 0, 0);
@@ -357,19 +358,19 @@ static __forceinline void CheckBurstFireWithLastPosition(CIdealObjective* obj, v
     if ((int)state->lastValue == 1) {
         COPY_POINT(enemy->origin, obj->world->aimTarget);
         obj->world->aimTarget[2] += 32;
-        obj->world->controlFlags |= AimAtTarget;
+        obj->world->controlFlags |= AimPoint;
         REQUEST(weapon);
         DIFFERENCE(enemy->origin, bot->origin, dir);
         float distance = NormalizeDistance(dir);
         LIFT(500, 23, 0.002, 200, 8);
         AIM_FROM_EYES(obj->world->aimTarget);
-        if (DOT(forward, dir) > 0.75) obj->world->actionButtons |= Attack;
+        if (DOT(forward, dir) > 0.75) obj->world->actionButtons |= AttackButton;
     } else {
         LAST_SEEN(0.5);
         REQUEST(weapon);
         COPY_POINT(state->points[2], obj->world->aimTarget);
         obj->world->aimTarget[2] += 32;
-        obj->world->controlFlags |= AimAtTarget;
+        obj->world->controlFlags |= AimPoint;
         AIM_FROM_EYES(obj->world->aimTarget);
         BURST_SHOT(0.75);
     }
@@ -378,11 +379,11 @@ done:
 }
 
 void AICallback_MACHINEGUN_Fire_Check_1(CIdealObjective* obj, void*, void* output) {
-    CheckBurstFireWithLastPosition(obj, output, 1);
+    CheckBurstFireWithLastPosition(obj, output, WEAPON_MACHINEGUN);
 }
 
 void AICallback_ELEKTRA_Fire_Check_1(CIdealObjective* obj, void*, void* output) {
-    CheckBurstFireWithLastPosition(obj, output, 7);
+    CheckBurstFireWithLastPosition(obj, output, WEAPON_ELEKTRA);
 }
 
 extern "C" {
@@ -417,8 +418,8 @@ void AICallback_GLAUNCHER_Fire_Check_1(CIdealObjective* obj, void*, void* output
     if ((int)state->lastValue == 1) {
         COPY_POINT(enemy->origin, obj->world->aimTarget);
         obj->world->aimTarget[2] += 32;
-        obj->world->controlFlags |= AimAtTarget;
-        REQUEST(3);
+        obj->world->controlFlags |= AimPoint;
+        REQUEST(WEAPON_GRENADE_LAUNCHER);
         float dir[3], forward[3], start[3], target[3];
         DIFFERENCE(enemy->origin, bot->origin, dir);
         SHOT_BOX(1);
@@ -463,8 +464,8 @@ void AICallback_GLAUNCHER_Fire_Check_1(CIdealObjective* obj, void*, void* output
     LAST_SEEN(timeout); \
     COPY_POINT(state->points[2], obj->world->aimTarget); \
     obj->world->aimTarget[2] += 32; \
-    obj->world->controlFlags |= AimAtTarget; \
-    REQUEST(5); \
+    obj->world->controlFlags |= AimPoint; \
+    REQUEST(WEAPON_ROCKET_LAUNCHER); \
     ROCKET_SHOT(cone)
 
 void AICallback_RLAUNCHER_Fire_Check_1(CIdealObjective* obj, void*, void* output) {
@@ -473,8 +474,8 @@ void AICallback_RLAUNCHER_Fire_Check_1(CIdealObjective* obj, void*, void* output
     float dir[3], forward[3];
     if ((int)state->lastValue == 1) {
         COPY_POINT(enemy->origin, obj->world->aimTarget);
-        obj->world->controlFlags |= AimAtTarget;
-        REQUEST(5);
+        obj->world->controlFlags |= AimPoint;
+        REQUEST(WEAPON_ROCKET_LAUNCHER);
         float start[3], target[3];
         DIFFERENCE(enemy->origin, bot->origin, dir);
         ROCKET_BOX;
@@ -505,7 +506,7 @@ void AICallback_RLAUNCHER_Fire_Check_1(CIdealObjective* obj, void*, void* output
             COPY_POINT(target, obj->world->aimTarget);
             obj->world->aimTarget[2] -= 10;
         }
-        obj->world->controlFlags |= AimAtTarget;
+        obj->world->controlFlags |= AimPoint;
         ROCKET_SHOT(0.85);
     } else { LAST_ROCKET(0.6, 0.85); }
 done:
@@ -518,8 +519,8 @@ void AICallback_RLAUNCHER_Fire_Check_2(CIdealObjective* obj, void*, void* output
     float dir[3], forward[3];
     if ((int)state->lastValue == 1) {
         COPY_POINT(enemy->origin, obj->world->aimTarget);
-        obj->world->controlFlags |= AimAtTarget;
-        REQUEST(5);
+        obj->world->controlFlags |= AimPoint;
+        REQUEST(WEAPON_ROCKET_LAUNCHER);
         float start[3], target[3];
         DIFFERENCE(enemy->origin, bot->origin, dir);
         ROCKET_BOX;
@@ -534,7 +535,7 @@ void AICallback_RLAUNCHER_Fire_Check_2(CIdealObjective* obj, void*, void* output
         tr = TRACE(enemy->origin, playerMins, playerMaxs, target, enemy);
         if (tr.fraction != 1) { COPY_POINT(tr.endPosition, target); }
         target[2] += 32;
-        if ((enemy->flags & 0x200) && distance < 512 && bot->origin[2]+64 < enemy->origin[2])
+        if ((enemy->flags & BotMovement::Grounded) && distance < 512 && bot->origin[2]+64 < enemy->origin[2])
             target[2] += 10;
         START_AT(55);
         TRACE_SITE(0x535);
@@ -546,7 +547,7 @@ void AICallback_RLAUNCHER_Fire_Check_2(CIdealObjective* obj, void*, void* output
             if (!CLEAR_SHOT) { COPY_POINT(enemy->origin, obj->world->aimTarget); }
             else { COPY_POINT(target, obj->world->aimTarget); }
         } else { COPY_POINT(target, obj->world->aimTarget); }
-        obj->world->controlFlags |= AimAtTarget;
+        obj->world->controlFlags |= AimPoint;
         ROCKET_SHOT(0.75);
     } else { LAST_ROCKET(1.5, 0.75); }
 done:
@@ -561,11 +562,11 @@ done:
         if (begin < stop) { \
             if (stop < g_flServer_game_time - (9-skill)*0.2) { \
                 obj->SetStorageDword(0, (int)(g_flServer_game_time*10)); \
-                obj->world->actionButtons |= Attack; \
+                obj->world->actionButtons |= AttackButton; \
             } \
         } else if (begin + skill*0.2 + 1.5 < g_flServer_game_time) { \
             if (begin > stop) obj->SetStorageDword(1, (int)(g_flServer_game_time*10)); \
-            obj->world->actionButtons |= Attack; \
+            obj->world->actionButtons |= AttackButton; \
         } \
     }
 
@@ -575,10 +576,10 @@ void AICallback_HYPERBLASTER_Fire_Check_1(CIdealObjective* obj, void*, void* out
     float dir[3];
     if ((int)state->lastValue == 1) {
         float forward[3];
-        obj->world->controlFlags |= AimAtTarget;
+        obj->world->controlFlags |= AimPoint;
         COPY_POINT(enemy->origin, obj->world->aimTarget);
         obj->world->aimTarget[2] += 40;
-        REQUEST(6);
+        REQUEST(WEAPON_HYPERBLASTER);
         float start[3], target[3];
         DIFFERENCE(enemy->origin, bot->origin, dir);
         SHOT_BOX(1);
@@ -610,14 +611,14 @@ void AICallback_HYPERBLASTER_Fire_Check_1(CIdealObjective* obj, void*, void* out
             } else { COPY_POINT(target, obj->world->aimTarget); }
         } else { COPY_POINT(target, obj->world->aimTarget); }
         AIM_FROM_EYES(obj->world->aimTarget);
-        if (DOT(forward, dir) > 0.65) obj->world->actionButtons |= Attack;
+        if (DOT(forward, dir) > 0.65) obj->world->actionButtons |= AttackButton;
     } else {
         float forward[3];
         LAST_SEEN(0.6);
         COPY_POINT(state->points[2], obj->world->aimTarget);
         obj->world->aimTarget[2] -= 5;
-        obj->world->controlFlags |= AimAtTarget;
-        REQUEST(6);
+        obj->world->controlFlags |= AimPoint;
+        REQUEST(WEAPON_HYPERBLASTER);
         DIFFERENCE(obj->world->aimTarget, bot->origin, dir);
         NormalizeAim(dir);
         AnglesToForwardRightUpVectors(bot->playerState->viewAngles, forward, 0, 0);
@@ -633,7 +634,7 @@ void AICallback_HYPERBLASTER_Fire_Check_2(CIdealObjective* obj, void*, void* out
     float dir[3];
     if ((int)state->lastValue == 1) {
         float forward[3];
-        obj->world->controlFlags |= AimAtTarget;
+        obj->world->controlFlags |= AimPoint;
         COPY_POINT(enemy->origin, obj->world->aimTarget);
         obj->world->aimTarget[2] += 40;
         float start[3], target[3], end[3];
@@ -667,11 +668,11 @@ void AICallback_HYPERBLASTER_Fire_Check_2(CIdealObjective* obj, void*, void* out
                 obj->world->aimTarget[2] += 40;
             } else { COPY_POINT(target, obj->world->aimTarget); }
         } else { COPY_POINT(target, obj->world->aimTarget); }
-        REQUEST(6);
+        REQUEST(WEAPON_HYPERBLASTER);
         DIFFERENCE(obj->world->aimTarget, bot->origin, dir);
         NormalizeAim(dir);
         AnglesToForwardRightUpVectors(bot->playerState->viewAngles, forward, 0, 0);
-        if (DOT(forward, dir) > 0.65) obj->world->actionButtons |= Attack;
+        if (DOT(forward, dir) > 0.65) obj->world->actionButtons |= AttackButton;
         result->result = 0;
     } else {
         float forward[3];
@@ -683,8 +684,8 @@ void AICallback_HYPERBLASTER_Fire_Check_2(CIdealObjective* obj, void*, void* out
         }
         COPY_POINT(state->points[2], obj->world->aimTarget);
         obj->world->aimTarget[2] += 32;
-        obj->world->controlFlags |= AimAtTarget;
-        REQUEST(6);
+        obj->world->controlFlags |= AimPoint;
+        REQUEST(WEAPON_HYPERBLASTER);
         AIM_FROM_EYES(obj->world->aimTarget);
         SUPPRESSIVE_BURST;
     }
@@ -693,39 +694,39 @@ void AICallback_HYPERBLASTER_Fire_Check_2(CIdealObjective* obj, void*, void* out
 float ScoreWeaponRangeEffectiveness(int weapon, float distance) {
     float score = 0;
     switch (weapon) {
-    case 0:
+    case WEAPON_PISTOL:
         if (distance < 2000) {
             if (distance > 1000) score = (2000-distance)*0.001;
             else score = distance*0.001;
         }
         break;
-    case 1:
+    case WEAPON_MACHINEGUN:
         if (distance < 1000) score = (1000-distance)*0.001;
         break;
-    case 2:
-    case 3:
+    case WEAPON_SHOTGUN:
+    case WEAPON_GRENADE_LAUNCHER:
         if (distance < 500) score = (500-distance)*0.002;
         break;
-    case 4:
+    case WEAPON_RIFLE:
         if (distance < 1000) score = distance*0.001;
         else score = 1;
         break;
-    case 5:
+    case WEAPON_ROCKET_LAUNCHER:
         if (distance < 2500) {
             if (distance > 500) score = (2500-distance)*0.0005;
             else score = distance*0.002;
         }
         break;
-    case 6:
+    case WEAPON_HYPERBLASTER:
         if (distance < 3000) score = (3000-distance)*0.00033;
         break;
-    case 7:
+    case WEAPON_ELEKTRA:
         if (distance < 6000) {
             if (distance > 1000) score = (6000-distance)*0.0002;
             else score = 1;
         }
         break;
-    case 8:
+    case WEAPON_SUPERSONIC:
         if (distance < 3000) {
             if (distance > 1000) score = (3000-distance)*0.0005;
             else score = distance*0.001;
@@ -759,17 +760,6 @@ int SelectBotFightingWeapon(CIdealObjective* obj, WeaponEvaluator evaluate) {
         score = firstScore;
     }
     if (thirdScore > score) weapon = third;
-    unsigned buttons = obj->world->actionButtons;
-    switch (weapon) {
-    case 1: buttons |= 0x10000; break;
-    case 2: buttons |= 0x20000; break;
-    case 4: buttons |= 0x80000; break;
-    case 6: buttons |= 0x200000; break;
-    case 3: buttons |= 0x40000; break;
-    case 5: buttons |= 0x100000; break;
-    case 8: buttons |= 0x800000; break;
-    case 7: buttons |= 0x400000; break;
-    }
-    obj->world->actionButtons = buttons;
+    obj->world->actionButtons = BotMovement::AddCombatWeaponRequest(obj->world->actionButtons, weapon);
     return weapon;
 }

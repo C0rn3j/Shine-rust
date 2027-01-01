@@ -5,6 +5,7 @@
 #include "server_services.h"
 #include "console_variables.h"
 #include "ai_weapon_helpers.h"
+#include "bot_movement.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -346,7 +347,7 @@ void AICallback_Mario_FindItem_Think(CIdealObjective* obj, void* event, CIdealPr
                             }
                             weight += scale * 0.7;
                         }
-                        if ((owner->flags & 0x200) && state->lastValue > 0) {
+                        if ((owner->flags & BotMovement::Grounded) && state->lastValue > 0) {
                             float x = item->origin[0] - owner->origin[0];
                             if (fabs(x) <= 128) {
                                 float y = item->origin[1] - owner->origin[1];
@@ -378,7 +379,7 @@ void AICallback_Mario_FindItem_Think(CIdealObjective* obj, void* event, CIdealPr
                 }
             }
         }
-        self->moveTo = 6;
+        self->moveTo = MOVE_TO_TARGITEM;
         proc->result = 0;
         self->nextThink = g_flServer_game_time + 4;
     } SHINE_UNGUARD
@@ -549,7 +550,7 @@ float ScoreBotItemGoalVariantA(int type, CEntity* owner, CIdealObject* obj, CEnt
         break;
     }
     if (item && (item->spawnFlags & 0x8000)) {
-        if (item->flags & 0x200) {
+        if (item->flags & BotMovement::Grounded) {
             score *= 1.6;
             if (item->spawnParam == 22 && ps->ammo[1] < 50) score += 300;
         } else score -= 900;
@@ -1034,12 +1035,12 @@ void AICallback_Baster_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     float dest[3];
     COPY3(dest, best->origin);
     obj->waypoint = best;
-    obj->moveTo = 2;
+    obj->moveTo = MOVE_TO_RPOINT;
     COPY3(obj->point, dest);
     obj->SetStorageDword(1, start->number);
     for (int m = 0; m < itemCount; ++m) {
         if (best == ((CEntity*)items[m]->key)->currentWaypoint) {
-            obj->moveTo = 6;
+            obj->moveTo = MOVE_TO_TARGITEM;
             obj->item = (CEntity*)items[m]->key;
             break;
         }
@@ -1254,16 +1255,19 @@ void AICallback_Mario_Fighting_Check(CIdealObjective* obj, void*, CIdealProcedur
     int duel, pros, evas, duelScore, prosScore, evasScore;
     BotSelectCombatWeapons_1007c870(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
     if (!shoot && !firing && !choose) {
+        // VC6: keep the original mask in a local. Elektra and the default
+        // take the local return; the other cases jump to the shared exit.
+        using namespace BotMovement;
         unsigned buttons = obj->world->actionButtons;
         switch (pros) {
-        case 1: buttons |= 0x10000; obj->world->actionButtons = buttons; goto done;
-        case 2: buttons |= 0x20000; obj->world->actionButtons = buttons; goto done;
-        case 4: buttons |= 0x80000; obj->world->actionButtons = buttons; goto done;
-        case 6: buttons |= 0x200000; obj->world->actionButtons = buttons; goto done;
-        case 3: buttons |= 0x40000; obj->world->actionButtons = buttons; goto done;
-        case 5: buttons |= 0x100000; obj->world->actionButtons = buttons; goto done;
-        case 8: buttons |= 0x800000; obj->world->actionButtons = buttons; goto done;
-        case 7: buttons |= 0x400000; break;
+        case WEAPON_MACHINEGUN:       obj->world->actionButtons = buttons | MachinegunButton; goto done;
+        case WEAPON_SHOTGUN:          obj->world->actionButtons = buttons | ShotgunButton; goto done;
+        case WEAPON_RIFLE:            obj->world->actionButtons = buttons | RifleButton; goto done;
+        case WEAPON_HYPERBLASTER:     obj->world->actionButtons = buttons | HyperblasterButton; goto done;
+        case WEAPON_GRENADE_LAUNCHER: obj->world->actionButtons = buttons | GrenadeLauncherButton; goto done;
+        case WEAPON_ROCKET_LAUNCHER:  obj->world->actionButtons = buttons | RocketLauncherButton; goto done;
+        case WEAPON_SUPERSONIC:       obj->world->actionButtons = buttons | SupersonicButton; goto done;
+        case WEAPON_ELEKTRA:          buttons |= ElektraButton; break;
         }
         obj->world->actionButtons = buttons;
         proc->result = 0;
@@ -1691,7 +1695,7 @@ void AICallback_Mario_FightingPros_GetTargetsFild(CIdealObjective* obj) {
     }
     float position[3];
     COPY3(position, best->origin);
-    obj->moveTo = 1;
+    obj->moveTo = MOVE_TO_TARG_POI;
     COPY3(obj->point, position);
     obj->SetStorageDword(1, start->number);
 }
@@ -1758,7 +1762,7 @@ void AICallback_Mario_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     }
     float dest[3];
     COPY3(dest, best->origin);
-    obj->moveTo = 2;
+    obj->moveTo = MOVE_TO_RPOINT;
     obj->waypoint = best;
     COPY3(obj->point, dest);
     obj->SetStorageDword(1, start->number);
@@ -1769,7 +1773,7 @@ void AICallback_R_Baster_BaseOrgCtrl(CIdealRule* rule) {
     CEntity* target = 0;
     CEntity* source = 0;
     bool moving = false;
-    if ((rule->world->motionFlags & 8) &&
+    if ((rule->world->motionFlags & BotMovement::Airborne) &&
         rule->world->mainObjective &&
         (rule->world->mainObjective->getTargets || rule->world->mainObjective->moveTo))
         moving = true;
@@ -2027,7 +2031,7 @@ float ScoreBotItemGoalVariantB(int type, CEntity* owner, CIdealObject* obj, CEnt
         break;
     }
     if (item && (item->spawnFlags & 0x8000)) {
-        if (item->flags & 0x200) {
+        if (item->flags & BotMovement::Grounded) {
             score *= 2.5;
             if (item->spawnParam == 22 && ps->ammo[1] < 50) score += 300;
         } else score -= 900;

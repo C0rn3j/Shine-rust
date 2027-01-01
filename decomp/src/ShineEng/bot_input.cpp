@@ -1,5 +1,7 @@
 #include "bot_input.h"
+#include "bot_commands.h"
 #include "entity_client.h"
+#include "input_buttons.h"
 #include "network_schedule.h"
 
 extern "C" {
@@ -19,12 +21,6 @@ char* __cdecl strcat(char*, const char*);
 #pragma intrinsic(strcat)
 float UnpackAngle16BitToDegrees(float);
 extern CClient* g_currentServerClient;
-
-enum ButtonBits { Held = 1, Pressed = 2, Released = 4 };
-enum BotButton {
-    MouseLook, TurnLeft, TurnRight, Forward, Back, LookUp, LookDown,
-    MoveLeft, MoveRight, Strafe, Speed, Medipack, Jump, Attack, MoveUp, MoveDown
-};
 
 CBotInputController::CBotInputController() {
     owner = 0;
@@ -66,21 +62,21 @@ void CBotInputController::UpdateBotCommandButtonStates(unsigned commands, CPlaye
     UPDATE(MoveRight);
     UPDATE(Strafe);
     UPDATE(Speed);
-    if (commands & 0x400) ApplyMedipackTacticalHealing(bot);
+    if (commands & BotMovement::MedipackButton) ApplyMedipackTacticalHealing(bot);
     UPDATE(Jump);
     UPDATE(Attack);
     UPDATE(MoveUp);
     UPDATE(MoveDown);
 #undef UPDATE
-    // Multiple weapon requests are processed in order.
-    if (commands & 0x008000) SelectBotWeaponIfOwned(0, ps, bot);
-    if (commands & 0x010000) SelectBotWeaponIfOwned(1, ps, bot);
-    if (commands & 0x020000) SelectBotWeaponIfOwned(2, ps, bot);
-    if (commands & 0x040000) SelectBotWeaponIfOwned(3, ps, bot);
-    if (commands & 0x080000) SelectBotWeaponIfOwned(4, ps, bot);
-    if (commands & 0x100000) SelectBotWeaponIfOwned(5, ps, bot);
-    if (commands & 0x200000) SelectBotWeaponIfOwned(6, ps, bot);
-    if (commands & 0x400000) SelectBotWeaponIfOwned(7, ps, bot);
+    // Process every requested slot in order. The original stops before Supersonic.
+    if (commands & BotMovement::PistolButton) SelectBotWeaponIfOwned(WEAPON_PISTOL, ps, bot);
+    if (commands & BotMovement::MachinegunButton) SelectBotWeaponIfOwned(WEAPON_MACHINEGUN, ps, bot);
+    if (commands & BotMovement::ShotgunButton) SelectBotWeaponIfOwned(WEAPON_SHOTGUN, ps, bot);
+    if (commands & BotMovement::GrenadeLauncherButton) SelectBotWeaponIfOwned(WEAPON_GRENADE_LAUNCHER, ps, bot);
+    if (commands & BotMovement::RifleButton) SelectBotWeaponIfOwned(WEAPON_RIFLE, ps, bot);
+    if (commands & BotMovement::RocketLauncherButton) SelectBotWeaponIfOwned(WEAPON_ROCKET_LAUNCHER, ps, bot);
+    if (commands & BotMovement::HyperblasterButton) SelectBotWeaponIfOwned(WEAPON_HYPERBLASTER, ps, bot);
+    if (commands & BotMovement::ElektraButton) SelectBotWeaponIfOwned(WEAPON_ELEKTRA, ps, bot);
 }
 
 void CBotInputController::UpdateButtonTransitionBits(InputButton* button, int pressed) {
@@ -156,16 +152,7 @@ void CBotInputController::BuildBotUserCmd(CUserCmd* cmd, int, CEntity* bot) {
         right *= g_cvar_cl_movespeedkey.numericValue;
         up *= g_cvar_cl_movespeedkey.numericValue;
     }
-    if (forward > 127) forward = 127; else if (forward < -128) forward = -128;
-    cmd->forward = (char)forward;
-    if (right > 127) right = 127; else if (right < -128) right = -128;
-    cmd->right = (char)right;
-    if (up > 127) up = 127; else if (up < -128) up = -128;
-    cmd->up = (char)up;
-    if (buttons[Attack].flags & (Held | Pressed)) cmd->buttons |= 1;
-    buttons[Attack].flags &= ~Pressed;
-    if (buttons[Jump].flags & (Held | Pressed)) cmd->buttons |= 2;
-    buttons[Jump].flags &= ~Pressed;
+    PackCommandMovement(cmd, buttons, forward, right, up);
     cmd->serverTime = g_flServer_game_time;
 }
 

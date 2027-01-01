@@ -1,6 +1,8 @@
 #ifndef SHINE_ENGINE_BOT_MOVEMENT_H
 #define SHINE_ENGINE_BOT_MOVEMENT_H
 
+#include "bot_commands.h"
+
 // Include only in movement units. Even unused declarations in bot_path.h
 // or ideal_classes.h can change VC6 instruction order in other callers.
 struct CWaypointTargetDescriptor;
@@ -22,7 +24,9 @@ enum ChangeType {
 
 namespace BotMovement {
     // The same bit can mean different things on the entity and its AI world.
-    enum EntityFlags { Grounded = 0x200, PartialGround = 0x400, OnLadder = 0x100000 };
+    enum EntityFlags {
+        Grounded = 0x200, PartialGround = 0x400, NoKnockback = 0x40000, OnLadder = 0x100000
+    };
     enum WaypointType { Ladder = 7 };
     enum MotionFlags { Airborne = 8, AirLatch = 16 };
 
@@ -31,12 +35,6 @@ namespace BotMovement {
         Descending = 0x400, FaceLadder = 0x800,
         AimEnemy = 0x4000, AimPoint = 0x8000, LookAhead = 0x10000,
         RocketJump = 0x100000, PreviousRocketJump = 0x200000, RocketJumpTwoFramesAgo = 0x400000
-    };
-
-    enum CommandButtons {
-        ForwardButton = 4, BackButton = 8, LeftButton = 64, RightButton = 128,
-        SpeedButton = 0x200, JumpButton = 0x800, AttackButton = 0x1000,
-        UpButton = 0x2000, DownButton = 0x4000, Weapon0Button = 0x8000
     };
 }
 

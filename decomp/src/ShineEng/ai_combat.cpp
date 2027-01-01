@@ -5,6 +5,7 @@
 #include "server_waypoints.h"
 #include "server_services.h"
 #include "ai_weapon_helpers.h"
+#include "bot_movement.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -367,7 +368,7 @@ void AICallback_Lr300_FindItem_Think(Goal* goal, void* event, CIdealProcedure* p
                 }
             }
         }
-        self->moveTo = 6;
+        self->moveTo = MOVE_TO_TARGITEM;
         procedure->result = 0;
         self->nextThink = g_flServer_game_time + 4;
     }
@@ -446,7 +447,7 @@ void AICallback_R_Mario_BaseOrgCtrl(CIdealRule* rule) {
         }
     }
     bool busy = false;
-    if ((world->motionFlags & 8) && world->mainObjective &&
+    if ((world->motionFlags & BotMovement::Airborne) && world->mainObjective &&
         (world->mainObjective->getTargets || world->mainObjective->moveTo))
         busy = true;
     if (op->prototype->objectType != 6) return;
@@ -486,7 +487,7 @@ void AICallback_R_Lr300_BaseOrgCtrl(CIdealRule* rule) {
         }
     }
     bool busy = false;
-    if ((world->motionFlags & 8) && world->mainObjective &&
+    if ((world->motionFlags & BotMovement::Airborne) && world->mainObjective &&
         (world->mainObjective->getTargets || world->mainObjective->moveTo))
         busy = true;
     if (op->prototype->objectType != 6) return;
@@ -836,34 +837,7 @@ void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure
     BotSelectCombatWeapons_10082c40(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
     if (!shoot && !firing && !start) {
         CIdealWorld* world = goal->world;
-        unsigned buttons = world->actionButtons;
-        switch (duel) {
-        case 1:
-            buttons |= 0x10000;
-            break;
-        case 2:
-            buttons |= 0x20000;
-            break;
-        case 4:
-            buttons |= 0x80000;
-            break;
-        case 6:
-            buttons |= 0x200000;
-            break;
-        case 3:
-            buttons |= 0x40000;
-            break;
-        case 5:
-            buttons |= 0x100000;
-            break;
-        case 8:
-            buttons |= 0x800000;
-            break;
-        case 7:
-            buttons |= 0x400000;
-            break;
-        }
-        world->actionButtons = buttons;
+        world->actionButtons = BotMovement::AddCombatWeaponRequest(world->actionButtons, duel);
     } else if (start) {
         goal->SetStorageDword(1, (int)g_flServer_game_time);
         Operation* group = goal->world->CreateIdealOperationEntry(0, 0, goal, 2, 0, 0, 0, 0, 0);
@@ -2421,7 +2395,7 @@ void AICallback_Lr300_FightingDuel_GetTargetsFild(Goal* goal) {
 
     COPY(best->origin, delta);
     goal->waypoint = best;
-    goal->moveTo = 2;
+    goal->moveTo = MOVE_TO_RPOINT;
     COPY(delta, goal->point);
     goal->SetStorageDword(1, start->number);
 }
@@ -2499,7 +2473,7 @@ void AICallback_Ron_FightingDuel_GetTargetsFild(Goal* goal) {
 
     COPY(best->origin, delta);
     goal->waypoint = best;
-    goal->moveTo = 2;
+    goal->moveTo = MOVE_TO_RPOINT;
     COPY(delta, goal->point);
     goal->SetStorageDword(1, start->number);
 }
@@ -2577,7 +2551,7 @@ void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
     }
     float destination[3];
     COPY(best->origin, destination);
-    goal->moveTo = 1;
+    goal->moveTo = MOVE_TO_TARG_POI;
     COPY(destination, goal->point);
     goal->SetStorageDword(1, target->number);
 }
@@ -2660,7 +2634,7 @@ void AICallback_Lr300_FightingPros_GetTargetsFild(Goal* goal) {
     float destination[3];
     COPY(best->origin, destination);
     COPY(destination, goal->point);
-    goal->moveTo = 1;
+    goal->moveTo = MOVE_TO_TARG_POI;
     goal->SetStorageDword(1, target->number);
 }
 
@@ -2742,7 +2716,7 @@ void AICallback_Ron_FightingPros_GetTargetsFild(Goal* goal) {
     float destination[3];
     COPY(best->origin, destination);
     COPY(destination, goal->point);
-    goal->moveTo = 1;
+    goal->moveTo = MOVE_TO_TARG_POI;
     goal->SetStorageDword(1, target->number);
 }
 
@@ -2845,12 +2819,12 @@ void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {
     }
     float destination[3];
     COPY(best->origin, destination);
-    goal->moveTo = 1;
+    goal->moveTo = MOVE_TO_TARG_POI;
     COPY(destination, goal->point);
     goal->SetStorageDword(1, target->number);
     for (i = 0; i < itemCount; ++i) {
         if (best == ((CEntity*)items[i]->key)->currentWaypoint) {
-            goal->moveTo = 6;
+            goal->moveTo = MOVE_TO_TARGITEM;
             goal->item = (CEntity*)items[i]->key;
             break;
         }
@@ -2953,12 +2927,12 @@ void AICallback_Gregor_FightingDuel_GetTargetsFild(Goal* goal) {
 
     COPY(best->origin, delta);
     goal->waypoint = best;
-    goal->moveTo = 2;
+    goal->moveTo = MOVE_TO_RPOINT;
     COPY(delta, goal->point);
     goal->SetStorageDword(1, start->number);
     for (i = 0; i < itemCount; ++i) {
         if (best == ((CEntity*)items[i]->key)->currentWaypoint) {
-            goal->moveTo = 6;
+            goal->moveTo = MOVE_TO_TARGITEM;
             goal->item = (CEntity*)items[i]->key;
             break;
         }

@@ -1,4 +1,5 @@
 #include "ideal_actor_callbacks.h"
+#include "bot_movement.h"
 #include "class_metadata.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -201,7 +202,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
         g_nAiOtherDeviationThinkLine = 0x654;
         if (!obj->world->path.stuck) {
             CIdealObjective* goal = obj->world->mainObjective;
-            if (goal && goal->moveTo == 6 && goal->item) {
+            if (goal && goal->moveTo == MOVE_TO_TARGITEM && goal->item) {
                 goal->ValidateItem();
                 CEntity* item = (CEntity*)obj->world->mainObjective->item;
                 if (item && WithinRadius(bot->origin, item->origin, 256)) {
@@ -321,9 +322,9 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
             obj->nextThink = g_flServer_game_time + 0.2;
             return;
         }
-        if (bot->flags & 0x200) {
+        if (bot->flags & BotMovement::Grounded) {
             float jump = 1;
-            if (!(obj->world->allowedButtons & 0x800)) jump = 0;
+            if (!(obj->world->allowedButtons & BotMovement::JumpButton)) jump = 0;
             float weights[11];
             float total = 0;
             int i;
@@ -363,7 +364,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
             g_nAiOtherDeviationThinkLine = 0x6fe;
             if (previous > 0 && previous <= 10) weights[previous] *= 0.15;
             if ((int)obj->GetStorageDword(0) > 0) weights[1] *= 0.5;
-            if (bot->flags & 0x400 || (bot->currentWaypoint && bot->currentWaypoint->coverOrDuel)) {
+            if (bot->flags & BotMovement::PartialGround || (bot->currentWaypoint && bot->currentWaypoint->coverOrDuel)) {
                 g_nAiOtherDeviationThinkLine = 0x704;
                 float factor = obj->GetIndexedFloat(18);
                 if (factor < 0.01) factor = 0.01f;
@@ -403,7 +404,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 delay = 0.1f;
                 break;
             case 1:
-                if (bot->flags & 0x200) {
+                if (bot->flags & BotMovement::Grounded) {
                     float speed = NormalizeDistance(bot->velocity) - 240;
                     if (speed < 0) speed = 0;
                     ScaleVelocity(bot->velocity, speed);
@@ -429,16 +430,16 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 if (cost == 0) {
                     ScaleDir(bot->velocity, dir, gravity * 300);
                     delay = 0.3f;
-                    obj->world->actionButtons |= 0x800;
+                    obj->world->actionButtons |= BotMovement::JumpButton;
                 }
                 break;
             }
             case 3:
-                if (bot->flags & 0x200) {
+                if (bot->flags & BotMovement::Grounded) {
                     float speed = NormalizeDistance(bot->velocity) - 270;
                     if (speed < 0) speed = 0;
                     ScaleVelocity(bot->velocity, speed);
-                    obj->world->actionButtons |= 0x800;
+                    obj->world->actionButtons |= BotMovement::JumpButton;
                 }
                 delay = 0.1f;
                 break;
@@ -456,7 +457,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 if (cost == 0) {
                     ScaleDir(bot->velocity, dir, gravity * 300);
                     delay = 0.3f;
-                    obj->world->actionButtons |= 0x800;
+                    obj->world->actionButtons |= BotMovement::JumpButton;
                 }
                 break;
             }
@@ -476,7 +477,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 if (cost == 0) {
                     ScaleDir(bot->velocity, dir, gravity * 300);
                     delay = 0.3f;
-                    obj->world->actionButtons |= 0x800;
+                    obj->world->actionButtons |= BotMovement::JumpButton;
                 }
                 break;
             }
@@ -494,7 +495,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 if (cost == 0) {
                     ScaleDir(bot->velocity, dir, gravity * 300);
                     delay = 0.3f;
-                    obj->world->actionButtons |= 0x800;
+                    obj->world->actionButtons |= BotMovement::JumpButton;
                 }
                 break;
             }
@@ -505,7 +506,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 if (cost == 0) {
                     ScalePoint(bot->velocity, forward, gravity * 300);
                     delay = 0.3f;
-                    obj->world->actionButtons |= 0x800;
+                    obj->world->actionButtons |= BotMovement::JumpButton;
                 }
                 break;
             }
@@ -517,7 +518,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 if (cost == 0) {
                     ScalePoint(bot->velocity, forward, gravity * -300);
                     delay = 0.3f;
-                    obj->world->actionButtons |= 0x800;
+                    obj->world->actionButtons |= BotMovement::JumpButton;
                 }
                 break;
             }
@@ -528,7 +529,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 if (cost == 0) {
                     ScalePoint(bot->velocity, right, gravity * -300);
                     delay = 0.3f;
-                    obj->world->actionButtons |= 0x800;
+                    obj->world->actionButtons |= BotMovement::JumpButton;
                 }
                 break;
             }
@@ -540,7 +541,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 if (cost == 0) {
                     ScalePoint(bot->velocity, right, gravity * 300);
                     delay = 0.3f;
-                    obj->world->actionButtons |= 0x800;
+                    obj->world->actionButtons |= BotMovement::JumpButton;
                 }
                 break;
             }

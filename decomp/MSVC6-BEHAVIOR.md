@@ -131,6 +131,12 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Preserve accumulator identity when extracting an inline helper.**
+  In two SP4 `/O2 /G5 /GX` callers, moving three signed-byte clamps into
+  an inline helper with `float&` parameters preserved the original bytes.
+  Changing only those parameters to `float` added 34 bytes to each caller.
+  Check both forms when the helper modifies its arguments before conversion.
+
 - **Unused declarations in shared headers can change instruction order.**
   With SP4 `/O2 /G5 /GX`, inserting an unused seven-value enum before a
   class declaration swapped two loads in an otherwise unchanged function.

@@ -299,6 +299,13 @@ forward/back for pitch while mouse-look is held. It applies `cl_movespeedkey`
 when the speed button is **released**, clamps all three movement axes to
 signed bytes, and consumes the press edges for attack and jump.
 
+The [bot command masks](../decomp/src/ShineEng/bot_commands.h) feed
+`UpdateBotCommandButtonStates` (`0x100f7860`). Movement bits update the
+same button slots as client input. The medipack bit triggers healing
+directly. The controller checks each requested weapon in slot order
+from pistol through Elektra (0–7). The AI can also set `0x800000` for
+Supersonic (8); this dispatcher has no corresponding selection call.
+
 ### Movement call order (static analysis)
 
 [Descent prediction](../decomp/src/ShineEng/ideal_descent.cpp) (`0x100da9b0`)
@@ -428,7 +435,7 @@ enemy record can leave its direction uninitialized.
   - Profile 1 (long / high ground) → `OB_FightingDuel` (`S_NewDuel`)
   - Profile 2 (close / healthy) → `OB_FightingPros` (`S_NewPros`)
   - Profile 3 (low-HP desperation) → `OB_FightingEvas` (`S_NewEvas`)
-- Requests weapon switch by OR-ing `1 << (15 + weapon_id)` into `CIdealWorld::dwAction_buttons`:
+- [CheckOrRequestBotWeapon](../decomp/src/ShineEng/ideal_actor_callbacks.cpp) (`0x100af500`) requests a switch by OR-ing `1 << (15 + weapon_id)` into `CIdealWorld::dwAction_buttons`. The combat selector (`0x100bbd70`) leaves the mask unchanged for the pistol.
   - `0`: `0x8000` (Pistol)
   - `1..8`: `0x10000` .. `0x800000` (`Machinegun`, `Shotgun`, `Grenade Launcher`, `Rifle`, `Rocket Launcher`, `Hyperblaster`, `Elektra`, `Supersonic`)
 

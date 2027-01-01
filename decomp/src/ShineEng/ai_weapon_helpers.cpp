@@ -1,4 +1,5 @@
 #include "ai_weapon_helpers.h"
+#include "bot_movement.h"
 #include "bot_path.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -34,7 +35,7 @@ void AICallback_Respawn_Check(CIdealObjective* obj, int, CIdealObject* out) {
         CEntity* bot = obj->world->owner;
         if (bot->health <= 0)
             bot->QueueEvent(&obj->world->eventHeap, 6, 0, 0.2f, 1, 2, 0, 1024, 256);
-        obj->moveTo = 0;
+        obj->moveTo = MOVE_TO_NONE;
         ((CIdealProcedure*)out)->result = 0;
     } SHINE_UNGUARD
 }
@@ -170,7 +171,7 @@ void AICallback_OriginControl_Check(CIdealObject* obj, void* context, CIdealObje
     SHINE_GUARD("AIF_OBJ_OriginControl_Check") {
         CIdealWorld* world = obj->world;
         CIdealObjective* main;
-        if ((world->motionFlags & 8) && (main = world->mainObjective) &&
+        if ((world->motionFlags & BotMovement::Airborne) && (main = world->mainObjective) &&
             ((main->getTargets && !main->moveTo) || Path(world).stuck)) {
             double gravity = g_cvar_sv_gravity.numericValue;
             if (fabs(world->owner->velocity[2]) > gravity * 0.3 && _stricmp(main->name, "OB_Landing")) {
@@ -196,10 +197,10 @@ void AICallback_Landing_Check(CIdealObjective* obj, void*, CIdealObject* out) {
     if (obj->world->owner->health <= 0) FAIL_CHECK("BOT_DIE");
     if (g_flServer_game_time > obj->time) FAIL_CHECK("TIME_OUT");
     if (obj->world->mainObjective != obj) FAIL_CHECK("NOT_MAIN");
-    if (!(obj->world->motionFlags & 8)) FAIL_CHECK("NOT_FLY");
-    obj->world->controlFlags |= 0x10000;
-    obj->world->controlFlags |= 0x200;
-    obj->moveTo = 2;
+    if (!(obj->world->motionFlags & BotMovement::Airborne)) FAIL_CHECK("NOT_FLY");
+    obj->world->controlFlags |= BotMovement::LookAhead;
+    obj->world->controlFlags |= BotMovement::FollowPath;
+    obj->moveTo = MOVE_TO_RPOINT;
 }
 
 static inline bool NearPoint(float* a, float* b, double radius) {
@@ -225,10 +226,10 @@ void AICallback_Walk_Check(CIdealObjective* obj, int, CIdealObject* out) {
     if (!Path(obj->world).stuck && obj->waypoint &&
         NearPoint(((CWaypointNode*)obj->waypoint)->origin, point, 80)) FAIL_CHECK("AT_TARGET_POI");
     result->result = 0;
-    obj->world->controlFlags |= 0x10000;
+    obj->world->controlFlags |= BotMovement::LookAhead;
     obj->world->controlFlags |= 0x2000;
-    obj->world->controlFlags |= 0x200;
-    obj->moveTo = 2;
+    obj->world->controlFlags |= BotMovement::FollowPath;
+    obj->moveTo = MOVE_TO_RPOINT;
 }
 
 #define ADD_STYLE(sentenceName, goal, weapon, weight) \
@@ -410,7 +411,7 @@ void AICallback_Swimming_Think(CIdealObject* obj) {
              (nav->path.direct || (nav->path.targets[nav->path.cursor].node->poiType != 7 &&
                                    !nav->path.targets[nav->path.cursor].type)))) {
             if (!bot->currentWaypoint || bot->currentWaypoint->navFlags)
-                world->actionButtons |= 0x800;
+                world->actionButtons |= BotMovement::JumpButton;
         }
     } SHINE_UNGUARD
 }
@@ -554,8 +555,8 @@ void AICallback_OriginControl_Think(CIdealObject* obj, int, CIdealObject* out) {
             obj->SetStorageDword(3, (int)bot->origin[1]);
             obj->SetStorageDword(4, (int)bot->origin[2]);
             if (stationary > 8 || stuck > 4) {
-                if (RANDOM_UNIT > 0.8 && !(bot->flags & 0x400))
-                    obj->world->actionButtons |= 0x800;
+                if (RANDOM_UNIT > 0.8 && !(bot->flags & BotMovement::PartialGround))
+                    obj->world->actionButtons |= BotMovement::JumpButton;
                 float speed = g_cvar_pl_maxspeed.numericValue;
                 point[0] = speed * (RANDOM_UNIT - 0.5) * 2;
                 float speedY = g_cvar_pl_maxspeed.numericValue;
@@ -606,9 +607,9 @@ static inline float PointDistance(const float* a, const float* b) {
 #define ACCEPT_FIGHT \
     if (g_serverServices.GameRulesGetCurrentType() >= 3 && bot->teamNumber == enemy->teamNumber) \
         END_FIGHT(14, "FIGHTING_END_ENEMY_IS_NOT_ENEMY"); \
-    obj->world->controlFlags |= 0x200; \
+    obj->world->controlFlags |= BotMovement::FollowPath; \
     bot->enemy = (CEntity*)obj->enemy; \
-    if (obj->world->mainObjective == obj) obj->world->controlFlags |= 0x4000; \
+    if (obj->world->mainObjective == obj) obj->world->controlFlags |= BotMovement::AimEnemy; \
     result->result = 0; \
     return
 
@@ -669,12 +670,12 @@ static inline float NodeDistance(const float* a, CWaypointNode* n) {
 void AICallback_Landing_GetTargetsFild(CIdealObjective* obj) {
     SHINE_GUARD("AIF_OBJ_Landing_GetTargetsFild") {
         CEntity* bot = obj->world->owner;
-        if (bot->flags & 0x200) {
+        if (bot->flags & BotMovement::Grounded) {
             obj->point[0] = bot->origin[0];
             obj->point[1] = bot->origin[1];
             obj->point[2] = bot->origin[2];
             obj->waypoint = obj->world->owner->currentWaypoint;
-            obj->moveTo = 2;
+            obj->moveTo = MOVE_TO_RPOINT;
             return;
         }
         CReferenceMap& graph = g_sServerCollisionWorld.waypointGraph;
@@ -713,8 +714,8 @@ void AICallback_Landing_GetTargetsFild(CIdealObjective* obj) {
             obj->point[1] = best->origin[1];
             obj->point[2] = best->origin[2];
             obj->waypoint = best;
-            obj->moveTo = 2;
-        } else obj->moveTo = 0;
+            obj->moveTo = MOVE_TO_RPOINT;
+        } else obj->moveTo = MOVE_TO_NONE;
     } SHINE_UNGUARD
 }
 
@@ -811,7 +812,7 @@ void AICallback_FightingDuel_Check(CIdealObjective* obj, void*, CIdealObject* ou
                             node = g_sServerCollisionWorld.waypointGraph.nodes[index];
                             float point[3];
                             point[0] = node->origin[0]; point[1] = node->origin[1]; point[2] = node->origin[2];
-                            obj->moveTo = 1;
+                            obj->moveTo = MOVE_TO_TARG_POI;
                             obj->point[0] = point[0]; obj->point[1] = point[1]; obj->point[2] = point[2];
                         }
                     }
@@ -882,7 +883,7 @@ void AICallback_FindItem_event_entry(CIdealObject* obj, int eventId) {
                         p += height * (2 - visibility * 0.8) * 0.005;
                     }
                 }
-                if ((bot->flags & 0x200) && state->lastValue > 0) {
+                if ((bot->flags & BotMovement::Grounded) && state->lastValue > 0) {
                     float x = item->origin[0] - bot->origin[0];
                     if (fabs(x) <= 128.0) {
                         float y = item->origin[1] - bot->origin[1];
@@ -955,7 +956,7 @@ static inline void NormalizeStrafeDirection(float* dir) {
             obj->world->path.stuck = -1; \
             return; \
         } \
-        if (!(owner->flags & 0x200)) { \
+        if (!(owner->flags & BotMovement::Grounded)) { \
             obj->SetStorageDword(0, 0); \
             obj->world->path.stuck = -1; \
             return; \
@@ -969,9 +970,9 @@ static inline void NormalizeStrafeDirection(float* dir) {
     } \
     if (active) { \
         obj->world->path.stuck = 0; \
-        obj->moveTo = 4; \
-        obj->world->controlFlags |= 256; \
-        obj->world->controlFlags &= ~512; \
+        obj->moveTo = MOVE_TO_ENEMY; \
+        obj->world->controlFlags |= BotMovement::MoveObjective; \
+        obj->world->controlFlags &= ~BotMovement::FollowPath; \
     } \
     int skill = obj->world->GetIndexedClampedDigitFromAIString(4); \
     float forward[3], back[3], up[3] = {0, 0, 1}; \
@@ -1352,7 +1353,7 @@ void AICallback_FindItem_Think(CIdealObjective* obj, int eventId, int context) {
                             }
                             weight += scale * 0.7;
                         }
-                        if ((owner->flags & 0x200) && state->lastValue > 0) {
+                        if ((owner->flags & BotMovement::Grounded) && state->lastValue > 0) {
                             float x = item->origin[0] - owner->origin[0];
                             if (fabs(x) <= 128) {
                                 float y = item->origin[1] - owner->origin[1];
@@ -1378,7 +1379,7 @@ void AICallback_FindItem_Think(CIdealObjective* obj, int eventId, int context) {
                 }
             }
         }
-        obj->moveTo = 6;
+        obj->moveTo = MOVE_TO_TARGITEM;
         ((CIdealProcedure*)context)->result = 0;
         obj->nextThink = g_flServer_game_time + 4;
     } SHINE_UNGUARD

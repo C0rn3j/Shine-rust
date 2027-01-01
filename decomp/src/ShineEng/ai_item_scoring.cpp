@@ -1,5 +1,6 @@
 #include "ideal_actor_callbacks.h"
 #include "entity_client.h"
+#include "bot_movement.h"
 
 void __cdecl AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
@@ -52,7 +53,7 @@ void AICallback_SlimPolish_Think(CIdealObject* obj) {
     CIdealWorld* world = obj->world;
     CEntity* bot = world->owner;
     if (world->path.stuck || !world->mainObjective) {
-        world->actionButtons |= 0x800;
+        world->actionButtons |= BotMovement::JumpButton;
         return;
     }
     if ((bot->currentWaypoint->contents & 2) && bot->currentWaypoint->triggerCount &&
@@ -791,7 +792,7 @@ void AICallback_S_Respawn(CIdealObject* obj, void*) {
         }
     }
     obj->world->ResetIdealOperationPool();
-    obj->world->actionButtons |= 0x1000;
+    obj->world->actionButtons |= BotMovement::AttackButton;
 }
 
 void AICallback_S_TakeItem(CIdealObject* obj) {
@@ -823,7 +824,7 @@ void AICallback_S_TakeItem(CIdealObject* obj) {
     if (!goal) return;
     CIdealObject* parent = obj->LookupIdealObjectInBucket("OB_FindItem", 0, 3, true);
     goal->item = item;
-    goal->moveTo = 6;
+    goal->moveTo = MOVE_TO_TARGITEM;
     goal->time = g_flServer_game_time + 30;
     goal->parentGoal = parent;
 }
@@ -1000,7 +1001,7 @@ void AICallback_S_Landing(CIdealSentence* sentence) {
     CIdealObjective* goal = sentence->world->AIFindOrCreateObjective("OB_Landing", 1, 2, 0);
     if (!goal) return;
     goal->item = 0;
-    goal->moveTo = 1;
+    goal->moveTo = MOVE_TO_TARG_POI;
     goal->time = g_flServer_game_time + 20;
 }
 
@@ -1010,7 +1011,7 @@ void AICallback_S_Walk(CIdealSentence* sentence) {
     CIdealOperationEntry* op = sentence->operation;
     if (op && op->source && op->source->type == 3) goal->parentGoal = op->source;
     goal->item = 0;
-    goal->moveTo = 1;
+    goal->moveTo = MOVE_TO_TARG_POI;
     goal->time = g_flServer_game_time + 15;
 }
 
@@ -1029,7 +1030,7 @@ void AICallback_S_BeginNewFighting(CIdealObject* obj, void*) {
     CIdealOperationEntry* op = sentence->operation;
     if (op && op->source && op->source->type == 3) goal->parentGoal = op->source;
     goal->enemy = enemy;
-    goal->moveTo = 1;
+    goal->moveTo = MOVE_TO_TARG_POI;
     goal->time = g_flServer_game_time + 35;
     goal->SetStorageDword(1, (int)(g_flServer_game_time * 10 - 2));
     goal->ScheduleNextThink(g_flServer_game_time + 0.1);
@@ -1038,14 +1039,14 @@ void AICallback_S_BeginNewFighting(CIdealObject* obj, void*) {
 static inline void RequestFire(CIdealObject* obj, CEntity* enemy, CIdealObject* parent, int weapon) {
     char* name;
     switch (weapon) {
-    case 1: name = "OB_MACHINEGUN_Fire"; break;
-    case 2: name = "OB_SHOTGUN_Fire"; break;
-    case 4: name = "OB_RIFLE_Fire"; break;
-    case 6: name = "OB_HYPERBLASTER_Fire"; break;
-    case 3: name = "OB_GLAUNCHER_Fire"; break;
-    case 5: name = "OB_RLAUNCHER_Fire"; break;
-    case 8: name = "OB_SUPERSONIC_Fire"; break;
-    case 7: name = "OB_ELEKTRA_Fire"; break;
+    case WEAPON_MACHINEGUN:       name = "OB_MACHINEGUN_Fire"; break;
+    case WEAPON_SHOTGUN:          name = "OB_SHOTGUN_Fire"; break;
+    case WEAPON_RIFLE:            name = "OB_RIFLE_Fire"; break;
+    case WEAPON_HYPERBLASTER:     name = "OB_HYPERBLASTER_Fire"; break;
+    case WEAPON_GRENADE_LAUNCHER: name = "OB_GLAUNCHER_Fire"; break;
+    case WEAPON_ROCKET_LAUNCHER:  name = "OB_RLAUNCHER_Fire"; break;
+    case WEAPON_SUPERSONIC:       name = "OB_SUPERSONIC_Fire"; break;
+    case WEAPON_ELEKTRA:          name = "OB_ELEKTRA_Fire"; break;
     default: name = "OB_PISTOL_Fire"; break;
     }
     CountActiveBotWeaponFireActions(name, enemy, obj);
@@ -1054,18 +1055,8 @@ static inline void RequestFire(CIdealObject* obj, CEntity* enemy, CIdealObject* 
 }
 
 static inline void SelectWeapon(CIdealSentence* sentence) {
-    unsigned buttons = sentence->world->actionButtons;
-    switch (sentence->operation->args[1]) {
-    case 1: buttons |= 0x10000; break;
-    case 2: buttons |= 0x20000; break;
-    case 4: buttons |= 0x80000; break;
-    case 6: buttons |= 0x200000; break;
-    case 3: buttons |= 0x40000; break;
-    case 5: buttons |= 0x100000; break;
-    case 8: buttons |= 0x800000; break;
-    case 7: buttons |= 0x400000; break;
-    }
-    sentence->world->actionButtons = buttons;
+    sentence->world->actionButtons = BotMovement::AddCombatWeaponRequest(
+        sentence->world->actionButtons, sentence->operation->args[1]);
 }
 
 void AICallback_S_DuringSooting(CIdealObject* obj) {
@@ -1092,7 +1083,7 @@ void AICallback_S_NewLowFighting(CIdealObject* obj) {
     }
     SelectWeapon(sentence);
     goal->enemy = enemy;
-    goal->moveTo = 1;
+    goal->moveTo = MOVE_TO_TARG_POI;
     goal->time = g_flServer_game_time + 35;
     CEntity* bot = obj->world->owner;
     float origin[3];
@@ -1118,6 +1109,6 @@ void AICallback_S_NewLowFighting(CIdealObject* obj) {
 }
 
 void AICallback_S_UseMedipack(CIdealObject* obj) {
-    obj->world->actionButtons |= 0x400;
+    obj->world->actionButtons |= BotMovement::MedipackButton;
 }
 }

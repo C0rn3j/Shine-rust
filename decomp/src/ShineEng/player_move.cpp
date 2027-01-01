@@ -1,5 +1,6 @@
 #include "player_move.h"
 #include "guard.h"
+#include "input_buttons.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_pl_jump_speed, g_cvar_pl_maxairspeed, g_cvar_pl_maxspeed;
@@ -31,7 +32,6 @@ enum {
     PMF_TIME_LAND = 32, PMF_TIME_KNOCKBACK = 64, PMF_TIME_WATERJUMP = 256,
     PMF_TIMED = PMF_TIME_LAND | PMF_TIME_KNOCKBACK | PMF_TIME_WATERJUMP,
     PMF_RESPAWNED = 512, PMF_GRAPPLE_PULL = 2048,
-    BUTTON_ATTACK = 1, BUTTON_JUMP = 2, BUTTON_TALK = 8, BUTTON_WALK = 16,
     NO_GROUND = 1023, WATER_MASK = 0x38
 };
 
@@ -92,7 +92,7 @@ int CPlayerMoveLocals::PlayerTryGroundJump() {
         return 0;
     if (ps->movementFlags & PMF_JUMP_HELD) {
         pm->cmd.up = 0;
-        *(short*)&pm->cmd.buttons &= ~BUTTON_JUMP;
+        SignedCommandButtons(&pm->cmd) &= ~BUTTON_JUMP;
         return 0;
     }
     groundPlane = 0;
@@ -114,7 +114,7 @@ int CPlayerMoveLocals::CheckPlayerJumpInput() {
     if (!(pm->ps->movementFlags & PMF_RESPAWNED) && (pm->cmd.buttons & BUTTON_JUMP)) {
         if (pm->ps->movementFlags & PMF_JUMP_HELD) {
             pm->cmd.up = 0;
-            *(short*)&pm->cmd.buttons &= ~BUTTON_JUMP;
+            SignedCommandButtons(&pm->cmd) &= ~BUTTON_JUMP;
         } else {
             if (pm->ps->groundObject != NO_GROUND) {
                 groundPlane = 0;
@@ -730,7 +730,7 @@ void CPlayerMoveLocals::ExecutePlayerMoveStep(CPlayerMove* move) {
         pm->cmd.forward = 0;
         pm->cmd.right = 0;
         pm->cmd.up = 0;
-        *(short*)&pm->cmd.buttons &= ~BUTTON_JUMP;
+        SignedCommandButtons(&pm->cmd) &= ~BUTTON_JUMP;
     }
     if (pm->ps->movementType == PM_SPECTATOR) {
         SetPlayerMovementBounds();

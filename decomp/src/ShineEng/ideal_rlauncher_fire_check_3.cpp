@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "bot_path.h"
@@ -25,7 +26,7 @@ extern int g_nAiRLauncherFireCheck3Line;
 // The linker pools this COMDAT with the 30.0f literal at 0x10156410.
 __declspec(selectany) extern const float kRocketAimDrop = 30.0f;
 
-enum { AimAtTarget = 0x8000, Attack = 0x1000, OnGround = 0x200 };
+using namespace BotMovement;
 
 #define COPY_POINT(src, dst) \
     (dst)[0] = (src)[0]; \
@@ -36,7 +37,7 @@ enum { AimAtTarget = 0x8000, Attack = 0x1000, OnGround = 0x200 };
     (v)[1] = (a)[1] - (b)[1]; \
     (v)[2] = (a)[2] - (b)[2]
 #define REQUEST_LAUNCHER() \
-    if (!CheckOrRequestBotWeapon(5, bot, obj)) { \
+    if (!CheckOrRequestBotWeapon(WEAPON_ROCKET_LAUNCHER, bot, obj)) { \
         result->result = 0; \
         return; \
     }
@@ -46,10 +47,10 @@ enum { AimAtTarget = 0x8000, Attack = 0x1000, OnGround = 0x200 };
         float last = (int)obj->GetStorageDword(0) * 0.1; \
         if (last + (9 - skill) * 0.35 < g_flServer_game_time) { \
             obj->SetStorageDword(0, (int)(g_flServer_game_time * 10)); \
-            if (dot > 0.75) obj->world->actionButtons |= Attack; \
+            if (dot > 0.75) obj->world->actionButtons |= AttackButton; \
         } \
     } else if (dot > 0.75) { \
-        obj->world->actionButtons |= Attack; \
+        obj->world->actionButtons |= AttackButton; \
     }
 
 static inline float FastSqrt(float square) {
@@ -94,7 +95,7 @@ static inline bool WithinSplash(float* a, float* b, float radius) {
 }
 
 #define SPLASH_AIM(n, height, drop) \
-    if ((enemy->flags & OnGround) && bot->origin[2] >= height) { \
+    if ((enemy->flags & Grounded) && bot->origin[2] >= height) { \
         COPY_POINT(target, obj->world->aimTarget); \
         obj->world->aimTarget[2] -= drop; \
     } else { \
@@ -172,7 +173,7 @@ extern "C" void AICallback_RLAUNCHER_Fire_Check_3(CIdealObjective* obj, void*, v
             float dir[3], forward[3];
             float delta[3];
             COPY_POINT(enemy->origin, obj->world->aimTarget);
-            obj->world->controlFlags |= AimAtTarget;
+            obj->world->controlFlags |= AimPoint;
             MARK(0x5fb);
             REQUEST_LAUNCHER();
 
@@ -190,7 +191,7 @@ extern "C" void AICallback_RLAUNCHER_Fire_Check_3(CIdealObjective* obj, void*, v
             }
 
             // Blend long shots with the enemy movement prediction.
-            if (time > 0.4 && (enemy->flags & OnGround) && prediction) {
+            if (time > 0.4 && (enemy->flags & Grounded) && prediction) {
                 float lead = (RANDOM_UNIT + 1.0) * 0.4;
                 if (time > lead && prediction->extended) {
                     CIdealExtendedData* data = prediction->extended;
@@ -214,7 +215,7 @@ extern "C" void AICallback_RLAUNCHER_Fire_Check_3(CIdealObjective* obj, void*, v
 
             int enemyFlags = enemy->flags;
             target[2] += 32;
-            if ((enemyFlags & OnGround) && distance < 512 && target[2] > bot->origin[2] + 40) target[2] += 10;
+            if ((enemyFlags & Grounded) && distance < 512 && target[2] > bot->origin[2] + 40) target[2] += 10;
             DIFFERENCE(target, start, dir);
             NormalizeAim(dir);
 
@@ -254,7 +255,7 @@ extern "C" void AICallback_RLAUNCHER_Fire_Check_3(CIdealObjective* obj, void*, v
                     COPY_POINT(enemy->origin, obj->world->aimTarget);
                 }
             }
-            obj->world->controlFlags |= AimAtTarget;
+            obj->world->controlFlags |= AimPoint;
             DIFFERENCE(obj->world->aimTarget, bot->origin, dir);
             dir[2] -= 55;
             NormalizeAim(dir);
@@ -370,20 +371,20 @@ extern "C" void AICallback_RLAUNCHER_Fire_Check_3(CIdealObjective* obj, void*, v
 
             if (!found) {
                 MARK(0x77e);
-                CheckOrRequestBotWeapon(5, bot, obj);
+                CheckOrRequestBotWeapon(WEAPON_ROCKET_LAUNCHER, bot, obj);
                 COPY_POINT(state->points[2], obj->world->aimTarget);
-                obj->world->controlFlags |= AimAtTarget;
+                obj->world->controlFlags |= AimPoint;
                 obj->world->aimTarget[2] += 8;
                 return;
             }
-            obj->world->controlFlags |= AimAtTarget;
+            obj->world->controlFlags |= AimPoint;
             REQUEST_LAUNCHER();
             DIFFERENCE(obj->world->aimTarget, bot->origin, dir);
             dir[2] -= 55;
             NormalizeAim(dir);
             AnglesToForwardRightUpVectors(bot->playerState->viewAngles, forward, 0, 0);
             float dot = DOT(forward, dir);
-            if (!(bot->flags & 0x100000) && !(obj->world->controlFlags & 0x800)) {
+            if (!(bot->flags & BotMovement::OnLadder) && !(obj->world->controlFlags & BotMovement::FaceLadder)) {
                 TRY_SHOT(dot);
             }
         }

@@ -1,4 +1,5 @@
 #include "ideal_actor_callbacks.h"
+#include "bot_movement.h"
 #include "class_metadata.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -190,7 +191,7 @@ void AICallback_GL_Deviation_Think(CIdealObject* obj) {
         float speed = MeasureSpeed(bot->velocity);
         Normalize(dir);
         int action = 0;
-        if (bot->flags & 0x200) {
+        if (bot->flags & BotMovement::Grounded) {
             float blast, closest, delay;
             EvaluateGrenadeDeviationDistances(list, dir, speed, bot->origin, &closest, &blast);
             if (blast > 200 && closest > 64) goto apply;
@@ -280,7 +281,7 @@ void AICallback_GL_Deviation_Think(CIdealObject* obj) {
                 delay = 0.1f;
                 break;
             case 1:
-                if (bot->flags & 0x200) {
+                if (bot->flags & BotMovement::Grounded) {
                     float speed = NormalizeDistance(bot->velocity) - 240;
                     if (speed < 0) speed = 0;
                     ScaleVelocity(bot->velocity, speed);
@@ -300,36 +301,36 @@ void AICallback_GL_Deviation_Think(CIdealObject* obj) {
                 break;
             case 2:
                 delay = 0.3f;
-                obj->world->actionButtons |= 0x800;
+                obj->world->actionButtons |= BotMovement::JumpButton;
                 break;
             case 3:
-                if (bot->flags & 0x200) {
+                if (bot->flags & BotMovement::Grounded) {
                     float speed = NormalizeDistance(bot->velocity) - 240;
                     if (speed < 0) speed = 0;
                     ScaleVelocity(bot->velocity, speed);
-                    obj->world->actionButtons |= 0x800;
+                    obj->world->actionButtons |= BotMovement::JumpButton;
                 }
                 delay = 0.1f;
                 break;
             case 7:
                 delay = 0.3f;
                 ScalePoint(bot->velocity, forward, 300);
-                obj->world->actionButtons |= 0x800;
+                obj->world->actionButtons |= BotMovement::JumpButton;
                 break;
             case 8:
                 delay = 0.3f;
                 ScalePoint(bot->velocity, forward, -300);
-                obj->world->actionButtons |= 0x800;
+                obj->world->actionButtons |= BotMovement::JumpButton;
                 break;
             case 9:
                 delay = 0.3f;
                 ScalePoint(bot->velocity, right, -300);
-                obj->world->actionButtons |= 0x800;
+                obj->world->actionButtons |= BotMovement::JumpButton;
                 break;
             case 10:
                 delay = 0.3f;
                 ScalePoint(bot->velocity, right, 300);
-                obj->world->actionButtons |= 0x800;
+                obj->world->actionButtons |= BotMovement::JumpButton;
                 break;
             }
             obj->nextThink = g_flServer_game_time + (float)(delay * 1.0);
@@ -402,7 +403,7 @@ void AICallback_RL_Deviation_Think(CIdealObject* obj) {
         float speed = MeasureSpeed(bot->velocity);
         Normalize(dir);
         int action = 0;
-        if (bot->flags & 0x200) {
+        if (bot->flags & BotMovement::Grounded) {
             EvaluateRocketDeviationDistances(list, dir, speed, bot->origin, &closest, &blast);
             if (blast > 200 && closest > 64) { action = 0; goto apply; }
             {
@@ -500,7 +501,7 @@ void AICallback_RL_Deviation_Think(CIdealObject* obj) {
                 delay = 0.1f;
                 break;
             case 1:
-                if (bot->flags & 0x200) {
+                if (bot->flags & BotMovement::Grounded) {
                     float speed = NormalizeDistance(bot->velocity) - 240;
                     if (speed < 0) speed = 0;
                     ScaleVelocity(bot->velocity, speed);
@@ -520,36 +521,36 @@ void AICallback_RL_Deviation_Think(CIdealObject* obj) {
                 break;
             case 2:
                 delay = 0.2f;
-                obj->world->actionButtons |= 0x800;
+                obj->world->actionButtons |= BotMovement::JumpButton;
                 break;
             case 3:
-                if (bot->flags & 0x200) {
+                if (bot->flags & BotMovement::Grounded) {
                     float speed = NormalizeDistance(bot->velocity) - 240;
                     if (speed < 0) speed = 0;
                     ScaleVelocity(bot->velocity, speed);
-                    obj->world->actionButtons |= 0x800;
+                    obj->world->actionButtons |= BotMovement::JumpButton;
                 }
                 delay = 0.1f;
                 break;
             case 7:
                 delay = 0.2f;
                 ScalePoint(bot->velocity, forward, 300);
-                obj->world->actionButtons |= 0x800;
+                obj->world->actionButtons |= BotMovement::JumpButton;
                 break;
             case 8:
                 delay = 0.2f;
                 ScalePoint(bot->velocity, forward, -300);
-                obj->world->actionButtons |= 0x800;
+                obj->world->actionButtons |= BotMovement::JumpButton;
                 break;
             case 9:
                 delay = 0.2f;
                 ScalePoint(bot->velocity, right, -300);
-                obj->world->actionButtons |= 0x800;
+                obj->world->actionButtons |= BotMovement::JumpButton;
                 break;
             case 10:
                 delay = 0.2f;
                 ScalePoint(bot->velocity, right, 300);
-                obj->world->actionButtons |= 0x800;
+                obj->world->actionButtons |= BotMovement::JumpButton;
                 break;
             }
             obj->nextThink = g_flServer_game_time + (float)(delay * 1.0);

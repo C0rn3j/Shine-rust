@@ -2,6 +2,7 @@
 #include "class_metadata.h"
 #include "entity_client.h"
 #include "guard.h"
+#include "bot_movement.h"
 
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
@@ -189,7 +190,7 @@ void AICallback_EE_MAN_Deer_Think(CIdealObjective* obj) {
     dir[0] *= 200;
     dir[1] *= 200;
     dir[2] *= 200;
-    if (bot->flags & 0x200) {
+    if (bot->flags & BotMovement::Grounded) {
         bot->velocity[0] += dir[0];
         bot->velocity[1] += dir[1];
         bot->velocity[2] += dir[2];
@@ -247,7 +248,7 @@ void AICallback_EE_MAN_Bill_Think(CIdealObjective* obj) {
     dir[0] *= 200;
     dir[1] *= 200;
     dir[2] *= 200;
-    if (bot->flags & 0x200) {
+    if (bot->flags & BotMovement::Grounded) {
         bot->velocity[0] += dir[0];
         bot->velocity[1] += dir[1];
         bot->velocity[2] += dir[2];
@@ -305,7 +306,7 @@ void AICallback_EE_MAN_Skheta_Think(CIdealObjective* obj) {
     dir[0] *= 160;
     dir[1] *= 160;
     dir[2] *= 160;
-    if (bot->flags & 0x200) {
+    if (bot->flags & BotMovement::Grounded) {
         bot->velocity[0] += dir[0];
         bot->velocity[1] += dir[1];
         bot->velocity[2] += dir[2];
@@ -329,7 +330,8 @@ void AICallback_EE_MAN_Skheta_Think(CIdealObjective* obj) {
     if (phase < 0) phase = (int)(phase + RANDOM_FRACTION() * 28 - 12);
     else phase = (int)(phase - RANDOM_FRACTION() * 28 + 12);
     obj->SetStorageDword(2, phase);
-    if (bot->playerState->stats[2] != 3) obj->world->actionButtons |= 0x40000;
+    if (bot->playerState->stats[2] != WEAPON_GRENADE_LAUNCHER)
+        obj->world->actionButtons |= BotMovement::GrenadeLauncherButton;
     float frequency = (int)obj->GetStorageDword(3) * 0.1;
     float deadline = (int)obj->GetStorageDword(4) * 0.1;
     if (deadline < g_flServer_game_time) {
@@ -400,17 +402,17 @@ void AICallback_EE_WOMAN_DrinkingDeer_Check(CIdealObjective* obj, void*, CIdealP
     }
     if (obj->time < g_flServer_game_time) { out->result = -10; return; }
     out->result = 0;
-    if ((bot->flags & 0x200) && obj->world->mainObjective != obj)
+    if ((bot->flags & BotMovement::Grounded) && obj->world->mainObjective != obj)
         obj->world->SetIdealMainObjective(obj);
-    obj->moveTo = 0;
+    obj->moveTo = MOVE_TO_NONE;
     bot->hullRadius = 4;
     bot->hullMinZ = 0;
-    bot->flags |= 0x40000;
+    bot->flags |= BotMovement::NoKnockback;
     bot->aiDistanceLimit = 511;
     if (!play->parentGoal || !play->parentGoal->GetStorageDword(1)) return;
     CEntity* partner = (CEntity*)play->parentGoal->GetStorageDword(1);
     if (!partner || !WithinRadius(bot->origin, partner->origin, 256)) return;
-    obj->world->controlFlags |= 0x8000;
+    obj->world->controlFlags |= BotMovement::AimPoint;
     float aim[3];
     aim[0] = bot->origin[0] - (partner->origin[0] - bot->origin[0]) * 8;
     aim[1] = bot->origin[1] - (partner->origin[1] - bot->origin[1]) * 8;
@@ -419,8 +421,8 @@ void AICallback_EE_WOMAN_DrinkingDeer_Check(CIdealObjective* obj, void*, CIdealP
     obj->world->aimTarget[0] = aim[0];
     obj->world->aimTarget[1] = aim[1];
     obj->world->aimTarget[2] = aim[2];
-    obj->world->controlFlags |= 0x8000;
-    obj->world->allowedButtons &= ~0x800;
+    obj->world->controlFlags |= BotMovement::AimPoint;
+    obj->world->allowedButtons &= ~BotMovement::JumpButton;
 }
 
 void AICallback_EE_WOMAN_DrinkingDeer_Think(CIdealObjective* obj) {
@@ -484,16 +486,16 @@ void AICallback_EE_WOMAN_Monika_Check(CIdealObjective* obj, void*, CIdealProcedu
     }
     if (obj->time < g_flServer_game_time) { out->result = -10; return; }
     out->result = 0;
-    if ((bot->flags & 0x200) && obj->world->mainObjective != obj)
+    if ((bot->flags & BotMovement::Grounded) && obj->world->mainObjective != obj)
         obj->world->SetIdealMainObjective(obj);
-    obj->moveTo = 0;
+    obj->moveTo = MOVE_TO_NONE;
     bot->hullRadius = 13;
-    bot->flags |= 0x40000;
+    bot->flags |= BotMovement::NoKnockback;
     bot->aiDistanceLimit = 511;
     if (!play->parentGoal || !play->parentGoal->GetStorageDword(1)) return;
     CEntity* partner = (CEntity*)play->parentGoal->GetStorageDword(1);
     if (!partner || !WithinRadius(bot->origin, partner->origin, 256)) return;
-    obj->world->controlFlags |= 0x8000;
+    obj->world->controlFlags |= BotMovement::AimPoint;
     float aim[3];
     float right[3];
     aim[0] = partner->origin[0] - bot->origin[0];
@@ -509,8 +511,8 @@ void AICallback_EE_WOMAN_Monika_Check(CIdealObjective* obj, void*, CIdealProcedu
     obj->world->aimTarget[0] = aim[0];
     obj->world->aimTarget[1] = aim[1];
     obj->world->aimTarget[2] = aim[2];
-    obj->world->controlFlags |= 0x8000;
-    obj->world->allowedButtons &= ~0x800;
+    obj->world->controlFlags |= BotMovement::AimPoint;
+    obj->world->allowedButtons &= ~BotMovement::JumpButton;
 }
 
 void AICallback_EE_WOMAN_Monika_Think(CIdealObjective* obj) {
@@ -558,17 +560,17 @@ void AICallback_EE_WOMAN_Skheta_Check(CIdealObjective* obj, void*, CIdealProcedu
     }
     if (obj->time < g_flServer_game_time) { out->result = -10; return; }
     out->result = 0;
-    if ((bot->flags & 0x200) && obj->world->mainObjective != obj)
+    if ((bot->flags & BotMovement::Grounded) && obj->world->mainObjective != obj)
         obj->world->SetIdealMainObjective(obj);
-    obj->moveTo = 0;
+    obj->moveTo = MOVE_TO_NONE;
     bot->hullRadius = 5;
     bot->hullMinZ = 0;
-    bot->flags |= 0x40000;
+    bot->flags |= BotMovement::NoKnockback;
     bot->aiDistanceLimit = 511;
     if (!play->parentGoal || !play->parentGoal->GetStorageDword(1)) return;
     CEntity* partner = (CEntity*)play->parentGoal->GetStorageDword(1);
     if (!partner || !WithinRadius(bot->origin, partner->origin, 256)) return;
-    obj->world->controlFlags |= 0x8000;
+    obj->world->controlFlags |= BotMovement::AimPoint;
     float aim[3];
     float right[3];
     aim[0] = partner->origin[0] - bot->origin[0];
@@ -589,8 +591,8 @@ void AICallback_EE_WOMAN_Skheta_Check(CIdealObjective* obj, void*, CIdealProcedu
     obj->world->aimTarget[0] = aim[0];
     obj->world->aimTarget[1] = aim[1];
     obj->world->aimTarget[2] = aim[2];
-    obj->world->controlFlags |= 0x8000;
-    obj->world->allowedButtons &= ~0x800;
+    obj->world->controlFlags |= BotMovement::AimPoint;
+    obj->world->allowedButtons &= ~BotMovement::JumpButton;
     bot->playerState->stats[2] = 13;
     if (WithinRadius(bot->origin, partner->origin, 55) &&
         WithinHorizontalRadius(bot->origin, partner->origin, 20)) {
@@ -660,17 +662,17 @@ void AICallback_EE_WOMAN_BackSkheta_Check(CIdealObjective* obj, void*, CIdealPro
     }
     if (obj->time < g_flServer_game_time) { out->result = -10; return; }
     out->result = 0;
-    if ((bot->flags & 0x200) && obj->world->mainObjective != obj)
+    if ((bot->flags & BotMovement::Grounded) && obj->world->mainObjective != obj)
         obj->world->SetIdealMainObjective(obj);
-    obj->moveTo = 0;
+    obj->moveTo = MOVE_TO_NONE;
     bot->hullRadius = 4;
     bot->hullMinZ = 0;
-    bot->flags |= 0x40000;
+    bot->flags |= BotMovement::NoKnockback;
     bot->aiDistanceLimit = 511;
     if (!play->parentGoal || !play->parentGoal->GetStorageDword(1)) return;
     CEntity* partner = (CEntity*)play->parentGoal->GetStorageDword(1);
     if (!partner || !WithinRadius(bot->origin, partner->origin, 256)) return;
-    obj->world->controlFlags |= 0x8000;
+    obj->world->controlFlags |= BotMovement::AimPoint;
     float aim[3];
     float right[3];
     aim[0] = bot->origin[0] - partner->origin[0];
@@ -686,8 +688,8 @@ void AICallback_EE_WOMAN_BackSkheta_Check(CIdealObjective* obj, void*, CIdealPro
     obj->world->aimTarget[0] = aim[0];
     obj->world->aimTarget[1] = aim[1];
     obj->world->aimTarget[2] = aim[2];
-    obj->world->controlFlags |= 0x8000;
-    obj->world->allowedButtons &= ~0x800;
+    obj->world->controlFlags |= BotMovement::AimPoint;
+    obj->world->allowedButtons &= ~BotMovement::JumpButton;
     bot->playerState->stats[2] = 13;
     if (WithinRadius(bot->origin, partner->origin, 55) &&
         WithinHorizontalRadius(bot->origin, partner->origin, 20)) {
@@ -743,7 +745,8 @@ void AICallback_EE_WOMAN_BackSkheta_Think(CIdealObjective* obj) {
         if (obj->GetStorageDword(5)) obj->SetStorageDword(5, 0);
         else obj->SetStorageDword(5, 1);
     }
-    if (bot->playerState->stats[2] != 7) obj->world->actionButtons |= 0x400000;
+    if (bot->playerState->stats[2] != WEAPON_ELEKTRA)
+        obj->world->actionButtons |= BotMovement::ElektraButton;
 }
 
 void AICallback_GL_Deviation_EventEntry(CIdealObject* obj, void* data) {

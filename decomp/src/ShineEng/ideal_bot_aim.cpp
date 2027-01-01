@@ -474,7 +474,7 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
             // emits the release shifts. Testing a combined mask loses them.
             if (((((controlFlags >> 1) & PreviousRocketJump) | (controlFlags & PreviousRocketJump)) >> 1) |
                 (controlFlags & RocketJump)) {
-                actionButtons &= ~Weapon0Button;
+                actionButtons &= ~PistolButton;
                 Vector3 jump;
                 Vector3 startPoint;
                 Vector3 launch;

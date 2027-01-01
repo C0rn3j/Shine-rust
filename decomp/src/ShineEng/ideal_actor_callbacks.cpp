@@ -5,6 +5,7 @@
 #include "player_move.h"
 #include "server_services.h"
 #include "server_trace.h"
+#include "bot_movement.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_w_grenade_delay, g_cvar_sv_gravity;
@@ -152,10 +153,10 @@ void AICallback_EE_MAN_Go_Think(CIdealObjective* obj) {
 }
 
 static inline void FollowPath(CIdealObjective* obj, CEntity* owner) {
-    if ((owner->flags & 0x200) && obj->world->mainObjective != obj)
+    if ((owner->flags & BotMovement::Grounded) && obj->world->mainObjective != obj)
         obj->world->SetIdealMainObjective(obj);
-    obj->world->controlFlags |= 0x10000;
-    obj->world->controlFlags |= 0x200;
+    obj->world->controlFlags |= BotMovement::LookAhead;
+    obj->world->controlFlags |= BotMovement::FollowPath;
 }
 
 void AICallback_EE_MAN_Go_Check(CIdealObjective* obj, void*, CIdealProcedure* out) {
@@ -182,7 +183,7 @@ void AICallback_EE_MAN_Go_GetTargetsFild(CIdealObjective* obj) {
     obj->point[1] = node->origin[1];
     obj->point[2] = node->origin[2];
     obj->waypoint = node;
-    obj->moveTo = 2;
+    obj->moveTo = MOVE_TO_RPOINT;
 }
 
 void AICallback_EE_MAN_Play_Check(CIdealObjective* obj, void*, CIdealProcedure* out) {
@@ -209,15 +210,15 @@ static inline CIdealObjective* ObjectiveAt(ShineIntrusiveLink* link) {
 static inline void AimAtPartner(CIdealObjective* obj, CIdealProcedure* out, CEntity* bot,
                                 CEntity* partner, float height) {
     out->result = 0;
-    obj->moveTo = 0;
-    obj->world->controlFlags |= 0x8000;
+    obj->moveTo = MOVE_TO_NONE;
+    obj->world->controlFlags |= BotMovement::AimPoint;
     float aim[3];
     CopyPosition(aim, partner->origin);
     aim[2] = bot->origin[2] + (int)obj->GetStorageDword(0) + height;
     obj->world->aimTarget[0] = aim[0];
     obj->world->aimTarget[1] = aim[1];
     obj->world->aimTarget[2] = aim[2];
-    obj->world->allowedButtons &= ~0x800;
+    obj->world->allowedButtons &= ~BotMovement::JumpButton;
 }
 
 void AICallback_EE_MAN_Deer_Check(CIdealObjective* obj, void*, CIdealProcedure* out) {
@@ -236,8 +237,8 @@ void AICallback_EE_MAN_Deer_Check(CIdealObjective* obj, void*, CIdealProcedure* 
     CIdealObjective* process = (CIdealObjective*)((CIdealObjective*)obj->parentGoal)->parentGoal;
     CEntity* partner = (CEntity*)process->defended;
     if (!partner) { out->result = -4; return; }
-    bot->flags |= 0x40000;
-    if ((bot->flags & 0x200) && obj->world->mainObjective != obj)
+    bot->flags |= BotMovement::NoKnockback;
+    if ((bot->flags & BotMovement::Grounded) && obj->world->mainObjective != obj)
         obj->world->SetIdealMainObjective(obj);
     AimAtPartner(obj, out, bot, partner, 100);
 }
@@ -251,8 +252,8 @@ void AICallback_EE_MAN_Bill_Check(CIdealObjective* obj, void*, CIdealProcedure* 
     if (play->parentGoal->GetStorageDword(1) != 1) { out->result = -3; return; }
     CEntity* partner = (CEntity*)((CIdealObjective*)play->parentGoal)->defended;
     if (!partner) { out->result = -4; return; }
-    bot->flags |= 0x40000;
-    if ((bot->flags & 0x200) && obj->world->mainObjective != obj)
+    bot->flags |= BotMovement::NoKnockback;
+    if ((bot->flags & BotMovement::Grounded) && obj->world->mainObjective != obj)
         obj->world->SetIdealMainObjective(obj);
     AimAtPartner(obj, out, bot, partner, 145);
 }
@@ -267,10 +268,10 @@ void AICallback_EE_MAN_Skheta_Check(CIdealObjective* obj, void*, CIdealProcedure
     if (play->parentGoal->GetStorageDword(1) != 2) { out->result = -3; return; }
     CEntity* partner = (CEntity*)((CIdealObjective*)play->parentGoal)->defended;
     if (!partner) { out->result = -4; return; }
-    if ((bot->flags & 0x200) && obj->world->mainObjective != obj)
+    if ((bot->flags & BotMovement::Grounded) && obj->world->mainObjective != obj)
         obj->world->SetIdealMainObjective(obj);
     bot->aiDistanceLimit = 511;
-    bot->flags |= 0x40000;
+    bot->flags |= BotMovement::NoKnockback;
     bot->hullRadius = 4;
     bot->hullMinZ = 0;
     AimAtPartner(obj, out, bot, partner, 145);
@@ -360,7 +361,7 @@ void AICallback_EE_Main_Init(CIdealObject* obj) {
 }
 
 void AICallback_EE_R_LOVE_Process(CIdealRule* rule) {
-    if (rule->world->motionFlags & 8) return;
+    if (rule->world->motionFlags & BotMovement::Airborne) return;
     // The original checks the rule only after reading its world flags.
     if (!rule) return;
     CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74;
@@ -524,9 +525,9 @@ void AICallback_EE_WOMAN_Wait_Check(CIdealObjective* obj, void*, CIdealProcedure
     CEntity* bot = obj->world->owner;
     if (bot->health <= 0) { out->result = 2; return; }
     obj->waypoint = 0;
-    if ((bot->flags & 0x200) && obj->world->mainObjective != obj)
+    if ((bot->flags & BotMovement::Grounded) && obj->world->mainObjective != obj)
         obj->world->SetIdealMainObjective(obj);
-    obj->moveTo = 0;
+    obj->moveTo = MOVE_TO_NONE;
     if (g_flServer_game_time > obj->time) { out->result = 3; return; }
     CIdealObject* process = obj->parentGoal;
     if (!process) { out->result = -1; return; }
@@ -987,18 +988,20 @@ int CheckBotWeaponFireConditions(CIdealObjective* obj, CEntity* owner, int ammo,
 }
 
 bool CheckOrRequestBotWeapon(int weapon, CEntity* bot, CIdealObject* obj) {
+    using namespace BotMovement;
     if (GetEntityActiveWeaponIndex(bot) != weapon) {
+        // Explicit requests include the pistol, unlike combat scoring.
         unsigned buttons = obj->world->actionButtons;
         switch (weapon) {
-        case 0: buttons |= 0x8000; break;
-        case 1: buttons |= 0x10000; break;
-        case 2: buttons |= 0x20000; break;
-        case 3: buttons |= 0x40000; break;
-        case 4: buttons |= 0x80000; break;
-        case 5: buttons |= 0x100000; break;
-        case 6: buttons |= 0x200000; break;
-        case 7: buttons |= 0x400000; break;
-        case 8: buttons |= 0x800000; break;
+        case WEAPON_PISTOL:           buttons |= PistolButton; break;
+        case WEAPON_MACHINEGUN:       buttons |= MachinegunButton; break;
+        case WEAPON_SHOTGUN:          buttons |= ShotgunButton; break;
+        case WEAPON_GRENADE_LAUNCHER: buttons |= GrenadeLauncherButton; break;
+        case WEAPON_RIFLE:            buttons |= RifleButton; break;
+        case WEAPON_ROCKET_LAUNCHER:  buttons |= RocketLauncherButton; break;
+        case WEAPON_HYPERBLASTER:     buttons |= HyperblasterButton; break;
+        case WEAPON_ELEKTRA:          buttons |= ElektraButton; break;
+        case WEAPON_SUPERSONIC:       buttons |= SupersonicButton; break;
         }
         obj->world->actionButtons = buttons;
         return false;
@@ -1273,7 +1276,7 @@ extern "C" void PredictBotProjectileTargetPos(CEntity* target, float lead, float
     motion[0] = dir[1];
     motion[1] = -dir[0];
     motion[2] = 0;
-    if (!(target->flags & 0x200)) {
+    if (!(target->flags & BotMovement::Grounded)) {
         velocity[2] -= g_cvar_sv_gravity.numericValue * lead * 0.5;
         float speed = g_cvar_pl_maxairspeed.numericValue;
         float offset = speed * lead * ((rand() & 32767) * (1.0f / 32767) - 0.5) * 0.1;
@@ -1325,7 +1328,7 @@ extern "C" void AICallback_C_GrenadeState(CIdealCircumstance* obj) {
         obj->points[3][0] = grenade->origin[0];
         obj->points[3][1] = grenade->origin[1];
         obj->points[3][2] = grenade->origin[2];
-        if (grenade->flags & 0x200) {
+        if (grenade->flags & BotMovement::Grounded) {
             obj->points[6][0] = obj->points[6][1] = obj->points[6][2] = 0;
             obj->WriteFloat(3, grenade->origin[2]);
             floorZ = grenade->origin[2];
