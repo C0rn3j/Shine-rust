@@ -49,17 +49,6 @@ class TryMatchTests(unittest.TestCase):
         self.assertEqual(try_match._percent(99.9999), ">99.99%")
         self.assertEqual(try_match._percent(100), "100.0%")
 
-    def test_target_list_profile_matches_draft_and_varies_each_axis(self):
-        profile = auto_search.PROFILES["target_list"]
-        draft = (SCRIPT_DIR.parent / "src/ShineEng/wip" / profile.manifest_source).read_text()
-        genome = profile.default_genome()
-        self.assertEqual(profile.render_fn(draft, genome), draft)
-        for axis in profile.axes:
-            for choice in axis.choices[1:]:
-                with self.subTest(axis=axis.name, choice=choice):
-                    source = profile.render_fn(draft, {**genome, axis.name: choice})
-                    self.assertNotEqual(source, draft)
-
     def test_resolve_target_from_config_and_csv(self):
         # Matched function from config/shineeng_symbols.json.
         spec = try_match.resolve_target("ShineEng", va=0x100E3760)
@@ -173,21 +162,21 @@ class TryMatchTests(unittest.TestCase):
         good = try_match.resolve_target("ShineEng", va=0x100E3760, end_va=0x100E4238)
         self.assertEqual(good.warnings, [])
 
-        # Unconfigured function: omits Catch@ rows and strips 8 trailing 0x90 pad bytes.
-        auto = try_match.resolve_target("ShineEng", va=0x100dbe50)
-        self.assertEqual(auto.end_va, 0x100dc4a8)
-        self.assertEqual(auto.orig_len, 1624)
+        # Unconfigured function: omits Catch@ rows and strips four trailing NOPs.
+        auto = try_match.resolve_target("ShineEng", va=0x100ce580)
+        self.assertEqual(auto.end_va, 0x100d1b1c)
+        self.assertEqual(auto.orig_len, 13724)
         self.assertEqual(auto.warnings, [])
 
-        padded = try_match.resolve_target("ShineEng", va=0x100dbe50, end_va=0x100dc4b0)
+        padded = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b20)
         self.assertTrue(
-            any("8 trailing 0x90 pad byte(s)" in w and "0x100dc4a8" in w for w in padded.warnings),
+            any("4 trailing 0x90 pad byte(s)" in w and "0x100d1b1c" in w for w in padded.warnings),
             padded.warnings,
         )
 
-        past = try_match.resolve_target("ShineEng", va=0x100dbe50, end_va=0x100dc4c0)
+        past = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b30)
         self.assertTrue(
-            any("extends past next function boundary 0x100dc4b0" in w for w in past.warnings),
+            any("extends past next function boundary 0x100d1b20" in w for w in past.warnings),
             past.warnings,
         )
 
@@ -257,14 +246,14 @@ class TryMatchTests(unittest.TestCase):
 
         res = try_match.run_wip_manifest(
             manifest_path,
-            filters=["ideal_bot_aim_wip.cpp", "ideal_bot_target_list_wip.cpp"],
+            filters=["ideal_bot_aim_wip.cpp", "ideal_bot_aim_exact_size_wip.cpp"],
         )
         by_src = {w.source: w for w in res}
-        self.assertEqual(set(by_src), {"ideal_bot_aim_wip.cpp", "ideal_bot_target_list_wip.cpp"})
+        self.assertEqual(set(by_src), {"ideal_bot_aim_wip.cpp", "ideal_bot_aim_exact_size_wip.cpp"})
         self.assertIsNone(by_src["ideal_bot_aim_wip.cpp"].result.error)
         self.assertEqual(by_src["ideal_bot_aim_wip.cpp"].result.masked_diffs, 10398)
-        self.assertIsNone(by_src["ideal_bot_target_list_wip.cpp"].result.error)
-        self.assertEqual(by_src["ideal_bot_target_list_wip.cpp"].result.masked_diffs, 13)
+        self.assertIsNone(by_src["ideal_bot_aim_exact_size_wip.cpp"].result.error)
+        self.assertEqual(by_src["ideal_bot_aim_exact_size_wip.cpp"].result.masked_diffs, 11435)
 
     def test_pch_stop_matches_non_pch(self):
         base_src = (try_match.DECOMP_ROOT / "src/ShineEng/world_trace_brush.cpp").read_text(encoding="utf-8")
@@ -570,7 +559,6 @@ class TryMatchTests(unittest.TestCase):
 
     def test_structural_score_and_stack_slots_real_wips(self):
         src_dir = try_match.DECOMP_ROOT / "src" / "ShineEng"
-        wip_dir = src_dir / "wip"
         step_src = src_dir / "ideal_bot_step.cpp"
         step_spec = try_match.resolve_target("ShineEng", va=0x100d2a20, end_va=0x100d6774)
         step_res = try_match.eval_variants(
@@ -586,18 +574,31 @@ class TryMatchTests(unittest.TestCase):
         self.assertEqual(step_res.struct_pct, 100.0)
         self.assertIsNone(step_res.struct_first_diff)
 
-        target_src = wip_dir / "ideal_bot_target_list_wip.cpp"
+        target_src = src_dir / "ideal_descent_search.cpp"
         target_spec = try_match.resolve_target("ShineEng", va=0x100dbe50)
-        target_res = try_match.eval_variants(
-            [("target_list", target_src)],
+        # A local generation copy changes the register choices in the frontier index.
+        local_copy = target_src.read_text().replace(
+            "landingGeneration = ++g_nWaypoint_search_gen;",
+            "int generation = ++g_nWaypoint_search_gen; landingGeneration = generation;",
+        ).replace("targets[0]->searchGeneration = landingGeneration;",
+                  "targets[0]->searchGeneration = generation;")
+        results = try_match.eval_variants(
+            [("target_list", target_src), ("local_copy", local_copy)],
             target_spec,
             flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
             score_mode="struct",
-        )[0]
+        )
+        by_label = {r.label: r for r in results}
+        target_res = by_label["target_list"]
         self.assertIsNone(target_res.error)
-        self.assertIsNotNone(target_res.struct_diffs)
-        self.assertLess(target_res.struct_diffs, target_res.masked_diffs)
-        self.assertGreater(target_res.struct_pct, 97.0)
+        self.assertEqual(target_res.comp_len, 1624)
+        self.assertEqual(target_res.masked_diffs, 0)
+        self.assertEqual(target_res.struct_diffs, 0)
+        control = by_label["local_copy"]
+        self.assertIsNone(control.error)
+        self.assertEqual(control.masked_diffs, 19)
+        self.assertLess(control.struct_diffs, control.masked_diffs)
+        self.assertGreater(control.struct_pct, 97.0)
 
         ai_src = src_dir / "ideal_other_deviation.cpp"
         ai_spec = try_match.resolve_target("ShineEng", va=0x100ac8a0, end_va=0x100add34)

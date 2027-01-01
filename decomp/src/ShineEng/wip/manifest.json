@@ -2,22 +2,6 @@
   "target": "ShineEng",
   "entries": [
     {
-      "source": "ideal_bot_target_list_wip.cpp",
-      "name": "CIdealWorld::FindBotPathToTargetList",
-      "va": "0x100dbe50",
-      "end_va": "0x100dc4a8",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX"
-      ],
-      "symbol": "?FindBotPathToTargetList@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
-      "primary": true,
-      "baseline_diffs": 13
-    },
-    {
       "source": "ideal_bot_aim_wip.cpp",
       "name": "CIdealWorld::UpdateBotMovementAndAimControls",
       "va": "0x100ce580",

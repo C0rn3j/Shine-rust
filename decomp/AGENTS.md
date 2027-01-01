@@ -98,8 +98,7 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
 
    ```sh
    python3 scripts/auto_search.py --list
-   python3 scripts/auto_search.py target_list --smoke
-   python3 scripts/auto_search.py target_list --max-seconds 300 --resume
+   python3 scripts/auto_search.py --help
    ```
 
    `auto_search.py` reads target metadata from `src/ShineEng/wip/manifest.json`,

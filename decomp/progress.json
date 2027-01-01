@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "614664b373923e6efdb9f0d262c1239c7649dea9",
+  "revision": "e6a4da2dfb7621eda361aabd83915fcf2a54dd31",
   "targets": [
     {
       "name": "RendOGL",
@@ -95538,6 +95538,18 @@
             "/GX"
           ],
           "functions": [
+            {
+              "name": "CIdealWorld::FindBotPathToTargetList",
+              "va": "0x100dbe50",
+              "end_va": "0x100dc4a8",
+              "orig_bytes": 1624,
+              "comp_bytes": 1624,
+              "raw_matched_bytes": 1441,
+              "masked_matched_bytes": 1624,
+              "reloc_bytes": 208,
+              "exact": true,
+              "status": "match"
+            },
             {
               "name": "CIdealWorld::FindBotEscapePath",
               "va": "0x100dc4b0",

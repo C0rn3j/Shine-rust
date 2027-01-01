@@ -97354,6 +97354,16 @@
       ],
       "functions": [
         {
+          "name": "CIdealWorld::FindBotPathToTargetList",
+          "va": "0x100dbe50",
+          "end_va": "0x100dc4a8",
+          "symbol": "?FindBotPathToTargetList@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
+          "eh": {
+            "code": "0x10154260",
+            "data": "0x10163968"
+          }
+        },
+        {
           "name": "CIdealWorld::FindBotEscapePath",
           "va": "0x100dc4b0",
           "end_va": "0x100dca97",
@@ -97365,6 +97375,16 @@
         }
       ],
       "data": [
+        {
+          "symbol": "_?functionName@?1??FindBotPathToTargetList@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z@4QBDB",
+          "va": "0x1015a8bc",
+          "size": 33
+        },
+        {
+          "symbol": "__real@4@400afa00000000000000",
+          "va": "0x10159c28",
+          "size": 4
+        },
         {
           "symbol": "_?functionName@?1??FindBotEscapePath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z@4QBDB",
           "va": "0x1015a8e0",

@@ -10,16 +10,16 @@
   - MASM: `prod=0x000c build=7291` (`count=9`) -> `decomp/tools/msvc6.4/Bin/ml.exe` (MASM 6.15)
   - Other Rich entries: `prod=0x000b build=8797` (3), `prod=0x000e build=7299` (3), `prod=0x000a build=8797` (4), `prod=0x0004 build=8797` (2), `prod=0x001c build=8830` (2), `prod=0x0004 build=8168` (4), `prod=0x0013 build=8034` (17), `prod=0x0005 build=8447` (1), `prod=0x000a build=8799` (1), `prod=0x0006 build=1735` (1), `prod=0x0004 build=8447` (8)
 - **Verified metrics:**
-  - `diff_func.py --target ShineEng --write-progress --only-diffs`: **5,710/5,710** configured functions, **1,319,916/1,319,916 B** after relocation masking.
-  - `verify_shineeng.py`: `5710 functions, 1319916 bytes identical after 65724 fixups; 13305 unwind code bytes, 264378 data bytes, 5 exports mapped; 450/450 CRT initializers in order; 57385/57762 PE HIGHLOW sites verified`
+  - `diff_func.py --target ShineEng --write-progress --only-diffs`: **5,711/5,711** configured functions, **1,321,540/1,321,540 B** after relocation masking.
+  - `verify_shineeng.py`: `5711 functions, 1321540 bytes identical after 65776 fixups; 13326 unwind code bytes, 264523 data bytes, 5 exports mapped; 450/450 CRT initializers in order; 57432/57762 PE HIGHLOW sites verified`
   - `link_shineeng.py --partial`:
-    - `.text`: `1,381,328 / 1,396,736` file bytes
-    - `.rdata`: `73,404 / 73,728` file bytes
+    - `.text`: `1,382,992 / 1,396,736` file bytes
+    - `.rdata`: `73,552 / 73,728` file bytes
     - `.data`: `212,932 / 212,992` file bytes (**0 nonzero gaps remaining!** only the 3 zero-only holes = 60 B)
     - `.rsrc`: `8,192 / 8,192` file bytes
     - `.reloc`: `28,376 / 147,456` file bytes (reserved zero-filled space; encoder already verified 1:1 given the original 57,762 site list)
-    - **Total:** `1,708,328 / 1,843,200` file bytes (**92.7%**), `57,420 / 57,762` HIGHLOW sites, **14 gaps remaining**
-  - `python3 decomp/scripts/try_match.py --target ShineEng --wip --check-regression`: **3/3 compiled, 0 regressions** (2 primary + 1 alternate).
+    - **Total:** `1,710,140 / 1,843,200` file bytes (**92.8%**), `57,467 / 57,762` HIGHLOW sites, **10 gaps remaining**
+  - `python3 decomp/scripts/try_match.py --target ShineEng --wip --check-regression`: **2/2 compiled, 0 regressions** (1 primary + 1 alternate).
 - **Recent commits** (`origin/main` is at `a2608621`; commits after it are local only, not pushed):
   - `9cfbb341` `decomp: add stack/register structural diffing and /FAcs slot report` (`--score-mode`/`--diff-mode {raw,stack,struct}` in `try_match.py`/`auto_search.py`, PE/call/tail-jmp `orig` reloc masking, `decomp/scripts/stack_slots.py`, 5 new tests in `test-try-match.py` — 18/18 passing; uncommitted doc updates in `decomp/MSVC6-BEHAVIOR.md` and `docs/SHINEENG-DECOMP-HANDOFF.md`)
   - `e61f7488` `scripts: Update decomp` (`auto_search.py` + `try_match.py` default `jobs = os.cpu_count()`)
@@ -66,16 +66,15 @@
   - Isolated snapshot: `/tmp/opencode/shineeng.VBQ8nA/repo/decomp/` (sync updated `shineeng_{symbols,addresses}.json` when integrating).
   - `decomp/tools/shineeng-crt/msvcrt.lib` is gitignored and present in both live and isolated trees.
 
-## 3. Remaining Linker Gaps (14)
+## 3. Remaining Linker Gaps (10)
 
-### 3.1 Remaining C++ Functions (2 left)
+### 3.1 Remaining C++ Functions (1 left)
 
 Ordered by proximity to exact match (verified live via `try_match.py --wip --check-regression`):
 
 | # | Function | VA Range (True Len) | Diffs / Match% | Best Draft (`decomp/src/ShineEng/wip/`) | Flags / EH |
 |---|---|---|---|---|---|
-| 1 | `CIdealWorld::FindBotPathToTargetList` | `0x100dbe50..0x100dc4a8` (1,624 B) | **13** (99.2%) vol; **19** plain | `ideal_bot_target_list_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154260`/`0x10163968` |
-| 2 | `CIdealWorld::UpdateBotMovementAndAimControls` | `0x100ce580..0x100d1b1c` (13,724 B unpadded; `0x100d1b20` incl. 4 `0x90` pad bytes) | **10,394** (24.3%, **exact size** unpadded, `StrDiff=540` / 90.5%); **11,431** (unpadded `StrDiff=202` / 96.45%, **exact size** alt) | `ideal_bot_aim_wip.cpp`; `ideal_bot_aim_exact_size_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154210` |
+| 1 | `CIdealWorld::UpdateBotMovementAndAimControls` | `0x100ce580..0x100d1b1c` (13,724 B unpadded; `0x100d1b20` incl. 4 `0x90` pad bytes) | **10,394** (24.3%, **exact size** unpadded, `StrDiff=540` / 90.5%); **11,431** (unpadded `StrDiff=202` / 96.45%, **exact size** alt) | `ideal_bot_aim_wip.cpp`; `ideal_bot_aim_exact_size_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154210` |
 
 *(Matched & integrated: `AICallback_RL_Deviation_Think` `0x100ab380..0x100abf7c` 3,068 B in `src/ShineEng/ideal_evasion.cpp`; `CIdealWorld::StepBotNavigationPath` `0x100d2a20..0x100d6774` 15,700 B in `src/ShineEng/ideal_bot_step.cpp`; `AICallback_OTHER_Deviation_Think` `0x100ac8a0..0x100add34` 5,268 B in `src/ShineEng/ideal_other_deviation.cpp`.)*
 
@@ -113,19 +112,9 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 3. **`AICallback_RL_Deviation_Think` (`0x100ab380..0x100abf7c`, 3,068 B) — MATCHED (0 diffs, zero `volatile`s):**
    - Integrated into `src/ShineEng/ideal_evasion.cpp` directly between `AICallback_GL_Deviation_Think` and `AICallback_RL_Deviation_EventEntry`. Removing both `volatile` casts, matching sibling `GL_Deviation_Think`'s `goto apply;` on `action = 3`, and writing explicit `if (blast > 200 && closest > 64) { action = 0; goto apply; }` eliminates the `+0x37b` reload hoist and matches all 3,068 B byte-for-byte.
 
-4. **`FindBotPathToTargetList` (`0x100dbe50..0x100dc4a8`, 1,624 B, 13 diffs vol / 19 diffs plain):**
-   - Current WIP draft (`ideal_bot_target_list_wip.cpp`, `1624/1624 B`, 13 diffs) uses `volatile int` cast:
-     ```cpp
-     int idx = *(volatile int*)&current * 300 + p;
-     CWaypointNode* node = (&frontier[0][0])[idx];
-     ```
-     Only 5 instructions remain at `+0120..+012d`:
-     - orig: `lea eax,[eax+eax*4]; lea ecx,[eax+eax*4]; mov eax,edi; xor edi,edi; lea ecx,[eax+ecx*4]; mov ebx,[ebp+ecx*4-0xfe8]`
-     - ours: `mov ecx,edi; xor edi,edi; lea eax,[eax+eax*4]; lea eax,[eax+eax*4]; lea eax,[ecx+eax*4]; mov ebx,[ebp+eax*4-0xfe8]`
-   - **New root-cause finding:** plain non-volatile `CWaypointNode* node = frontier[current][p];` (`plain_2d`) compiles to **exact `1624/1624 B (+0)` and 19 diffs** (`+0000..+011c` and `+013e..+0658` are 100% byte-for-byte exact; `SHINE_GUARD` EH already disables LICM, so `volatile` is NOT needed for LICM).
-     - All 19 diffs (`+011d..+013d`) collapse to **one register choice**: `orig` copies `p` (`edi`) into **`eax`** (`mov eax, edi`), forcing `current * 75` into **`ecx`** (`lea ecx, [eax+eax*4]`), which via WAR dependencies locks `mov eax, edi; xor edi, edi` to `+0126..+0128` and leaves `eax` free for `+0134: xor eax, eax; mov al, [ebx+0xfd]; cmp edi, eax`. `plain_2d` copies `p` into `ecx` (`mov ecx, edi`).
-   - Exhausted: `msvc6.5`, `be50_b1` (38), `be50_b2` (31), `be50_b3` (16), plus all non-volatile indexing forms (`plain_2d`, 1D, `row_ptr`, `struct Row`, `typedef Row`, `FrontierAt`, outer `j/p/node/other`, `while p`, `p++`, `unsigned current`, `n > p`, `neighborCount > j`, `c*75*4`, `c*15*20`, `c*3*25*4`, splicing into `ideal_descent_search.cpp`).
-   - **Latest `MSVC6-decomp` finding:** `g_local_rotation_cursor` resets once per function and advances on scaled `LEA`s (`[eax+eax*4]`), explaining the `{eax, ecx}` flip at `+0x11d..+0x136` (see [decomp/MSVC6-BEHAVIOR.md](../decomp/MSVC6-BEHAVIOR.md)).
+4. **`FindBotPathToTargetList` (`0x100dbe50..0x100dc4a8`, matched):**
+   - In `src/ShineEng/ideal_descent_search.cpp`, use `landingGeneration = ++g_nWaypoint_search_gen;` followed by `targets[0]->searchGeneration = landingGeneration;` and plain `frontier[current][p]`. Taking the generation from a local temporary instead of the member changed register allocation in the later index computation (19 differing bytes). Compiling after the ledge routine alone did not resolve it.
+   - With SP4 `/O2 /G5 /GX`, the third scaled LEA writes ECX, leaving EAX for the copy of `p` from EDI and the neighbor count. Verified all 1,624 bytes and 52 fixups, the 21-byte EH thunk at `0x10154260`, and 112 bytes of unwind data at `0x10163968`. `FindBotEscapePath` remains exact in the same unit.
 
 5. **`ServerExtractMapNameAndIntermissionSpawn` (`0x10055b10..0x10055ef7`, 999 B, matched):**
    - `decomp/src/ShineEng/server_map_extract.cpp` initializes `found` before `types`, clears the counts before the spawn pointers, and reads the entity text into a plain pointer. Use `while (1)` with an explicit null check. See `decomp/MSVC6-BEHAVIOR.md` for the register and loop comparisons.
@@ -294,14 +283,12 @@ Summarized in `decomp/AGENTS.md` alongside the new `auto_search.py` generic temp
 
 ### 3.3 Non-Code Gaps
 
-- **2 `.text$x` EH gaps (48 B):**
+- **1 `.text$x` EH gap (16 B):**
   - `0x154210` (16 B) — `0x100ce580`
-  - `0x154260` (32 B) — `0x100dbe50`
-- **6 `.rdata` gaps (324 B):**
+- **4 `.rdata` gaps (176 B):**
   - `0x1015a7fc..0x1015a81c` (32 B): `CIdeal_AI_World::mfKnockOnKeys`
-  - `0x1015a8bc..0x1015a8e0` (36 B): target list
   - `0x1015ab28..0x1015ab40` (24 B), `0x1015ab50..0x1015ab60` (16 B)
-  - EH data: `0x101637b8..0x10163820` (104 B), `0x10163968..0x101639d8` (112 B)
+  - EH data: `0x101637b8..0x10163820` (104 B)
 - **0 nonzero `.data` gaps** (all 4 gaps previously owned by `0x100516a0` are closed!)
 - **3 zero-only `.data` holes (60 B, verified 100% zero in `Bin/ShineEng.dll`; do NOT add artificial padding):**
   - `0x168718..0x168720` (8 B): before `g_discoverySendScheduledCallback` (`0x10168720`) in `network_schedule.cpp` (0 code refs).
@@ -358,18 +345,7 @@ When a function reaches 0 diffs with `try_match.py`:
 
 ## 5. What We Are Getting Stuck On & What Could Help
 
-Two C++ functions remain unmatched.
-
-- **Bucket A — `FindBotPathToTargetList`:** 13 differences with a volatile index read, 19 with a plain index. Investigate register selection for the scaled frontier index.
-
-- **Bucket B — bot navigation:**
-  - `CIdealWorld::UpdateBotMovementAndAimControls`: 10,398 / 11,435 diffs against the padded range. Both drafts compile to the unpadded 13,724 B.
-
-### Concrete Ordered Next Steps
-
-1. **Apply the proven `stack_slots.py` + `--diff-mode struct` + targeted `MSVC6-decomp` workflow in order:**
-   - `UpdateBotMovementAndAimControls` (run `stack_slots.py` + structural diff + PCH structural sweeps).
-   - `FindBotPathToTargetList` (compare the two index expressions under register allocation tracing).
+Only `CIdealWorld::UpdateBotMovementAndAimControls` remains unmatched. The drafts have 10,398 / 11,435 differences against the padded range. Both compile to the unpadded 13,724 B. Compare stack slots and structural differences before further source sweeps.
 
 ## 6. WIP Drafts in the Repo
 
