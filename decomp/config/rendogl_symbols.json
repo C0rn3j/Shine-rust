@@ -11490,6 +11490,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/mesh_normals.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "OGLRenderer::DrawMeshNormalLines",
+          "symbol": "?DrawMeshNormalLines@OGLNormalLineRenderer@@QAEXPAUOGLNormalMesh@@@Z",
+          "va": "0x20072510",
+          "end_va": "0x200725f2"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/procedural_mesh.cpp",
       "compiler": "msvc6.4",
       "flags": [

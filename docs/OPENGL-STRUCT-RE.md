@@ -694,6 +694,12 @@ model's loaded flag is set after surface material preparation.
 
 ### SMM mesh selection and compressed vertices
 
+`DrawMeshNormalLines` (`0x20072510`) draws one GL line per vertex. It
+advances the position by the mesh vertex stride and the normal by four
+floats. The endpoint is `position + normal * r_NormalsLength`. The scale
+comes from `0x200a46d4`, the float field of `r_NormalsLength`. The separate
+`r_ShowNormals` setting enables normal data in the vertex format.
+
 `SelectCullAndQueueMeshModel` (`0x2000e070`) measures the distance between
 the local view origin and the scene entry's origin. It divides by
 `r_MeshModelLodBias`, truncates and follows `pNext_lod` until the requested

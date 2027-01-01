@@ -30,17 +30,15 @@ void OGLNormalLineRenderer::DrawMeshNormalLines(OGLNormalMesh* mesh) {
     glColor3f(1.0f, 1.0f, 1.0f);
     OpenGLApplyPackedRenderState(0x11000);
     glBegin(1);
-    float scale = g_cvar_r_ShowNormals.numeric_value;
+    float scale = g_cvar_r_NormalsLength.numeric_value;
     uchar* v = mesh->vertices;
-    for (int i = 0; i < mesh->vertex_count; ++i) {
+    for (int i = 0; i < mesh->vertex_count; ++i, v += mesh->vertex_stride) {
         glVertex3fv((float*)v);
-        float* n = mesh->normals + i * 4;
         float end[3];
-        end[0] = ((float*)v)[0] + n[0] * scale;
-        end[1] = ((float*)v)[1] + n[1] * scale;
-        end[2] = ((float*)v)[2] + n[2] * scale;
+        end[0] = ((float*)v)[0] + mesh->normals[i * 4] * (double)scale;
+        end[1] = ((float*)v)[1] + mesh->normals[i * 4 + 1] * (double)scale;
+        end[2] = ((float*)v)[2] + mesh->normals[i * 4 + 2] * (double)scale;
         glVertex3fv(end);
-        v += mesh->vertex_stride;
     }
     glEnd();
 }

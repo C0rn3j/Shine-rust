@@ -27,7 +27,7 @@ struct OGLEffectorLayerDtor {
             fixed_rgba = 0;
         }
         for (int i = 0; i < texture_layers.count; ++i) {
-            if (texture_layers[i]) delete texture_layers[i];
+            delete texture_layers[i];
         }
         FreeRendererDynamicArray(&texture_layers);
     }
@@ -47,9 +47,9 @@ struct OGLEffectorDtor {
     OGLClientEffectDtor* client_effect;              // +0x110
     uchar pad_114[0x0c];
     OGLTArray<OGLEffectorHardwareGroupDtor*> groups; // +0x120
-    uchar pad_12c[0x10];
-    void* surface_settings;                          // +0x13c
+    OGLEffectorSurfaceSettings* surface_settings;    // +0x12c
 };
+typedef char CheckEffectorDtorSize[sizeof(OGLEffectorDtor) == 0x130 ? 1 : -1];
 
 // 0x20036090: DestructEffector
 OGLEffectorDtor::~OGLEffectorDtor() {
@@ -67,15 +67,15 @@ OGLEffectorDtor::~OGLEffectorDtor() {
             RendererFreeIfNonNull(l->fixed_rgba);
             l->fixed_rgba = 0;
         }
-        for (int j = 0; j < l->texture_layers.count; ++j) {
-            if (l->texture_layers[j]) delete l->texture_layers[j];
+        for (int j = 0; j < l->texture_layers.Count(); ++j) {
+            delete l->texture_layers.data[j];
         }
         FreeRendererDynamicArray(&l->texture_layers);
     }
     layers.Free();
     deformations.Free();
-    for (i = 0; i < groups.count; ++i) {
-        if (groups[i]) delete groups[i];
+    for (i = 0; i < groups.Count(); ++i) {
+        delete groups[i];
     }
     groups.Free();
     if (surface_settings) {

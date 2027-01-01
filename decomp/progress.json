@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "eb30885e69ee379e1a9e33824d03920fcbffa144",
+  "revision": "74582e6576a008415c3d3ef319d62bc2e06cffea",
   "targets": [
     {
       "name": "RendOGL",
@@ -20364,6 +20364,32 @@
               "reloc_bytes": 84,
               "exact": false,
               "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/mesh_normals.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::DrawMeshNormalLines",
+              "va": "0x20072510",
+              "end_va": "0x200725f2",
+              "orig_bytes": 226,
+              "comp_bytes": 226,
+              "raw_matched_bytes": 194,
+              "masked_matched_bytes": 226,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
             }
           ]
         },

@@ -34,8 +34,8 @@
       ],
       "symbol": "??1OGLEffectorDtor@@UAE@XZ",
       "primary": true,
-      "baseline_diffs": 87,
-      "notes": "538/538B (83.8%); pure 4-register permutation (edi/esi/ebp/ebx)"
+      "baseline_diffs": 54,
+      "notes": "538/538B (90.0%); corrected surface_settings to +0x12c. Count() and direct deletes leave only esi/edi swapped (100% structural). Tried inline cleanup methods, pointer/reference locals and array indexing variants."
     },
     {
       "source": "terrain_dtor_wip.cpp",
@@ -72,24 +72,6 @@
       "primary": true,
       "baseline_diffs": 61,
       "notes": "264/264B (76.9%); Rect20 (sizeof==20) matches sub esp,0x28 and every stack slot offset; remaining diffs are assignment/register scheduling tweaks; tried 192 Rect20 orderings and msvc6.0/6.4/6.5 + /Ob1|/Ob2|/GB"
-    },
-    {
-      "source": "mesh_normals_wip.cpp",
-      "name": "OGLRenderer::DrawMeshNormalLines",
-      "va": "0x20072510",
-      "end_va": "0x200725f2",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "?DrawMeshNormalLines@OGLNormalLineRenderer@@QAEXPAUOGLNormalMesh@@@Z",
-      "primary": true,
-      "baseline_diffs": 68,
-      "notes": "227/226B (70.0%); +0x00..+0x7b byte-identical; single hunk at +0x7c: orig hoists lea ecx,[esp+0x14]; push ecx before fld [eax]; fmul [esp+0x14] whereas VC6 emits fld [esp+0x10]; fmul [eax+ebp]; tried NormVec3 operators, inline helpers, msvc6.0/6.4/6.5, /Ob1|/Ob2|/G6|/GB|/Ox"
     },
     {
       "source": "terrain_smooth_wip.cpp",
