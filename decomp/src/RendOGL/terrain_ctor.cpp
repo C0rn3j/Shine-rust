@@ -14,7 +14,7 @@ struct OGLTerrainClientBase {
 
 struct OGLTerrain : OGLTerrainClientBase {
     uint pad_18[2];
-    OGLTArray<void*> visible_sectors;
+    OGLTArray<void*> tree_nodes;
     float* pHeight_map;
     void* pDetail_texture;
     void* pDetail_or_alpha_texture;
@@ -23,7 +23,7 @@ struct OGLTerrain : OGLTerrainClientBase {
     char aMaterial_names[64][64];
     int nSector_columns;
     OGLTArray<void*> sectors;
-    OGLTArray<void*> spatial_nodes;
+    OGLTArray<void*> visible_sectors;
     int nAligned_width;
     float flHalf_width;
     float flHalf_width_minus_32;

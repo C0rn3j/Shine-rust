@@ -130,6 +130,13 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Inline array growth** (SP4 `/O2 /G5 /GX /Ob2`, `terrain_tree.cpp`,
+  `0x20025920`). With a correctly typed array member, saving its count
+  and calling `Grow(1)` matches all 405 bytes. Using `AddOne()` to wrap
+  the same operations also emits 405 bytes but changes 67 masked bytes.
+  When testing an inlined container method, vary which side of the inline
+  boundary saves the old index.
+
 - **Loop counter initialization order** (SP4 `/O2 /G5 /GX /Ob2`,
   `src/RendOGL/effector_draw.cpp`, `0x20072930`). Moving `int count = 0`
   from before `verts` to after the `base_idx` pointer subtraction changes

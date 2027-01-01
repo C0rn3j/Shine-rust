@@ -34,9 +34,9 @@ void OGLTerrain::RenderVisibleTerrainChunks() {
     if (g_cvar_r_ShowLines.integer_value) renderer->OpenGLApplyPackedRenderState(0x11000);
     else renderer->OpenGLApplyPackedRenderState(0x165);
 
-    DAT_20214670 += spatial_nodes.count;
-    for (int i = 0; i < spatial_nodes.count; ++i) {
-        OGLTerrainSectorDraw* sector = (OGLTerrainSectorDraw*)spatial_nodes.data[i];
+    DAT_20214670 += visible_sectors.count;
+    for (int i = 0; i < visible_sectors.count; ++i) {
+        OGLTerrainSectorDraw* sector = (OGLTerrainSectorDraw*)visible_sectors.data[i];
         glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
         if (sector->distance >= flView_distance_minus_64) {
             BindTexture2DImpl(renderer, sector->texture_tile);

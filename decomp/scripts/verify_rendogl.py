@@ -124,7 +124,7 @@ FOLDED = {
     },
     "terrain_dtor": {
         "??1?$OGLTArray@PAUOGLTerrainSector@@@@QAE@XZ": 0x20013200,
-        "??1?$OGLTArray@PAUOGLTerrainSpatialNode@@@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@UOGLTerrainSpatialNode@@@@QAE@XZ": 0x20013200,
     },
     "terrain_sector": {
         "??1?$OGLTArray@UOGLTerrainSectorSampleAux@@@@QAE@XZ": 0x20013200,

@@ -2,24 +2,6 @@
   "target": "RendOGL",
   "entries": [
     {
-      "source": "terrain_nodes_wip.cpp",
-      "name": "OGLTerrain::BuildTerrainSpatialNodesRecursive",
-      "va": "0x20025920",
-      "end_va": "0x20025ab5",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "?BuildTerrainSpatialNodesRecursive@OGLTerrain@@QAEHHPAM0@Z",
-      "primary": true,
-      "baseline_diffs": 4,
-      "notes": "405/405B (99.0%); single esi vs edx reg-alloc hunk at +0x0f..+0x14"
-    },
-    {
       "source": "effector_dtor_wip.cpp",
       "name": "DestructEffector",
       "va": "0x20036090",

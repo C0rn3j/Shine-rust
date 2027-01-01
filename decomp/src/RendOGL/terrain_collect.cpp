@@ -48,7 +48,7 @@ void OGLTerrain::CollectVisibleTerrainNodeSectors(OGLTerrainSpatialNode* node) {
         }
         uint need = (sector->bounds_max[2] < flDetail_scale || sector->distance < flFog_distance) ? 1 : 0;
         nVisibility_empty_flags_10d4 |= need;
-        int idx = spatial_nodes.AddOne();
-        spatial_nodes[idx] = (OGLTerrainSpatialNode*)sector;
+        int idx = visible_sectors.AddOne();
+        visible_sectors[idx] = sector;
     }
 }

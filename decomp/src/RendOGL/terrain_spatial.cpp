@@ -54,8 +54,8 @@ void OGLTerrainSector::PropagateTerrainNeighborLod(uchar neighbor_lod) {
 
 // 0x20026b90: OGLTerrain::AdjustVisibleTerrainNeighborLods
 void OGLTerrain::AdjustVisibleTerrainNeighborLods() {
-    for (int i = 0; i < spatial_nodes.count; ++i) {
-        OGLTerrainSector* s = ((OGLTerrainSector**)spatial_nodes.data)[i];
+    for (int i = 0; i < visible_sectors.count; ++i) {
+        OGLTerrainSector* s = visible_sectors.data[i];
         int r = s->grid_row >> 5;
         int c = s->grid_column >> 5;
         if (r + 1 < 32) sectors[(r + 1) * nSector_columns + c]->PropagateTerrainNeighborLod(s->lod);

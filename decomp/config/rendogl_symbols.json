@@ -12287,6 +12287,12 @@
       ],
       "functions": [
         {
+          "name": "OGLTerrain::BuildTerrainSpatialNodesRecursive",
+          "symbol": "?BuildTerrainSpatialNodesRecursive@OGLTerrain@@QAEHHPAM0@Z",
+          "va": "0x20025920",
+          "end_va": "0x20025ab5"
+        },
+        {
           "name": "BuildTerrainSpatialTree",
           "symbol": "?BuildTerrainSpatialTree@OGLTerrain@@QAEXXZ",
           "va": "0x20025c10",

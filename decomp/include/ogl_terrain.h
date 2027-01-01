@@ -86,7 +86,7 @@ typedef char CheckTerrainSectorSize[sizeof(OGLTerrainSector) == 120 ? 1 : -1];
 
 struct OGLTerrain : OGLClientEffect {
     uint pad_18[2];                              // +0x18 (base OGLRenderElementBase is 0x18, OGLClientEffect is 0x18?)
-    OGLTArray<OGLTerrainSector*> visible_sectors;// +0x20
+    OGLTArray<OGLTerrainSpatialNode> tree_nodes; // +0x20
     float* pHeight_map;                          // +0x2c
     OGLTextureInfo* pDetail_texture;             // +0x30
     OGLTextureInfo* pDetail_or_alpha_texture;    // +0x34
@@ -95,7 +95,7 @@ struct OGLTerrain : OGLClientEffect {
     char aMaterial_names[64][64];                // +0x40
     int nSector_columns;                         // +0x1040
     OGLTArray<OGLTerrainSector*> sectors;        // +0x1044
-    OGLTArray<OGLTerrainSpatialNode*> spatial_nodes; // +0x1050
+    OGLTArray<OGLTerrainSector*> visible_sectors; // +0x1050
     int nAligned_width;                          // +0x105c
     float flHalf_width;                          // +0x1060
     float flHalf_width_minus_32;                 // +0x1064

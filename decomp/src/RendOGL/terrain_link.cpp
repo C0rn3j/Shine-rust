@@ -21,7 +21,7 @@ void OGLTerrainSector::LinkTerrainSectorToSpatialNode() {
     mins[0] = bounds_min[0] + 1.0f;
     mins[1] = bounds_min[1] + 1.0f;
     mins[2] = bounds_min[2] + 1.0f;
-    OGLTerrainSpatialNode* node = (OGLTerrainSpatialNode*)terrain->visible_sectors.data;
+    OGLTerrainSpatialNode* node = terrain->tree_nodes.data;
     while (1) {
         int axis = node->split_axis;
         if (axis == -1) break;

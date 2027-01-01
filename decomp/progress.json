@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "8b79182dd81f8ecce66745f1e06314903b16eeef",
+  "revision": "40c1a82f3a37ecc659fdca4118643a48adb84114",
   "targets": [
     {
       "name": "RendOGL",
@@ -21672,6 +21672,18 @@
             "/Ob2"
           ],
           "functions": [
+            {
+              "name": "OGLTerrain::BuildTerrainSpatialNodesRecursive",
+              "va": "0x20025920",
+              "end_va": "0x20025ab5",
+              "orig_bytes": 405,
+              "comp_bytes": 405,
+              "raw_matched_bytes": 385,
+              "masked_matched_bytes": 405,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
             {
               "name": "BuildTerrainSpatialTree",
               "va": "0x20025c10",

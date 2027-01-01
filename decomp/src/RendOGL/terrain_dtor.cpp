@@ -16,10 +16,10 @@ OGLTerrain::~OGLTerrain() {
         FreeProcedurePixelsIfNonNull(pSmoothed_heightmap);
         pSmoothed_heightmap = 0;
     }
-    visible_sectors.Free();
+    tree_nodes.Free();
     for (int i = 0; i < sectors.Count(); ++i) {
         delete sectors[i];
     }
     sectors.Free();
-    spatial_nodes.Free();
+    visible_sectors.Free();
 }
