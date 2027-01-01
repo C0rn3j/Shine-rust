@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "40c1a82f3a37ecc659fdca4118643a48adb84114",
+  "revision": "901d1400368b73becedb96879fa5cbb981a46bfb",
   "targets": [
     {
       "name": "RendOGL",
@@ -97704,6 +97704,78 @@
               "reloc_bytes": 60,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "ComputeTessellationBounds",
+              "va": "0x0042b070",
+              "end_va": "0x0042b0fe",
+              "orig_bytes": 142,
+              "comp_bytes": 142,
+              "raw_matched_bytes": 142,
+              "masked_matched_bytes": 142,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SplitTessellationPolygon",
+              "va": "0x0042b100",
+              "end_va": "0x0042b6ed",
+              "orig_bytes": 1517,
+              "comp_bytes": 1517,
+              "raw_matched_bytes": 1475,
+              "masked_matched_bytes": 1517,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendTessellationTriangles",
+              "va": "0x0042b730",
+              "end_va": "0x0042b84f",
+              "orig_bytes": 287,
+              "comp_bytes": 287,
+              "raw_matched_bytes": 188,
+              "masked_matched_bytes": 287,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SubdivideTessellationPolygon",
+              "va": "0x0042b850",
+              "end_va": "0x0042b9c6",
+              "orig_bytes": 374,
+              "comp_bytes": 374,
+              "raw_matched_bytes": 328,
+              "masked_matched_bytes": 374,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WeldTessellationVertices",
+              "va": "0x0042b9d0",
+              "end_va": "0x0042bae8",
+              "orig_bytes": 280,
+              "comp_bytes": 280,
+              "raw_matched_bytes": 240,
+              "masked_matched_bytes": 280,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitAlternateFaceGeometry",
+              "va": "0x0042baf0",
+              "end_va": "0x0042bc23",
+              "orig_bytes": 307,
+              "comp_bytes": 307,
+              "raw_matched_bytes": 215,
+              "masked_matched_bytes": 307,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
             }
           ]
         }
@@ -99276,6 +99348,78 @@
               "raw_matched_bytes": 433,
               "masked_matched_bytes": 488,
               "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeTessellationBounds",
+              "va": "0x0042c670",
+              "end_va": "0x0042c6fe",
+              "orig_bytes": 142,
+              "comp_bytes": 142,
+              "raw_matched_bytes": 142,
+              "masked_matched_bytes": 142,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SplitTessellationPolygon",
+              "va": "0x0042c700",
+              "end_va": "0x0042cced",
+              "orig_bytes": 1517,
+              "comp_bytes": 1517,
+              "raw_matched_bytes": 1475,
+              "masked_matched_bytes": 1517,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendTessellationTriangles",
+              "va": "0x0042ccf0",
+              "end_va": "0x0042ce0f",
+              "orig_bytes": 287,
+              "comp_bytes": 287,
+              "raw_matched_bytes": 188,
+              "masked_matched_bytes": 287,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SubdivideTessellationPolygon",
+              "va": "0x0042ce10",
+              "end_va": "0x0042cf86",
+              "orig_bytes": 374,
+              "comp_bytes": 374,
+              "raw_matched_bytes": 327,
+              "masked_matched_bytes": 374,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WeldTessellationVertices",
+              "va": "0x0042cf90",
+              "end_va": "0x0042d0a8",
+              "orig_bytes": 280,
+              "comp_bytes": 280,
+              "raw_matched_bytes": 238,
+              "masked_matched_bytes": 280,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitAlternateFaceGeometry",
+              "va": "0x0042d0b0",
+              "end_va": "0x0042d1e3",
+              "orig_bytes": 307,
+              "comp_bytes": 307,
+              "raw_matched_bytes": 211,
+              "masked_matched_bytes": 307,
+              "reloc_bytes": 104,
               "exact": true,
               "status": "match"
             }

@@ -776,6 +776,36 @@
           "name": "TriangulateFaceAroundCenter",
           "va": "0x0042bd70",
           "end_va": "0x0042bf58"
+        },
+        {
+          "name": "ComputeTessellationBounds",
+          "va": "0x0042c670",
+          "end_va": "0x0042c6fe"
+        },
+        {
+          "name": "SplitTessellationPolygon",
+          "va": "0x0042c700",
+          "end_va": "0x0042cced"
+        },
+        {
+          "name": "AppendTessellationTriangles",
+          "va": "0x0042ccf0",
+          "end_va": "0x0042ce0f"
+        },
+        {
+          "name": "SubdivideTessellationPolygon",
+          "va": "0x0042ce10",
+          "end_va": "0x0042cf86"
+        },
+        {
+          "name": "WeldTessellationVertices",
+          "va": "0x0042cf90",
+          "end_va": "0x0042d0a8"
+        },
+        {
+          "name": "EmitAlternateFaceGeometry",
+          "va": "0x0042d0b0",
+          "end_va": "0x0042d1e3"
         }
       ]
     }

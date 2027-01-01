@@ -3,7 +3,7 @@
 struct SlvDiskSurface {
     int effector, fogIndex, kind;
     int firstVertex, vertexCount, firstIndex, indexCount;
-    int alternateGeometry[4];
+    int altFirstVertex, altVertexCount, altFirstIndex, altIndexCount;
     int page, x, y, width, height;
     float vectors[3][3], normal[3];
     int field70[2];
@@ -181,4 +181,218 @@ void TriangulateFaceAroundCenter(SlvDiskSurface* face) {
     g_nSlvIndexes += face->indexCount;
     face->vertexCount++;
 }
+
+struct TessVertex {
+    float position[3], uv[2], lightmap[2];
+    unsigned int color;
+    int index;
+};
+
+struct TessTriangle {
+    TessVertex corners[3];
+};
+
+#ifdef SHINEMAP_V51
+enum { MAX_SUBDIVIDED_TRIS = 4096 };
+#else
+enum { MAX_SUBDIVIDED_TRIS = 2048 };
+#endif
+
+extern int g_nTessTriangles, g_nTessVertices;
+extern TessTriangle g_aTessTriangles[];
+extern TessVertex g_aTessVertices[];
+extern void AbortCompilerFormatted(const char*, ...);
+extern double floor(double), ceil(double), fabs(double);
+#pragma intrinsic(fabs)
+extern void* memcpy(void*, const void*, unsigned);
+
+// v50 0x0042b070, v51 0x0042c670
+void ComputeTessellationBounds(int count, MapDrawVertex* vertices, float* mins, float* maxs) {
+    mins[0] = mins[1] = mins[2] = 9999;
+    maxs[0] = maxs[1] = maxs[2] = -9999;
+    for (int i = 0; i < count; i++) {
+        for (int j = 0; j < 3; j++) {
+            if (mins[j] > vertices[i].position[j]) mins[j] = vertices[i].position[j];
+            if (maxs[j] < vertices[i].position[j]) maxs[j] = vertices[i].position[j];
+        }
+    }
+}
+
+// Keep the indexed expressions visible to VC6 for address calculation.
+#define COPY_TWO(dst, src) do { (dst)[0] = (src)[0]; (dst)[1] = (src)[1]; } while (0)
+#define COPY_THREE(dst, src) do { COPY_TWO(dst, src); (dst)[2] = (src)[2]; } while (0)
+#define APPEND_VERTEX(side, v) do { \
+    COPY_THREE(outputs[side][counts[side]].position, (v).position); \
+    COPY_TWO(outputs[side][counts[side]].uv, (v).uv); \
+    COPY_TWO(outputs[side][counts[side]].lightmap, (v).lightmap); \
+    outputs[side][counts[side]].packedColor = (v).packedColor; \
+    counts[side]++; \
+} while (0)
+
+// v50 0x0042b100, v51 0x0042c700
+void SplitTessellationPolygon(int count, MapDrawVertex* vertices, int* counts,
+                              MapDrawVertex outputs[][64], float* normal, float distance) {
+    float distances[64];
+    int sides[64], totals[3];
+    static float dot;
+    totals[0] = totals[1] = totals[2] = 0;
+    for (int i = 0; i < count; i++) {
+        float* p = vertices[i].position;
+        dot = p[0]*normal[0] + p[1]*normal[1] + p[2]*normal[2] - distance;
+        distances[i] = dot;
+        if (dot > 0.1) sides[i] = 0;
+        else if (dot < -0.1) sides[i] = 1;
+        else sides[i] = 2;
+        totals[sides[i]]++;
+    }
+    distances[i] = distances[0];
+    sides[i] = sides[0];
+    counts[0] = counts[1] = 0;
+    // Both unsplit cases use slot zero. VC6 merges these exits after register allocation.
+    if (!totals[0]) {
+        counts[0] = count;
+        memcpy(outputs[0], vertices, count * sizeof(MapDrawVertex));
+        return;
+    }
+    if (!totals[1]) {
+        counts[0] = count;
+        memcpy(outputs[0], vertices, count * sizeof(MapDrawVertex));
+        return;
+    }
+    for (i = 0; i < count; i++) {
+        if (sides[i] == 2) {
+            APPEND_VERTEX(0, vertices[i]);
+            APPEND_VERTEX(1, vertices[i]);
+            continue;
+        }
+        if (sides[i] == 0) APPEND_VERTEX(0, vertices[i]);
+        else if (sides[i] == 1) APPEND_VERTEX(1, vertices[i]);
+        if (sides[i+1] == 2 || sides[i+1] == sides[i]) continue;
+        dot = distances[i] / (distances[i] - distances[i+1]);
+        MapDrawVertex* next = vertices + (i+1) % count;
+        float mid[3], u, v, lightU, lightV;
+        for (int j = 0; j < 3; j++) {
+            if (normal[j] == 1) mid[j] = distance;
+            else if (normal[j] == -1) mid[j] = -distance;
+            else mid[j] = vertices[i].position[j] +
+                dot * (next->position[j] - vertices[i].position[j]);
+        }
+        COPY_THREE(outputs[0][counts[0]].position, mid);
+        outputs[0][counts[0]].uv[0] = u = vertices[i].uv[0] + dot * (next->uv[0] - vertices[i].uv[0]);
+        outputs[0][counts[0]].uv[1] = v = vertices[i].uv[1] + dot * (next->uv[1] - vertices[i].uv[1]);
+        outputs[0][counts[0]].lightmap[0] = lightU = vertices[i].lightmap[0] +
+            dot * (next->lightmap[0] - vertices[i].lightmap[0]);
+        outputs[0][counts[0]].lightmap[1] = lightV = vertices[i].lightmap[1] +
+            dot * (next->lightmap[1] - vertices[i].lightmap[1]);
+        outputs[0][counts[0]].packedColor = 0xffffffff;
+        counts[0]++;
+        COPY_THREE(outputs[1][counts[1]].position, mid);
+        outputs[1][counts[1]].uv[0] = u;
+        outputs[1][counts[1]].uv[1] = v;
+        outputs[1][counts[1]].lightmap[0] = lightU;
+        outputs[1][counts[1]].lightmap[1] = lightV;
+        outputs[1][counts[1]].packedColor = 0xffffffff;
+        counts[1]++;
+    }
+}
+#undef APPEND_VERTEX
+
+// v50 0x0042b730, v51 0x0042ccf0
+void AppendTessellationTriangles(int count, MapDrawVertex* vertices) {
+    if (count - 1 <= 1) return;
+    for (int i = 1, remaining = count - 2; remaining; i++, remaining--) {
+        if (g_nTessTriangles >= MAX_SUBDIVIDED_TRIS)
+            AbortCompilerFormatted("CTess::mfPutPolygonInPool: mtNumEmittedTris > MAX_SUBDIVIDED_TRIS");
+        int idx = g_nTessTriangles;
+        COPY_THREE(g_aTessTriangles[idx].corners[0].position, vertices[0].position);
+        COPY_THREE(g_aTessTriangles[idx].corners[1].position, vertices[i].position);
+        COPY_THREE(g_aTessTriangles[idx].corners[2].position, vertices[i+1].position);
+        COPY_TWO(g_aTessTriangles[idx].corners[0].uv, vertices[0].uv);
+        COPY_TWO(g_aTessTriangles[idx].corners[1].uv, vertices[i].uv);
+        COPY_TWO(g_aTessTriangles[idx].corners[2].uv, vertices[i+1].uv);
+        COPY_TWO(g_aTessTriangles[idx].corners[0].lightmap, vertices[0].lightmap);
+        COPY_TWO(g_aTessTriangles[idx].corners[1].lightmap, vertices[i].lightmap);
+        COPY_TWO(g_aTessTriangles[idx].corners[2].lightmap, vertices[i+1].lightmap);
+        g_nTessTriangles++;
+    }
+}
+
+// v50 0x0042b850, v51 0x0042ce10
+void SubdivideTessellationPolygon(int count, MapDrawVertex* vertices, int subdivision) {
+    MapDrawVertex halves[2][64];
+    float mins[3], maxs[3], normal[3], point[3];
+    int counts[2];
+    ComputeTessellationBounds(count, vertices, mins, maxs);
+    float size = (float)subdivision;
+    for (int axis = 0; axis < 3; axis++) {
+        normal[0] = normal[1] = normal[2] = 0;
+        point[0] = point[1] = point[2] = 0;
+        int low = (int)floor((mins[axis] + 0.1f) / size) * size;
+        int high = (int)ceil((maxs[axis] - 0.1f) / size) * size;
+        int span = high - low;
+        normal[axis] = -1;
+        point[axis] = low + subdivision;
+        float distance = point[0]*normal[0] + point[1]*normal[1] + point[2]*normal[2];
+        if (span > subdivision) {
+            SplitTessellationPolygon(count, vertices, counts, halves, normal, distance);
+            SubdivideTessellationPolygon(counts[0], halves[0], subdivision);
+            SubdivideTessellationPolygon(counts[1], halves[1], subdivision);
+            return;
+        }
+    }
+    AppendTessellationTriangles(count, vertices);
+}
+
+static inline int SamePosition(float* a, float* b) {
+    for (int axis = 0; axis < 3; axis++)
+        if (fabs(a[axis] - b[axis]) > 0.001) return 0;
+    return 1;
+}
+
+// v50 0x0042b9d0, v51 0x0042cf90
+void WeldTessellationVertices() {
+    g_nTessVertices = 0;
+    for (int i = 0; i < g_nTessTriangles; i++) {
+        for (int j = 0; j < 3; j++) {
+            for (int k = 0; k < g_nTessVertices; k++) {
+                if (SamePosition(g_aTessVertices[k].position, g_aTessTriangles[i].corners[j].position)) {
+                    g_aTessTriangles[i].corners[j].index = k;
+                    goto nextCorner;
+                }
+            }
+            g_aTessVertices[g_nTessVertices] = g_aTessTriangles[i].corners[j];
+            g_aTessTriangles[i].corners[j].index = g_nTessVertices;
+            g_aTessVertices[g_nTessVertices].index = g_nTessVertices;
+            g_nTessVertices++;
+        nextCorner:;
+        }
+    }
+}
+
+// v50 0x0042baf0, v51 0x0042d0b0
+void EmitAlternateFaceGeometry(SlvDiskSurface* face) {
+    WeldTessellationVertices();
+    MapDrawVertex* vertices = &g_aSlvVertexes[g_nSlvVertexes];
+    if (g_nSlvVertexes + g_nTessVertices > 0x80000) AbortCompiler("MAX_MAP_DRAW_VERTS");
+    if (g_nSlvIndexes + g_nTessTriangles * 3 > 0x80000) AbortCompiler("MAX_MAP_DRAW_INDEXES");
+    int* indices = &g_aSlvIndexes[g_nSlvIndexes];
+    face->altVertexCount = g_nTessVertices;
+    face->altIndexCount = g_nTessTriangles * 3;
+    face->altFirstVertex = g_nSlvVertexes;
+    face->altFirstIndex = g_nSlvIndexes;
+    g_nSlvVertexes += face->altVertexCount;
+    g_nSlvIndexes += face->altIndexCount;
+    for (int i = 0; i < g_nTessVertices; i++, vertices++) {
+        TessVertex* v = &g_aTessVertices[i];
+        COPY_THREE(vertices->position, v->position);
+        COPY_TWO(vertices->uv, v->uv);
+        COPY_TWO(vertices->lightmap, v->lightmap);
+        vertices->packedColor = v->color;
+    }
+    for (i = 0; i < g_nTessTriangles; i++)
+        for (int j = 0; j < 3; j++)
+            *indices++ = g_aTessTriangles[i].corners[j].index;
+}
+#undef COPY_TWO
+#undef COPY_THREE
 }
