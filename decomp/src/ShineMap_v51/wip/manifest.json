@@ -1,0 +1,49 @@
+{
+  "target": "ShineMap_v51",
+  "entries": [
+    {
+      "source": "select_plane_wip.cpp",
+      "name": "SelectBspSplitPlane",
+      "va": "0x0042d220",
+      "end_va": "0x0042d389",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "symbol": "_SelectBspSplitPlane",
+      "primary": true,
+      "include_dirs": [
+        "../../ShineMap",
+        "../../ShineMap_v50/wip"
+      ],
+      "baseline_diffs": 312,
+      "notes": "Zero in EBX hoisted in original; VC6 instead saves EBX inside the loop. Tried counter order, switch, clearing normal, checked test and scoring variants."
+    },
+    {
+      "source": "partition_wip.cpp",
+      "name": "PartitionBspFaces",
+      "va": "0x0042d390",
+      "end_va": "0x0042d5b1",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "symbol": "_PartitionBspFaces",
+      "primary": true,
+      "include_dirs": [
+        "../../ShineMap",
+        "../../ShineMap_v50/wip"
+      ],
+      "baseline_diffs": 389,
+      "notes": "VC6 keeps the opposite child list in EBP and merges the duplicate free blocks differently. Tried list initialization, switch, loop form, inline fragment creation and declaration order."
+    }
+  ]
+}

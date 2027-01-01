@@ -18,10 +18,7 @@ extern int g_nSolidLeaves;
 extern int g_nInsideLeaves;
 
 BspBuildTree* __cdecl AllocateBspTree() {
-    BspBuildTree* tree = (BspBuildTree*)AllocateCompilerMemory(sizeof(BspBuildTree));
-    tree->aMins[0] = tree->aMins[1] = tree->aMins[2] = 99999;
-    tree->aMaxs[0] = tree->aMaxs[1] = tree->aMaxs[2] = -99999;
-    return tree;
+    return NewBspTree();
 }
 
 // v50 0x00430800, v51 0x004327a0

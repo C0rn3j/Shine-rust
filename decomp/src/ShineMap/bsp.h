@@ -10,11 +10,31 @@ typedef MapBrush51 MapBrush;
 typedef MapBrush50 MapBrush;
 #endif
 
+struct BspSplitFace {
+    BspSplitFace* pNext;
+    int nPlaneIndex;
+    int nPriority;
+#ifdef SHINEMAP_V51
+    int nHint;
+    typedef MapBrushSide51 Side;
+#else
+    typedef MapBrushSide50 Side;
+#endif
+    int nChecked;
+    MapWinding* pWinding;
+};
+
+struct MapKeyValue {
+    MapKeyValue* pNext;
+    char* pKey;
+    char* pValue;
+};
+
 struct MapObject {
     float aOrigin[3];
     MapBrush* pBrushes;
     void* pPatches;
-    void* pProperties;
+    MapKeyValue* pProperties;
     int nFirstDrawSurface;
 };
 
@@ -25,8 +45,10 @@ struct BspBuildNode {
     float aMaxs[3];
     MapBrush* pVolume;
     int nField24;
-    BspBuildNode* pFront;
-    BspBuildNode* pBack;
+    union {
+        struct { BspBuildNode* pFront; BspBuildNode* pBack; };
+        BspBuildNode* children[2];
+    };
 #ifdef SHINEMAP_V51
     // v51 reorders the leaf fields (see 0x004332d0 and 0x00433650).
     int nHint;
@@ -69,6 +91,16 @@ struct BspBuildTree {
     float aMins[3];
     float aMaxs[3];
 };
+
+extern "C" void* AllocateCompilerMemory(int size);
+
+static inline BspBuildTree* NewBspTree() {
+    BspBuildTree* tree = (BspBuildTree*)AllocateCompilerMemory(sizeof(BspBuildTree));
+    float* mins = tree->aMins;
+    mins[0] = mins[1] = mins[2] = 99999;
+    tree->aMaxs[0] = tree->aMaxs[1] = tree->aMaxs[2] = -99999;
+    return tree;
+}
 
 #ifdef SHINEMAP_V51
 typedef char _check_BspBuildTree_size[sizeof(BspBuildTree) == 132 ? 1 : -1];

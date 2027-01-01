@@ -285,6 +285,11 @@
       ],
       "functions": [
         {
+          "name": "BuildFaceBsp",
+          "va": "0x0042d5c0",
+          "end_va": "0x0042d724"
+        },
+        {
           "name": "CollectStructuralDrawFaces",
           "va": "0x0042d730",
           "end_va": "0x0042d7ec"
@@ -432,6 +437,100 @@
           "name": "MultiplyMatrix4x4",
           "va": "0x0046bb20",
           "end_va": "0x0046bbc8"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/object.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "SetObjectKeyValue",
+          "va": "0x004688a0",
+          "end_va": "0x00468938"
+        },
+        {
+          "name": "GetObjectString",
+          "va": "0x00468940",
+          "end_va": "0x004689a1"
+        },
+        {
+          "name": "GetObjectNumber",
+          "va": "0x004689b0",
+          "end_va": "0x00468a23"
+        },
+        {
+          "name": "GetObjectVector",
+          "va": "0x00468a30",
+          "end_va": "0x00468af9"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/model.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "AssignInlineModelKeys",
+          "va": "0x004389b0",
+          "end_va": "0x00438a12"
+        },
+        {
+          "name": "AssignSwitchedLightStyles",
+          "va": "0x00438a20",
+          "end_va": "0x00438b43"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/script.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OpenMapScript",
+          "va": "0x00436510",
+          "end_va": "0x004365c6"
+        },
+        {
+          "name": "OpenMemoryScript",
+          "va": "0x004365d0",
+          "end_va": "0x00436657"
+        },
+        {
+          "name": "UnreadScriptToken",
+          "va": "0x00436660",
+          "end_va": "0x0043666b"
+        },
+        {
+          "name": "HasTokenOnLine",
+          "va": "0x00436ca0",
+          "end_va": "0x00436ce9"
+        },
+        {
+          "name": "ParseFloatVector",
+          "va": "0x00436cf0",
+          "end_va": "0x00436dd9"
         }
       ]
     }

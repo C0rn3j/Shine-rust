@@ -1,0 +1,1 @@
+#include "../ShineMap/script.inl"
