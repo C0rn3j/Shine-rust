@@ -871,14 +871,18 @@ def _render_aim_air_speed(src: str, g: dict[str, str]) -> str:
         flags = "        bool slow = false, enteringLadder = false;\n"
         copy = "        Copy(view, ps->viewAngles);\n"
         src = must_replace(src, copy + flags, flags + copy)
+    return _aim_air_velocity(src, g["velocity"])
+
+
+def _aim_air_velocity(src: str, velocity: str) -> str:
     start = src.index("                                Copy(offset, owner->velocity);")
     end = src.index("                                float gap =", start)
     body = src[start:end]
-    if g["velocity"] == "local":
+    if velocity == "local":
         body = "                                Vector3 flat;\n" + body.replace("offset", "flat")
-    elif g["velocity"] in ("xy", "both"):
+    elif velocity in ("xy", "both"):
         copy = "Copy(offset, owner->velocity);\n                                offset[2] = 0;"
-        if g["velocity"] == "both":
+        if velocity == "both":
             body = body.replace(copy, "offset[0] = owner->velocity[0];\n"
                                 "                                offset[1] = owner->velocity[1];")
             body = body.replace("TooFast(offset, maximum)", "TooFastFlat(offset, maximum)")
@@ -932,7 +936,7 @@ def _render_aim_side(src: str, g: dict[str, str]) -> str:
 def _render_aim_descriptor(src: str, g: dict[str, str]) -> str:
     waypoint = PROFILES["ideal_bot_aim_waypoint"]
     src = waypoint.render_fn(src, dict(turn="scaled", index=g["index"], jump="local",
-                                       vertical="vector", node="branch", flags="local"))
+                                       vertical="vector", node="branch", flags=g.get("flags", "local")))
     if g["position"] == "cached":
         src = must_replace(src, "target[2] = path.targets[path.cursor].position[2];",
                            "target[2] = desc.position[2];")
@@ -968,9 +972,14 @@ def _render_aim_neighbors(src: str, g: dict[str, str]) -> str:
 
 
 def _render_aim_rocket(src: str, g: dict[str, str]) -> str:
-    if g["layout"] == "descriptor":
+    if g["layout"] in ("descriptor", "horizontal"):
         profile = PROFILES["ideal_bot_aim_descriptor"]
-        src = profile.render_fn(src, profile.default_genome())
+        options = profile.default_genome()
+        if g["layout"] == "horizontal":
+            options["flags"] = "original"
+        src = profile.render_fn(src, options)
+        if g["layout"] == "horizontal":
+            src = _aim_air_velocity(src, "both")
     else:
         profile = PROFILES["ideal_bot_aim_neighbors"]
         staged = g["layout"] == "staged"
@@ -1017,7 +1026,7 @@ PROFILES: dict[str, TargetProfile] = {
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
         pch_stop="console_variables.h",
         description="Rocket jump x87 tuning loads and vertical speed precision",
-        axes=(Axis("layout", ("current", "previous", "before", "following", "descriptor", "staged")),
+        axes=(Axis("layout", ("current", "previous", "before", "following", "descriptor", "staged", "horizontal")),
               *(Axis(key, ("double", "original")) for key in ("vertical", "impact", "limit", "flight"))),
         render_fn=_render_aim_rocket,
     ),

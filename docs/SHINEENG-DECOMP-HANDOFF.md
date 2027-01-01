@@ -303,6 +303,8 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 
     - **Exact-size rocket control:** expanded the rocket search to 96/96 compiled variants. `layout=staged` with the other defaults gives **13,724 B, `StrDiff=67`, raw=11,178**, frame `0x124`, first `+0x39`, QWORD stores `-0x40/-0xd0`. This uses a byte subindex, reuses `offset` for `i-1`, and stages the second airborne velocity copy through two float locals. The default still wins on structure.
 
+    - **Horizontal velocity with cached descriptor:** the rocket profile now compiles 112/112. `layout=horizontal vertical=original` reads XY directly in both speed checks, uses the owner flags directly in cases 5/6 and keeps the 177-byte prefix, `0x124` frame and both release QWORD stores. **`StrDiff=95`, +28 B, raw=11,308**. The descriptor still lands at `-0x54` and the switch uses `cl` instead of `al`. Explicit direction and velocity normalization variants, moving the probe initialization, and staging `range + 16` in a local did not improve the 60-difference control.
+
 ### 3.2.1 `auto_search.py` Saturation Assessment
 
 Use `python3 scripts/auto_search.py --list` from `decomp/` to see the active profiles. Revisit source structure before repeating a search that has plateaued.

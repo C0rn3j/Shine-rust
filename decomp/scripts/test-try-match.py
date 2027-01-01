@@ -637,6 +637,7 @@ class TryMatchTests(unittest.TestCase):
         prefix = dict(best, layout="descriptor", vertical="original")
         variants = [(label, profile.render_fn(base, g)) for label, g in [("best", best), ("prefix", prefix)]]
         variants.append(("staged", profile.render_fn(base, dict(best, layout="staged"))))
+        variants.append(("horizontal", profile.render_fn(base, dict(prefix, layout="horizontal"))))
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
         with tempfile.TemporaryDirectory(prefix="test-aim-rocket-") as td:
             results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
@@ -644,7 +645,8 @@ class TryMatchTests(unittest.TestCase):
             self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
                               for r in results},
                              {"best": (None, 28, 60, 11510, 0x33), "prefix": (None, 44, 101, 11336, 0xb1),
-                              "staged": (None, 0, 67, 11178, 0x39)})
+                              "staged": (None, 0, 67, 11178, 0x39),
+                              "horizontal": (None, 28, 95, 11308, 0xb1)})
             for r in results:
                 # Masked comparisons alone cannot detect swapped CVar operands.
                 symbols = subprocess.check_output(["objdump", "-r", r.obj_path], text=True)
@@ -654,6 +656,10 @@ class TryMatchTests(unittest.TestCase):
                                          "w_missile_size", "w_missile_speed"])
                 funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
                 self.assertEqual(int.from_bytes(funcs[r.symbol][0x1a:0x1e], "little"), 0x124)
+                if r.label in ("prefix", "horizontal"):
+                    stores = [i.text for i in try_match.disassemble_bytes(funcs[r.symbol], target.va)
+                              if i.text.startswith("fstp QWORD PTR [ebp")]
+                    self.assertEqual(stores, ["fstp QWORD PTR [ebp-0x3c]", "fstp QWORD PTR [ebp-0xe0]"])
 
     def test_auto_search_struct_scoring_and_beam(self):
         a = {
