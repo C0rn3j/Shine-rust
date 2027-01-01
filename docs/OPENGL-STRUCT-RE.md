@@ -1218,6 +1218,36 @@ helper returns -1 for a zero-length normal, and the builder may pass that index
 to its edge-plane helper without a local negative-index check. Degenerate input
 reachability and all runtime consequences remain unverified.
 
+#### Terrain overlap and player movement
+
+`OGLTerrain::TestAgainstTerrainSectors` (`0x20028680`, vtable +0x44) clips
+the point against six planes, then checks nearby sectors. It rejects a
+non-overlapping box and classifies each mesh plane using the box support
+offset selected by the plane's sign mask. A candidate face must intersect
+the box and have no edge plane with the box wholly in front of it.
+
+- If either output pointer is null, the first qualifying face returns 1.
+- With both pointers present, it searches for the largest nonpositive
+  depth (`signed distance - absolute support projection`). It accepts only
+  depths greater than -32 and replaces a prior contact only on strict
+  improvement. It writes the shared plane at `0x20214560` and the depth,
+  continues scanning sectors, and returns 0. Depth zero qualifies here.
+
+`ShineEng.dll` calls slot +0x44 at `0x1012a59b` in
+`WorldTestLeafBrushesAndCollisionObjects`, passing the addresses of the
+best plane (`0x103a9964`) and depth (`0x103a9960`). A nonzero return marks
+the trace solid. `TryStepUpPlayerMove` resets the pair to null and 1 before
+the standing check (`0x1012313b`). With a plane and a **negative** depth,
+it can adjust the player origin by `normal * -depth` (`0x1012319a`–`0x10123221`)
+even when the standing check returned false.
+
+From `decomp/`, `python3 scripts/probe_terrain_contact.py` (Python Unicorn 2)
+exercises the original code with a synthetic single-sector leaf, modeling
+the imported `_ftol` only for zero sector coordinates. A depth of -2 reached
+the engine outputs with `allSolid = startSolid = 0` and fraction 1. This
+checks the leaf caller and terrain routine in isolation. The movement
+interpretation is from disassembly; the probe does not run a map or a player.
+
 `InitializeTerrainSectorFromHeightMap` (`0x200251a0`) also appends 0x10-byte
 auxiliary records for selected nonzero cell IDs. The new
 `OGLTerrainSectorSampleAuxPartial` captures height, row, column, and the two

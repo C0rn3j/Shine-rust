@@ -12700,6 +12700,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/terrain_test.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "OGLTerrain::TestAgainstTerrainSectors",
+          "symbol": "?TestAgainstTerrainSectors@OGLTerrain@@UAEHPAXPAMPAPAX1@Z",
+          "va": "0x20028680",
+          "end_va": "0x20028a85"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/terrain_trace.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],

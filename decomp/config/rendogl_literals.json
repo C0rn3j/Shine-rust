@@ -78,6 +78,8 @@
     "__real@4@40028000000000000000": "0x2008ff9c",
     "__real@4@40038000000000000000": "0x2008ff98",
     "__real@4@3ffa8000000000000000": "0x2008ffb8",
+    "__real@4@c0048000000000000000": "0x2008ffbc",
+    "__real@4@c012f424000000000000": "0x2008ffc0",
     "??_C@_0BE@KKM@TUArray?3?3operator?$CI?$CJ?$AA@": "0x2008ffc4",
     "??_C@_0P@BIDF@TUArray?3?3Empty?$AA@": "0x2008ffec",
     "??_C@_0P@NMEK@CBArray?3?3Empty?$AA@": "0x2008fffc",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "5e1f3433be31b4f314ffd8dcddf90a08e1149311",
+  "revision": "eb30885e69ee379e1a9e33824d03920fcbffa144",
   "targets": [
     {
       "name": "RendOGL",
@@ -22161,6 +22161,32 @@
               "raw_matched_bytes": 289,
               "masked_matched_bytes": 440,
               "reloc_bytes": 156,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_test.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTerrain::TestAgainstTerrainSectors",
+              "va": "0x20028680",
+              "end_va": "0x20028a85",
+              "orig_bytes": 1029,
+              "comp_bytes": 1029,
+              "raw_matched_bytes": 963,
+              "masked_matched_bytes": 1029,
+              "reloc_bytes": 68,
               "exact": true,
               "status": "match"
             }

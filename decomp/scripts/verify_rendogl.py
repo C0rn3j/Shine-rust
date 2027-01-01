@@ -865,6 +865,7 @@ def addresses(config):
         "@BuildTerrainSectorCollisionPlanes@4": 0x20026F80,
         "?TraceTerrainSectorPlanesCached@OGLTerrainSector@@QAEHPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@@Z": 0x20027920,
         "?LoadAndSmoothTerrainMaps@OGLTerrain@@QAEHXZ": 0x200244F0,
+        "_g_terrain_contact_plane": 0x20214560,
         "_g_aTerrain_clip_planes": 0x202145C0,
         "_g_aTerrain_clipped_end": 0x20214638,
         "_g_aTerrain_clipped_start": 0x20214644,
