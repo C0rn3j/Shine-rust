@@ -1261,6 +1261,18 @@ def _render_aim_forward(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_water(src: str, g: dict[str, str]) -> str:
+    forward = PROFILES["ideal_bot_aim_forward"]
+    src = forward.render_fn(src, dict(forward.default_genome(), distance=g["distance"], speed=g["speed"]))
+    if g["water"] == "world":
+        src = must_replace(src, "AdjustWater(float* p, CWaypointNode* node, CEntity* bot)",
+                           "AdjustWater(float* p, CWaypointNode* node, CIdealWorld* world)")
+        src = must_replace(src, "bot->playerState->airFinishedTime", "world->owner->playerState->airFinishedTime")
+        for args in ("target, desc.node", "view, path.targets[path.cursor].node"):
+            src = must_replace(src, f"AdjustWater({args}, owner);", f"AdjustWater({args}, this);")
+    return src
+
+
 def _render_aim_jump_slots(src: str, g: dict[str, str]) -> str:
     if g["distance"] == "range":
         products = PROFILES["ideal_bot_aim_products"]
@@ -1292,6 +1304,15 @@ def _render_aim_jump_slots(src: str, g: dict[str, str]) -> str:
 
 
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_water": TargetProfile(
+        key="ideal_bot_aim_water",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Load the bot through the world inside the water adjustment helper",
+        axes=(Axis("water", ("world", "entity")), Axis("distance", ("local", "direct")),
+              Axis("speed", ("reuse", "local"))),
+        render_fn=_render_aim_water,
+    ),
     "ideal_bot_aim_forward": TargetProfile(
         key="ideal_bot_aim_forward",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

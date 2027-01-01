@@ -743,6 +743,34 @@ class TryMatchTests(unittest.TestCase):
                 if r.label == "scale":
                     self.assertEqual(code[0x19e6:0x19e8], release[0x19dd:0x19df])
 
+    def test_aim_water_registers_and_branches(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_water"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        variants = [(arg, profile.render_fn(base, dict(profile.default_genome(), water=arg)))
+                    for arg in ("world", "entity")]
+        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+
+        def direct_jumps(code, end):
+            body = try_match.disassemble_bytes(code[:end], target.va)
+            indices = {insn.va: i for i, insn in enumerate(body)}
+            return [(i, indices[int(insn.text.split()[1], 16)]) for i, insn in enumerate(body)
+                    if insn.text.startswith("j") and " 0x" in insn.text]
+
+        with tempfile.TemporaryDirectory(prefix="test-aim-water-") as td:
+            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+                                              compiler="msvc6.4", score_mode="stack", work_dir=Path(td))
+            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.struct_first_diff, r.masked_diffs)
+                              for r in results},
+                             {"entity": (None, -8, 34, 0x1952, 6324), "world": (None, -8, 1, 0x3553, 5759)})
+            world = next(r for r in results if r.label == "world")
+            code = diff_func.parse_obj_functions(Path(world.obj_path))[0][world.symbol]
+            release = try_match.load_target_bytes(target)
+            self.assertEqual(code[0x1952:0x195e], release[0x1952:0x195e])
+            self.assertEqual(code[0x354a:0x354c], bytes.fromhex("8b ff"))
+            jumps = direct_jumps(release, 0x3553)
+            self.assertEqual(len(jumps), 408)
+            self.assertEqual(direct_jumps(code, 0x354a), jumps)
+
     def test_aim_rocket_profile(self):
         profile = auto_search.PROFILES["ideal_bot_aim_rocket"]
         base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
