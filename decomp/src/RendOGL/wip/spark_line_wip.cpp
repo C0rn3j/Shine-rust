@@ -13,7 +13,8 @@ static inline uint InlineNextProcedureRandomWord() {
     uint lag = (g_dwProcedureRandomIndex - 128) & 0xfc;
     g_dwProcedureRandomIndex = (g_dwProcedureRandomIndex + 4) & 0xfc;
     uint word = *(uint*)(g_abProcedureRandomTable + lag);
-    *(uint*)(g_abProcedureRandomTable + g_dwProcedureRandomIndex) ^= word;
+    uint* dst = (uint*)(g_abProcedureRandomTable + g_dwProcedureRandomIndex);
+    *dst ^= word;
     return word;
 }
 
@@ -26,7 +27,7 @@ void OGLSparksLineOwner::DrawRandomizedSparkLine(OGLSparkLine line, uchar start_
     int dy = line.dy;
     int dx = line.dx;
     if (((dy & 1) && dy * 2 >= dx) || ((dx & 1) && dy * 2 < dx)) {
-        line.x += (uchar)((dx & 1) ? -dx : dx);
+        line.x += (uchar)((dx & 1) ? -line.dx : line.dx);
         line.y += (uchar)((dy & 1) ? -dy : dy);
         line.dx ^= 1;
         line.dy ^= 1;
@@ -37,51 +38,54 @@ void OGLSparksLineOwner::DrawRandomizedSparkLine(OGLSparkLine line, uchar start_
 
     dx = line.dx;
     dy = line.dy;
-    int len = (dx >= dy ? dx : dy) | 1;
     uchar deltas[256];
+    int len = line.dx;
+    if (len < line.dy) len = line.dy;
     int sum = 0;
+    len |= 1;
     for (int i = 0; i < len; ++i) {
-        uchar r = (uchar)InlineNextProcedureRandomWord();
-        deltas[i] = r;
+        int r = InlineNextProcedureRandomWord() & 255;
+        deltas[i] = (uchar)r;
         sum += r;
     }
 
     int step_y, signed_dy;
-    if (line.dy & 1) {
+    if (dy & 1) {
         step_y = -1;
-        signed_dy = -(int)line.dy;
+        signed_dy = -dy;
     } else {
         step_y = 1;
-        signed_dy = (int)line.dy;
+        signed_dy = dy;
     }
 
     int step_x, signed_dx;
-    if (line.dx & 1) {
+    if (dx & 1) {
         step_x = -1;
-        signed_dx = -(int)line.dx;
+        signed_dx = -dx;
     } else {
         step_x = 1;
-        signed_dx = (int)line.dx;
+        signed_dx = dx;
     }
 
-    int heat_step = (((int)end_heat - (int)start_heat) << 23) / len;
     int heat_acc = (int)start_heat << 23;
+    int heat_step = (((int)end_heat - (int)start_heat) << 23) / len;
 
+    // Replace the minor-axis unit step with its fixed-point correction.
     if (line.dx >= line.dy) {
-        int bias = ((signed_dy << 6) - sum) / len;
+        step_y = ((signed_dy << 6) - sum) / len;
         int y_acc = (int)line.y << 6;
         for (int i = 0; i < dx; ++i) {
-            y_acc += deltas[i] + bias;
+            y_acc += deltas[i] + step_y;
             int off = (((y_acc >> 6) & height_mask) << width_shift) + (line.x & width_mask);
             line.x += (uchar)step_x;
             heat_acc += heat_step;
             pixel_data[off] = (uchar)(heat_acc >> 23);
         }
     } else {
-        int bias = ((signed_dx << 6) - sum) / len;
+        step_x = ((signed_dx << 6) - sum) / len;
         int x_acc = (int)line.x << 6;
         for (int i = 0; i < dy; ++i) {
-            x_acc += deltas[i] + bias;
+            x_acc += deltas[i] + step_x;
             int off = ((line.y & height_mask) << width_shift) + ((x_acc >> 6) & width_mask);
             line.y += (uchar)step_y;
             heat_acc += heat_step;

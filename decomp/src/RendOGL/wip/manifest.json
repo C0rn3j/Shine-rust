@@ -246,8 +246,8 @@
       ],
       "symbol": "?DrawRandomizedSparkLine@OGLSparksLineOwner@@QAEXUOGLSparkLine@@EE@Z",
       "primary": true,
-      "baseline_diffs": 664,
-      "notes": "727/728B (-1B, 8.8%); 4-byte OGLSparkLine by-value arg, swap condition control flow, and inlined RNG hoisting match structure; remaining diffs are sub esp,0x118 vs orig 0x11c (1 fewer spilled dword shifts deltas[256] from [esp+0x2c] to [esp+0x28] and all stack offsets by 4B) and initial line.dy vs line.dx read order; tried int/uint/uchar dxy/heat/step variants, /EHsc-, separate bias/sign locals."
+      "baseline_diffs": 30,
+      "notes": "728/728B (95.9%, 99.5% structural); exact 0x11c frame and both raster loops. VC6 reloads/stores the shared random index each iteration; DLL loads once and writes back after the loop. First difference +0xee. Explicit cursor, alternate XOR forms and loop variants did not recover both hoisting and heat setup."
     },
     {
       "source": "resfile_open_wip.cpp",

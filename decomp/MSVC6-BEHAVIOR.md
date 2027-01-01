@@ -131,6 +131,15 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **An inline pointer temporary can affect global loop traffic** (SP4
+  `/O2 /G5 /GX /Ob2`, `src/RendOGL/wip/spark_line_wip.cpp`, `0x20007fb0`).
+  With the heat accumulator initialized before the heat step, `uint* dst`
+  followed by `*dst ^= word` gives 728 bytes and updates the global index
+  inside the loop. Substituting the address expression directly into the
+  compound assignment gives 713 bytes. With that direct form, initializing
+  the heat step first gives 726 bytes and reproduces the index write-back
+  after the loop, but loses the two-byte `mov edi,edx` in the heat setup.
+
 - **Neighbor pointer declaration order** (SP4 `/O2 /G5 /GX /Ob2`,
   `src/RendOGL/curve_normals.cpp`, `0x2004cc80`). Declaring `here`
   before `next` schedules `add ecx,0xc` before `inc edx` at `+0x37e`.

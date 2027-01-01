@@ -35,6 +35,13 @@ scan copies records with type ≥31 **into** the decremented active tail.
 subtracts twice the initial error from the straight step for the diagonal
 increment; the steep branch subtracts twice the major-axis length.
 
+`DrawRandomizedSparkLine` (`0x20007fb0`) uses the low bits of the two
+displacement bytes as direction flags. After any endpoint reversal it
+consumes `max(dx, dy) | 1` random words, keeping the low byte of each.
+It draws `max(dx, dy)` pixels, so an even span consumes one extra sample
+that contributes to the minor-axis correction. The heat accumulator
+advances before each pixel write.
+
 The DLL stores kernel parameters in its unprefixed `data` section. The
 water dispatch at `0x20005990` supplies `pixel_data` as both the lookup key
 and output buffer. Even and odd frames keep separate cached keys and output
