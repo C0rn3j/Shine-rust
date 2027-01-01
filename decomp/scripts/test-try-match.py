@@ -705,6 +705,37 @@ class TryMatchTests(unittest.TestCase):
                                           (0x2a91, 0x2a95, 0x1b+shift)):
                     self.assertEqual(code[start+delta:end+delta], release[start:end])
 
+    def test_aim_distance_and_jump_slots(self):
+        distance = auto_search.PROFILES["ideal_bot_aim_distance"]
+        slots = auto_search.PROFILES["ideal_bot_aim_jump_slots"]
+        base = (auto_search.WIP_DIR / distance.manifest_source).read_text()
+        scale = dict(distance.default_genome(), result="length", test="direct", view="scale")
+        variants = [("distance", distance.render_fn(base, distance.default_genome())),
+                    ("scale", distance.render_fn(base, scale)),
+                    ("slots", slots.render_fn(base, slots.default_genome()))]
+        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+        release = try_match.load_target_bytes(target)
+        with tempfile.TemporaryDirectory(prefix="test-aim-distance-") as td:
+            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
+            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
+                              for r in results},
+                             {"distance": (None, -8, 3, 6448, 0x39), "scale": (None, 28, 3, 9724, 0x33),
+                              "slots": (None, 40, 120, 8124, 0x2db)})
+            for r in results:
+                code = diff_func.parse_obj_functions(Path(r.obj_path))[0][r.symbol]
+                self.assertEqual(int.from_bytes(code[0x1a:0x1e], "little"), 0x124)
+                if r.label == "slots":
+                    stores = [i.text for i in try_match.disassemble_bytes(code, target.va)
+                              if i.text.startswith("fstp QWORD PTR [ebp")]
+                    self.assertEqual(stores, ["fstp QWORD PTR [ebp-0x3c]", "fstp QWORD PTR [ebp-0xe0]"])
+                    continue
+                zero, compare = (0xb82, 0xbaf) if r.label == "scale" else (0xb8b, 0xbbb)
+                self.assertEqual(code[zero:zero+2], release[0xb8b:0xb8d])
+                self.assertEqual(code[compare:compare+9], release[0xbbb:0xbc4])
+                if r.label == "scale":
+                    self.assertEqual(code[0x19e6:0x19e8], release[0x19dd:0x19df])
+
     def test_aim_rocket_profile(self):
         profile = auto_search.PROFILES["ideal_bot_aim_rocket"]
         base = (auto_search.WIP_DIR / profile.manifest_source).read_text()

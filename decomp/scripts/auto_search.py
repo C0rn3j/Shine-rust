@@ -1176,7 +1176,86 @@ def _render_aim_products(src: str, g: dict[str, str]) -> str:
     return must_replace(src, "desired[3] = Dot(direction, right);", ";\n            ".join(lines) + ";")
 
 
+def _render_aim_distance(src: str, g: dict[str, str]) -> str:
+    products = PROFILES["ideal_bot_aim_products"]
+    src = products.render_fn(src, products.default_genome())
+    start = src.index("static __forceinline double NormalizeHorizontal(")
+    end = src.index("static __forceinline float Normalize(", start)
+    src = src[:start] + src[end:]
+    result = "distance = len;\n    return len;" if g["result"] == "length" else "return distance = len;"
+    anchor = "// The 3D"
+    src = must_replace(src, anchor, """static __forceinline double HorizontalDistance(float* v, float& distance) {
+    %s len = Normalize(v);
+    %s
+}
+""" % (g["length"], result) + anchor)
+    call = "HorizontalDistance(correction, needed)"
+    if g["test"] == "local":
+        src = must_replace(src, "float needed;", "float needed;\n                        double test = " + call + ";")
+        call = "test"
+    src = must_replace(src, "range + 16 > (needed = NormalizeHorizontal(correction))", call + " < range + 16")
+    if g["view"] == "scale":
+        src = must_replace(src, "if (SquareXY(view) < 10000) view[2] *= SquareXY(view) * 0.0001f * 0.8 + 0.2;",
+                           """if (SquareXY(view) < 10000) {
+                    float scale = SquareXY(view) * 0.0001f * 0.8 + 0.2;
+                    view[2] *= scale;
+                }""")
+    if g["climbing"] == "inline":
+        src = must_replace(src, "bool climbing = ladder &&", "if (((ladder &&")
+        src = must_replace(src, "> -0.05));\n            if ((climbing || ladder)", "> -0.05))) || ladder)")
+    return src
+
+
+def _render_aim_jump_slots(src: str, g: dict[str, str]) -> str:
+    if g["distance"] == "range":
+        products = PROFILES["ideal_bot_aim_products"]
+        src = products.render_fn(src, products.default_genome())
+    else:
+        distance = PROFILES["ideal_bot_aim_distance"]
+        options = dict(distance.default_genome(), test=g["distance"], climbing="local")
+        src = distance.render_fn(src, options)
+    src = must_replace(src, "                                float flat[2];\n", "")
+    src = src.replace("Flat(flat,", "Flat(offset,")
+    src = must_replace(src, """*(unsigned*)&y = 0x5f3759df - (*(unsigned*)&y >> 1);
+    return y * (1.5f - half * y * y);""", """unsigned bits = 0x5f3759df - (*(unsigned*)&y >> 1);
+    float scale = *(float*)&bits;
+    return scale * (1.5f - half * scale * scale);""")
+    start = src.index("                Vector3 end;")
+    end = src.index("goto emitCommand;", start)
+    jump = re.sub(r"\bcorrection\b", "jump", src[start:end])
+    decl = "                Vector3 jump;\n"
+    if g["start"] == "local":
+        decl += "                Vector3 startPoint;\n"
+        jump = re.sub(r"\boffset\b", "startPoint", jump)
+    src = src[:start] + decl + jump + src[end:]
+    if g["neighbor"] == "local":
+        start = src.index("                        Vector3 current, following, before;")
+        end = src.index("if (view[2] > 0.3)", start)
+        body = re.sub(r"\boffset\b", "previous", src[start:end])
+        src = src[:start] + "                        Vector3 previous;\n" + body + src[end:]
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_jump_slots": TargetProfile(
+        key="ideal_bot_aim_jump_slots",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Split jump and waypoint locals while reusing the airborne offset for XY speed",
+        axes=(Axis("distance", ("local", "direct", "range")), Axis("start", ("local", "offset")),
+              Axis("neighbor", ("local", "offset"))),
+        render_fn=_render_aim_jump_slots,
+    ),
+    "ideal_bot_aim_distance": TargetProfile(
+        key="ideal_bot_aim_distance",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Return the horizontal length while retaining the normalized distance for air control",
+        axes=(Axis("length", ("double", "float")), Axis("result", ("assignment", "length")),
+              Axis("test", ("local", "direct")), Axis("view", ("direct", "scale")),
+              Axis("climbing", ("inline", "local"))),
+        render_fn=_render_aim_distance,
+    ),
     "ideal_bot_aim_products": TargetProfile(
         key="ideal_bot_aim_products",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
