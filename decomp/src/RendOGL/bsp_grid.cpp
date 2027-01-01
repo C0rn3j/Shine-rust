@@ -15,8 +15,9 @@ void OGLBspModel::LoadBspLightGrid() {
     light_grid_inv_step[2] = 1.0f / light_grid_step[2];
     float maxs[3];
     for (int i = 0; i < 3; ++i) {
-        light_grid_origin[i] = (float)(ceil(submodels[0].mins[i] / light_grid_step[i]) * light_grid_step[i]);
-        maxs[i] = (float)(floor(submodels[0].maxs[i] / light_grid_step[i]) * light_grid_step[i]);
+        light_grid_origin[i] = ceil(submodels[0].mins[i] / light_grid_step[i]) * light_grid_step[i];
+        double aligned = (light_grid_step[i] * floor(submodels[0].maxs[i] / light_grid_step[i]));
+        maxs[i] = aligned;
         light_grid_bounds[i] = (int)((maxs[i] - light_grid_origin[i]) / light_grid_step[i] + 1);
     }
     uint size = g_pModel_resource->LoadResourceEntryByName("SGridPoints");

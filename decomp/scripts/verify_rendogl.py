@@ -17,7 +17,7 @@ import rendogl_pe
 # Keep the regression check active for matched siblings in unfinished units.
 # --all and explicit --unit selections always check every requested function.
 PENDING = {
-    0x2000F870, 0x2000FCA0, 0x20010890,
+    0x2000F870, 0x20010890,
     0x200143B0, 0x20015D30, 0x20016B80, 0x20017820,
     0x20002230, 0x20002F40,
     0x20006E80, 0x2000AE30, 0x2000C160, 0x200139F0, 0x20013FA0,

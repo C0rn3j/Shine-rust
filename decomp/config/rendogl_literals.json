@@ -1,5 +1,7 @@
 {
   "symbols": {
+    "??_C@_0BE@JIHK@Light?5grid?5mismatch?$AA@": "0x2009e37c",
+    "??_C@_0M@CAHK@SGridPoints?$AA@": "0x2009e390",
     "??_C@_0BI@LINI@CTexProcedure?3?3mfCreate?$AA@": "0x2008f300",
     "??_C@_0CF@BCBO@CREParticleSpray?3?3mfCompileColli@": "0x200901dc",
     "??_C@_0BF@POGG@CEffector?3?3mfCompile?$AA@": "0x200905a8",
