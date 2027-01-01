@@ -121,6 +121,33 @@ class Predecessor(gdb.Breakpoint):
         return False
 
 
+def early_snapshot(stage):
+    """Local indices only: lowering recycles nodes and rebuilds the CFG."""
+    cfg = read(reg("ecx") + 8)
+    ptr = read(read(cfg) + 28)
+    stop = read(read(cfg + 4) + 32)
+    index = {}
+    while ptr and ptr != stop:
+        if ptr in index:
+            raise ValueError("cycle in early tuple stream")
+        index[ptr] = len(index)
+        ptr = read(ptr)
+    if len(index) < minimum:
+        return
+    if ptr != stop:
+        raise ValueError("incomplete early tuple stream")
+    rows = []
+    for ptr in index:
+        kind = read(ptr+8, 1)
+        target = None
+        if kind == 17:
+            src = read(ptr+24)
+            if src and read(src+8, 1) == 4:
+                target = index.get(read(read(src+20)+50), -1)
+        rows.append([kind, read(ptr+4), read(ptr+10, 2), target])
+    emit("early", stage=stage, rows=rows)
+
+
 class Hook(gdb.Breakpoint):
     def __init__(self, pc):
         self.pc = pc
@@ -128,6 +155,14 @@ class Hook(gdb.Breakpoint):
 
     def stop(self):
         global ids, watcher, current, head, end, captured
+        if early:
+            if self.pc == 0x10725478:
+                stage = {0x10765c8b: "early_sweep", 0x10765cce: "late_sweep"}.get(read(reg("esp")+12))
+            else:
+                stage = early_points[self.pc]
+            if stage:
+                early_snapshot(stage)
+            return False
         if self.pc == 0x10725478:
             # The same sweep also runs earlier, before physical lowering.
             if read(reg("esp")+12) != 0x10765cce:
@@ -215,12 +250,17 @@ minimum = int(os.environ["C2_MIN"])
 watch = int(os.environ["C2_WATCH"])
 model = int(os.environ["C2_MODEL"])
 phases = os.environ.get("C2_PHASES") == "1"
+early = os.environ.get("C2_EARLY") == "1"
 captured = False
 ids = {}
 watcher = current = None
 # x86 allows four hardware breakpoints; watch mode needs one data slot.
 points = [0x10765cc9, 0x1072f5a8, 0x107306c3, 0x1073070b]
-if phases:
+early_points = {0x10765b30: "before_lowering", 0x10765bac: "before_global_color",
+                0x10765c99: "before_final_peepholes"}
+if early:
+    points = [*early_points, 0x10725478]
+elif phases:
     points = [0x10725478, 0x10765cdc, 0x10765ced, 0x10727899]
 elif watch >= 0:
     points = [0x10765cc9, 0x10765cdc, 0x1072fddc]
