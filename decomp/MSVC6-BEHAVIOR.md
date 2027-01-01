@@ -131,6 +131,15 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Partial color copies and x87 spills** (SP4 `/O2 /G5 /GX /Ob2`,
+  `src/RendOGL/wip/poly_blend_sprite_wip.cpp`, `0x2002f6d0`). With
+  four byte-to-float conversions, scalar stores for red/green and an
+  intrinsic 8-byte `memcpy` for blue/alpha let the first pair stay on
+  the x87 stack while the second pair round-trips through stack slots
+  and EAX. A 16-byte `memcpy` spills all four. Reading the stored RGB
+  channels through a volatile reference also moves the independent
+  `mov edi,3f800000h` past the conversions; the draft still differs there.
+
 - **Inline array growth** (SP4 `/O2 /G5 /GX /Ob2`, `terrain_tree.cpp`,
   `0x20025920`). With a correctly typed array member, saving its count
   and calling `Grow(1)` matches all 405 bytes. Using `AddOne()` to wrap

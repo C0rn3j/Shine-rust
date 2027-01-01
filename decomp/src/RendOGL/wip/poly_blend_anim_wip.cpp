@@ -2,6 +2,7 @@
 #include "ogl_effector.h"
 #include "ogl_renderer.h"
 #include "ogl_texture.h"
+#include "ogl_poly_blend.h"
 
 extern "C" {
 void* __cdecl memset(void*, int, uint);
@@ -22,16 +23,6 @@ extern int g_nPoly_blend_verts_rendered_count;                 // 0x203c0740
 extern int g_nPoly_blend_indices_rendered_count;               // 0x203c0744
 void __cdecl BeginEffectorRenderBuffersWithLightmap(OGLEffector*, int);
 }
-
-struct OGLPolyBlendSelf {
-    uchar pad_00[0x20];
-    int orient_count;
-    OGLSpriteOrientBasis* orients[16];
-
-    int ComputeSpritePositionAndColor(void* entity, float* pos, float* color);
-    void EmitSpriteQuadVertices(void* entity, float* pos, uint color, float* offset);
-    void PrepareAnimatedBlendedPolygonRenderElement();
-};
 
 // 0x20030670: PrepareAnimatedBlendedPolygonRenderElement
 void OGLPolyBlendSelf::PrepareAnimatedBlendedPolygonRenderElement() {

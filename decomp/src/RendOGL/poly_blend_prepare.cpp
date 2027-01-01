@@ -1,6 +1,7 @@
 #include "ogl_shader_eval.h"
 #include "ogl_effector.h"
 #include "ogl_renderer.h"
+#include "ogl_poly_blend.h"
 
 extern "C" {
 extern void* g_pCurrent_draw_entity;
@@ -21,16 +22,6 @@ void __cdecl BeginEffectorRenderBuffersWithLightmap(OGLEffector*, int);
 static inline int BatchVertexCount() {
     return g_render_batch_vertex_count;
 }
-
-struct OGLPolyBlendSelf {
-    uchar pad_00[0x20];
-    int orient_count;
-    OGLSpriteOrientBasis* orients[16];
-
-    int ComputeSpritePositionAndColor(void* entity, float* pos, float* color);
-    void EmitSpriteQuadVertices(void* entity, float* pos, uint color, float* offset);
-    void PrepareBlendedPolygonRenderElement();
-};
 
 // 0x20030380: PrepareBlendedPolygonRenderElement
 void OGLPolyBlendSelf::PrepareBlendedPolygonRenderElement() {

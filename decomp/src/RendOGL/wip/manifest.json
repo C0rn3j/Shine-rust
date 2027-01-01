@@ -66,10 +66,10 @@
         "/GX",
         "/Ob2"
       ],
-      "symbol": "?ComputeSpritePositionAndColor@OGLPolyBlendSprite@@QAEHPAUOGLSceneObject@@PAMAAUOGLCF@@@Z",
+      "symbol": "?ComputeSpritePositionAndColor@OGLPolyBlendSelf@@QAEHPAXPAM1@Z",
       "primary": true,
-      "baseline_diffs": 328,
-      "notes": "637/637B (+0B, 48.5%); +0x00..+0xb6 byte-identical using default-copy 16B OGLCF struct; remaining diffs are r/g/b/a spill order and rgb_style/alpha_style if vs switch"
+      "baseline_diffs": 96,
+      "notes": "637/637B (84.9%); shared polygon type and caller signature. Scalar red/green, 8-byte blue/alpha copy and explicit lightstyle alpha store recover the spills and style branches. Remaining differences: scheduling mov edi,0x3f800000 and RGB addition order. Volatile reads model the DLL reloading the stored channels."
     },
     {
       "source": "window_open_drv_wip.cpp",
