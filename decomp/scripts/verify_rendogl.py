@@ -326,6 +326,7 @@ TYPE_DATA = {
 }
 
 STATIC_DATA = {
+    "curve_normals": {"_g_curveNeighbors": 64},
     "math_util": {"_g_aIdentity4x4": 64},
     "particle_render": {"_g_anParticle_quad_indices": 24},
     "proc_base": {
@@ -1004,6 +1005,7 @@ def addresses(config):
         "__imp__srand": 0x2008F108,
         "_g_aNormalTable": 0x2009C0DC,
         "_g_aIdentity4x4": 0x2009C874,
+        "_g_curveNeighbors": 0x200A58C0,
         "_BuildPaletteByHistogramBoxSplitting": 0x20086B60,
         "_DitherPixelsToQuantizedPalette": 0x20088290,
         "?OpenResourceFile@OGLResourceFileHandle@@QAEHI@Z": 0x200851B0,

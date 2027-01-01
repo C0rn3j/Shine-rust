@@ -9,6 +9,13 @@ Static observations against the selected `Bin/` DLLs (SHA-256 identities in
   `0x70`. The element's virtual methods at `20029ae0` and `20029b10`
   dispatch to `TracePatchCollisionFacets` (`20035260`) and
   `TestBoxAgainstPatchCollision` (`20035520`) respectively.
+- The render grid has a separate normal calculation. `2004d330` calls
+  `ComputeCurveGridVertexNormals` (`2004cc80`) on a grid with a 65-vertex
+  row stride. Each axis wraps if all corresponding endpoint pairs are at
+  most one unit apart. For each of eight directions (`200a58c0`), the
+  routine searches up to three steps for a nonzero displacement. It sums
+  normalized cross products of adjacent valid directions (next × current)
+  and normalizes the sum, writing a zero normal if the sum vanishes.
 - `BuildPatchCollisionMesh` validates odd dimensions of at least three, with a
   129-point limit per axis. `SubdividePatchCollisionGridRows` (`20032d10`)
   removes the middle control row when the curve midpoint differs from the chord

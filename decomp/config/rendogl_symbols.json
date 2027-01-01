@@ -12995,6 +12995,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/curve_normals.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "ComputeCurveGridVertexNormals",
+          "symbol": "_ComputeCurveGridVertexNormals@12",
+          "va": "0x2004cc80",
+          "end_va": "0x2004d0ca"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/curve_grid_create.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],

@@ -131,6 +131,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Neighbor pointer declaration order** (SP4 `/O2 /G5 /GX /Ob2`,
+  `src/RendOGL/curve_normals.cpp`, `0x2004cc80`). Declaring `here`
+  before `next` schedules `add ecx,0xc` before `inc edx` at `+0x37e`.
+  Reversing just those declarations swaps the instructions (four differing
+  bytes). Removing the unused face tally's initialization and increment
+  affects much more: 1,097 instead of 1,098 bytes, first difference
+  at `+0xfc`, even though the matched loop emits no tally increment.
+
 - **Inlining a switch at two call sites** (SP4 `/O2 /G5 /GX`,
   `src/RendOGL/wip/window_mode_wip.cpp`, `0x2007a720`). Marking the
   local `LogCDSError` helper `inline` produces two dispatches with separate

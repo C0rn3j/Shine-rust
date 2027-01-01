@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "e635c3a39713b00cedab112f54d78659d6ef6550",
+  "revision": "fb933286a6c74ece57ae49f5e2ed1a19c1ead896",
   "targets": [
     {
       "name": "RendOGL",
@@ -22744,6 +22744,32 @@
               "raw_matched_bytes": 745,
               "masked_matched_bytes": 928,
               "reloc_bytes": 184,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/curve_normals.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ComputeCurveGridVertexNormals",
+              "va": "0x2004cc80",
+              "end_va": "0x2004d0ca",
+              "orig_bytes": 1098,
+              "comp_bytes": 1098,
+              "raw_matched_bytes": 1046,
+              "masked_matched_bytes": 1098,
+              "reloc_bytes": 52,
               "exact": true,
               "status": "match"
             }
