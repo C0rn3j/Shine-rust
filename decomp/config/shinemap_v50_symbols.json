@@ -763,6 +763,12 @@
           "end_va": "0x0042a938"
         },
         {
+          "name": "CRect::CRect",
+          "symbol": "??0Color4f@@QAE@MMMM@Z",
+          "va": "0x0042b050",
+          "end_va": "0x0042b070"
+        },
+        {
           "name": "ComputeTessellationBounds",
           "va": "0x0042b070",
           "end_va": "0x0042b0fe"
@@ -771,6 +777,12 @@
           "name": "SplitTessellationPolygon",
           "va": "0x0042b100",
           "end_va": "0x0042b6ed"
+        },
+        {
+          "name": "Color4f::CopyRect4",
+          "symbol": "??4Color4f@@QAE?AU0@ABU0@@Z",
+          "va": "0x0042b6f0",
+          "end_va": "0x0042b72b"
         },
         {
           "name": "AppendTessellationTriangles",

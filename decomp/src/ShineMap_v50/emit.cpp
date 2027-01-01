@@ -1,5 +1,25 @@
 #include "../ShineMap/lightmap.h"
 
+// EmitAreaPortalSurface passes four floats to the routine labeled CRect::CRect.
+struct Color4f {
+    float r, g, b, a;
+    Color4f(float red, float green, float blue, float alpha);
+    Color4f operator=(const Color4f& src);
+};
+
+// v50 0x0042b050, v51 0x0042c2b0
+Color4f::Color4f(float red, float green, float blue, float alpha)
+    : r(red), g(green), b(blue), a(alpha) {}
+
+// v50 0x0042b6f0, v51 0x0042c2d0
+Color4f Color4f::operator=(const Color4f& src) {
+    r = src.r;
+    g = src.g;
+    b = src.b;
+    a = src.a;
+    return *this;
+}
+
 struct SlvDiskSurface {
     int effector, fogIndex, kind;
     int firstVertex, vertexCount, firstIndex, indexCount;

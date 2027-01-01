@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "901d1400368b73becedb96879fa5cbb981a46bfb",
+  "revision": "8cc402514d57eea49257e3c9356e718fa12f6855",
   "targets": [
     {
       "name": "RendOGL",
@@ -97706,6 +97706,18 @@
               "status": "match"
             },
             {
+              "name": "CRect::CRect",
+              "va": "0x0042b050",
+              "end_va": "0x0042b070",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 32,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "ComputeTessellationBounds",
               "va": "0x0042b070",
               "end_va": "0x0042b0fe",
@@ -97726,6 +97738,18 @@
               "raw_matched_bytes": 1475,
               "masked_matched_bytes": 1517,
               "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "Color4f::CopyRect4",
+              "va": "0x0042b6f0",
+              "end_va": "0x0042b72b",
+              "orig_bytes": 59,
+              "comp_bytes": 59,
+              "raw_matched_bytes": 59,
+              "masked_matched_bytes": 59,
+              "reloc_bytes": 0,
               "exact": true,
               "status": "match"
             },
@@ -99348,6 +99372,30 @@
               "raw_matched_bytes": 433,
               "masked_matched_bytes": 488,
               "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CRect::CRect",
+              "va": "0x0042c2b0",
+              "end_va": "0x0042c2d0",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 32,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "Color4f::CopyRect4",
+              "va": "0x0042c2d0",
+              "end_va": "0x0042c30b",
+              "orig_bytes": 59,
+              "comp_bytes": 59,
+              "raw_matched_bytes": 59,
+              "masked_matched_bytes": 59,
+              "reloc_bytes": 0,
               "exact": true,
               "status": "match"
             },

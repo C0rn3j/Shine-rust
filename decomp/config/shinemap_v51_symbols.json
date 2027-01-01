@@ -778,6 +778,18 @@
           "end_va": "0x0042bf58"
         },
         {
+          "name": "CRect::CRect",
+          "symbol": "??0Color4f@@QAE@MMMM@Z",
+          "va": "0x0042c2b0",
+          "end_va": "0x0042c2d0"
+        },
+        {
+          "name": "Color4f::CopyRect4",
+          "symbol": "??4Color4f@@QAE?AU0@ABU0@@Z",
+          "va": "0x0042c2d0",
+          "end_va": "0x0042c30b"
+        },
+        {
           "name": "ComputeTessellationBounds",
           "va": "0x0042c670",
           "end_va": "0x0042c6fe"
