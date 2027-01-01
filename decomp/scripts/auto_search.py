@@ -1339,7 +1339,69 @@ def _render_aim_descriptor_prefix(src: str, g: dict[str, str]) -> str:
     return src[:start] + body + src[end:]
 
 
+def _render_aim_waypoint_scopes(src: str, g: dict[str, str]) -> str:
+    prefix = PROFILES["ideal_bot_aim_descriptor_prefix"]
+    src = prefix.render_fn(src, dict(half="float", product="half", vertical=g["vertical"]))
+
+    def split(start, stop, old, new, declare=True):
+        nonlocal src
+        i = src.index(start)
+        j = src.index(stop, i)
+        block = re.sub(r"\b" + old + r"\b", new, src[i:j])
+        if declare:
+            indent = src[src.rindex("\n", 0, i) + 1:i]
+            block = f"Vector3 {new};\n{indent}" + block
+        src = src[:i] + block + src[j:]
+
+    # Keep the direction, the proposed velocity and the speed test independent.
+    split("Scale(correction, offset, rate);", "Sub(travel, landing", "correction", "candidate")
+    split("CopyFlat(offset,", "bool speeding", "offset", "flat")
+    src = must_replace(src, "TooFastFlat(offset, maximum)", "TooFastFlat(flat, maximum)")
+    split("Sub(correction, view, owner->origin);", "Scale(view, view, 0.5f);", "correction", "incoming")
+    split("if ((owner->flags & Grounded) && !path.direct", "float vx =", "jump", "launch")
+    if g["velocity"] == "end":
+        src = must_replace(src, "float vy = owner->velocity[1];", "end[1] = owner->velocity[1];")
+        src = must_replace(src, "flight * vy", "flight * end[1]")
+    if g["delta"] == "local":
+        split("Sub(jump, view, ps->viewAngles);", "goto emitCommand;", "jump", "delta")
+
+    # Address-taken waypoint buffers begin at the view selection block.
+    # Sharing the endpoint with previous and sharing jump with current are
+    # independent choices, as is keeping the following point across lookups.
+    shared = []
+    following = g["following"]
+    for role, name in (("current", "jump"), ("following", "nextPoint" if following == "next" else "startPoint"),
+                       ("previous", "end")):
+        if g[role] != "local":
+            if name != "nextPoint":
+                src = must_replace(src, f"                Vector3 {name};\n", "")
+            shared.append(name)
+            split("path.targets[i].node->ComputeWaypointDirectionAlignment", "if (view[2] > 0.3)",
+                  role, name, False)
+    if g["previous"] == "shared":
+        src = must_replace(src, "                        Vector3 previous;\n", "")
+    neighbors = [role for role in ("current", "following") if g[role] == "local"] + ["before"]
+    src = must_replace(src, "Vector3 current, following, before;", "Vector3 " + ", ".join(neighbors) + ";")
+    split("GetTargetDescriptorPosition(view, &path.targets[path.cursor]);", "float outLength",
+          "offset", "startPoint" if following == "both" else "nextPoint", following in ("local", "start"))
+    if shared:
+        src = must_replace(src, "        chooseView:\n", "        chooseView:\n        {\n"
+                           "            Vector3 " + ", ".join(shared) + ";\n")
+        src = must_replace(src, "        Vector3 angles, forward,", "        }\n        Vector3 angles, forward,")
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_waypoint_scopes": TargetProfile(
+        key="ideal_bot_aim_waypoint_scopes",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Separate airborne and jump vectors, then vary waypoint buffer lifetimes",
+        axes=(Axis("vertical", ("side", "jump")), Axis("velocity", ("scalar", "end")),
+              Axis("delta", ("local", "jump")), Axis("previous", ("shared", "local")),
+              Axis("current", ("local", "shared")), Axis("following", ("local", "start", "next", "both"))),
+        render_fn=_render_aim_waypoint_scopes,
+    ),
     "ideal_bot_aim_travel": TargetProfile(
         key="ideal_bot_aim_travel",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

@@ -818,6 +818,33 @@ class TryMatchTests(unittest.TestCase):
                 offsets = (0xd4, 0xd4, 0x3c, 0xd4) if r.label == "double" else (0x3c, 0xe0)
                 self.assertEqual(stores, [f"QWORD PTR [ebp-{off:#x}]" for off in offsets])
 
+    def test_aim_waypoint_scopes(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_waypoint_scopes"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        cases = {
+            "waypoints": {},
+            "raw": dict(vertical="jump", previous="local", following="start"),
+            "prefix": dict(velocity="end", delta="jump", previous="local", current="shared", following="both"),
+        }
+        variants = [(name, profile.render_fn(base, dict(profile.default_genome(), **options)))
+                    for name, options in cases.items()]
+        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+        with tempfile.TemporaryDirectory(prefix="test-aim-scopes-") as td:
+            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
+            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
+                              for r in results},
+                             {"waypoints": (None, 36, 146, 4507, 0x43), "raw": (None, 32, 161, 3205, 0x43),
+                              "prefix": (None, 80, 106, 10032, 0x83c)})
+            for r in results:
+                code = diff_func.parse_obj_functions(Path(r.obj_path))[0][r.symbol]
+                body = try_match.disassemble_bytes(code, target.va)
+                self.assertEqual([x.operands for x in body if x.text.startswith("fstp QWORD PTR [ebp")],
+                                 ["QWORD PTR [ebp-0x3c]", "QWORD PTR [ebp-0xe0]"])
+                if r.label == "waypoints":
+                    self.assertEqual([x.operands for x in body if x.offset in (0x1b90, 0x1ba5, 0x1bea, 0x1c39)],
+                                     ["ecx,[ebp-0x68]", "edx,[ebp-0xbc]", "ecx,[ebp-0x94]", "eax,[ebp-0x80]"])
+
     def test_aim_rocket_profile(self):
         profile = auto_search.PROFILES["ideal_bot_aim_rocket"]
         base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
