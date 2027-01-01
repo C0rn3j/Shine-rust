@@ -37,19 +37,21 @@ uchar* __cdecl DecodeCompressedTextureViaDdsMemory(uchar* compressed, OGLTexture
     uchar* out = AllocateTextureBytes(texture->height * texture->width * 4);
     if (channels == 3) {
         int n = w * h;
+        uchar* dst = out;
+        uchar* p = decoded;
         if (g_texture_upload_pixel_format == 0x1908) {
-            for (int i = 0; i < n; ++i) {
-                out[i*4+2] = decoded[i*3];
-                out[i*4+1] = decoded[i*3+1];
-                out[i*4] = decoded[i*3+2];
-                out[i*4+3] = 255;
+            for (int i = 0; i < n; ++i, dst += 4, p += 3) {
+                dst[2] = p[0];
+                dst[1] = p[1];
+                dst[0] = p[2];
+                dst[3] = 255;
             }
         } else {
-            for (int i = 0; i < n; ++i) {
-                out[i*4] = decoded[i*3];
-                out[i*4+1] = decoded[i*3+1];
-                out[i*4+2] = decoded[i*3+2];
-                out[i*4+3] = 255;
+            for (int i = 0; i < n; ++i, dst += 4, p += 3) {
+                dst[0] = p[0];
+                dst[1] = p[1];
+                dst[2] = p[2];
+                dst[3] = 255;
             }
         }
     } else {

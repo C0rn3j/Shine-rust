@@ -354,6 +354,15 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Earlier loops can change a later SIB byte** (SP4 `/O2 /G5`,
+  `src/RendOGL/dds_texture.cpp`, `0x20059a10`). With indexed RGB
+  conversion, the four-channel store at `+0x26a` uses `88 54 06 fc`
+  (`[esi+eax-4]`). Advancing pointers by three and four bytes in both
+  RGB loops changes only the SIB at `+0x26c` to `30` (`[eax+esi-4]`).
+  Converting just one loop leaves `06`. Keep the pointers scoped to
+  each channel count: sharing the count and pointers across the outer
+  branch shortens this 653-byte function by ten bytes.
+
 - **Global coloring, pressure splitting & reload hoisting** (`c2/regalloc/global_color_registers.c`, `score_live_ranges.c`, `build_live_ranges.c`, `insert_live_range_by_priority.c`, `choose_register_for_live_range.c`, `mark_register_pressure_splits.c`, `split_uncolourable_live_range.c`, `place_split_points_for_range.c`, `split_live_range_regions.c`, `hoist_candidate_reloads.c`, `insert_upward_exposed_reloads.c`):
   - Live ranges sort by `(priority desc, tie desc)` where `tie = tuple_ordinal`.
   - Priority weights by `1 << loop_depth`; neighbour preference adds `+weight * 100` for single-register neighbours.
