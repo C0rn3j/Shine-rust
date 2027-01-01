@@ -1,19 +1,9 @@
 #include "../ShineMap/slv_surface.h"
+#include "../ShineMap/slv_tree.h"
 #include "../ShineMap/visibility.h"
 
-struct SlvPlane { float normal[3], distance; int type; };
 struct SlvBrush { int firstSide, sideCount; unsigned int contents; };
 struct SlvBrushSide { int plane, texture; };
-struct SlvLeaf {
-    int cluster, area, mins[3], maxs[3], firstFace, faceCount;
-    unsigned short firstBrush, brushCount;
-    unsigned int contents;
-};
-struct SlvNode { int plane, children[2], mins[3], maxs[3]; };
-struct SlvModel {
-    float mins[3], maxs[3], origin[3];
-    int root, firstSurface, surfaceCount, firstBrush, brushCount;
-};
 
 extern "C" {
 extern void AbortCompiler(const char*, ...);
@@ -27,17 +17,42 @@ extern char g_szSlvPath[];
 extern int g_nMapPlanes, g_nSlvPlanes, g_nSlvModels, g_nSlvNodes, g_nSlvLeaves;
 extern int g_nSlvBrushSides, g_nSlvBrushes, g_nSlvLeafFaces, g_nSlvLeafBrushes, g_nSlvSurfaces;
 extern MapPlane g_aMapPlanes[];
-extern SlvPlane g_aSlvPlanes[];
 extern SlvBrush g_aSlvBrushes[];
 extern SlvBrushSide g_aSlvBrushSides[];
-extern SlvLeaf g_aSlvLeaves[];
-extern SlvNode g_aSlvNodes[];
-extern SlvModel g_aSlvModels[];
 extern int g_aSlvLeafFaces[], g_aSlvLeafBrushes[];
 extern int g_nCurrentObject;
 extern MapObject g_aMapObjects[];
 extern SlvDiskSurface g_aSlvSurfaces[];
 extern int g_nSlvLightingBytes;
+
+// Each group is a face normal followed by its U and V axes.
+float g_aTextureAxes[18][3] = {
+    {0,0,1},  {1,0,0}, {0,-1,0},
+    {0,0,-1}, {1,0,0}, {0,-1,0},
+    {1,0,0},  {0,1,0}, {0,0,-1},
+    {-1,0,0}, {0,1,0}, {0,0,-1},
+    {0,1,0},  {1,0,0}, {0,0,-1},
+    {0,-1,0}, {1,0,0}, {0,0,-1}
+};
+
+void SelectTextureAxisFromNormal(float* normal, float* u, float* v) {
+    float best = 0;
+    int axis = 0;
+    for (int i = 0; i < 6; i++) {
+        float* face = g_aTextureAxes[i*3];
+        float dot = normal[0]*face[0] + normal[1]*face[1] + normal[2]*face[2];
+        if (dot > best) {
+            best = dot;
+            axis = i;
+        }
+    }
+    u[0] = g_aTextureAxes[axis*3+1][0];
+    u[1] = g_aTextureAxes[axis*3+1][1];
+    u[2] = g_aTextureAxes[axis*3+1][2];
+    v[0] = g_aTextureAxes[axis*3+2][0];
+    v[1] = g_aTextureAxes[axis*3+2][1];
+    v[2] = g_aTextureAxes[axis*3+2][2];
+}
 
 void InitializeBspOutputCounters() {
     g_nSlvModels = 0;

@@ -263,6 +263,10 @@ those directories when the map needs no external assets.
 
 `--ini` reads up to 1 MiB. Sections and keys are case-insensitive, `;`
 starts a comment, and booleans accept yes/no, true/false, on/off or integers.
+The original boolean readers (`004333a0` / `00435990`) translate those
+words to `"1"` or `"0"` before integer conversion. Other strings go
+straight to the integer converter. A missing key writes zero. v50 uses
+the INI object at `097d4f68`; v51 loads its pointer from `0b07b470`.
 The portable reader strips a UTF-8 BOM. In `--legacy-bugs` mode a BOM
 before the first `[` hides that section; later headers still work.
 Both original compilers and `--legacy-bugs` skip a header line missing
@@ -2557,9 +2561,12 @@ dot product of the sample normal with the unit direction toward the light.
 
 ### Occlusion
 
-`004398e0` converts SLV nodes to 32-byte `BakeTraceNode` records. Child
+`004398e0` (v51 `00441150`) converts SLV nodes in preorder to 32-byte
+`BakeTraceNode` records. The allocator aligns the first record to 32 bytes
+and reserves space for 524288 nodes in v50 or 512000 in v51. Child
 bit 31 marks a leaf, bit 30 marks cluster `-1`, and the low 30 bits give
-the leaf index. `004399d0` ORs both children on exact plane equality.
+the leaf index. `004399d0` (v51 `00441090`) ORs both children on exact
+plane equality.
 Segment traversal (`00439a90`) first chooses front if both endpoint
 distances are at least -0.1, then back if both are below 0.1. Otherwise
 it splits and visits the near side first. Preserve that order in the

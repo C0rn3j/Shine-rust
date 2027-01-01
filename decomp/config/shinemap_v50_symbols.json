@@ -836,6 +836,11 @@
       ],
       "functions": [
         {
+          "name": "SelectTextureAxisFromNormal",
+          "va": "0x00434850",
+          "end_va": "0x004348e3"
+        },
+        {
           "name": "InitializeBspOutputCounters",
           "va": "0x00434fe0",
           "end_va": "0x0043500b"
@@ -947,6 +952,92 @@
           "name": "ParseVisibilityOptions",
           "va": "0x004370d0",
           "end_va": "0x00437381"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/options.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ParseBspOptions",
+          "va": "0x00432880",
+          "end_va": "0x00432e0f"
+        },
+        {
+          "name": "ReadIniFloatSetting",
+          "va": "0x00433360",
+          "end_va": "0x00433395"
+        },
+        {
+          "name": "ReadIniBoolSetting",
+          "va": "0x004333a0",
+          "end_va": "0x00433465"
+        },
+        {
+          "name": "ParseLightingOptions",
+          "va": "0x0043d2a0",
+          "end_va": "0x0043d5dc"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/lighting_trace.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CrossLightingVectors",
+          "va": "0x004392c0",
+          "end_va": "0x004392fb"
+        },
+        {
+          "name": "NormalizeLightingVector",
+          "va": "0x00439680",
+          "end_va": "0x004396ed"
+        },
+        {
+          "name": "BuildLightingTraceNode",
+          "va": "0x004398e0",
+          "end_va": "0x0043999a"
+        },
+        {
+          "name": "BuildLightingTraceData",
+          "va": "0x004399a0",
+          "end_va": "0x004399c8"
+        },
+        {
+          "name": "TestLightingPointInNode",
+          "va": "0x004399d0",
+          "end_va": "0x00439a75"
+        },
+        {
+          "name": "IsLightingPointSolid",
+          "va": "0x00439a80",
+          "end_va": "0x00439a90"
+        },
+        {
+          "name": "RejectLightingSurfaceSphere",
+          "va": "0x00439ca0",
+          "end_va": "0x00439e06"
+        },
+        {
+          "name": "ComputeLightGridBounds",
+          "va": "0x0043d0e0",
+          "end_va": "0x0043d180"
         }
       ]
     }

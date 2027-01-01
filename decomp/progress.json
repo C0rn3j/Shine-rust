@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "763af7e432abb4bd9ddfc5fc127839402d8f21d8",
+  "revision": "912e6fd700beb0278a8b1b388e2c641e4927e739",
   "targets": [
     {
       "name": "RendOGL",
@@ -105822,6 +105822,18 @@
           ],
           "functions": [
             {
+              "name": "SelectTextureAxisFromNormal",
+              "va": "0x00434850",
+              "end_va": "0x004348e3",
+              "orig_bytes": 147,
+              "comp_bytes": 147,
+              "raw_matched_bytes": 123,
+              "masked_matched_bytes": 147,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "InitializeBspOutputCounters",
               "va": "0x00434fe0",
               "end_va": "0x0043500b",
@@ -106071,6 +106083,176 @@
               "raw_matched_bytes": 606,
               "masked_matched_bytes": 689,
               "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/options.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ParseBspOptions",
+              "va": "0x00432880",
+              "end_va": "0x00432e0f",
+              "orig_bytes": 1423,
+              "comp_bytes": 1423,
+              "raw_matched_bytes": 1283,
+              "masked_matched_bytes": 1423,
+              "reloc_bytes": 164,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReadIniFloatSetting",
+              "va": "0x00433360",
+              "end_va": "0x00433395",
+              "orig_bytes": 53,
+              "comp_bytes": 53,
+              "raw_matched_bytes": 43,
+              "masked_matched_bytes": 53,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReadIniBoolSetting",
+              "va": "0x004333a0",
+              "end_va": "0x00433465",
+              "orig_bytes": 197,
+              "comp_bytes": 197,
+              "raw_matched_bytes": 142,
+              "masked_matched_bytes": 197,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseLightingOptions",
+              "va": "0x0043d2a0",
+              "end_va": "0x0043d5dc",
+              "orig_bytes": 828,
+              "comp_bytes": 828,
+              "raw_matched_bytes": 742,
+              "masked_matched_bytes": 828,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/lighting_trace.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CrossLightingVectors",
+              "va": "0x004392c0",
+              "end_va": "0x004392fb",
+              "orig_bytes": 59,
+              "comp_bytes": 59,
+              "raw_matched_bytes": 59,
+              "masked_matched_bytes": 59,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NormalizeLightingVector",
+              "va": "0x00439680",
+              "end_va": "0x004396ed",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 100,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildLightingTraceNode",
+              "va": "0x004398e0",
+              "end_va": "0x0043999a",
+              "orig_bytes": 186,
+              "comp_bytes": 186,
+              "raw_matched_bytes": 146,
+              "masked_matched_bytes": 186,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildLightingTraceData",
+              "va": "0x004399a0",
+              "end_va": "0x004399c8",
+              "orig_bytes": 40,
+              "comp_bytes": 40,
+              "raw_matched_bytes": 21,
+              "masked_matched_bytes": 40,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TestLightingPointInNode",
+              "va": "0x004399d0",
+              "end_va": "0x00439a75",
+              "orig_bytes": 165,
+              "comp_bytes": 165,
+              "raw_matched_bytes": 147,
+              "masked_matched_bytes": 165,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "IsLightingPointSolid",
+              "va": "0x00439a80",
+              "end_va": "0x00439a90",
+              "orig_bytes": 16,
+              "comp_bytes": 16,
+              "raw_matched_bytes": 12,
+              "masked_matched_bytes": 16,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RejectLightingSurfaceSphere",
+              "va": "0x00439ca0",
+              "end_va": "0x00439e06",
+              "orig_bytes": 358,
+              "comp_bytes": 358,
+              "raw_matched_bytes": 349,
+              "masked_matched_bytes": 358,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeLightGridBounds",
+              "va": "0x0043d0e0",
+              "end_va": "0x0043d180",
+              "orig_bytes": 160,
+              "comp_bytes": 160,
+              "raw_matched_bytes": 91,
+              "masked_matched_bytes": 160,
+              "reloc_bytes": 80,
               "exact": true,
               "status": "match"
             }
@@ -107078,6 +107260,18 @@
           ],
           "functions": [
             {
+              "name": "FindObjectByTargetName",
+              "va": "0x00442000",
+              "end_va": "0x00442057",
+              "orig_bytes": 87,
+              "comp_bytes": 87,
+              "raw_matched_bytes": 62,
+              "masked_matched_bytes": 87,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "SetObjectKeyValue",
               "va": "0x004688a0",
               "end_va": "0x00468938",
@@ -107807,6 +108001,18 @@
           ],
           "functions": [
             {
+              "name": "SelectTextureAxisFromNormal",
+              "va": "0x00438490",
+              "end_va": "0x00438523",
+              "orig_bytes": 147,
+              "comp_bytes": 147,
+              "raw_matched_bytes": 123,
+              "masked_matched_bytes": 147,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "InitializeBspOutputCounters",
               "va": "0x00438b50",
               "end_va": "0x00438b7b",
@@ -108176,6 +108382,188 @@
               "raw_matched_bytes": 379,
               "masked_matched_bytes": 490,
               "reloc_bytes": 136,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/options.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ParseBspOptions",
+              "va": "0x00434ce0",
+              "end_va": "0x004352f5",
+              "orig_bytes": 1557,
+              "comp_bytes": 1557,
+              "raw_matched_bytes": 1403,
+              "masked_matched_bytes": 1557,
+              "reloc_bytes": 180,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReadIniFloatSetting",
+              "va": "0x00435910",
+              "end_va": "0x00435946",
+              "orig_bytes": 54,
+              "comp_bytes": 54,
+              "raw_matched_bytes": 44,
+              "masked_matched_bytes": 54,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LookupIniInteger",
+              "va": "0x00435950",
+              "end_va": "0x00435986",
+              "orig_bytes": 54,
+              "comp_bytes": 54,
+              "raw_matched_bytes": 44,
+              "masked_matched_bytes": 54,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReadIniBoolSetting",
+              "va": "0x00435990",
+              "end_va": "0x00435a56",
+              "orig_bytes": 198,
+              "comp_bytes": 198,
+              "raw_matched_bytes": 143,
+              "masked_matched_bytes": 198,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseLightingOptions",
+              "va": "0x004433f0",
+              "end_va": "0x004437e8",
+              "orig_bytes": 1016,
+              "comp_bytes": 1016,
+              "raw_matched_bytes": 724,
+              "masked_matched_bytes": 1016,
+              "reloc_bytes": 360,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/lighting_trace.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CrossLightingVectors",
+              "va": "0x0043e030",
+              "end_va": "0x0043e06b",
+              "orig_bytes": 59,
+              "comp_bytes": 59,
+              "raw_matched_bytes": 59,
+              "masked_matched_bytes": 59,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NormalizeLightingVector",
+              "va": "0x0043e0f0",
+              "end_va": "0x0043e15d",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 100,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeLightGridBounds",
+              "va": "0x0043e390",
+              "end_va": "0x0043e422",
+              "orig_bytes": 146,
+              "comp_bytes": 146,
+              "raw_matched_bytes": 83,
+              "masked_matched_bytes": 146,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TestLightingPointInNode",
+              "va": "0x00441090",
+              "end_va": "0x00441135",
+              "orig_bytes": 165,
+              "comp_bytes": 165,
+              "raw_matched_bytes": 147,
+              "masked_matched_bytes": 165,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "IsLightingPointSolid",
+              "va": "0x00441140",
+              "end_va": "0x00441150",
+              "orig_bytes": 16,
+              "comp_bytes": 16,
+              "raw_matched_bytes": 12,
+              "masked_matched_bytes": 16,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildLightingTraceNode",
+              "va": "0x00441150",
+              "end_va": "0x0044120a",
+              "orig_bytes": 186,
+              "comp_bytes": 186,
+              "raw_matched_bytes": 146,
+              "masked_matched_bytes": 186,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildLightingTraceData",
+              "va": "0x00441210",
+              "end_va": "0x00441238",
+              "orig_bytes": 40,
+              "comp_bytes": 40,
+              "raw_matched_bytes": 21,
+              "masked_matched_bytes": 40,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RejectLightingSurfaceSphere",
+              "va": "0x00441240",
+              "end_va": "0x004413a6",
+              "orig_bytes": 358,
+              "comp_bytes": 358,
+              "raw_matched_bytes": 349,
+              "masked_matched_bytes": 358,
+              "reloc_bytes": 12,
               "exact": true,
               "status": "match"
             }

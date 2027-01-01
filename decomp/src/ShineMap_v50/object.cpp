@@ -43,4 +43,20 @@ void GetObjectVector(MapObject* object, const char* key, float* out) {
     out[1] = y;
     out[2] = z;
 }
+
+#ifdef SHINEMAP_V51
+extern int CompareStringsIgnoreCase(const char*, const char*);
+extern int g_nMapObjects;
+extern MapObject g_aMapObjects[];
+
+#pragma inline_depth(0)
+MapObject* FindObjectByTargetName(const char* targetName) {
+    for (int i = 0; i < g_nMapObjects; i++) {
+        char* name = GetObjectString(&g_aMapObjects[i], "targetname");
+        if (!CompareStringsIgnoreCase(name, targetName)) return &g_aMapObjects[i];
+    }
+    return 0;
+}
+#pragma inline_depth()
+#endif
 }
