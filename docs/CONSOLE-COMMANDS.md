@@ -547,7 +547,7 @@ Querying any cvar without an argument prints `"<name>" is "<value>" default is "
 - `scr_drawinterface [0|1]`: Shows or hides the crosshair and gameplay HUD overlay (default `1`).
 - `scr_GraphFrameTime [0|1]`: Shows or hides the live frame-time graph overlay (default `0`).
 - `scr_GraphVelocity [0|1]`: Shows or hides the live horizontal velocity graph overlay (default `0`).
-- `scr_printrenderstatus [0|1]`: Shows or hides the live resolution/bot/texture count HUD overlay (default `0`).
+- `scr_printrenderstatus [0..10]` (default `0`, off): RendOGL's `DrawRendererStatusOverlay` (`0x2004bd50`) shows FPS and selects general batch counters (`1`), polygon detail (`2`), curves (`3`), models (`4`), client polygons (`5`), blended polygons (`6`), particles (`7`), triangle meshes (`8`), terrain (`9`), or texture and effector usage (`10`). FPS uses elapsed time over ten overlay calls. The general panel includes fence counts when enabled and overdraw when `r_MeasureOverdraw` is set.
 - `scr_printspeed [0|1]`: Shows or hides the live horizontal speed readout in ups (default `0`).
 - `ShowActivate [0|1]`: Logs window focus gained/lost events to the console when set to `1` (default `0`).
 - `Skill [0-3]`: Gets or sets the bot difficulty level and updates `bot_damage_factor` (`1.5` at skill `3`, `1.0` otherwise; default `1`).

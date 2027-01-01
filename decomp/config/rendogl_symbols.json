@@ -11861,6 +11861,25 @@
       ]
     },
     {
+      "source": "src/RendOGL/renderer_status.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLRendererBase::DrawRendererStatusOverlay",
+          "symbol": "?DrawRendererStatusOverlay@OGLRendererBase@@UAEXPAH@Z",
+          "va": "0x2004bd50",
+          "end_va": "0x2004c220"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/scene_status.cpp",
       "compiler": "msvc6.4",
       "flags": [

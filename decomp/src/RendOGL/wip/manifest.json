@@ -317,6 +317,17 @@
       "notes": "811/812B (-1B, 18.7%); exact sub esp,0x24, +0x00..+0x20 match, exact 0x204b6944/0x204b6d44 scratch buffers and out_height line_height loop; remaining diff is same loop tail layout hoisting if (i-start!=0) after newline branch."
     },
     {
+      "source": "bmp_wip.cpp",
+      "name": "OGLImage::DecodeBmpImageData",
+      "va": "0x200895f0",
+      "end_va": "0x20089a35",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "symbol": "?DecodeBmpImageData@OGLBmpImage@@QAEXPAEH@Z",
+      "primary": true,
+      "baseline_diffs": 441,
+      "notes": "1093/1093B (59.7%). Stack slots differ at +0x20; VC6 spills the bit depth at +0xb8 instead of reloading it. Palette and RLE loops differ. Tried packed headers, swap macros, palette indexing, run counters and byte temporary order."
+    },
+    {
       "source": "curve_render_wip.cpp",
       "name": "RenderCurvePatchElement",
       "va": "0x2002b380",

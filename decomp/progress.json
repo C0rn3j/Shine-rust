@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "77ec865a9290151d3c1eebd774aef5b59ace0318",
+  "revision": "8d9bd2e255fa56b2a5fcb208b5bc43b5f1b21756",
   "targets": [
     {
       "name": "RendOGL",
@@ -20984,6 +20984,31 @@
               "reloc_bytes": 212,
               "exact": false,
               "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/renderer_status.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLRendererBase::DrawRendererStatusOverlay",
+              "va": "0x2004bd50",
+              "end_va": "0x2004c220",
+              "orig_bytes": 1232,
+              "comp_bytes": 1232,
+              "raw_matched_bytes": 944,
+              "masked_matched_bytes": 1232,
+              "reloc_bytes": 288,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
