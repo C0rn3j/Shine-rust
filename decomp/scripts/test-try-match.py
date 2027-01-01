@@ -583,13 +583,15 @@ class TryMatchTests(unittest.TestCase):
         variants = [(v, profile.render_fn(base, dict(profile.default_genome(), velocity=v, vertical=z)))
                     for v, z in [("local", "original"), ("xy", "vector")]]
         variants.append(("both", profile.render_fn(base, {a.name: a.choices[-1] for a in profile.axes})))
+        side = auto_search.PROFILES["ideal_bot_aim_side"]
+        variants.append(("side", side.render_fn(base, side.default_genome())))
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
         with tempfile.TemporaryDirectory(prefix="test-aim-speed-") as td:
             results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
                                               compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
             self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
                               for r in results}, {"local": (None, 140, 78, 11299), "xy": (None, 24, 82, 11384),
-                                                  "both": (None, 0, 89, 9532)})
+                                                  "both": (None, 0, 89, 9532), "side": (None, 0, 88, 9524)})
             for r in results:
                 funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
                 size = int.from_bytes(funcs[r.symbol][0x1a:0x1e], "little")

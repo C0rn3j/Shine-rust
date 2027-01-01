@@ -908,7 +908,32 @@ def _render_aim_ladder_buffer(src: str, g: dict[str, str]) -> str:
             + "            Vector3 ladderDir;\n" + re.sub(r"\btarget\b", "ladderDir", ladder))
 
 
+def _render_aim_side(src: str, g: dict[str, str]) -> str:
+    air = PROFILES["ideal_bot_aim_air_speed"]
+    options = {axis.name: axis.choices[-1] for axis in air.axes}
+    options.update(flags=g["flags"], order=g["order"])
+    src = air.render_fn(src, options)
+    if g["side"] == "aggregate":
+        src = must_replace(src, """Vector3 side, travel;
+                        side[0] = 0;
+                        side[1] = 0;
+                        side[2] = 0;""", """Vector3 travel;
+                        Vector3 side = {0};""")
+    if g["type"] == "local":
+        src = must_replace(src, "switch (desc.type) {", "int type = desc.type;\n                    switch (type) {")
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_side": TargetProfile(
+        key="ideal_bot_aim_side",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Airborne side vector initialization and waypoint type promotion",
+        axes=(Axis("side", ("aggregate", "original")), Axis("type", ("local", "original")),
+              Axis("flags", ("original", "local")), Axis("order", ("before_view", "original"))),
+        render_fn=_render_aim_side,
+    ),
     "ideal_bot_aim_ladder_buffer": TargetProfile(
         key="ideal_bot_aim_ladder_buffer",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
