@@ -279,8 +279,8 @@
       ],
       "symbol": "?WrapFontTextFromCurrentCursor@OGLRendererBase@@UAEHPADHPAH@Z",
       "primary": true,
-      "baseline_diffs": 632,
-      "notes": "712/755B (-43B, 16.3%); exact sub esp,0x24 and exact strncpy/strtol/memset calls using OGLRendererBase and 0x204b6de4/0x204b7de4 scratch buffers; remaining diffs are loop tail layout (if (i-start!=0) hoisted after newline branch instead of placed at end) and x register-vs-spill allocation; tried while/for/do-while/continue/goto/switch/line_ptr/static-vs-extern/font_local/Ob2."
+      "baseline_diffs": 592,
+      "notes": "737/755B (69.4% structural). Space-first wrap with separate line increments and end_x. First difference +0x14: x in EBX instead of EDX, text reloads in ECX instead of keeping EDI. Final copy still follows newline path. Tested loop forms, tag scans, indexed line stores and max helpers."
     },
     {
       "source": "font_wrap_wip.cpp",
@@ -296,8 +296,8 @@
       ],
       "symbol": "?MeasureAndWrapFontText@OGLRendererBase@@UAEPAHPAHH00@Z",
       "primary": false,
-      "baseline_diffs": 660,
-      "notes": "811/812B (-1B, 18.7%); exact sub esp,0x24, +0x00..+0x20 match, exact 0x204b6944/0x204b6d44 scratch buffers and out_height line_height loop; remaining diff is same loop tail layout hoisting if (i-start!=0) after newline branch."
+      "baseline_diffs": 653,
+      "notes": "807/812B (62.4% structural). Space-first wrap and end_x; first difference +0x21, first structural difference +0x44. Final copy follows newline path. Duplicating line increments as in the cursor variant grows this one to 839B; start = ++i shrinks to 805B but loses the separate newline LEA."
     },
     {
       "source": "bmp_wip.cpp",

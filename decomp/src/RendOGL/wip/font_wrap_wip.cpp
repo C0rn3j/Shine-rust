@@ -68,23 +68,25 @@ int OGLRendererBase::WrapFontTextFromCurrentCursor(char* text, int font_idx, int
                 normal_char:
                     uchar glyph = (uchar)(c - 0x21);
                     if ((int)glyph >= fonts[font_idx].metric_count) glyph = 0;
-                    x += fonts[font_idx].metrics[glyph].width + fonts[font_idx].glyph_spacing;
+                    int end_x = x + (fonts[font_idx].metrics[glyph].width + fonts[font_idx].glyph_spacing);
+                    x = end_x;
                     if (x >= max_x) max_x = x;
-                    if (x > max_width) {
-                        char* dst = &DAT_204b6de4[out_pos];
-                        *line_ptr++ = dst;
-                        if (space_x < 0) {
-                            strncpy(dst, &text[start], i - start);
-                            out_pos += i - start;
-                            DAT_204b6de4[out_pos++] = '\0';
-                        } else {
+                    if (end_x > max_width) {
+                        if (space_x >= 0) {
+                            line++;
+                            *line_ptr++ = &DAT_204b6de4[out_pos];
                             int len = space_pos - start;
-                            strncpy(dst, &text[start], len);
+                            strncpy(&DAT_204b6de4[out_pos], &text[start], len);
                             DAT_204b6de4[out_pos + len] = '\0';
                             out_pos += len + 1;
                             i = space_pos;
+                        } else {
+                            line++;
+                            *line_ptr++ = &DAT_204b6de4[out_pos];
+                            strncpy(&DAT_204b6de4[out_pos], &text[start], i - start);
+                            out_pos += i - start;
+                            DAT_204b6de4[out_pos++] = '\0';
                         }
-                        line++;
                         start = i + 1;
                         space_x = -1;
                         x = *g_pScreen_cursor_x;
@@ -163,23 +165,23 @@ int* OGLRendererBase::MeasureAndWrapFontText(int* text_ptr, int font_idx, int* o
                 normal_char:
                     uchar glyph = (uchar)(c - 0x21);
                     if ((int)glyph >= fonts[font_idx].metric_count) glyph = 0;
-                    x += fonts[font_idx].metrics[glyph].width + fonts[font_idx].glyph_spacing;
+                    int end_x = x + (fonts[font_idx].metrics[glyph].width + fonts[font_idx].glyph_spacing);
+                    x = end_x;
                     if (x >= max_x) max_x = x;
-                    if (x > max_width) {
-                        char* dst = &DAT_204b6944[out_pos];
-                        *line_ptr++ = dst;
-                        if (space_x < 0) {
-                            strncpy(dst, &text[start], i - start);
-                            out_pos += i - start;
-                            DAT_204b6944[out_pos++] = '\0';
-                        } else {
+                    if (end_x > max_width) {
+                        line++;
+                        *line_ptr++ = &DAT_204b6944[out_pos];
+                        if (space_x >= 0) {
                             int len = space_pos - start;
-                            strncpy(dst, &text[start], len);
+                            strncpy(&DAT_204b6944[out_pos], &text[start], len);
                             DAT_204b6944[out_pos + len] = '\0';
                             out_pos += len + 1;
                             i = space_pos;
+                        } else {
+                            strncpy(&DAT_204b6944[out_pos], &text[start], i - start);
+                            out_pos += i - start;
+                            DAT_204b6944[out_pos++] = '\0';
                         }
-                        line++;
                         start = i + 1;
                         space_x = -1;
                         x = 0;

@@ -322,6 +322,14 @@ maps indices outside 0..3 to zero. The glyph accessors (`0x20058c20`,
 `0x20058c70`, `0x20058ca0`) index by character code minus 33 and sign-extend
 the last two shorts of each metric as width and height.
 
+`WrapFontTextFromCurrentCursor` (`0x20045250`) reloads the screen cursor
+after a line break. `MeasureAndWrapFontText` (`0x20045550`) starts each
+line at zero. Both update the maximum width before testing for overflow.
+If a space was saved, they copy up to that space and resume just after it.
+Without a saved space, the copy ends before the overflowing glyph and
+the next line starts after it, dropping that glyph. These are static
+observations from the wrap branches at `0x20045447` and `0x2004573d`.
+
 `LoadRendererFontsAndGlyphMetrics` (`0x20044f90`) resolves the effector through
 vtable +0xf4, skips a rejected effector with flag 0x10000, then loads a
 same-name `.ofs` file. It accepts a signed count below 256 and reads one

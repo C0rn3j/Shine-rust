@@ -211,6 +211,15 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
   switch tables stay in place. Try moving an independent accumulator
   initializer across the pointer arithmetic when only the loop setup differs.
 
+- **Identical updates in both arms of an `if`** (SP4 `/O2 /G5 /GX`,
+  `src/RendOGL/wip/font_wrap_wip.cpp`). Moving `line++` and
+  `*line_ptr++ = &buffer[out_pos]` from immediately before the space
+  test into both arms grows `WrapFontTextFromCurrentCursor` from 709 to
+  737 bytes and `MeasureAndWrapFontText` from 807 to 839 bytes. The
+  original functions store the pointer before the branch and increment
+  the two counters in each arm. Check the placement of each operation
+  separately when reconstructing a shared prefix.
+
 - **Scheduling a stream argument under `/G5`** (SP4 `/O2 /G5 /GX`,
   `src/RendOGL/resource_open.cpp`, `0x200851b0`). With an ordinary
   `fseek(slot->file, offset, 0)`, C2 loads the stream before pushing zero
