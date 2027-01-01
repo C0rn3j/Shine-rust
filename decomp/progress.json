@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "13164664752bc73b552c4ffbfd7b4aaa5fe69b2f",
+  "revision": "c3821d4cdf17d4b3638beb1ef9e47c0e2e73049a",
   "targets": [
     {
       "name": "RendOGL",
@@ -12806,11 +12806,11 @@
               "end_va": "0x200546a1",
               "orig_bytes": 577,
               "comp_bytes": 577,
-              "raw_matched_bytes": 529,
-              "masked_matched_bytes": 575,
+              "raw_matched_bytes": 531,
+              "masked_matched_bytes": 577,
               "reloc_bytes": 56,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLGeneralCombinerProgram::ApplyNvGeneralCombinerStages",

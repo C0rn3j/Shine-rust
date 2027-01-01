@@ -41,8 +41,11 @@ void OGLGeneralCombinerProgram::ValidateGeneralCombinerProgram(
                 for (int j = 0; j < global_count; ++j) {
                     int n = stage.constant_count;
                     bool found = false;
-                    for (int k = 0; k < n; ++k)
-                        found |= globals[j].reg.name == stage.constants[k].reg.name;
+                    for (int k = 0; k < n; ++k) {
+                        // Compare only the low 16-bit name. Keep the local load before XOR.
+                        const volatile uint& local = stage.constants[k].packed;
+                        found |= ((globals[j].packed ^ local) & 0xffff) == 0;
+                    }
                     if (!found) {
                         stage.constants[n] = globals[j];
                         ++stage.constant_count;

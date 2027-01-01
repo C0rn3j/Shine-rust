@@ -368,6 +368,15 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **A volatile packed read can keep a load separate from XOR** (SP4
+  `/O2 /G5 /GX /Ob2`, `ValidateGeneralCombinerProgram`, `0x20054460`).
+  Comparing two 16-bit name bitfields emits `mov ebx,edi; xor ebx,[eax]`
+  at `+0x143`. Testing `((global ^ local) & 0xffff) == 0` on the packed
+  words gives the same instructions with `uint local` or `const uint&
+  local`. Binding the stage word as `const volatile uint& local` gives
+  `mov ebx,[eax]; xor ebx,edi`. The global word stays in EDI across the
+  loop, and `test ebx,0xffff` still ignores the channel and flags.
+
 - **A named local can preserve the register cursor across a field copy**
   (SP4 `/O2 /G5 /GX /Ob2 /EHsc-`, `OGLParticleSpray` copy constructor,
   `0x2002c5b0`). Both `active = source.active` and the two statements

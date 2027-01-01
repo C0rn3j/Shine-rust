@@ -20,7 +20,10 @@ struct OGLCombinerRegister {
 #define OGL_COMPONENT(reg) ((reg).channel == Rgb ? 0x1907 : (reg).channel == Alpha ? 0x1906 : 0x1905)
 
 struct OGLCombinerConstant {
-    OGLCombinerRegister reg;
+    union {
+        OGLCombinerRegister reg;
+        uint packed;
+    };
     float value[4];
 };
 
