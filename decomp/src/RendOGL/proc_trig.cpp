@@ -39,12 +39,12 @@ OGLProceduralTrigTables::OGLProceduralTrigTables() {
 OGLTrigPair __cdecl InterpolateProceduralSinCos(double degrees) {
     degrees *= 10.0;
     double whole = floor(degrees);
-    degrees -= whole;
+    double frac = degrees - whole;
     int step = (int)whole;
     OGLTrigPair a = LookupProceduralSinCosQuadrant(step);
     OGLTrigPair b = LookupProceduralSinCosQuadrant(step + 1);
-    return OGLTrigPair((1.0 - degrees) * a.s + b.s * degrees,
-                       (1.0 - degrees) * a.c + b.c * degrees);
+    return OGLTrigPair((1.0 - frac) * a.s + b.s * frac,
+                       (1.0 - frac) * a.c + b.c * frac);
 }
 
 OGLTrigPair __cdecl LookupProceduralSinCosQuadrant(int angle) {

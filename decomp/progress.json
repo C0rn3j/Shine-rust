@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "5a91ab4c5a47f4e616a28f44918cc903520a41ed",
+  "revision": "7390eb2d8423914c866ef27abce8f223b26b8767",
   "targets": [
     {
       "name": "RendOGL",
@@ -10568,11 +10568,11 @@
               "end_va": "0x200239a3",
               "orig_bytes": 131,
               "comp_bytes": 131,
-              "raw_matched_bytes": 106,
-              "masked_matched_bytes": 123,
+              "raw_matched_bytes": 114,
+              "masked_matched_bytes": 131,
               "reloc_bytes": 24,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "LookupProceduralSinCosQuadrant",

@@ -368,6 +368,13 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Reusing a double parameter can change prologue scheduling** (SP4
+  `/O2 /G5`, `InterpolateProceduralSinCos`, `0x20023920`). With
+  `degrees -= whole`, VC6 places `fld [esp+8]; fmul [10.0]` before
+  `sub esp,0x20`. A separate `double frac = degrees - whole` puts the
+  stack adjustment first and loads `[esp+0x28]`. Both versions use
+  the same frame size and have identical instructions from `+0xd`.
+
 - **An explicit float cast can change scheduling without a spill**
   (SP4 `/O2 /G5`, `RotateVertexTexcoords`, `0x200440f0`). Changing
   `float hs = s * 0.5f;` to `float hs = (float)(s * 0.5f);` moves
