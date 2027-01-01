@@ -354,6 +354,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Loop bound and counter initialization order** (SP4 `/O2 /G5 /GX /Ob2`,
+  `src/RendOGL/stencil_quads.cpp`, `0x200760e0`). Loading `reverse_count`
+  before clearing the two `lit_counts` elements separately matches 433 bytes.
+  Moving the load below those stores gives 420 bytes. Using intrinsic
+  `memset` instead gives 433 bytes in either order, but changes three bytes:
+  `test ecx,ecx` replaces `cmp ecx,eax` at `+0x74`, and the empty-loop
+  branch retests the cleared counter instead of going straight to `glBegin`.
+
 - **Earlier loops can change a later SIB byte** (SP4 `/O2 /G5`,
   `src/RendOGL/dds_texture.cpp`, `0x20059a10`). With indexed RGB
   conversion, the four-channel store at `+0x26a` uses `88 54 06 fc`

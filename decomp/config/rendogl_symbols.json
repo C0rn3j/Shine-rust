@@ -7292,6 +7292,18 @@
       ]
     },
     {
+      "source": "src/RendOGL/stencil_quads.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "DrawStencilShadowSilhouetteQuads",
+          "va": "0x200760e0",
+          "end_va": "0x20076291"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/shadow_overlay.cpp",
       "compiler": "msvc6.4",
       "flags": [

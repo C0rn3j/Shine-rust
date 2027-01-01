@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "1b9cd4d6070b95ceaf9acc34494828182b2519a7",
+  "revision": "4e6de7858d5b4a7a08d8be2b7342c300114e9726",
   "targets": [
     {
       "name": "RendOGL",
@@ -13652,6 +13652,32 @@
               "raw_matched_bytes": 40,
               "masked_matched_bytes": 48,
               "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/stencil_quads.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "DrawStencilShadowSilhouetteQuads",
+              "va": "0x200760e0",
+              "end_va": "0x20076291",
+              "orig_bytes": 433,
+              "comp_bytes": 433,
+              "raw_matched_bytes": 337,
+              "masked_matched_bytes": 433,
+              "reloc_bytes": 96,
               "exact": true,
               "status": "match"
             }

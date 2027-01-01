@@ -214,24 +214,6 @@
       "notes": "693/890B (-197B, 10.3%); Q3 tr_main.c R_MirrorViewBySurface; initial WIP extraction."
     },
     {
-      "source": "stencil_quads_wip.cpp",
-      "name": "DrawStencilShadowSilhouetteQuads",
-      "va": "0x200760e0",
-      "end_va": "0x20076291",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "_DrawStencilShadowSilhouetteQuads",
-      "primary": true,
-      "baseline_diffs": 310,
-      "notes": "427/433B (-6B, 28.4%, 71.4% structural); advance the source vertex by stride and scan reverse edges forward with a countdown. Register allocation and scheduling differ from +0x6."
-    },
-    {
       "source": "spark_line_wip.cpp",
       "name": "OGLSparksProcedure::DrawRandomizedSparkLine",
       "va": "0x20007fb0",

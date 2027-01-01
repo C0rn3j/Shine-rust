@@ -282,6 +282,11 @@ unchanged.
 - **`DrawStencilShadowSilhouetteQuads` (`0x200760e0`, `__cdecl`):** Iterates
   directed adjacency edges with `nFace_lit != 0`, skips any edge whose reverse
   edge also has `nFace_lit != 0`, and emits `GL_TRIANGLE_STRIP(v, v-ext, w, w-ext)`.
+  The routine samples probe flag bit 0 on entry. With the probe armed, it
+  finishes all edges of the current source vertex before checking whether
+  more than four strips have been emitted. It then records the cycle counter
+  in seconds, sets flag bit 1 and returns, so a probe can include more than
+  five strips.
 - **`DrawStencilShadowFullscreenOverlay` (`0x20076670`, `__fastcall`):** When
   `g_nLast_stencil_shadow_frame == g_nRender_frame_counter`, draws a fullscreen
   quad at `RGB (0.6, 0.6, 0.6)` with `GL_NOTEQUAL 0 0xff` and packed state
