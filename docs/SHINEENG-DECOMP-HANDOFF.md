@@ -185,7 +185,7 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
    - VC6 shares the two cursor updates at `+0x55c`. Preserve the duplicate C++ and the post-loop `if (i < 0) goto searchDir;` together. An unconditional jump gives 5,507 B. Sharing the update via `goto reached` gives 5,475 B with either exhaustion form (different scratch registers at `+0x301`, missing `mov edi,eax` at `+0x5bf`).
 
 10. **`CIdealWorld::FindBotLedgeDropPath` (`0x100daad0..0x100dbe41`, 4,977 B):**
-    - [Primary](../decomp/src/ShineEng/wip/ideal_bot_ledge_drop_wip.cpp): 4,977 B. Only `+0x69f..+0x6a0` differ with relocations masked. The jump at `+0x69e` targets `+0x982` (fourth direction) instead of `+0x80e` (third). Both destinations start with `fnstsw ax` and check the same conditions. Use the raw diff; structural comparison hides this displacement.
+    - [Primary](../decomp/src/ShineEng/wip/ideal_bot_ledge_drop_wip.cpp): 4,977 B. Only `+0x69f..+0x6a0` differ after resolving all 140 code relocations. The 32-byte exception handler and 120-byte unwind data match. The jump at `+0x69e` targets `+0x982` (fourth direction) instead of `+0x80e` (third). Both destinations start with `fnstsw ax` and check the same conditions. Use the raw diff; structural comparison reports zero hunks.
     - [Exact-size alternate](../decomp/src/ShineEng/wip/ideal_bot_ledge_drop_exact_size_wip.cpp): 4,977 B, 614 masked byte differences confined to `+0x4e3..+0x971`. Continuing after the near path and testing `side != 0x80` before `side == 0xc0` puts the negative Y case first. This reverses the last two bodies (205 structural differences), but restores the suffix position. The jump at `+0x69e` goes to `+0x7fe` instead of `+0x80e`. Use the primary for instruction order and the alternate for checking offsets outside the direction loop.
     - Keep a separate `int slot` for the second environment scan. Reusing `i` swaps the base and index at `+0x39a` (`[esi+ecx+0xda8]` in the DLL). The concatenation at `+0x128e` already matches (`add eax,ecx`).
     - **Frame packing:** the two X cases converge and split again on `!side`. VC6 SP4 counts both copies of the update before merging them. At `c2.dll` VA `0x10744416` the `point`, `chosen` and `outward` slots have 81, 30 and 28 references per 12 bytes. A single shared update drops the first two counts to 78 and 27, displacing `chosen`, `attempt`/`j` and `outward`. Inspect the sorted slots at `0x1074441b` via the pointer at `0x1079f228` (20-byte stride, size at +8, references at +12).
@@ -320,14 +320,14 @@ Five C++ functions remain unmatched.
   - Algorithm, CFG, and size are already solved; save broad blind sweeps here until after the structural/stack functions below are closed.
   - Blocked on **VC6 SP4 `c2.dll` micro-tie-breaking**: register-coloring (`color()`) / `g_local_rotation_cursor` tie order, Pentium `/G5` instruction scheduler ties (`WorldClipBoxTraceToBrush` `+049a`), and `ADDRTAKEN` / `volatile` trade-offs (`FindBotPathToTargetList`, `ServerExtractMapNameAndIntermissionSpawn`).
 
-- **Bucket B — 2 remaining structural/stack functions:**
-  - `CIdealWorld::FindBotLedgeDropPath`: only the direction branches remain in the structural diff. See §3.2 item 10 for all three drafts.
+- **Bucket B — 2 bot navigation functions:**
+  - `CIdealWorld::FindBotLedgeDropPath`: one jump displacement differs. See §3.2 item 10 for all three drafts.
   - `CIdealWorld::UpdateBotMovementAndAimControls`: 10,398 / 11,435 diffs against the padded range. Both drafts compile to the unpadded 13,724 B.
 
 ### Concrete Ordered Next Steps
 
 1. **Apply the proven `stack_slots.py` + `--diff-mode struct` + targeted `MSVC6-decomp` workflow in order:**
-   - `FindBotLedgeDropPath`: use `/GX /EHc-` and compare the branch targets at `+0x547`, `+0x54d` and `+0x69e` in all three drafts.
+   - `FindBotLedgeDropPath`: use `/GX /EHc-` and the raw diff. Preserve the two X updates during frame packing and redirect the compiler's merge at `+0x69e` to `+0x80e`.
    - `UpdateBotMovementAndAimControls` (run `stack_slots.py` + structural diff + PCH structural sweeps).
    - Finally, the 3 tiny tie-breakers (`WorldClipBoxTraceToBrush`, `FindBotPathToTargetList`, `ServerExtractMapNameAndIntermissionSpawn`).
 
