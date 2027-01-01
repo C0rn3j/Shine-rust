@@ -1065,7 +1065,38 @@ def _render_aim_objective(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_horizontal_speed(src: str, g: dict[str, str]) -> str:
+    objective = PROFILES["ideal_bot_aim_objective"]
+    src = objective.render_fn(src, dict(objective.default_genome(), layout=g["layout"], vertical=g["vertical"]))
+    start = src.index("static __forceinline void CopyItem(")
+    src = src[:start] + """static __forceinline void CopyFlat(float* out, const float* v) {
+    out[0] = v[0];
+    out[1] = v[1];
+}
+""" + src[start:]
+    start = src.index("                                offset[0] = owner->velocity[0];")
+    end = src.index("                                float gap =", start)
+    body = src[start:end]
+    copy = "offset[0] = owner->velocity[0];\n                                offset[1] = owner->velocity[1];"
+    if body.count(copy) != 2:
+        raise ValueError("expected two horizontal velocity copies")
+    body = body.replace(copy, "CopyFlat(offset, owner->velocity);")
+    if g["buffer"] != "offset":
+        decl = "float flat[2];" if g["buffer"] == "xy" else "Vector3 flat;"
+        body = "                                " + decl + "\n" + body.replace("offset", "flat")
+    return src[:start] + body + src[end:]
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_horizontal_speed": TargetProfile(
+        key="ideal_bot_aim_horizontal_speed",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Horizontal velocity copy scheduling in both airborne speed checks",
+        axes=(Axis("layout", ("current", "previous", "before", "following")),
+              Axis("vertical", ("double", "original")), Axis("buffer", ("xy", "vector", "offset"))),
+        render_fn=_render_aim_horizontal_speed,
+    ),
     "ideal_bot_aim_objective": TargetProfile(
         key="ideal_bot_aim_objective",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

@@ -630,6 +630,28 @@ class TryMatchTests(unittest.TestCase):
                 size = int.from_bytes(funcs[r.symbol][0x1a:0x1e], "little")
                 self.assertEqual(size, 0x130 if r.label in ("local", "before") else 0x124)
 
+    def test_aim_horizontal_speed(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_horizontal_speed"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        variants = [(v, profile.render_fn(base, dict(profile.default_genome(), vertical=v)))
+                    for v in ("double", "original")]
+        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+        release = try_match.load_target_bytes(target)
+        with tempfile.TemporaryDirectory(prefix="test-aim-speed-") as td:
+            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
+            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
+                              for r in results},
+                             {"double": (None, -16, 40, 10957, 0x39), "original": (None, -12, 41, 9446, 0x39)})
+            for r in results:
+                funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
+                code = funcs[r.symbol]
+                self.assertEqual(int.from_bytes(code[0x1a:0x1e], "little"), 0x124)
+                # Both loads precede both stores. Only the stack homes differ in these copies.
+                for pos in (0xc78, 0xd3e):
+                    for begin, end in ((0, 8), (12, 14)):
+                        self.assertEqual(code[pos-2+begin:pos-2+end], release[pos+begin:pos+end])
+
     def test_aim_rocket_profile(self):
         profile = auto_search.PROFILES["ideal_bot_aim_rocket"]
         base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
