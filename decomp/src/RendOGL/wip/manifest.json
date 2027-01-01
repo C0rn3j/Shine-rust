@@ -229,7 +229,7 @@
       "symbol": "_BuildPaletteNearestColorLookup",
       "primary": true,
       "baseline_diffs": 69,
-      "notes": "784/784B (91.2%); RGB shift declaration order and independent pointer sums recover the prefix. First difference +0x21e: original squares blue first. Permuting terms, signedness, square helpers and partial sums did not recover the register order."
+      "notes": "784/784B (91.2%). First difference +0x21e: VC6 ranks the local blue square last. Reusing the center distance global for blue matches the product order through +0x232 but grows the function to 788B. The next color load clears ECX instead of EDX. Tried square and delta helpers, permutations, casts, staged sums and delta updates."
     },
     {
       "source": "font_wrap_wip.cpp",

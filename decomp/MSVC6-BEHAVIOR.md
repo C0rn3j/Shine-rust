@@ -354,6 +354,18 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Integer square sums can be reordered before lowering** (SP4 `/O2 /G5`,
+  `src/RendOGL/wip/inv_cmap_wip.cpp`, `0x2008ac70`). In the palette
+  builder, permuting the three terms leaves the same green, red, blue
+  multiply order. At `0x10765b30` the three `0x16f` tuples have operand
+  ranks 67072, 67040 and 65952 (symbol IDs 48, 47 and 13). The first two
+  inputs are globals; blue is a local. Using the result global as the
+  blue temporary instead gives IDs 49, 48 and 47 in blue, green, red
+  order. The intermediate store disappears. This reproduces the original
+  products, but changes the following register choices and grows the
+  function from 784 to 788 bytes. Check the subsequent loads as well as
+  the order of the multiplies.
+
 - **File-local search state and reused bounds** (SP4 `/O2 /G5`,
   `src/RendOGL/palette_blue.cpp`, `0x2008b420`). Declaring just the
   lower bound, upper bound and starting bin `extern` instead of `static`
