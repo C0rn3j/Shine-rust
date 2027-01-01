@@ -288,6 +288,8 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 
     - **Airborne speed checks:** `python3 scripts/auto_search.py ideal_bot_aim_air_speed --end-va 0x100d1b1c --mode exhaustive --score-mode struct --runner wibo` compiled 24/24. `velocity=local` restores both horizontal copy schedules (`+0xc6f` and `+0xd41`) for **`StrDiff=78`, +140 B, raw=11,299**. SP4 traces show `_flat` and `_offset` interfere, giving 36 slots and frame `0x130`. `velocity=xy vertical=vector` matches the first schedule and retains frame `0x124` for **`StrDiff=82`, +24 B, raw=11,384**. Moving the waypoint buffer declaration to `chooseView` and separating the airborne buffer still grew the frame. Neither result supersedes the exact-size or long-prefix controls.
 
+    - **New exact-size baseline:** expanding `ideal_bot_aim_air_speed` to 128/128 compiled retains the 78-difference result. Select the last choice of each axis (`velocity=both index=byte jump=local vertical=vector flags=original order=before_view`) for **13,724 B, `StrDiff=89`, raw=9,532, first `+0x37`, frame `0x124`**. Both speed checks use explicit horizontal components and compare zero with both limits. QWORD stores are at `-0x34/-0xe0`; the first should be `-0x3c`. The search ranks the longer 78-difference result first, so render this genome explicitly for frame tracing.
+
 ### 3.2.1 `auto_search.py` Saturation Assessment
 
 Use `python3 scripts/auto_search.py --list` from `decomp/` to see the active profiles. Revisit source structure before repeating a search that has plateaued.

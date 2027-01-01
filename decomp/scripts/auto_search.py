@@ -864,21 +864,30 @@ def _render_aim_waypoint(src: str, g: dict[str, str]) -> str:
 
 def _render_aim_air_speed(src: str, g: dict[str, str]) -> str:
     waypoint = PROFILES["ideal_bot_aim_waypoint"]
-    options = dict(waypoint.default_genome(), node="branch", flags="local",
+    options = dict(waypoint.default_genome(), node="branch", flags=g["flags"],
                    vertical=g["vertical"], index=g["index"], jump=g["jump"])
     src = waypoint.render_fn(src, options)
+    if g["order"] == "before_view":
+        flags = "        bool slow = false, enteringLadder = false;\n"
+        copy = "        Copy(view, ps->viewAngles);\n"
+        src = must_replace(src, copy + flags, flags + copy)
     start = src.index("                                Copy(offset, owner->velocity);")
     end = src.index("                                float gap =", start)
     body = src[start:end]
     if g["velocity"] == "local":
         body = "                                Vector3 flat;\n" + body.replace("offset", "flat")
-    elif g["velocity"] == "xy":
-        body = must_replace(body, "Copy(offset, owner->velocity);\n                                offset[2] = 0;",
-                            """unsigned x = ((unsigned*)owner->velocity)[0];
+    elif g["velocity"] in ("xy", "both"):
+        copy = "Copy(offset, owner->velocity);\n                                offset[2] = 0;"
+        if g["velocity"] == "both":
+            body = body.replace(copy, "offset[0] = owner->velocity[0];\n"
+                                "                                offset[1] = owner->velocity[1];")
+            body = body.replace("TooFast(offset, maximum)", "TooFastFlat(offset, maximum)")
+        else:
+            body = must_replace(body, copy, """unsigned x = ((unsigned*)owner->velocity)[0];
                                 unsigned y = ((unsigned*)owner->velocity)[1];
                                 ((unsigned*)offset)[0] = x;
                                 ((unsigned*)offset)[1] = y;""")
-        body = must_replace(body, "!TooFast(offset, maximum)", "!TooFastFlat(offset, maximum)")
+            body = must_replace(body, "!TooFast(offset, maximum)", "!TooFastFlat(offset, maximum)")
         helper = src[src.index("static __forceinline bool TooFast("):src.index("static __forceinline void CopyEnt(")]
         # Preserve both comparisons against zero, including negative limits.
         flat = helper.replace("TooFast(", "TooFastFlat(").replace("v[2]", "0.0f")
@@ -893,8 +902,9 @@ PROFILES: dict[str, TargetProfile] = {
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
         pch_stop="console_variables.h",
         description="Horizontal velocity storage during airborne speed checks",
-        axes=(Axis("velocity", ("original", "local", "xy")), Axis("index", ("original", "byte")),
-              Axis("jump", ("original", "local")), Axis("vertical", ("original", "vector"))),
+        axes=(Axis("velocity", ("original", "local", "xy", "both")), Axis("index", ("original", "byte")),
+              Axis("jump", ("original", "local")), Axis("vertical", ("original", "vector")),
+              Axis("flags", ("local", "original")), Axis("order", ("original", "before_view"))),
         render_fn=_render_aim_air_speed,
     ),
     "ideal_bot_aim_waypoint": TargetProfile(
