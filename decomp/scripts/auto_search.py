@@ -751,7 +751,50 @@ def _render_aim_descent(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_controls(src: str, g: dict[str, str]) -> str:
+    descent = PROFILES["ideal_bot_aim_descent"]
+    src = descent.render_fn(src, dict(loop="separate", scope="original", next="offset",
+                                      descriptor="index", correction="xyz", missile="point"))
+    if g["pitch"] == "direct":
+        start = src.index("    if (delta[1] > 0)", src.index("void Turn("))
+        end = src.index("\n}", start)
+        writes = src[start:end].replace("delta[", "correction[")
+        src = must_replace(src, "            Turn(input, correction);",
+                           "\n".join("        " + line for line in writes.splitlines()))
+    if g["cursor"] == "before_count":
+        start = src.index("            else if (path.count > 0) {\n                int i = path.cursor;")
+        body = src.index("                Vector3 previous, before;", start)
+        end = src.index("            }\n            if (view[2] > 0.3)", body)
+        nested = "".join("    " + line for line in src[body:end].splitlines(True))
+        src = src[:start] + """            else {
+                int i = path.cursor;
+                if (path.count > 0) {
+""" + nested + "                }\n" + src[end:]
+    if g["index"] == "byte":
+        src = must_replace(src, "int index = desc.subIndex;", "unsigned char index = desc.subIndex;")
+    if g["node"] == "cached":
+        src = must_replace(src, "GetEnvironmentPoint(desc.node, index, target);",
+                           "GetEnvironmentPoint(node, index, target);")
+        src = must_replace(src, "if (desc.node->envFlags[index]", "if (node->envFlags[index]")
+    if g["flags"] == "before_view":
+        flags = "        bool slow = false, enteringLadder = false;\n"
+        copy = "        Copy(view, ps->viewAngles);\n"
+        src = must_replace(src, copy + flags, flags + copy)
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_controls": TargetProfile(
+        key="ideal_bot_aim_controls",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Aim button writes, ladder cursor timing and waypoint sub-index storage",
+        axes=tuple(Axis(key, ("original", variant)) for key, variant in (
+            ("pitch", "direct"), ("cursor", "before_count"), ("index", "byte"),
+            ("node", "cached"), ("flags", "before_view"),
+        )),
+        render_fn=_render_aim_controls,
+    ),
     "ideal_bot_aim_descent": TargetProfile(
         key="ideal_bot_aim_descent",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

@@ -277,6 +277,8 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 
     - **Missile point:** extending `ideal_bot_aim_descent` with `missile=point` brings the exhaustive search to 96/96 compiled. Keep the preceding five-axis controls with `missile=original`. Using scalar `vx`, `vy` and a separate predicted point with `loop=separate`, `scope=original`, `next=offset`, `descriptor=index`, `correction=xyz` gives `StrDiff=111`, `-32 B`, `raw=11,359`, first difference `+0x33`. SP4 packs 139 objects into 35 slots, frame `0x124`; the two double spills move to `-0x38/-0xd0`. This improves the predicted point arithmetic; the earlier velocity update still spills its Y component.
 
+    - **Button writes and cursor:** `ideal_bot_aim_controls` starts from the 111-difference missile point. All 32 compiled. Writing the four button assignments directly at the rocket turn fixes the store order at `+0x1518/+0x1538`. Reading `path.cursor` in the non-direct branch before testing `path.count` fixes the load at `+0x1b3d`. With the cached waypoint node and byte sub-index this gives `StrDiff=103`, `+4 B`, `raw=11,297`. Moving the flags just before the view copy (all last choices) gives **13,724 B, `StrDiff=104`, `raw=11,056`**. Both have frame `0x124`; the exact-size control still spills doubles at `-0x38/-0xd4`.
+
 ### 3.2.1 `auto_search.py` Saturation Assessment
 
 Use `python3 scripts/auto_search.py --list` from `decomp/` to see the active profiles. Revisit source structure before repeating a search that has plateaued.
