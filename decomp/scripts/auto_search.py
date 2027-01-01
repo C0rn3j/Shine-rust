@@ -632,7 +632,95 @@ def _render_bot_aim(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_frame(src: str, g: dict[str, str]) -> str:
+    # Start at the exact-size result of the copy and steering search.
+    base = PROFILES["ideal_bot_aim"]
+    src = base.render_fn(src, {ax.name: ax.choices[-1] for ax in base.axes})
+    if g["loop"] == "separate":
+        start = src.rindex("for (i = 0; i <= 3; ++i)")
+        end = src.index("            if (choice == -1) {", start)
+        body = re.sub(r"\bi\b", "j", src[start:end])
+        src = src[:start] + must_replace(body, "for (j =", "for (int j =") + src[end:]
+    if g["turn"] == "target":
+        src = must_replace(src, "            Vector3 turn;\n", "")
+        src = re.sub(r"\bturn\b", "target", src)
+    if g["next"] == "offset":
+        src = must_replace(src, "Vector3 next, outgoing, incoming;", "Vector3 outgoing, incoming;")
+        src = re.sub(r"\bnext\b", "offset", src)
+    if g["delta"] == "repeat":
+        start = src.index("                float x = target[0] - landing[0];")
+        end = src.index("                if (Dot(offset, offset)", start)
+        src = src[:start] + "                Sub(offset, target, landing);\n" + src[end:]
+        for i, var in enumerate("xy"):
+            for _ in range(2):
+                src = must_replace(src, f"wish[{i}] = {var};",
+                                   f"wish[{i}] = target[{i}] - landing[{i}];")
+    if g["sqrt"] == "helper":
+        start = src.index("static __forceinline float Normalize(")
+        body = src.index("    float length = flat", start)
+        end = src.index("    if (dbl)", body)
+        helper = """static __forceinline float FastSqrt(float square) {
+    unsigned& bits = *(unsigned*)&square;
+    if (!bits) return 0;
+    bits = g_aFastSqrtMantissaTable[(bits >> 8) & 0xffff] |
+           ((((bits - 0x3f800000) >> 1) + 0x3f800000) & 0x7f800000);
+    float value = *(float*)&bits;
+    return value;
+}
+"""
+        src = src[:start] + helper + src[start:body] + """    float length = FastSqrt(flat ? SquareXY(v) : Dot(v, v));
+    if (length == 0) return 0;
+""" + src[end:]
+    if g["inverse"] == "split":
+        start = src.index("static __forceinline float InvSqrt(")
+        end = src.index("static __forceinline void FastNormalize(", start)
+        src = src[:start] + """static __forceinline float InvSqrt(float value) {
+    float y = value;
+    float half = y * 0.5f;
+    unsigned bits = 0x5f3759df - (*(unsigned*)&y >> 1);
+    float& scale = *(float*)&bits;
+    scale *= 1.5f - scale * (scale * half);
+    return scale;
+}
+""" + src[end:]
+        start = src.index("static __forceinline float InvSqrtSq(")
+        direction = """static __forceinline float DirectionInvSqrt(float value) {
+    float y = value;
+    float half = y * 0.5f;
+    *(unsigned*)&y = 0x5f3759df - (*(unsigned*)&y >> 1);
+    return y * (1.5f - half * y * y);
+}
+"""
+        src = src[:start] + direction + src[start:]
+        for arg in ("sq", "square"):
+            src = must_replace(src, f"InvSqrt({arg});", f"DirectionInvSqrt({arg});")
+    if g["scope"] == "view":
+        src = must_replace(src, "        Vector3 offset;\n", "")
+        src = must_replace(src, "bool keepView = false, face = false;", "keepView = false;\n        bool face = false;")
+        src = must_replace(src, "float turnLimit =", "turnLimit =")
+        start = src.index("        if (!(motionFlags & Airborne)) {")
+        end = src.index("        Vector3 angles,", start)
+        body = "".join("    " + line if line.strip() else line for line in src[start:end].splitlines(True))
+        src = src[:start] + """        bool keepView;
+        float turnLimit;
+        {
+            Vector3 offset;
+""" + body + "        }\n" + src[end:]
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_frame": TargetProfile(
+        key="ideal_bot_aim_frame",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Aim vector lifetimes, sample loop indices and normalization helpers",
+        axes=tuple(Axis(key, ("original", variant)) for key, variant in (
+            ("loop", "separate"), ("scope", "view"), ("turn", "target"), ("next", "offset"),
+            ("delta", "repeat"), ("sqrt", "helper"), ("inverse", "split"),
+        )),
+        render_fn=_render_aim_frame,
+    ),
     "ideal_bot_aim": TargetProfile(
         key="ideal_bot_aim",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

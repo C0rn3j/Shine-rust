@@ -475,6 +475,23 @@ class TryMatchTests(unittest.TestCase):
                           for r in results},
                          {"early_flags": (None, -4, 148, 11852), "all": (None, 0, 147, 11298)})
 
+    def test_aim_frame_profile(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_frame"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        all_axes = {axis.name: axis.choices[-1] for axis in profile.axes}
+        best = dict(all_axes, scope="original", turn="original")
+        variants = [(label, profile.render_fn(base, genome)) for label, genome in
+                    [("base", profile.default_genome()), ("best", best), ("all", all_axes)]]
+        results = try_match.eval_variants(
+            variants, try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c),
+            flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+            compiler="msvc6.4", score_mode="struct",
+        )
+        self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
+                          for r in results},
+                         {"base": (None, 0, 147, 11298), "best": (None, 52, 136, 11418),
+                          "all": (None, -12, 161, 10027)})
+
     def test_auto_search_struct_scoring_and_beam(self):
         a = {
             "genome": {"x": "1"},

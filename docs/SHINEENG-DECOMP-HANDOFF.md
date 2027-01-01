@@ -271,6 +271,8 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 
     - **Live allocator control** (`vc6_trace.py --frame --va 0x100ce580 --min-tuples 1000`): the 147-difference candidate packs 135 objects in 35 slots. Its two sample loops share a single anonymous 8-byte object with seven references. A separate `int j` for the second loop splits it into 4- and 3-reference objects (`0x120` frame). Also limiting `offset` to the block from the airborne test through the view calculation, with `keepView` and `turnLimit` declared outside, frees `offset` to share with `desired` and restores the `0x124` frame (136 objects in 35 slots). This control gives `StrDiff=146`, `+180 B`, `raw=12,028`; the two double offsets still differ. The exact-size candidate remains useful for byte comparisons.
 
+    - **Frame search:** `python3 scripts/auto_search.py ideal_bot_aim_frame --end-va 0x100d1b1c --mode exhaustive --score-mode struct --runner wibo` starts at the 147-difference exact-size result. All 128 combinations compiled. Separate loop indices, `next` reuse of `offset`, repeated landing deltas, the `ideal_bot_step.cpp` square-root helper and separate inverse-square-root helpers gave `StrDiff=136`, `+52 B`, `raw=11,418`, frame `0x124`. Enabling all seven axes gave `raw=10,027`, `-12 B`, `StrDiff=161`, frame `0x120`. Both are experimental; retain the exact-size drafts.
+
 ### 3.2.1 `auto_search.py` Saturation Assessment
 
 Use `python3 scripts/auto_search.py --list` from `decomp/` to see the active profiles. Revisit source structure before repeating a search that has plateaued.
