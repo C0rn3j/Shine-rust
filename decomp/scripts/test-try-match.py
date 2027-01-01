@@ -864,6 +864,18 @@ class TryMatchTests(unittest.TestCase):
                                  ["DWORD PTR [ebp-0xb4],ecx", "DWORD PTR [ebp-0x14]", "DWORD PTR [ebp-0x38],edx",
                                   "DWORD PTR [ebp-0x14]", "DWORD PTR [ebp-0x38],eax"])
 
+    def test_aim_diagonal(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_diagonal"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        source = profile.render_fn(base, profile.default_genome())
+        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+        with tempfile.TemporaryDirectory(prefix="test-aim-diagonal-") as td:
+            result, = try_match.eval_variants([("diagonal", source)], target,
+                                             flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+                                             compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
+            self.assertEqual((result.error, result.len_delta, result.struct_diffs,
+                              result.masked_diffs, result.first_diff), (None, 0, 0, 2, 0x22ac))
+
     def test_aim_rocket_profile(self):
         profile = auto_search.PROFILES["ideal_bot_aim_rocket"]
         base = (auto_search.WIP_DIR / profile.manifest_source).read_text()

@@ -1432,7 +1432,48 @@ def _render_aim_probe_vectors(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_diagonal(src: str, g: dict[str, str]) -> str:
+    probes = PROFILES["ideal_bot_aim_probe_vectors"]
+    src = probes.render_fn(src, dict(probes.default_genome(), basis="macro"))
+    anchor = "void CIdealWorld::UpdateBotMovementAndAimControls()"
+    src = must_replace(src, anchor, """static __forceinline void FollowLadder(float* wish, const float* ladder, bool& found) {
+    if (!(wish[2] > 0)) {
+        found = true;
+    } else {
+        if (Dot(ladder, wish) > 0) {
+            Add(wish, ladder, wish);
+            FastNormalize(wish);
+        }
+        found = true;
+    }
+}
+
+""" + anchor)
+    src = src.replace("ApproachLadder(wish, ladderDir);\n                            ladder = true;",
+                      "FollowLadder(wish, ladderDir, ladder);", 1)
+    src = must_replace(src, "        bool restrictAir = false;",
+                       "        float launchSpeed, along;\n        bool restrictAir = false;")
+    start = src.index("        bool restrictAir = false;")
+    stop = src.index("                jump[1] = flight", start)
+    body = src[start:stop]
+    for var in ("impact", "speed", "along", "vx"):
+        body = must_replace(body, f"float {var} =", f"{var} =")
+    body = re.sub(r"\b(impact|speed)\b", "launchSpeed", body)
+    src = src[:start] + re.sub(r"\bvx\b", "along", body) + src[stop:]
+    if g["order"] == "forward":
+        src = must_replace(src, "Add(forwardRight, right, forward);", "Add(forwardRight, forward, right);")
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_diagonal": TargetProfile(
+        key="ideal_bot_aim_diagonal",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Share launch scalars and test diagonal addition order",
+        axes=(Axis("order", ("forward", "right")),),
+        render_fn=_render_aim_diagonal,
+    ),
     "ideal_bot_aim_probe_vectors": TargetProfile(
         key="ideal_bot_aim_probe_vectors",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
