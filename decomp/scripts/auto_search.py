@@ -1034,7 +1034,48 @@ def _render_aim_registers(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_objective(src: str, g: dict[str, str]) -> str:
+    registers = PROFILES["ideal_bot_aim_registers"]
+    options = dict(registers.default_genome(), layout=g["layout"], vertical=g["vertical"],
+                   CopyObjPt="components")
+    src = registers.render_fn(src, options)
+    start = src.index("static __forceinline void CopyTargetOrigin(")
+    end = src.index("void CIdealWorld::", start)
+    src = (src[:start] + src[end:]).replace("CopyTargetOrigin(", "CopyEnt(")
+    if g["item"] != "components":
+        item = "CopyEnt(target, (CEntity*)mainObjective->item);"
+        helper = """static __forceinline void CopyItem(float* out, CEntity* e) {
+    float x = e->origin[0], y = e->origin[1], z = e->origin[2];
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
+}
+"""
+        if g["item"] == "words":
+            helper = helper.replace("float x", "unsigned x").replace("e->origin[", "((unsigned*)e->origin)[")
+            helper = helper.replace("out[", "((unsigned*)out)[")
+        start = src.index("static __forceinline void CopyEnt(")
+        src = must_replace(src[:start] + helper + src[start:], item, item.replace("CopyEnt", "CopyItem"))
+    # An explicit edge to the join changes which common copy tails survive.
+    if g["join"] == "explicit":
+        boundary = "                } else if (path.count > 0) {\n                    CWaypointTargetDescriptor& desc"
+        src = must_replace(src, boundary, "                    goto targetSelected;\n" + boundary)
+        sub = "            Sub(wish, target, owner->origin);\n        } else if ((flags & MoveEnemy)"
+        src = must_replace(src, sub, "        targetSelected:\n" + sub)
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_objective": TargetProfile(
+        key="ideal_bot_aim_objective",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Direct objective selection, item origin copy and common switch tails",
+        axes=(Axis("layout", ("previous", "current", "before", "following", "horizontal", "staged")),
+              Axis("vertical", ("original", "double")), Axis("item", ("words", "floats", "components")),
+              Axis("join", ("explicit", "implicit"))),
+        render_fn=_render_aim_objective,
+    ),
     "ideal_bot_aim_registers": TargetProfile(
         key="ideal_bot_aim_registers",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

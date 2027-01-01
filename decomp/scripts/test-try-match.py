@@ -642,6 +642,11 @@ class TryMatchTests(unittest.TestCase):
         defaults = registers.default_genome()
         variants.append(("registers", registers.render_fn(base, defaults)))
         variants.append(("slot", registers.render_fn(base, dict(defaults, layout="current", vertical="double"))))
+        objective = auto_search.PROFILES["ideal_bot_aim_objective"]
+        defaults = objective.default_genome()
+        variants.append(("objective", objective.render_fn(base, defaults)))
+        variants.append(("joined", objective.render_fn(base, dict(defaults, layout="current", vertical="double"))))
+        variants.append(("spills", objective.render_fn(base, dict(defaults, layout="horizontal", vertical="double"))))
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
         with tempfile.TemporaryDirectory(prefix="test-aim-rocket-") as td:
             results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
@@ -652,7 +657,10 @@ class TryMatchTests(unittest.TestCase):
                               "staged": (None, 0, 67, 11178, 0x39),
                               "horizontal": (None, 28, 95, 11308, 0xb1),
                               "registers": (None, 48, 51, 11407, 0x33),
-                              "slot": (None, 36, 52, 10216, 0x33)})
+                              "slot": (None, 36, 52, 10216, 0x33),
+                              "objective": (None, 52, 43, 11152, 0x33),
+                              "joined": (None, 40, 44, 11170, 0x33),
+                              "spills": (None, 20, 93, 10990, 0xb1)})
             for r in results:
                 # Masked comparisons alone cannot detect swapped CVar operands.
                 symbols = subprocess.check_output(["objdump", "-r", r.obj_path], text=True)
@@ -671,7 +679,17 @@ class TryMatchTests(unittest.TestCase):
                     self.assertEqual(code[0x45d:0x494], release[0x463:0x49a])
                     if r.label == "slot":
                         self.assertEqual(code[0x609:0x640], release[0x60f:0x646])
-                if r.label in ("prefix", "horizontal"):
+                if r.label in ("objective", "joined", "spills"):
+                    code = funcs[r.symbol]
+                    release = try_match.load_target_bytes(target)
+                    # The enemy joins the owner copy; defended and fallback join carrying.
+                    for start, end in ((0x220, 0x225), (0x249, 0x24b), (0x2ad, 0x2b2)):
+                        self.assertEqual(code[start:end], release[start:end])
+                    self.assertEqual(code[0x461:0x498], release[0x463:0x49a])
+                    if r.label == "joined":
+                        self.assertEqual(code[0x2c0:0x2dc], release[0x2c0:0x2dc])
+                        self.assertEqual(code[0x60d:0x644], release[0x60f:0x646])
+                if r.label in ("prefix", "horizontal", "spills"):
                     stores = [i.text for i in try_match.disassemble_bytes(funcs[r.symbol], target.va)
                               if i.text.startswith("fstp QWORD PTR [ebp")]
                     self.assertEqual(stores, ["fstp QWORD PTR [ebp-0x3c]", "fstp QWORD PTR [ebp-0xe0]"])
