@@ -17,7 +17,9 @@ Experimental 1:1 matching C++ reconstruction harness. Targets (each configured i
 | `ShineMap_v50` | `Shine-archive/tools/ShineTools_extracted/ShineMap.exe` | `de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0` |
 | `ShineMap_v51` | `Bin/srad/ShineRadiant/ShineMap.exe` | `3d07660b6ff2bed62339d51d4eab8c3173e5e79d486fd9b25e2df6d6035dac02` |
 
-Initial units: `src/ShineEng/net_msg.cpp` (CNet bit-packed message read/write, 20/20 matched after relocation masking), `src/RendD3D8/math_util.cpp` (same math cluster as RendOGL, 11/14 matched; `RotateVectorAroundAxis`, `ClassifyBoundsAgainstPlane`, `InvertMatrix4x4` WIP), `src/ShineMap_v50/brush.cpp` (5/5 matched, 557 B), and `src/ShineMap_v51/brush.cpp` (7/7 matched, 624 B). Objects are built to `build/<Target>/<unit>.obj`.
+Initial units: `src/ShineEng/net_msg.cpp` (CNet bit-packed message read/write, 20/20 matched after relocation masking) and `src/RendD3D8/math_util.cpp` (same math cluster as RendOGL, 11/14 matched; `RotateVectorAroundAxis`, `ClassifyBoundsAgainstPlane`, `InvertMatrix4x4` WIP). Objects are built to `build/<Target>/<unit>.obj`.
+
+Both ShineMap targets cover brush geometry, winding helpers, curve vertex UVs and BSP portal traversal. The versioned units share geometry code in `src/ShineMap/`; v51 includes the v50 curve and portal implementations with its own BSP node layout. See [compiler notes](../docs/ShineMap-compiler.md#winding-geometry) and `progress.json` for the individual matches.
 
 ## Layout
 

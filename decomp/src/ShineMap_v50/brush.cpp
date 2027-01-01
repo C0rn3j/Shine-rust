@@ -106,4 +106,8 @@ int __cdecl ClassifyBrushMostlySide(MapBrush50* brush, MapPlane* plane) {
     return side;
 }
 
+typedef MapBrush50 MapBrush;
+typedef MapBrushSide50 MapBrushSide;
+#include "../ShineMap/brush_geometry.inl"
+
 }

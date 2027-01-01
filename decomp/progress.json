@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "4c2cb0a8461b634a2997973ed63a66069ea8cb0b",
+  "revision": "979e72f3de1f30ee329d3b8c8b42a360d202cd7d",
   "targets": [
     {
       "name": "RendOGL",
@@ -95785,6 +95785,42 @@
               "reloc_bytes": 0,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "ComputeBrushVolume",
+              "va": "0x00401260",
+              "end_va": "0x00401343",
+              "orig_bytes": 227,
+              "comp_bytes": 227,
+              "raw_matched_bytes": 203,
+              "masked_matched_bytes": 227,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeBrushBounds",
+              "va": "0x00401350",
+              "end_va": "0x0040147a",
+              "orig_bytes": 298,
+              "comp_bytes": 298,
+              "raw_matched_bytes": 286,
+              "masked_matched_bytes": 298,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildBrushWindings",
+              "va": "0x00401480",
+              "end_va": "0x0040156e",
+              "orig_bytes": 238,
+              "comp_bytes": 238,
+              "raw_matched_bytes": 212,
+              "masked_matched_bytes": 238,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -95932,6 +95968,212 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/curve.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "AverageFourPoints",
+              "va": "0x00402840",
+              "end_va": "0x004028bf",
+              "orig_bytes": 127,
+              "comp_bytes": 127,
+              "raw_matched_bytes": 118,
+              "masked_matched_bytes": 127,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteCurveVertexArcU",
+              "va": "0x004028c0",
+              "end_va": "0x00402945",
+              "orig_bytes": 133,
+              "comp_bytes": 133,
+              "raw_matched_bytes": 96,
+              "masked_matched_bytes": 133,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteCurveVertexArcUV",
+              "va": "0x00402950",
+              "end_va": "0x00402a21",
+              "orig_bytes": 209,
+              "comp_bytes": 209,
+              "raw_matched_bytes": 151,
+              "masked_matched_bytes": 209,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteCurveMidpointArcU",
+              "va": "0x00402a30",
+              "end_va": "0x00402adb",
+              "orig_bytes": 171,
+              "comp_bytes": 171,
+              "raw_matched_bytes": 132,
+              "masked_matched_bytes": 171,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteCurveMidpointArcUV",
+              "va": "0x00402ae0",
+              "end_va": "0x00402bd5",
+              "orig_bytes": 245,
+              "comp_bytes": 245,
+              "raw_matched_bytes": 185,
+              "masked_matched_bytes": 245,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteCurveQuadCenterArcUV",
+              "va": "0x00402be0",
+              "end_va": "0x00402cc7",
+              "orig_bytes": 231,
+              "comp_bytes": 231,
+              "raw_matched_bytes": 169,
+              "masked_matched_bytes": 231,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/portal.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "AllocateBspTree",
+              "va": "0x0042bc30",
+              "end_va": "0x0042bc57",
+              "orig_bytes": 39,
+              "comp_bytes": 39,
+              "raw_matched_bytes": 36,
+              "masked_matched_bytes": 39,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeBspPortal",
+              "va": "0x00430800",
+              "end_va": "0x0043082f",
+              "orig_bytes": 47,
+              "comp_bytes": 47,
+              "raw_matched_bytes": 34,
+              "masked_matched_bytes": 47,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CanFloodThroughPortal",
+              "va": "0x00430830",
+              "end_va": "0x00430878",
+              "orig_bytes": 72,
+              "comp_bytes": 72,
+              "raw_matched_bytes": 66,
+              "masked_matched_bytes": 72,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RemovePortalFromNode",
+              "va": "0x00430880",
+              "end_va": "0x004308f5",
+              "orig_bytes": 117,
+              "comp_bytes": 117,
+              "raw_matched_bytes": 105,
+              "masked_matched_bytes": 117,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FloodConnectedLeaves",
+              "va": "0x004313b0",
+              "end_va": "0x00431410",
+              "orig_bytes": 96,
+              "comp_bytes": 96,
+              "raw_matched_bytes": 84,
+              "masked_matched_bytes": 96,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FloodAreaNodeRecursive",
+              "va": "0x00431640",
+              "end_va": "0x00431725",
+              "orig_bytes": 229,
+              "comp_bytes": 229,
+              "raw_matched_bytes": 201,
+              "masked_matched_bytes": 229,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindAndFloodAreasRecursive",
+              "va": "0x00431730",
+              "end_va": "0x00431778",
+              "orig_bytes": 72,
+              "comp_bytes": 72,
+              "raw_matched_bytes": 56,
+              "masked_matched_bytes": 72,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FloodBspAreas",
+              "va": "0x00431780",
+              "end_va": "0x004317ed",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 74,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FillOutsideNodesRecursive",
+              "va": "0x004317f0",
+              "end_va": "0x0043184a",
+              "orig_bytes": 90,
+              "comp_bytes": 90,
+              "raw_matched_bytes": 62,
+              "masked_matched_bytes": 90,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -96035,6 +96277,42 @@
               "raw_matched_bytes": 154,
               "masked_matched_bytes": 154,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeBrushVolume",
+              "va": "0x004012a0",
+              "end_va": "0x0040138a",
+              "orig_bytes": 234,
+              "comp_bytes": 234,
+              "raw_matched_bytes": 213,
+              "masked_matched_bytes": 234,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeBrushBounds",
+              "va": "0x00401390",
+              "end_va": "0x004014bd",
+              "orig_bytes": 301,
+              "comp_bytes": 301,
+              "raw_matched_bytes": 289,
+              "masked_matched_bytes": 301,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildBrushWindings",
+              "va": "0x004014c0",
+              "end_va": "0x004015b4",
+              "orig_bytes": 244,
+              "comp_bytes": 244,
+              "raw_matched_bytes": 222,
+              "masked_matched_bytes": 244,
+              "reloc_bytes": 28,
               "exact": true,
               "status": "match"
             }
@@ -96180,6 +96458,212 @@
               "raw_matched_bytes": 147,
               "masked_matched_bytes": 153,
               "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/curve.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "AverageFourPoints",
+              "va": "0x00402a40",
+              "end_va": "0x00402abf",
+              "orig_bytes": 127,
+              "comp_bytes": 127,
+              "raw_matched_bytes": 118,
+              "masked_matched_bytes": 127,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteCurveVertexArcU",
+              "va": "0x00402ac0",
+              "end_va": "0x00402b45",
+              "orig_bytes": 133,
+              "comp_bytes": 133,
+              "raw_matched_bytes": 96,
+              "masked_matched_bytes": 133,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteCurveVertexArcUV",
+              "va": "0x00402b50",
+              "end_va": "0x00402c21",
+              "orig_bytes": 209,
+              "comp_bytes": 209,
+              "raw_matched_bytes": 151,
+              "masked_matched_bytes": 209,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteCurveMidpointArcU",
+              "va": "0x00402c30",
+              "end_va": "0x00402cdb",
+              "orig_bytes": 171,
+              "comp_bytes": 171,
+              "raw_matched_bytes": 131,
+              "masked_matched_bytes": 171,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteCurveMidpointArcUV",
+              "va": "0x00402ce0",
+              "end_va": "0x00402dd5",
+              "orig_bytes": 245,
+              "comp_bytes": 245,
+              "raw_matched_bytes": 184,
+              "masked_matched_bytes": 245,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteCurveQuadCenterArcUV",
+              "va": "0x00402de0",
+              "end_va": "0x00402ec7",
+              "orig_bytes": 231,
+              "comp_bytes": 231,
+              "raw_matched_bytes": 169,
+              "masked_matched_bytes": 231,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/portal.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "AllocateBspTree",
+              "va": "0x0042d1f0",
+              "end_va": "0x0042d21d",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 42,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeBspPortal",
+              "va": "0x004327a0",
+              "end_va": "0x004327cf",
+              "orig_bytes": 47,
+              "comp_bytes": 47,
+              "raw_matched_bytes": 35,
+              "masked_matched_bytes": 47,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CanFloodThroughPortal",
+              "va": "0x004327d0",
+              "end_va": "0x00432818",
+              "orig_bytes": 72,
+              "comp_bytes": 72,
+              "raw_matched_bytes": 66,
+              "masked_matched_bytes": 72,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RemovePortalFromNode",
+              "va": "0x00432820",
+              "end_va": "0x00432895",
+              "orig_bytes": 117,
+              "comp_bytes": 117,
+              "raw_matched_bytes": 105,
+              "masked_matched_bytes": 117,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FloodConnectedLeaves",
+              "va": "0x004332d0",
+              "end_va": "0x00433330",
+              "orig_bytes": 96,
+              "comp_bytes": 96,
+              "raw_matched_bytes": 86,
+              "masked_matched_bytes": 96,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FloodAreaNodeRecursive",
+              "va": "0x00433560",
+              "end_va": "0x00433645",
+              "orig_bytes": 229,
+              "comp_bytes": 229,
+              "raw_matched_bytes": 204,
+              "masked_matched_bytes": 229,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindAndFloodAreasRecursive",
+              "va": "0x00433650",
+              "end_va": "0x00433698",
+              "orig_bytes": 72,
+              "comp_bytes": 72,
+              "raw_matched_bytes": 58,
+              "masked_matched_bytes": 72,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FloodBspAreas",
+              "va": "0x004336a0",
+              "end_va": "0x0043370d",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 76,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FillOutsideNodesRecursive",
+              "va": "0x00433710",
+              "end_va": "0x0043376a",
+              "orig_bytes": 90,
+              "comp_bytes": 90,
+              "raw_matched_bytes": 68,
+              "masked_matched_bytes": 90,
+              "reloc_bytes": 28,
               "exact": true,
               "status": "match"
             }

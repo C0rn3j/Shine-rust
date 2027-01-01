@@ -147,6 +147,24 @@ decompiler's apparent EAX pointer misses the entire calculation.
 `ClassifyWindingAgainstPlane` (`00450fa0` / `0046cd20`) uses a ±0.1
 coplanar band and returns −2 on seeing points on both sides.
 
+`ComputeBrushVolume` (`00401260` / `004012a0`) takes the first point of the
+first available winding as the common apex. It sums face area times signed
+height and divides by three. `BuildBrushWindings` (`00401480` / `004014c0`)
+clips against flipped planes with zero epsilon, skipping the current side,
+its opposite and sides with either flag at `+0x24` or `+0x28` set.
+
+## BSP area flooding
+
+`AllocateBspTree` (`0042bc30` / `0042d1f0`) embeds the outside node between
+the root pointer and the bounds. The node grows from 84 to 104 bytes in
+v51, moving the tree bounds and increasing the allocation from 112 to 132
+bytes. `FloodBspAreas` (`00431780` / `004336a0`) takes the tree and starts
+at its root. `FloodAreaNodeRecursive` (`00431640` / `00433560`) stops at
+areaportals, recording up to two distinct area numbers on the original
+brush. A third distinct area triggers a warning. Ordinary leaves must
+have a cluster and an unassigned area. The separate leak flood uses depth
+and opacity to decide whether to visit a leaf.
+
 ## Rust CLI
 
 The [ShineMap package](../shinemap/src/main.rs) uses only the standard

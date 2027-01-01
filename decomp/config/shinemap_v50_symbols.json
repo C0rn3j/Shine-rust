@@ -41,6 +41,21 @@
           "name": "ClassifyBrushMostlySide",
           "va": "0x004011c0",
           "end_va": "0x00401257"
+        },
+        {
+          "name": "ComputeBrushVolume",
+          "va": "0x00401260",
+          "end_va": "0x00401343"
+        },
+        {
+          "name": "ComputeBrushBounds",
+          "va": "0x00401350",
+          "end_va": "0x0040147a"
+        },
+        {
+          "name": "BuildBrushWindings",
+          "va": "0x00401480",
+          "end_va": "0x0040156e"
         }
       ]
     },
@@ -109,6 +124,107 @@
           "name": "ClassifyWindingAgainstPlane",
           "va": "0x00450fa0",
           "end_va": "0x00451039"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/curve.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "AverageFourPoints",
+          "va": "0x00402840",
+          "end_va": "0x004028bf"
+        },
+        {
+          "name": "WriteCurveVertexArcU",
+          "va": "0x004028c0",
+          "end_va": "0x00402945"
+        },
+        {
+          "name": "WriteCurveVertexArcUV",
+          "va": "0x00402950",
+          "end_va": "0x00402a21"
+        },
+        {
+          "name": "WriteCurveMidpointArcU",
+          "va": "0x00402a30",
+          "end_va": "0x00402adb"
+        },
+        {
+          "name": "WriteCurveMidpointArcUV",
+          "va": "0x00402ae0",
+          "end_va": "0x00402bd5"
+        },
+        {
+          "name": "WriteCurveQuadCenterArcUV",
+          "va": "0x00402be0",
+          "end_va": "0x00402cc7"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/portal.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "AllocateBspTree",
+          "va": "0x0042bc30",
+          "end_va": "0x0042bc57"
+        },
+        {
+          "name": "FreeBspPortal",
+          "va": "0x00430800",
+          "end_va": "0x0043082f"
+        },
+        {
+          "name": "CanFloodThroughPortal",
+          "va": "0x00430830",
+          "end_va": "0x00430878"
+        },
+        {
+          "name": "RemovePortalFromNode",
+          "va": "0x00430880",
+          "end_va": "0x004308f5"
+        },
+        {
+          "name": "FloodConnectedLeaves",
+          "va": "0x004313b0",
+          "end_va": "0x00431410"
+        },
+        {
+          "name": "FloodAreaNodeRecursive",
+          "va": "0x00431640",
+          "end_va": "0x00431725"
+        },
+        {
+          "name": "FindAndFloodAreasRecursive",
+          "va": "0x00431730",
+          "end_va": "0x00431778"
+        },
+        {
+          "name": "FloodBspAreas",
+          "va": "0x00431780",
+          "end_va": "0x004317ed"
+        },
+        {
+          "name": "FillOutsideNodesRecursive",
+          "va": "0x004317f0",
+          "end_va": "0x0043184a"
         }
       ]
     }
