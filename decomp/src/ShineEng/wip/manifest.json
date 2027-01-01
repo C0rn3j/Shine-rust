@@ -33,23 +33,6 @@
       "baseline_diffs": 13
     },
     {
-      "source": "server_map_extract_wip.cpp",
-      "name": "ServerExtractMapNameAndIntermissionSpawn",
-      "va": "0x10055b10",
-      "end_va": "0x10055ef7",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX"
-      ],
-      "symbol": "?ServerExtractMapNameAndIntermissionSpawn@@YAXPAD@Z",
-      "primary": true,
-      "baseline_diffs": 19,
-      "notes": "999/999 B (98.1%); setup only (+0x41..+0x83). The direct while (1) parser loop from engine_commands.cpp adds 9 B. Cursor wrappers, counter declaration permutations and caching entity->className did not improve the match."
-    },
-    {
       "source": "ideal_bot_ledge_drop_wip.cpp",
       "name": "CIdealWorld::FindBotLedgeDropPath",
       "va": "0x100daad0",

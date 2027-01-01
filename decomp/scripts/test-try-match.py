@@ -60,17 +60,6 @@ class TryMatchTests(unittest.TestCase):
                     source = profile.render_fn(draft, {**genome, axis.name: choice})
                     self.assertNotEqual(source, draft)
 
-    def test_map_extract_cached_class_name(self):
-        profile = auto_search.PROFILES["map_extract"]
-        draft = SCRIPT_DIR.parent / "src/ShineEng/wip" / profile.manifest_source
-        genome = dict(profile.default_genome(), cls_cache="local_cls")
-        for driver in ("baseline_rme", "while_1_break"):
-            with self.subTest(driver=driver):
-                source = profile.render_fn(draft.read_text(), dict(genome, loop_driver=driver))
-                self.assertIn("const char* cls = entity->className;", source)
-                self.assertEqual(source.count("entity->className"), 1)
-                self.assertIn('_stricmp(cls, "info_player_team2")', source)
-
     def test_resolve_target_from_config_and_csv(self):
         # Matched function from config/shineeng_symbols.json.
         spec = try_match.resolve_target("ShineEng", va=0x100E3760)
@@ -268,12 +257,12 @@ class TryMatchTests(unittest.TestCase):
 
         res = try_match.run_wip_manifest(
             manifest_path,
-            filters=["server_map_extract_wip.cpp", "ideal_bot_target_list_wip.cpp"],
+            filters=["world_trace_brush_wip.cpp", "ideal_bot_target_list_wip.cpp"],
         )
         by_src = {w.source: w for w in res}
-        self.assertEqual(set(by_src), {"server_map_extract_wip.cpp", "ideal_bot_target_list_wip.cpp"})
-        self.assertIsNone(by_src["server_map_extract_wip.cpp"].result.error)
-        self.assertEqual(by_src["server_map_extract_wip.cpp"].result.masked_diffs, 19)
+        self.assertEqual(set(by_src), {"world_trace_brush_wip.cpp", "ideal_bot_target_list_wip.cpp"})
+        self.assertIsNone(by_src["world_trace_brush_wip.cpp"].result.error)
+        self.assertEqual(by_src["world_trace_brush_wip.cpp"].result.masked_diffs, 10)
         self.assertIsNone(by_src["ideal_bot_target_list_wip.cpp"].result.error)
         self.assertEqual(by_src["ideal_bot_target_list_wip.cpp"].result.masked_diffs, 13)
 

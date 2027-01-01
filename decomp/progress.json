@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "23d4db4a58344793315d0af1a4d55bc9e0e35529",
+  "revision": "685df0d5d9107446d94891c4027e5168c8332624",
   "targets": [
     {
       "name": "RendOGL",
@@ -93804,6 +93804,31 @@
               "raw_matched_bytes": 601,
               "masked_matched_bytes": 673,
               "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/server_map_extract.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "ServerExtractMapNameAndIntermissionSpawn",
+              "va": "0x10055b10",
+              "end_va": "0x10055ef7",
+              "orig_bytes": 999,
+              "comp_bytes": 999,
+              "raw_matched_bytes": 834,
+              "masked_matched_bytes": 999,
+              "reloc_bytes": 192,
               "exact": true,
               "status": "match"
             }

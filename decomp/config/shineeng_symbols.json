@@ -92386,6 +92386,71 @@
       ]
     },
     {
+      "source": "src/ShineEng/server_map_extract.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "ServerExtractMapNameAndIntermissionSpawn",
+          "va": "0x10055b10",
+          "end_va": "0x10055ef7",
+          "symbol": "?ServerExtractMapNameAndIntermissionSpawn@@YAXPAD@Z",
+          "eh": {
+            "code": "0x10152ff0",
+            "data": "0x10160640"
+          }
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_C@_0L@LME@worldspawn?$AA@",
+          "va": "0x10170f34",
+          "size": 11
+        },
+        {
+          "symbol": "__real@8@40008666666666666800",
+          "va": "0x10156a58",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0BJ@JMLD@info_player_intermission?$AA@",
+          "va": "0x10173388",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BC@MCPA@info_player_start?$AA@",
+          "va": "0x101733a4",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BH@MKJP@info_player_deathmatch?$AA@",
+          "va": "0x1017335c",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BC@MJNK@info_player_team1?$AA@",
+          "va": "0x10169db8",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BC@DGGD@info_player_team2?$AA@",
+          "va": "0x10169e0c",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_07OOKG@No?5Name?$AA@",
+          "va": "0x101749f0",
+          "size": 8
+        }
+      ]
+    },
+    {
       "source": "src/ShineEng/server_map_lifecycle.cpp",
       "compiler": "msvc6.4",
       "flags": [

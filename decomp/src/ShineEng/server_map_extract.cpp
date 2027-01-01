@@ -24,32 +24,24 @@ static inline void ReleaseMapEntity(CEntity* entity) {
     g_entityFreeTimes[number] = g_flServer_game_time - 2.1;
 }
 
-static __forceinline int ReadMapEntity(CSObjectParser& parser, char* volatile& text, CEntity*& entity) {
-    char* current = text;
-    if (current) {
-        entity = ServerAllocateGenericIndexedObject();
-        parser.Reset();
-        text = parser.Parse(current);
-        entity->ApplyMapKeyValuePairs(&parser);
-        return 1;
-    }
-    return 0;
-}
-
 void ServerExtractMapNameAndIntermissionSpawn(char* mapName) {
     CEntity* spawns[4][8];
     int counts[4];
     int total = 0;
     mapName[0] = 0;
-    memset(spawns, 0, sizeof(spawns));
-    char* volatile text = g_worldBsp->entityText;
+    int found = 0;
     int types = 0;
     memset(counts, 0, sizeof(counts));
-    int found = 0;
+    memset(spawns, 0, sizeof(spawns));
+    char* text = g_worldBsp->entityText;
     g_allowMapCvarOverrides = 0;
     CSObjectParser parser;
-    CEntity* entity;
-    while (ReadMapEntity(parser, text, entity)) {
+    while (1) {
+        if (!text) break;
+        CEntity* entity = ServerAllocateGenericIndexedObject();
+        parser.Reset();
+        text = parser.Parse(text);
+        entity->ApplyMapKeyValuePairs(&parser);
         if (entity->className && !_stricmp(entity->className, "worldspawn")) {
             if (entity->message)
                 strcpy(mapName, entity->message);
