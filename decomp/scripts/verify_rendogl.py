@@ -942,6 +942,7 @@ def addresses(config):
         "_g_batch_vertex_stride": 0x204FF494,
         "_g_render_buffer_vertex_limit": 0x2054259C,
         "_g_render_buffer_triangle_limit": 0x205425A0,
+        "_g_anim_poly_blend_layer": 0x205427A4,
         "_g_nScript_color_bgr_swap": 0x204BD600,
         "_DAT_202fa6c4": 0x202FA6C4,
         "_DAT_202fa6c8": 0x202FA6C8,

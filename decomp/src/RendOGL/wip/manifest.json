@@ -268,24 +268,6 @@
       "notes": "427/433B (-6B, 28.4%, 71.4% structural); advance the source vertex by stride and scan reverse edges forward with a countdown. Register allocation and scheduling differ from +0x6."
     },
     {
-      "source": "effector_draw_cb_wip.cpp",
-      "name": "EffectorDrawCb_20072930",
-      "va": "0x20072930",
-      "end_va": "0x20072b80",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "_EffectorDrawCb_20072930",
-      "primary": true,
-      "baseline_diffs": 257,
-      "notes": "604/592B (+12B, 57.5%); reload tex->head after applying render state. Tried index reuse, loop restructuring and draw-helper inlining."
-    },
-    {
       "source": "spark_line_wip.cpp",
       "name": "OGLSparksProcedure::DrawRandomizedSparkLine",
       "va": "0x20007fb0",

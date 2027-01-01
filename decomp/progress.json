@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "7e6105136a168e4b8d92313cfef890225eb79ec2",
+  "revision": "8b79182dd81f8ecce66745f1e06314903b16eeef",
   "targets": [
     {
       "name": "RendOGL",
@@ -21202,6 +21202,18 @@
               "raw_matched_bytes": 192,
               "masked_matched_bytes": 304,
               "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EffectorDrawCb_20072930",
+              "va": "0x20072930",
+              "end_va": "0x20072ba0",
+              "orig_bytes": 624,
+              "comp_bytes": 624,
+              "raw_matched_bytes": 445,
+              "masked_matched_bytes": 624,
+              "reloc_bytes": 192,
               "exact": true,
               "status": "match"
             },

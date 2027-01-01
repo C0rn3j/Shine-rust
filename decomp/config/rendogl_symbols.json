@@ -11977,6 +11977,11 @@
           "end_va": "0x20072930"
         },
         {
+          "name": "EffectorDrawCb_20072930",
+          "va": "0x20072930",
+          "end_va": "0x20072ba0"
+        },
+        {
           "name": "EffectorDrawCb_20072ba0",
           "symbol": "?EffectorDrawCb_20072ba0@@YGXH@Z",
           "va": "0x20072ba0",

@@ -130,6 +130,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Loop counter initialization order** (SP4 `/O2 /G5 /GX /Ob2`,
+  `src/RendOGL/effector_draw.cpp`, `0x20072930`). Moving `int count = 0`
+  from before `verts` to after the `base_idx` pointer subtraction changes
+  the base register from EBP to EBX and schedules `sar edx,4` before
+  `xor ecx,ecx`. The 624-byte range still has the same length and both
+  switch tables stay in place. Try moving an independent accumulator
+  initializer across the pointer arithmetic when only the loop setup differs.
+
 - **Scheduling a stream argument under `/G5`** (SP4 `/O2 /G5 /GX`,
   `src/RendOGL/wip/resfile_open_wip.cpp`, `0x200851b0`). With an ordinary
   `fseek(slot->file, offset, 0)`, C2 loads the stream before pushing zero

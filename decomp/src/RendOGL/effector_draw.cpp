@@ -20,6 +20,9 @@ struct OGLMeshDebug {
 
 extern "C" {
 extern void* g_pBatch_vertex_buffer;
+extern void* g_pBatch_vertex_buffer_base;
+extern OGLTextureInfo* g_apAnim_poly_blend_texture_buckets[128];
+extern int g_anim_poly_blend_layer;
 extern int g_batch_vertex_stride;
 extern int g_batch_color_field_offset;
 extern int g_batch_uv_field_offset;
@@ -236,6 +239,60 @@ extern "C" void __cdecl EffectorDrawCb_20072800(OGLEffectorLayer* layer) {
         DrawBatchPrimitivesSplit(g_render_batch_index_count, g_render_batch_indices);
         layer->texture_layers[0]->DisableTextureLayerTexgen(-1);
     }
+}
+
+// Animated quads reuse the fourth word of four consecutive normal slots
+// for vertex count, first index, index count and next quad's vertex offset.
+struct OGLAnimBlendSpan {
+    float normal[3];
+    int value;
+};
+
+extern "C" void __cdecl EffectorDrawCb_20072930(OGLEffectorLayer* layer) {
+    int bucket = g_anim_poly_blend_layer;
+    if (layer->is_temp_copy && g_bStage_vertex_alpha_zero) return;
+    glColorPointer(4, 0x1401, g_batch_vertex_stride,
+                   (uchar*)g_pBatch_vertex_buffer + g_batch_color_field_offset);
+    glTexCoordPointer(2, 0x1406, g_batch_vertex_stride,
+                      (uchar*)g_pBatch_vertex_buffer + g_batch_uv_field_offset);
+
+    if (layer->state_flags & 0x800000) {
+        for (int i = 0; i < 32; ++i) {
+            OGLTextureInfo* tex = g_apAnim_poly_blend_texture_buckets[bucket * 32 + i];
+            if (!tex) return;
+            if (!tex->batch_list_head) continue;
+            layer->texture_layers[0]->current_texture = tex;
+            if (!layer->texture_layers[0]->BindTextureLayerAndApplyTexgen(0, -1))
+                continue;
+            g_pActive_renderer->OpenGLApplyPackedRenderState(layer->state_flags);
+            OGLAnimBlendSpan* span = (OGLAnimBlendSpan*)tex->batch_list_head;
+            uint* indices = g_render_batch_indices + span[1].value;
+            int count = 0;
+            int verts = 0;
+            int base_idx = span - (OGLAnimBlendSpan*)g_pBatch_vertex_buffer_base;
+            for (;;) {
+                OGLAnimBlendSpan* cur = span + verts;
+                verts += cur[0].value;
+                count += cur[2].value;
+                // Submit contiguous quads together, then follow the next run.
+                if (!cur[3].value || base_idx + verts != cur[3].value) {
+                    DrawBatchPrimitivesSplit(count, indices);
+                    if (!cur[3].value) break;
+                    base_idx = cur[3].value;
+                    span = (OGLAnimBlendSpan*)g_pBatch_vertex_buffer_base + base_idx;
+                    verts = 0;
+                    count = 0;
+                    indices = g_render_batch_indices + span[1].value;
+                }
+            }
+        }
+        return;
+    }
+
+    if (!layer->texture_layers[0]->BindTextureLayerAndApplyTexgen(0, -1)) return;
+    g_pActive_renderer->OpenGLApplyPackedRenderState(layer->state_flags);
+    DrawBatchPrimitivesReturn(g_render_batch_index_count, g_render_batch_indices);
+    layer->texture_layers[0]->DisableTextureLayerTexgen(-1);
 }
 
 void OGLRenderer::DrawEffectorStripsDualTexture(OGLEffectorLayer* layer) {
