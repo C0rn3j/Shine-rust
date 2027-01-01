@@ -924,7 +924,31 @@ def _render_aim_side(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_descriptor(src: str, g: dict[str, str]) -> str:
+    waypoint = PROFILES["ideal_bot_aim_waypoint"]
+    src = waypoint.render_fn(src, dict(turn="scaled", index=g["index"], jump="local",
+                                       vertical="vector", node="branch", flags="local"))
+    if g["position"] == "cached":
+        src = must_replace(src, "target[2] = path.targets[path.cursor].position[2];",
+                           "target[2] = desc.position[2];")
+    if g["origin"] == "full":
+        src = src.replace("CopyTargetOrigin(target, owner);", "CopyEnt(target, owner);")
+    if g["waypoint"] == "direct":
+        src = must_replace(src, "CopyNode(target, (CWaypointNode*)mainObjective->waypoint);",
+                           "Copy(target, ((CWaypointNode*)mainObjective->waypoint)->origin);")
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_descriptor": TargetProfile(
+        key="ideal_bot_aim_descriptor",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Waypoint descriptor lifetime and objective copy scheduling",
+        axes=(Axis("position", ("cached", "original")), Axis("index", ("original", "byte")),
+              Axis("origin", ("original", "full")), Axis("waypoint", ("original", "direct"))),
+        render_fn=_render_aim_descriptor,
+    ),
     "ideal_bot_aim_side": TargetProfile(
         key="ideal_bot_aim_side",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

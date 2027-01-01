@@ -537,6 +537,10 @@ class TryMatchTests(unittest.TestCase):
         best = dict(profile.default_genome(), point="reuse")
         variants = [(label, profile.render_fn(base, genome))
                     for label, genome in [("best", best), ("spills", spills), ("prefix", prefix)]]
+        descriptor = auto_search.PROFILES["ideal_bot_aim_descriptor"]
+        cached = descriptor.default_genome()
+        for label, genome in [("cached", cached), ("copies", dict(cached, origin="full", waypoint="direct"))]:
+            variants.append((label, descriptor.render_fn(base, genome)))
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
         with tempfile.TemporaryDirectory(prefix="test-aim-vectors-") as td:
             results = try_match.eval_variants(
@@ -546,14 +550,16 @@ class TryMatchTests(unittest.TestCase):
             self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
                               for r in results},
                              {"best": (None, 0, 97, 11035), "spills": (None, 32, 125, 11221),
-                              "prefix": (None, 24, 122, 11212)})
+                              "prefix": (None, 24, 122, 11212), "cached": (None, 24, 115, 11155),
+                              "copies": (None, 32, 133, 10315)})
             for result in results:
                 funcs, _ = diff_func.parse_obj_functions(Path(result.obj_path))
                 code = diff_func.strip_nop_pad(funcs[result.symbol])
                 self.assertEqual(code[0x18:0x1e], bytes.fromhex("81 ec 24 01 00 00"))
-                if result.label == "prefix":
-                    self.assertEqual(result.first_diff, 0x9a)
-                if result.label in ("spills", "prefix"):
+                prefixes = {"prefix": 0x9a, "cached": 0xb1, "copies": 0xf3}
+                if result.label in prefixes:
+                    self.assertEqual(result.first_diff, prefixes[result.label])
+                if result.label == "spills" or result.label in prefixes:
                     def double_stores(data):
                         return [i.text for i in try_match.disassemble_bytes(data, target.va)
                                 if i.text.startswith("fstp QWORD PTR [ebp")]
