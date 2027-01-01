@@ -191,17 +191,31 @@ class Optimizer(Sweep):
         if not prev or not prev.boundary or len(self.incoming(t.target)) != 1:
             return False
         count = 0
-        while max(i, pos)+count+1 < len(self.chain):
-            a, b = self.at(i+count+1), self.at(pos+count+1)
-            if a.skip or b.skip or b.id == t.id or not equal(a, b):
+        left, right = i+1, pos+1
+        while True:
+            # hoist_common_successor_heads walks past markers independently.
+            while left < len(self.chain) and self.at(left).op == 0x1bc:
+                left += 1
+            while right < len(self.chain) and self.at(right).op == 0x1bc:
+                right += 1
+            if max(left, right) >= len(self.chain):
                 break
-            if any(d[0] == 10 or (d[0] == 1 and any(s[0] == 1 and s[2] == d[2]
-                   for s in t.src)) for d in a.dst):
+            a, b = self.at(left), self.at(right)
+            if a.kind == 26 or b.kind == 26 or b.id == t.id or not equal(a, b):
+                break
+            # SP4's integer flags overlap the Jcc condition registers.
+            # The x87 status register at 0x107adf78 is separate.
+            if a.emits and any(d[0] == 10 or (d[0] == 1 and any(
+                    s[0] == 1 and (s[2] == d[2] or (d[2] == 0x107adcd8
+                        and 0x107add2c <= s[2] <= 0x107adf24))
+                    for s in t.src)) for d in a.dst):
                 break
             count += 1
+            left += 1
+            right += 1
         if count:
-            self.chain.insert(i+count, self.chain.pop(i))
-            self.erase(pos+1, pos+1+count)
+            self.chain.insert(left-1, self.chain.pop(i))
+            self.erase(pos+1, right)
             return self.record("hoist", jump=t.id, count=count)
         return False
 
@@ -381,6 +395,7 @@ def replay_phases(events):
                 opt.nodes[n].length = length
         opt.events.clear()
         if phase == "end":
+            first_clone = opt.fresh
             opt.layout()
             expected = "function"
         else:
@@ -391,6 +406,12 @@ def replay_phases(events):
             expected = "end" if phase == "layout" else "sweep"
         predicted = [opt.nodes[n] for n in opt.chain]
         measured = [(e["id"], e["length"]) for e in opt.events if e["event"] == "length"]
+        if phase == "end":
+            # GDB assigns IDs by storage address, which can be recycled.
+            # Correlate clones by final position; still check every width and
+            # the full stream, including operands and resolved branch targets.
+            clones = {a.id: b.id for a, b in zip(predicted, stream) if a.id >= first_clone}
+            measured = [(clones.get(n, n), width) for n, width in measured]
         for what, a, b in (("width", measured, widths),
                            ("tuple", state(predicted, opt.refs), state(stream, orders))):
             for i, (x, y) in enumerate(zip_longest(a, b)):

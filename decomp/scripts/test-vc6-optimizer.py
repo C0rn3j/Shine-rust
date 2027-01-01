@@ -19,6 +19,35 @@ def phase(name, *stream):
 
 
 class OptimizerTests(unittest.TestCase):
+    def test_hoist_across_marker_stops_at_integer_flags(self):
+        branch = jump(1, 6, 1)
+        branch.src = [[4, 0, 0], [1, 0x8000, 0x107aded0]]
+        def compare(n, reg):
+            return Tuple(n, 0x5d if reg == 0x107adf78 else 0x33,
+                         dst=[[1, 0x8000, reg]])
+        opt = Optimizer([branch, Tuple(2, 0x1bc, 22, emits=False),
+                         compare(3, 0x107adf78), compare(4, 0x107adcd8), jump(5, 9),
+                         label(6), compare(7, 0x107adf78), compare(8, 0x107adcd8),
+                         label(9)], {9: [5]})
+        self.assertTrue(opt.conditional(0, branch))
+        self.assertEqual(opt.chain, [2, 3, 1, 4, 5, 6, 8, 9])
+
+    def test_layout_width_uses_clone_position(self):
+        def layout(opt):
+            opt.nodes[opt.fresh] = Tuple(opt.fresh, 1)
+            opt.chain.append(opt.fresh)
+            opt.record("length", id=opt.fresh, length=3)
+            opt.fresh += 1
+        seq = [dict(event="function"), phase("sweep", Tuple(1, 1)),
+               phase("layout", Tuple(1, 1)), dict(event="length", id=42, length=3),
+               phase("end", Tuple(1, 1), Tuple(42, 1))]
+        with patch.object(Optimizer, "layout", layout):
+            self.assertEqual(replay_phases(seq)[-1]["widths"], 1)
+            for key, value in (("id", 1), ("length", 2)):
+                bad = seq[:-2] + [dict(seq[-2], **{key: value}), seq[-1]]
+                with self.assertRaisesRegex(ValueError, "layout, width 0"):
+                    replay_phases(bad)
+
     def test_invert(self):
         branch = jump(1, 3, 6)
         opt = Optimizer([branch, jump(2, 4), label(3), label(4)], {4: [2]})

@@ -261,7 +261,11 @@ class Hook(gdb.Breakpoint):
             caller = read(reg("esp")+64)
             register = {0x1073067a: "ebp", 0x10726e03: "esi"}.get(caller)
             if register:
-                emit("length", id=num(reg(register)), length=reg("eax"))
+                ptr = reg(register)
+                if phases:
+                    # The mover can size a fresh clone before the end snapshot.
+                    ids.setdefault(ptr, len(ids))
+                emit("length", id=num(ptr), length=reg("eax"))
         elif phases:
             snapshot(None, head, "layout" if self.pc == 0x10765cdc else "end")
             if self.pc == 0x10765ced:

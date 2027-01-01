@@ -3,10 +3,10 @@
 import argparse
 from dataclasses import replace
 import json
-from itertools import product
 from pathlib import Path
 
 import try_match as tm
+from vc6_cross_jump import equal
 from vc6_optimizer import Optimizer, Tuple, replay_phases
 
 
@@ -73,41 +73,25 @@ def search(events, goal):
     sites = [n for i, n in enumerate(base.chain) if 655 <= n <= 907
              and base.nodes[n].kind == 26 and base.at(i-1).jump]
     for delayed in (False, True):
-        hits = attempted = unknown = bounded = 0
+        hits = attempted = 0
         examples = []
         for at in sites:
             for via in sites if delayed else [None]:
                 for inverse in (False, True):
                     attempted += 1
-                    def matches(widths=()):
-                        opt = initial(events)
-                        fork(opt, at, via, inverse)
-                        for n, width in zip((685, 709), widths):
-                            opt.nodes[n].length = width
-                        list(opt.optimize())
-                        opt.layout()
-                        return signature(opt) == goal
-
-                    try:
-                        matched = matches()
-                    except ValueError as exc:
-                        if str(exc) != "missing encoded length for tuple 685":
-                            raise
-                        # The unmodified trace never sizes this JNE/JMP pair.
-                        # Bound the decision using both short and near encodings.
-                        if (base.nodes[685].op, base.nodes[709].op) != (15, 16):
-                            raise
-                        results = {matches(w) for w in product((2, 6), (2, 5))}
-                        if len(results) != 1:
-                            unknown += 1
-                            continue
-                        bounded += 1
-                        matched = results.pop()
-                    if matched:
+                    opt = initial(events)
+                    fork(opt, at, via, inverse)
+                    # Hoisting can expose a second copy of FNSTSW AX.
+                    # Use the measured width only for identical operands.
+                    if opt.nodes[540].length is None and equal(opt.nodes[540], opt.nodes[535]):
+                        opt.nodes[540].length = opt.nodes[535].length
+                    list(opt.optimize())
+                    opt.layout()
+                    if signature(opt) == goal:
                         hits += 1
                         if len(examples) < 3:
                             examples.append((at, via, inverse))
-        print(f"Delayed={delayed}: {hits}/{attempted} matches, {bounded} bounded, {unknown} ambiguous; "
+        print(f"Delayed={delayed}: {hits}/{attempted} matches; "
               f"(guard, hop, inverse) {examples}")
 
 
