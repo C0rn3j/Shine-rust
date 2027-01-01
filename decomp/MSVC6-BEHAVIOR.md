@@ -354,6 +354,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **File-local search state and reused bounds** (SP4 `/O2 /G5`,
+  `src/RendOGL/palette_blue.cpp`, `0x2008b420`). Declaring just the
+  lower bound, upper bound and starting bin `extern` instead of `static`
+  shortens this 440-byte routine to 405 bytes. With file-local state,
+  using separate upper and lower locals changes seven stack displacements.
+  Loading `rgb` and decrementing it after initializing `dp` matches; folding
+  the decrement into `rgb = g_blue_map - 1` changes 25 bytes from `+0xff`.
+
 - **Loop bound and counter initialization order** (SP4 `/O2 /G5 /GX /Ob2`,
   `src/RendOGL/stencil_quads.cpp`, `0x200760e0`). Loading `reverse_count`
   before clearing the two `lit_counts` elements separately matches 433 bytes.

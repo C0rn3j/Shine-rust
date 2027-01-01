@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "4e6de7858d5b4a7a08d8be2b7342c300114e9726",
+  "revision": "23fe7634a5e3c718a82f7bf314deab232fbdefb8",
   "targets": [
     {
       "name": "RendOGL",
@@ -22780,6 +22780,30 @@
               "raw_matched_bytes": 359,
               "masked_matched_bytes": 706,
               "reloc_bytes": 352,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/palette_blue.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "UpdateNearestPaletteLookupBlueAxis",
+              "va": "0x2008b420",
+              "end_va": "0x2008b5d8",
+              "orig_bytes": 440,
+              "comp_bytes": 440,
+              "raw_matched_bytes": 306,
+              "masked_matched_bytes": 440,
+              "reloc_bytes": 140,
               "exact": true,
               "status": "match"
             }

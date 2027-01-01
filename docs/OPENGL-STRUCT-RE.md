@@ -109,6 +109,14 @@ It restarts the blue search on the first row in each direction and stops
 a scan on a miss after a hit. It retains the first improved row's distance,
 grid and palette pointers, and distance increment for subsequent searches.
 
+`UpdateNearestPaletteLookupBlueAxis` (`0x2008b420`) writes the palette
+index only where the new squared distance is strictly smaller. Ties keep
+the previous color. It searches upward for the first improvement, then
+fills until the first miss. The downward pass starts one bin below the
+first improvement, or one below the original start if the upward pass
+found nothing. Only in the latter case does it search past misses. The
+first improved bin becomes the saved starting point for the next row.
+
 ### Render elements and portal passes
 
 `CreateRenderElementByType` (`0x2004c510`) dispatches types 5–17 through

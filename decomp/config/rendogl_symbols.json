@@ -13019,6 +13019,18 @@
       ]
     },
     {
+      "source": "src/RendOGL/palette_blue.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        {
+          "name": "UpdateNearestPaletteLookupBlueAxis",
+          "va": "0x2008b420",
+          "end_va": "0x2008b5d8"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/png.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],

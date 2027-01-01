@@ -38,22 +38,6 @@
       "notes": "264/264B (82.6%); Rect20 matches the 0x28 frame. Chaining the width assignments and staging the source coordinate and material recover more of the setup. Register allocation and virtual-call scheduling still differ."
     },
     {
-      "source": "inv_cmap_wip.cpp",
-      "name": "UpdateNearestPaletteLookupBlueAxis",
-      "va": "0x2008b420",
-      "end_va": "0x2008b5d8",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5"
-      ],
-      "symbol": "_UpdateNearestPaletteLookupBlueAxis",
-      "primary": true,
-      "baseline_diffs": 258,
-      "notes": "440/440B (41.4%, 87.2% structural); cache upper bound at restart for the forward fill, advance indices in the loop bodies. First difference +0xf; zero register and upper-bound spill differ."
-    },
-    {
       "source": "poly_blend_sprite_wip.cpp",
       "name": "OGLPolyBlendRenderElement::ComputeSpritePositionAndColor",
       "va": "0x2002f6d0",
@@ -243,7 +227,7 @@
         "/G5"
       ],
       "symbol": "_BuildPaletteNearestColorLookup",
-      "primary": false,
+      "primary": true,
       "baseline_diffs": 69,
       "notes": "784/784B (91.2%); RGB shift declaration order and independent pointer sums recover the prefix. First difference +0x21e: original squares blue first. Permuting terms, signedness, square helpers and partial sums did not recover the register order."
     },

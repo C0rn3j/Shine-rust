@@ -17,13 +17,7 @@ extern int DAT_2057f498;
 extern int DAT_2057f4c8;
 extern int DAT_2057f4c4;
 extern int DAT_2057f50c;
-extern int DAT_2057f4f4;
-extern int DAT_2057f4a4;
-extern int DAT_2057f500;
 extern uint DAT_2057f4a0;
-extern int DAT_2057f484;
-extern uint* DAT_2057f49c;
-extern uchar* DAT_2057f510;
 
 extern int DAT_2057f4e4;
 extern int DAT_2057f514;
@@ -32,107 +26,12 @@ extern int DAT_2057f4a8;
 extern int DAT_2057f4bc;
 
 int __cdecl UpdateNearestPaletteLookupRedAxis(void);
-int __cdecl UpdateNearestPaletteLookupBlueAxis(int restart);
 extern int DAT_2057f4d8;
 extern int DAT_2057f4d0;
 extern int DAT_2057f4cc;
 void* __cdecl AllocateProcedurePixelsIfNonzero(int size);
 void __cdecl FreeProcedurePixelsIfNonNull(void* ptr);
 void __cdecl InitializePaletteDistanceGrid(uint* dist_buf, int rmax, int gmax, int bmax);
-
-int __cdecl UpdateNearestPaletteLookupBlueAxis(int restart) {
-    int bxx_step = DAT_2057f4b0 * 2;
-    int cindex = DAT_2057f498;
-    int bmax;
-
-    if (restart) {
-        DAT_2057f500 = DAT_2057f4c8;
-        bmax = DAT_2057f4a4 = DAT_2057f4c4 - 1;
-        DAT_2057f4f4 = 0;
-        DAT_2057f484 = DAT_2057f50c;
-    } else {
-        bmax = DAT_2057f4a4;
-    }
-
-    int i;
-    uint dist = DAT_2057f4a0;
-    int xx = DAT_2057f484;
-    uint* dp = DAT_2057f49c;
-    uchar* rgb = DAT_2057f510;
-    restart = 0;
-
-    for (i = DAT_2057f500; i <= DAT_2057f4a4;) {
-        if (*dp > dist) {
-            if (i > DAT_2057f500) {
-                DAT_2057f500 = i;
-                DAT_2057f49c = dp;
-                DAT_2057f510 = rgb;
-                DAT_2057f4a0 = dist;
-                DAT_2057f484 = xx;
-            }
-            restart = 1;
-            break;
-        }
-        ++i;
-        ++dp;
-        dist += xx;
-        ++rgb;
-        xx += bxx_step;
-    }
-
-    if (restart) {
-        while (i <= bmax) {
-            if (*dp <= dist) break;
-            *dp = dist;
-            *rgb = (uchar)cindex;
-            ++i;
-            ++dp;
-            dist += xx;
-            ++rgb;
-            xx += bxx_step;
-        }
-    }
-
-    i = DAT_2057f500 - 1;
-    xx = DAT_2057f484 - bxx_step;
-    rgb = DAT_2057f510 - 1;
-    dist = DAT_2057f4a0 - xx;
-    dp = DAT_2057f49c - 1;
-
-    if (!restart) {
-        while (i >= DAT_2057f4f4) {
-            if (*dp > dist) {
-                restart = 1;
-                DAT_2057f500 = i;
-                DAT_2057f49c = dp;
-                DAT_2057f510 = rgb;
-                DAT_2057f4a0 = dist;
-                DAT_2057f484 = xx;
-                break;
-            }
-            xx -= bxx_step;
-            --i;
-            --dp;
-            --rgb;
-            dist -= xx;
-        }
-    }
-
-    if (restart) {
-        while (i >= DAT_2057f4f4) {
-            if (*dp <= dist) break;
-            *dp = dist;
-            *rgb = (uchar)cindex;
-            xx -= bxx_step;
-            --i;
-            --dp;
-            --rgb;
-            dist -= xx;
-        }
-    }
-
-    return restart;
-}
 
 void __cdecl BuildPaletteNearestColorLookup(
     int colors, uchar* colormap, int rbits, int gbits, int bbits,
