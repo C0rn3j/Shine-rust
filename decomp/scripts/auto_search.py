@@ -908,17 +908,22 @@ def _render_aim_ladder_buffer(src: str, g: dict[str, str]) -> str:
             + "            Vector3 ladderDir;\n" + re.sub(r"\btarget\b", "ladderDir", ladder))
 
 
-def _render_aim_side(src: str, g: dict[str, str]) -> str:
-    air = PROFILES["ideal_bot_aim_air_speed"]
-    options = {axis.name: axis.choices[-1] for axis in air.axes}
-    options.update(flags=g["flags"], order=g["order"])
-    src = air.render_fn(src, options)
-    if g["side"] == "aggregate":
+def _aim_side_initializer(src: str, style: str) -> str:
+    if style == "aggregate":
         src = must_replace(src, """Vector3 side, travel;
                         side[0] = 0;
                         side[1] = 0;
                         side[2] = 0;""", """Vector3 travel;
                         Vector3 side = {0};""")
+    return src
+
+
+def _render_aim_side(src: str, g: dict[str, str]) -> str:
+    air = PROFILES["ideal_bot_aim_air_speed"]
+    options = {axis.name: axis.choices[-1] for axis in air.axes}
+    options.update(flags=g["flags"], order=g["order"])
+    src = air.render_fn(src, options)
+    src = _aim_side_initializer(src, g["side"])
     if g["type"] == "local":
         src = must_replace(src, "switch (desc.type) {", "int type = desc.type;\n                    switch (type) {")
     return src
@@ -939,7 +944,40 @@ def _render_aim_descriptor(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_neighbors(src: str, g: dict[str, str]) -> str:
+    if g["ladder"] == "separate":
+        profile = PROFILES["ideal_bot_aim_ladder_buffer"]
+        options = dict(profile.default_genome(), velocity=g["velocity"], vertical=g["vertical"])
+    else:
+        profile = PROFILES["ideal_bot_aim_air_speed"]
+        options = dict(profile.default_genome(), velocity=g["velocity"], vertical=g["vertical"],
+                       index="byte", jump="local")
+    src = _aim_side_initializer(profile.render_fn(src, options), g["side"])
+    # Keep the four waypoint positions distinct; vary which one uses the
+    # longer-lived offset vector from the descent and view calculations.
+    role = g["offset"]
+    if role != "following":
+        start = src.index("Vector3 current, previous, before;")
+        end = src.index("if (view[2] > 0.3)", start)
+        names = {role: "offset", "offset": "following"}
+        decl, body = src[start:end].split(";", 1)
+        decl = decl.replace(role, "following")
+        body = re.sub(r"\b(?:offset|" + role + r")\b", lambda m: names[m[0]], body)
+        src = src[:start] + decl + ";" + body + src[end:]
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_neighbors": TargetProfile(
+        key="ideal_bot_aim_neighbors",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Reuse the descent offset for one of four neighboring waypoint positions",
+        axes=(Axis("offset", ("before", "previous", "current", "following")),
+              Axis("ladder", ("separate", "target")), Axis("velocity", ("local", "xy", "both")),
+              Axis("vertical", ("vector", "original")), Axis("side", ("original", "aggregate"))),
+        render_fn=_render_aim_neighbors,
+    ),
     "ideal_bot_aim_descriptor": TargetProfile(
         key="ideal_bot_aim_descriptor",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

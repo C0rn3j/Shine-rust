@@ -297,6 +297,8 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 
     - **EBX spill at `+0x98` solved in controls:** `python3 scripts/auto_search.py ideal_bot_aim_descriptor --end-va 0x100d1b1c --mode exhaustive --score-mode struct --runner wibo` compiled 16/16. Default `int index` and `desc.position[2]` give **177 masked bytes**, +24 B, `StrDiff=115`, raw=11,155. The first difference is the branch displacement at `+0xb1`. In the live 140-object trace the descriptor has six references (object 22), moving object 44 to `-0x50` as predicted. The extra reload is in the grounded arm, while release reloads at `+0x60f`. `_maximum` and descriptor remain swapped at `-0x58/-0x54`. `origin=full waypoint=direct` gives **243 masked bytes**, +32 B, `StrDiff=133`, raw=10,315. This longer prefix matches branch destinations despite divergent copy schedules later. Both retain frame `0x124` and QWORD stores `-0x3c/-0xe0`.
 
+    - **Neighboring waypoints:** `python3 scripts/auto_search.py ideal_bot_aim_neighbors --end-va 0x100d1b1c --mode exhaustive --score-mode struct --runner wibo` compiled 96/96. Reusing the descent offset for `i-2` instead of `i+1` gives **`StrDiff=71`, +8 B, raw=11,327**, frame `0x130` by default. `offset=previous velocity=xy vertical=original` retains frame `0x124` with `StrDiff=74`, +28 B. `ladder=target velocity=both side=aggregate` gives **13,724 B, `StrDiff=85`, raw=11,011**, frame `0x124`, first `+0x39`, QWORD stores `-0x34/-0xe0`. Keep the 88-difference control for its smaller raw mismatch count.
+
 ### 3.2.1 `auto_search.py` Saturation Assessment
 
 Use `python3 scripts/auto_search.py --list` from `decomp/` to see the active profiles. Revisit source structure before repeating a search that has plateaued.

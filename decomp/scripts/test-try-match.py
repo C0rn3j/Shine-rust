@@ -608,16 +608,27 @@ class TryMatchTests(unittest.TestCase):
         base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
         variants = [(v, profile.render_fn(base, dict(profile.default_genome(), velocity=v)))
                     for v in ("local", "xy")]
+        neighbors = auto_search.PROFILES["ideal_bot_aim_neighbors"]
+        best = neighbors.default_genome()
+        for label, genome in [
+            ("before", best),
+            ("previous", dict(best, offset="previous", velocity="xy", vertical="original")),
+            ("exact_size", dict(best, ladder="target", velocity="both", side="aggregate")),
+        ]:
+            variants.append((label, neighbors.render_fn(base, genome)))
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
         with tempfile.TemporaryDirectory(prefix="test-aim-ladder-") as td:
             results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
                                               compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
             self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
-                              for r in results}, {"local": (None, 12, 72, 11308), "xy": (None, 20, 75, 11417)})
+                              for r in results}, {"local": (None, 12, 72, 11308), "xy": (None, 20, 75, 11417),
+                                                 "before": (None, 8, 71, 11327),
+                                                 "previous": (None, 28, 74, 11489),
+                                                 "exact_size": (None, 0, 85, 11011)})
             for r in results:
                 funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
                 size = int.from_bytes(funcs[r.symbol][0x1a:0x1e], "little")
-                self.assertEqual(size, 0x130 if r.label == "local" else 0x124)
+                self.assertEqual(size, 0x130 if r.label in ("local", "before") else 0x124)
 
     def test_auto_search_struct_scoring_and_beam(self):
         a = {
