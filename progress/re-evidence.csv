@@ -1,4 +1,13 @@
 program,address,name,milestone,evidence
+ShineMap_v50,0042eb40,CreatePlanePair,parameters_typed,Matched plane.inl takes a normal pointer and distance as passed by 0042edb0
+ShineMap_v51,0042ff00,CreatePlanePair,parameters_typed,Matched plane.inl takes a normal pointer and distance as passed by 00430170
+ShineMap_v50,00401260,ComputeBrushVolume,return_verified,Matched brush_geometry.inl returns volume in ST0 consumed by SplitBrushByPlane at 00401570
+ShineMap_v51,004012a0,ComputeBrushVolume,return_verified,Matched brush_geometry.inl returns volume in ST0 consumed by SplitBrushByPlane at 004015c0
+ShineMap_v51,004542d0,TranslateMatrix4x4,behavior_understood,00454111 calls the 97-byte matrix.inl match which places the translation at indices 12 through 14
+ShineMap_v51,0042d7f0,CollectStructuralFaces,behavior_understood,Second pass copies visible windings at side +12 into split face +20 and sets the hint at +12
+ShineMap_v51,0042d730,CollectStructuralDrawFaces,parameters_typed,Matched bsp.cpp traverses non-detail MapBrush records and copies original windings at side +8
+ShineMap_v51,0042dd80,MakeVisClusters,parameters_typed,00434ab0 passes the tree and 0042dd80 loads its root before numbering clusters
+ShineMap_v50,0042c1d0,CollectClippedFaces,behavior_understood,Matched bsp.cpp copies visible windings at side +12 without assigning split priorities
 ShineMap_v50,00401fe0,FilterStructuralBrushesIntoTree,parameters_typed,00402005 loads the object brush list at +12 and 004020bf loads the root from the tree
 ShineMap_v51,00402070,FilterStructuralBrushesIntoTree,parameters_typed,00402095 loads the object brush list at +12 and 00402150 loads the tree before the recursive call
 ShineMap_v50,00401480,BuildBrushWindings,behavior_understood,004014bd passes normal and distance then 00401522 clips the winding against flipped planes with zero epsilon

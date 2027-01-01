@@ -4,10 +4,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 004010a0,10a0,FreeMapBrushList,101,__cdecl,False,True,decompiler-warning,
 00401110,1110,CopyMapBrush,163,__cdecl,False,True,decompiler-warning,
 004011c0,11c0,ClassifyBrushMostlySide,151,__cdecl,False,True,,
-00401260,1260,ComputeBrushVolume,227,__cdecl,False,True,,
+00401260,1260,ComputeBrushVolume,227,__cdecl,False,True,decompiler-warning,
 00401350,1350,ComputeBrushBounds,298,__cdecl,False,True,decompiler-warning,
-00401480,1480,BuildBrushWindings,238,__cdecl,False,True,register-or-stack,unaff_EBP unaff_EDI
-00401570,1570,SplitBrushByPlane,2423,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 unaff_EDI unaff_ESI
+00401480,1480,BuildBrushWindings,238,__cdecl,False,True,,
+00401570,1570,SplitBrushByPlane,2423,__cdecl,False,True,decompiler-warning,
 00401ef0,1ef0,FilterBrushIntoTreeRecursive,233,__cdecl,False,True,decompiler-warning,
 00401fe0,1fe0,FilterStructuralBrushesIntoTree,341,__cdecl,False,True,decompiler-warning,
 00402140,2140,FilterDetailBrushesIntoTree,341,__cdecl,False,True,decompiler-warning,
@@ -59,7 +59,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 004250c0,250c0,BuildCurvePatch2A1B_45_3,3651,__cdecl,False,True,decompiler-warning,
 00425f10,25f10,BuildCurvePatchFlag48000,3150,__cdecl,False,True,decompiler-warning,
 00426b60,26b60,BuildCurvedBrushPatch,4161,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000020 in_stack_00000024 in_stack_00000028 in_stack_0000002c in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000044 in_stack_00000098 in_stack_000000a4 in_stack_000000ec in_stack_000000f0 in_stack_00000104 in_stack_00000108 in_stack_0000017c in_stack_00000180 in_stack_00000194 in_stack_00000198 in_stack_00001290 in_stack_00001294
-00427bb0,27bb0,ProjectCurvedPatchUvs,440,__cdecl,False,True,register-or-stack,extraout_ST0 extraout_ST0_00
+00427bb0,27bb0,ProjectCurvedPatchUvs,440,__cdecl,False,True,,
 00427d70,27d70,ConvertCurvedBrushToPatches,686,__cdecl,False,True,decompiler-warning,
 00428020,28020,FreeBakeMesh,25,__cdecl,False,True,,
 00428040,28040,AllocatePatchGrid,58,__cdecl,False,True,,
@@ -74,7 +74,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00428e30,28e30,LerpBakeVertex,187,__cdecl,False,True,decompiler-warning,
 00428ef0,28ef0,SubdivideBakeMesh,1969,__cdecl,False,True,decompiler-warning,
 004296b0,296b0,AllocateMapDrawSurface,55,__stdcall,False,True,,
-004296f0,296f0,CreateDrawSurfaceForSide,783,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00 extraout_ST0_01
+004296f0,296f0,CreateDrawSurfaceForSide,783,__cdecl,False,True,decompiler-warning,
 00429a00,29a00,ClipSideWindingIntoTreeRecursive,218,__cdecl,False,True,,
 00429ae0,29ae0,ClipBrushSidesIntoTree,226,__cdecl,False,True,,
 00429bd0,29bd0,ExtractDrawSurfaceWinding,85,__cdecl,False,True,,
@@ -98,7 +98,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0042b9d0,2b9d0,WeldTessellationVertices,280,__stdcall,False,True,decompiler-warning,
 0042baf0,2baf0,EmitAlternateFaceGeometry,307,__cdecl,False,True,,
 0042bc30,2bc30,AllocateBspTree,39,__cdecl,False,True,,
-0042bc60,2bc60,SelectBspSplitPlane,352,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0
+0042bc60,2bc60,SelectBspSplitPlane,352,__cdecl,False,True,decompiler-warning,
 0042bdc0,2bdc0,PartitionBspFaces,508,__cdecl,False,True,,
 0042bfc0,2bfc0,BuildFaceBsp,344,__cdecl,False,True,,
 0042c120,2c120,CollectStructuralFaces,174,__cdecl,False,True,,
@@ -119,29 +119,29 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0042d820,2d820,FixTJunctions,498,__cdecl,False,True,register-or-stack,unaff_EBP unaff_EDI
 0042da20,2da20,SplitPatchByPlane,1501,__stdcall,False,True,decompiler-warning|register-or-stack,in_stack_00001030 in_stack_00001034 in_stack_00001038 in_stack_0000103c in_stack_00001040
 0042e000,2e000,SplitFogPatchByPlanes,502,__cdecl,False,True,,
-0042e200,2e200,SplitFogFaceByPlanes,917,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_EAX extraout_ST0 extraout_ST0_00
+0042e200,2e200,SplitFogFaceByPlanes,917,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_EAX
 0042e5a0,2e5a0,AssignFogToDrawSurfaces,793,__stdcall,False,True,,
 0042e8c0,2e8c0,NoOpStub,1,__stdcall,False,True,,
 0042e8d0,2e8d0,WriteLeakTrail,382,__cdecl,False,True,structure-access,
 0042ea50,2ea50,ClassifyPlaneNormal,230,__cdecl,False,True,decompiler-warning,
 0042eb40,2eb40,CreatePlanePair,506,__cdecl,False,True,decompiler-warning,
 0042ed40,2ed40,SnapAxialNormal,106,__cdecl,False,True,decompiler-warning,
-0042edb0,2edb0,FindOrCreateMapPlane,373,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
-0042ef30,2ef30,FindPlaneFromPoints,641,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+0042edb0,2edb0,FindOrCreateMapPlane,373,__cdecl,False,True,decompiler-warning,
+0042ef30,2ef30,FindPlaneFromPoints,641,__cdecl,False,True,decompiler-warning,
 0042f1c0,2f1c0,ResolveBrushContentsFromSides,202,__cdecl,False,True,,
-0042f290,2f290,AddAxialBrushBevels,722,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+0042f290,2f290,AddAxialBrushBevels,722,__cdecl,False,True,decompiler-warning,
 0042f570,2f570,ApplyEffectorToTextureInfo,295,__cdecl,False,True,decompiler-warning,
 0042f6a0,2f6a0,ParseMapPatch,778,__cdecl,False,True,,
 0042f9b0,2f9b0,ParseBrushSides,793,__stdcall,False,True,register-or-stack,unaff_EDI unaff_ESI
 0042fcd0,2fcd0,ValidateBrushPlanes,207,__cdecl,False,True,,
 0042fda0,2fda0,ParseMapBrush,688,__cdecl,False,True,decompiler-warning,
-00430050,30050,ParseMapObject,1337,__stdcall,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+00430050,30050,ParseMapObject,1337,__stdcall,False,True,decompiler-warning|register-or-stack,unaff_EDI unaff_ESI
 00430590,30590,LoadMapFile,612,__cdecl,False,True,decompiler-warning,
 00430800,30800,FreeBspPortal,47,__cdecl,False,True,,
 00430830,30830,CanFloodThroughPortal,72,__cdecl,False,True,,
 00430880,30880,RemovePortalFromNode,117,__cdecl,False,True,,
-00430900,30900,BuildBoundaryPortals,438,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EDI unaff_ESI
-00430ac0,30ac0,BuildBaseNodePortalWinding,179,__cdecl,False,True,register-or-stack,unaff_EDI unaff_ESI
+00430900,30900,BuildBoundaryPortals,438,__cdecl,False,True,decompiler-warning,
+00430ac0,30ac0,BuildBaseNodePortalWinding,179,__cdecl,False,True,,
 00430b80,30b80,CreateNodeSplitPortal,408,__cdecl,False,True,register-or-stack,extraout_EAX
 00430d20,30d20,SplitNodePortals,941,__cdecl,False,True,decompiler-warning,
 004310d0,310d0,PortalizeSubtree,344,__cdecl,False,True,decompiler-warning,
@@ -155,9 +155,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00431850,31850,FillOutsideTree,179,__cdecl,False,True,,
 00431910,31910,PackLightmapRectangle,163,__cdecl,False,True,,
 004319c0,319c0,AllocatePatchLightmap,404,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_EAX
-00431b60,31b60,ComputeSurfaceLightmapProjection,1384,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00
+00431b60,31b60,ComputeSurfaceLightmapProjection,1384,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0
 004320d0,320d0,AllocateDrawSurfaceLightmaps,448,__cdecl,False,True,,
-00432290,32290,WriteTreePortalRecords,739,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EDI
+00432290,32290,WriteTreePortalRecords,739,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EDI
 00432580,32580,WritePortalFile,204,__cdecl,False,True,,
 00432650,32650,CompileWorldModel,378,__stdcall,False,True,,
 004327d0,327d0,CompileInlineModel,161,__stdcall,False,True,,
@@ -203,7 +203,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 004370d0,370d0,ParseVisibilityOptions,689,__cdecl,False,True,decompiler-warning,
 00437390,37390,CompileVisibility,1103,__cdecl,False,True,,
 004377e0,377e0,CountLightmapPages,117,__stdcall,False,True,,
-00437860,37860,CreateWindingLights,1462,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0
+00437860,37860,CreateWindingLights,1462,__cdecl,False,True,decompiler-warning,
 00437e20,37e20,CreateSurfaceLightsAndFlares,1605,__stdcall,False,True,decompiler-warning,
 00438470,38470,CreateObjectLights,890,__stdcall,False,True,decompiler-warning,
 004387f0,387f0,ComputePolygonFormFactor,654,__cdecl,False,True,decompiler-warning,
@@ -233,7 +233,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0043b9c0,3b9c0,TraceSurfaceLightmap,3391,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_EAX in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000060 in_stack_00000064 in_stack_0000006c in_stack_00000070 in_stack_00000078 in_stack_0000007c in_stack_00000084 in_stack_00000088 in_stack_00000090 in_stack_001500c4
 0043c700,3c700,EvaluateGridLight,650,__cdecl,False,True,decompiler-warning,
 0043c990,3c990,TraceWorldGridPoint,1862,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 in_stack_00000020 in_stack_00000024 in_stack_0000002c in_stack_00000030 in_stack_0008606c
-0043d0e0,3d0e0,ComputeLightGridBounds,160,__stdcall,False,True,register-or-stack,extraout_ST0 extraout_ST0_00
+0043d0e0,3d0e0,ComputeLightGridBounds,160,__stdcall,False,True,register-or-stack,extraout_ST0
 0043d180,3d180,BakeWorldLighting,276,__stdcall,False,True,,
 0043d2a0,3d2a0,ParseLightingOptions,828,__cdecl,False,True,,
 0043d5e0,3d5e0,CompileLighting,756,__cdecl,False,True,decompiler-warning,
@@ -432,7 +432,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0044ff10,4ff10,CheckWindingTiny,132,__cdecl,False,True,decompiler-warning,
 0044ffa0,4ffa0,CheckWindingHuge,84,__cdecl,False,True,decompiler-warning,
 00450000,50000,ComputeWindingPlane,231,__cdecl,False,True,decompiler-warning,
-004500f0,500f0,ComputeWindingArea,172,__cdecl,False,True,,
+004500f0,500f0,ComputeWindingArea,172,__cdecl,False,True,decompiler-warning,
 004501a0,501a0,ComputeWindingBounds,134,__cdecl,False,True,,
 00450230,50230,AverageWindingPoints,109,__cdecl,False,True,decompiler-warning,
 004502a0,502a0,CreateBasePlaneWinding,726,__cdecl,False,True,decompiler-warning,
@@ -502,7 +502,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00453696,53696,FUN_00453696,11,__cdecl,False,True,,
 004536a1,536a1,operator_new,14,__cdecl,False,True,,
 004536b0,536b0,ProbeAndAllocateStack,47,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_retaddr
-004536df,536df,RoundDownToInteger,207,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 unaff_EBX unaff_ESI
+004536df,536df,RoundDownToInteger,207,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EBX unaff_ESI
 004537b0,537b0,FUN_004537b0,664,__cdecl,False,True,,
 00453ae8,53ae8,__ftol,39,__stdcall,False,True,,
 00453b0f,53b0f,RoundUpToInteger,207,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 unaff_EBX unaff_ESI

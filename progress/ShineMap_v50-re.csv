@@ -4,12 +4,12 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 004010a0,FreeMapBrushList,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00401110,CopyMapBrush,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004011c0,ClassifyBrushMostlySide,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00401260,ComputeBrushVolume,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00401260,ComputeBrushVolume,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,verified,unknown,unknown,unknown,[],"{""return_verified"":""Matched brush_geometry.inl returns volume in ST0 consumed by SplitBrushByPlane at 00401570""}"
 00401350,ComputeBrushBounds,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00401480,BuildBrushWindings,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00401570,SplitBrushByPlane,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00401480,BuildBrushWindings,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""004014bd passes normal and distance then 00401522 clips the winding against flipped planes with zero epsilon""}"
+00401570,SplitBrushByPlane,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00401ef0,FilterBrushIntoTreeRecursive,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00401fe0,FilterStructuralBrushesIntoTree,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00401fe0,FilterStructuralBrushesIntoTree,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,verified,unknown,unknown,unknown,unknown,[],"{""parameters_typed"":""00402005 loads the object brush list at +12 and 004020bf loads the root from the tree""}"
 00402140,FilterDetailBrushesIntoTree,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004022a0,BuildCurvePatch6B,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00402840,AverageFourPoints,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -59,7 +59,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 004250c0,BuildCurvePatch2A1B_45_3,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00425f10,BuildCurvePatchFlag48000,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00426b60,BuildCurvedBrushPatch,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00427bb0,ProjectCurvedPatchUvs,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00427bb0,ProjectCurvedPatchUvs,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00427d70,ConvertCurvedBrushToPatches,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00428020,FreeBakeMesh,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00428040,AllocatePatchGrid,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -74,7 +74,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00428e30,LerpBakeVertex,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00428ef0,SubdivideBakeMesh,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004296b0,AllocateMapDrawSurface,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-004296f0,CreateDrawSurfaceForSide,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+004296f0,CreateDrawSurfaceForSide,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00429a00,ClipSideWindingIntoTreeRecursive,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00429ae0,ClipBrushSidesIntoTree,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00429bd0,ExtractDrawSurfaceWinding,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -98,11 +98,11 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 0042b9d0,WeldTessellationVertices,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042baf0,EmitAlternateFaceGeometry,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042bc30,AllocateBspTree,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0042bc60,SelectBspSplitPlane,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0042bc60,SelectBspSplitPlane,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042bdc0,PartitionBspFaces,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042bfc0,BuildFaceBsp,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042c120,CollectStructuralFaces,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0042c1d0,CollectClippedFaces,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0042c1d0,CollectClippedFaces,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""Matched bsp.cpp copies visible windings at side +12 without assigning split priorities""}"
 0042c260,AllocateBspNode,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042c280,AddWindingToVisibleWinding,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042c5c0,ComputePlaneBasisVectors,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -124,12 +124,12 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 0042e8c0,NoOpStub,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042e8d0,WriteLeakTrail,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042ea50,ClassifyPlaneNormal,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0042eb40,CreatePlanePair,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0042eb40,CreatePlanePair,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,verified,unknown,unknown,unknown,unknown,[],"{""parameters_typed"":""Matched plane.inl takes a normal pointer and distance as passed by 0042edb0""}"
 0042ed40,SnapAxialNormal,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0042edb0,FindOrCreateMapPlane,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0042ef30,FindPlaneFromPoints,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0042edb0,FindOrCreateMapPlane,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0042ef30,FindPlaneFromPoints,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042f1c0,ResolveBrushContentsFromSides,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0042f290,AddAxialBrushBevels,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0042f290,AddAxialBrushBevels,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042f570,ApplyEffectorToTextureInfo,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042f6a0,ParseMapPatch,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042f9b0,ParseBrushSides,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -140,8 +140,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00430800,FreeBspPortal,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00430830,CanFloodThroughPortal,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00430880,RemovePortalFromNode,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00430900,BuildBoundaryPortals,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00430ac0,BuildBaseNodePortalWinding,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00430900,BuildBoundaryPortals,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00430ac0,BuildBaseNodePortalWinding,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00430b80,CreateNodeSplitPortal,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00430d20,SplitNodePortals,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004310d0,PortalizeSubtree,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -150,7 +150,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00431410,FloodFromObjects,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00431640,FloodAreaNodeRecursive,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00431730,FindAndFloodAreasRecursive,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00431780,FloodBspAreas,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00431780,FloodBspAreas,unclassified,False,unknown,none,,named,unknown,unknown,verified,unknown,unknown,unknown,unknown,[],"{""parameters_typed"":""Matched decomp/src/ShineMap_v50/portal.cpp reads tree->pRoot before the inlined leaf test""}"
 004317f0,FillOutsideNodesRecursive,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00431850,FillOutsideTree,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00431910,PackLightmapRectangle,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -203,7 +203,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 004370d0,ParseVisibilityOptions,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00437390,CompileVisibility,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004377e0,CountLightmapPages,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00437860,CreateWindingLights,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00437860,CreateWindingLights,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00437e20,CreateSurfaceLightsAndFlares,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00438470,CreateObjectLights,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004387f0,ComputePolygonFormFactor,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -432,7 +432,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 0044ff10,CheckWindingTiny,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0044ffa0,CheckWindingHuge,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00450000,ComputeWindingPlane,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-004500f0,ComputeWindingArea,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+004500f0,ComputeWindingArea,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,verified,unknown,unknown,unknown,[],"{""return_verified"":""00450190 accumulates fan area in ST0 and 00401317 multiplies the returned value by the brush height""}"
 004501a0,ComputeWindingBounds,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00450230,AverageWindingPoints,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004502a0,CreateBasePlaneWinding,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

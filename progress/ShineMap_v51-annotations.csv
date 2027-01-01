@@ -3,6 +3,7 @@ decompiler-warning,00401000,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00401040,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004010a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00401110,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004012a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00401390,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004015c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00401f80,Globals starting with '_' overlap smaller symbols at the same address
@@ -69,13 +70,10 @@ decompiler-warning,0042b100,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0042bca0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042bd70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042bf60,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042c310,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,0042c700,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042ce10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042cf90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042d1f0,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,0042d220,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042d5c0,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,0042d8d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042dc10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042ddf0,Globals starting with '_' overlap smaller symbols at the same address
@@ -85,7 +83,6 @@ decompiler-warning,0042e4b0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0042e790,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042edd0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042f560,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042fc80,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,0042fe10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042ff00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00430100,Globals starting with '_' overlap smaller symbols at the same address
@@ -99,21 +96,14 @@ decompiler-warning,00431ea0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00432280,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00432550,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004328a0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,004328a0,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,00432cb0,Type propagation algorithm not settling
 decompiler-warning,00433100,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00433290,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,00433330,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00433330,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,004338d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00433ae0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00434210,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00434210,Type propagation algorithm not settling
 decompiler-warning,00434530,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00434530,Type propagation algorithm not settling
-decompiler-warning,004349b0,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
-decompiler-warning,00434ab0,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
-decompiler-warning,00434c30,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,00434ce0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00435300,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00435a60,Globals starting with '_' overlap smaller symbols at the same address
@@ -127,7 +117,6 @@ decompiler-warning,00437af0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00437cc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00438530,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00438840,Type propagation algorithm not settling
-decompiler-warning,00438900,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,00438900,Type propagation algorithm not settling
 decompiler-warning,004391e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004395a0,Globals starting with '_' overlap smaller symbols at the same address
@@ -364,14 +353,9 @@ decompiler-warning,0047b730,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0047bed0,Could not recover jumptable at 0x0047bed0. Too many branches
 decompiler-warning,0047bed0,Treating indirect jump as call
 placeholder-field,/ghidra-mcp/BakeEffector+8560:aReserved2170_v51,"59 sites; examples [00427e7a, 004280e8, 0042df9c, 0043d4b7, 0043e212]"
-placeholder-field,/ghidra-mcp/BspBuildNode+84:aReserved54_v51,"83 sites; examples [0042dce3, 0042dcfa, 0042dd05, 0042dd15, 0042dd25]"
-placeholder-field,/ghidra-mcp/BspSplitFace+20:nField14_v51,"10 sites; examples [0042d305, 0042d407, 0042d428, 0042d44b, 0042d476]"
 placeholder-field,/ghidra-mcp/ProcTree+40:nField28,"9 sites; examples [00446bbf, 00446e21, 00447114, 00447133, 00447136]"
 placeholder-field,/ghidra-mcp/ProcTree+4:aReserved04,"75 sites; examples [00445ddf, 00445de2, 00445de5, 00445fef, 0044639b]"
 placeholder-field,/ghidra-mcp/SmaModel+396:aReserved18c,"11 sites; examples [004553a6, 004553c6, 004553e1, 0045542f, 00455493]"
-register-or-stack,004014c0,unaff_EBP unaff_EDI
-register-or-stack,004015c0,extraout_ST0 unaff_EDI unaff_ESI
-register-or-stack,00402330,unaff_EBP unaff_EBX
 register-or-stack,00426db0,in_stack_0000001c in_stack_00000020 in_stack_00000024 in_stack_00000028 in_stack_00000034 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000098 in_stack_000000a4 in_stack_000000ec in_stack_000000f0 in_stack_00000104 in_stack_00000108 in_stack_0000017c in_stack_00000180 in_stack_00000194 in_stack_00000198 in_stack_00001610 in_stack_00001614
 register-or-stack,00428c90,in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000034 in_stack_00000038 in_stack_00000040 in_stack_00000044 in_stack_00000048 in_stack_00041050
 register-or-stack,00429970,in_stack_000b0058
@@ -387,15 +371,9 @@ register-or-stack,0042edd0,in_stack_00001018 in_stack_0000101c in_stack_00001020
 register-or-stack,0042f360,in_stack_00000008
 register-or-stack,0042f560,extraout_EAX
 register-or-stack,0042fc80,unaff_EBP unaff_EBX
-register-or-stack,00430170,unaff_EDI unaff_ESI
-register-or-stack,004302f0,unaff_EDI unaff_ESI
-register-or-stack,004306b0,unaff_EDI unaff_ESI
 register-or-stack,00431480,unaff_EDI unaff_ESI
 register-or-stack,00431c10,unaff_EDI unaff_ESI
 register-or-stack,00432280,extraout_EAX
-register-or-stack,00432550,unaff_EDI unaff_ESI
-register-or-stack,004328a0,unaff_EDI unaff_ESI
-register-or-stack,00432a50,unaff_EDI unaff_ESI
 register-or-stack,00432b10,extraout_EAX
 register-or-stack,00435a60,extraout_EAX extraout_EAX_00 unaff_EDI
 register-or-stack,00436510,unaff_EDI
@@ -431,7 +409,6 @@ register-or-stack,00462700,in_stack_00000058 in_stack_0000005c in_stack_00000060
 register-or-stack,00462ae0,in_stack_00000034 in_stack_000002c8 in_stack_000002cc in_stack_000002d0 in_stack_000002ec in_stack_000002f0 in_stack_00000304 in_stack_00000308 in_stack_00003300
 register-or-stack,00463820,in_stack_00000008 in_stack_0000000c unaff_retaddr
 register-or-stack,00463990,unaff_EBP unaff_EBX unaff_EDI unaff_ESI
-register-or-stack,00465010,unaff_EDI unaff_ESI
 register-or-stack,00466f00,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04 extraout_ST0_05 extraout_ST0_06 extraout_ST0_07 extraout_ST0_08 extraout_ST0_09 extraout_ST0_10 extraout_ST0_11 extraout_ST0_12
 register-or-stack,00467980,unaff_ESI
 register-or-stack,004681c0,unaff_retaddr
@@ -523,13 +500,9 @@ register-or-stack,0047c7b0,unaff_EBP
 shared-stack-slot,00429970,stack[0] local iVar18:/int@00429dc6; local puVar17:/undefined4 *@00429a19
 shared-stack-slot,0042e790,stack[0] local iVar20:/int@0042e7b8; local piVar21:/int *@0042ea80
 shared-stack-slot,0042edd0,stack[0] local iVar20:/int@0042edf3; local iVar21:/int@0042ef20
-shared-stack-slot,00434210,stack[-84] local fmt:/char *@0043430d; local uVar9:/undefined4@004342e5
 shared-stack-slot,0043fb10,stack[0] local fVar21:/float@0043fc08; local iVar22:/int@0043fedf
 shared-stack-slot,0045f3d0,stack[0] local fVar28:/float@00460304; local puVar27:/uint *@0045fc83
 shared-stack-slot,0046acc0,stack[-36] local CVar6:/wincon.h/COORD@0046ad6b; local dwBufferSize:/wincon.h/COORD@0046ad30
-structure-access,0042d1f0,0042d202 /ghidra-mcp/BspBuildTree offset=116 width=4 size=116
-structure-access,0042d5c0,0042d5f2 /ghidra-mcp/BspBuildTree offset=116 width=4 size=116
-structure-access,0042d5c0,0042d6d6 /ghidra-mcp/BspBuildTree offset=116 width=4 size=116
 structure-access,0042fc80,0042fd0a /mbstring.h/_iobuf offset=84 width=4 size=32
 structure-access,0042fc80,0042fd11 /mbstring.h/_iobuf offset=100 width=4 size=32
 structure-access,0042fc80,0042fd28 /mbstring.h/_iobuf offset=84 width=4 size=32
@@ -537,7 +510,6 @@ structure-access,0042fc80,0042fd39 /mbstring.h/_iobuf offset=84 width=4 size=32
 structure-access,0042fc80,0042fd53 /mbstring.h/_iobuf offset=44 width=4 size=32
 structure-access,0042fc80,0042fd8d /mbstring.h/_iobuf offset=84 width=4 size=32
 structure-access,0042fc80,0042fda3 /mbstring.h/_iobuf offset=88 width=4 size=32
-structure-access,004328a0,004328c3 /ghidra-mcp/BspBuildTree offset=-8 width=4 size=116
 structure-access,0043b7c0,0043bc8e /ghidra-mcp/VisPortal offset=76 width=4 size=76
 structure-access,0043b7c0,0043bc94 /ghidra-mcp/VisPortal offset=80 width=4 size=76
 structure-access,0043b7c0,0043bcec /ghidra-mcp/VisPortal offset=124 width=4 size=76

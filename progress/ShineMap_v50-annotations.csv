@@ -3,6 +3,7 @@ decompiler-warning,00401000,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00401040,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004010a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00401110,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00401260,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00401350,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00401570,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00401ef0,Globals starting with '_' overlap smaller symbols at the same address
@@ -178,6 +179,7 @@ decompiler-warning,0044f850,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0044ff10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044ffa0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00450000,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004500f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00450230,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004502a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004506e0,Globals starting with '_' overlap smaller symbols at the same address
@@ -273,34 +275,24 @@ decompiler-warning,0045ec50,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0045f410,Could not recover jumptable at 0x0045f410. Too many branches
 decompiler-warning,0045f410,Treating indirect jump as call
 decompiler-warning,0045f416,Variable defined which should be unmapped: param_1
-register-or-stack,00401480,unaff_EBP unaff_EDI
-register-or-stack,00401570,extraout_ST0 unaff_EDI unaff_ESI
 register-or-stack,00426b60,in_stack_00000020 in_stack_00000024 in_stack_00000028 in_stack_0000002c in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000044 in_stack_00000098 in_stack_000000a4 in_stack_000000ec in_stack_000000f0 in_stack_00000104 in_stack_00000108 in_stack_0000017c in_stack_00000180 in_stack_00000194 in_stack_00000198 in_stack_00001290 in_stack_00001294
-register-or-stack,00427bb0,extraout_ST0 extraout_ST0_00
 register-or-stack,00428a40,in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000034 in_stack_00000038 in_stack_00000040 in_stack_00000044 in_stack_00000048 in_stack_00041050
-register-or-stack,004296f0,extraout_ST0 extraout_ST0_00 extraout_ST0_01
 register-or-stack,0042a360,in_stack_00003c30 unaff_EDI unaff_ESI unaff_retaddr
 register-or-stack,0042acd0,extraout_EAX
 register-or-stack,0042b730,unaff_EDI
 register-or-stack,0042b850,in_stack_0000001c
-register-or-stack,0042bc60,extraout_ST0
 register-or-stack,0042c990,unaff_EDI unaff_ESI
 register-or-stack,0042d230,unaff_EDI
 register-or-stack,0042d3d0,in_stack_00003820
 register-or-stack,0042d820,unaff_EBP unaff_EDI
 register-or-stack,0042da20,in_stack_00001030 in_stack_00001034 in_stack_00001038 in_stack_0000103c in_stack_00001040
-register-or-stack,0042e200,extraout_EAX extraout_ST0 extraout_ST0_00
-register-or-stack,0042edb0,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
-register-or-stack,0042ef30,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
-register-or-stack,0042f290,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+register-or-stack,0042e200,extraout_EAX
 register-or-stack,0042f9b0,unaff_EDI unaff_ESI
-register-or-stack,00430050,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
-register-or-stack,00430900,unaff_EDI unaff_ESI
-register-or-stack,00430ac0,unaff_EDI unaff_ESI
+register-or-stack,00430050,unaff_EDI unaff_ESI
 register-or-stack,00430b80,extraout_EAX
 register-or-stack,004319c0,extraout_EAX
-register-or-stack,00431b60,extraout_ST0 extraout_ST0_00
-register-or-stack,00432290,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EDI
+register-or-stack,00431b60,extraout_ST0
+register-or-stack,00432290,unaff_EDI
 register-or-stack,00433470,unaff_EDI
 register-or-stack,00433cf0,unaff_EDI
 register-or-stack,00433e40,unaff_EDI
@@ -310,12 +302,11 @@ register-or-stack,00435d30,in_stack_00001230 in_stack_00001234 in_stack_00001238
 register-or-stack,004360c0,in_stack_00001208
 register-or-stack,00436640,in_stack_00010a08
 register-or-stack,00436990,unaff_EDI
-register-or-stack,00437860,extraout_ST0
 register-or-stack,004394c0,extraout_EAX
 register-or-stack,0043a3d0,in_stack_00004018 in_stack_0000401c in_stack_00004020 in_stack_00004024 in_stack_00004028
 register-or-stack,0043b9c0,extraout_EAX in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000060 in_stack_00000064 in_stack_0000006c in_stack_00000070 in_stack_00000078 in_stack_0000007c in_stack_00000084 in_stack_00000088 in_stack_00000090 in_stack_001500c4
 register-or-stack,0043c990,extraout_ST0 in_stack_00000020 in_stack_00000024 in_stack_0000002c in_stack_00000030 in_stack_0008606c
-register-or-stack,0043d0e0,extraout_ST0 extraout_ST0_00
+register-or-stack,0043d0e0,extraout_ST0
 register-or-stack,00443720,extraout_ECX extraout_ECX_00 extraout_ECX_01 extraout_ECX_02
 register-or-stack,00443980,unaff_EDI
 register-or-stack,00445730,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EDI
@@ -327,7 +318,7 @@ register-or-stack,0044c5c0,unaff_EDI
 register-or-stack,0044e6a0,in_stack_fffffc00
 register-or-stack,00453646,extraout_ECX
 register-or-stack,004536b0,unaff_retaddr
-register-or-stack,004536df,extraout_ST0 unaff_EBX unaff_ESI
+register-or-stack,004536df,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EBX unaff_ESI
 register-or-stack,00453b0f,extraout_ST0 unaff_EBX unaff_ESI
 register-or-stack,00454453,extraout_EAX
 register-or-stack,00454741,unaff_EBP
