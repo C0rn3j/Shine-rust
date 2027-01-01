@@ -50,12 +50,27 @@ int OGLLeadPortalRenderer::ProcessLeadingPortalSurfaces(OGLLeadSortedSurface* su
         n = 0;
         if (!g_cvar_r_PortalsRecursive.integer_value) {
             if (draw_special_entities) return 0;
-        } else if (draw_special_entities) {
+        }
+        if (!draw_special_entities) {
             for (; i < count; ++i) {
                 uint key = surfaces[i].key;
                 OGLEffector* effector = g_effectorRegistry.data[(key >> 7) & 0x7ff];
-                int entity = (key >> 18) & 0x3ff;
-                if (!entity) entity = -1;
+                int id = (key >> 18) & 0x3ff;
+                int entity = id ? id : -1;
+                if (effector->sort_order > 1) break;
+                OGLLeadPortalElement* element = surfaces[i].element;
+                if (element->kind == 1) {
+                    candidates[n].surface = element->surface;
+                    candidates[n].entity = entity;
+                    ++n;
+                }
+            }
+        } else {
+            for (; i < count; ++i) {
+                uint key = surfaces[i].key;
+                OGLEffector* effector = g_effectorRegistry.data[(key >> 7) & 0x7ff];
+                int id = (key >> 18) & 0x3ff;
+                int entity = id ? id : -1;
                 if (effector->sort_order > 1) break;
                 OGLLeadPortalElement* element = surfaces[i].element;
                 if (element->kind == 1) {
@@ -67,36 +82,22 @@ int OGLLeadPortalRenderer::ProcessLeadingPortalSurfaces(OGLLeadSortedSurface* su
                     }
                 }
             }
-            goto collected;
         }
-        for (; i < count; ++i) {
-            uint key = surfaces[i].key;
-            OGLEffector* effector = g_effectorRegistry.data[(key >> 7) & 0x7ff];
-            int entity = (key >> 18) & 0x3ff;
-            if (!entity) entity = -1;
-            if (effector->sort_order > 1) break;
-            OGLLeadPortalElement* element = surfaces[i].element;
-            if (element->kind == 1) {
-                candidates[n].surface = element->surface;
-                candidates[n].entity = entity;
-                ++n;
-            }
+        int processed = i;
+        if (!n) return processed;
+        saved = g_OGLViewState;
+        for (i = 0; i < n; ++i)
+            GroupRenderSurfacesByKeyAndEntity(&candidates[i], &group_count, groups);
+        ++view_pass_index;
+        portal_view_count += group_count;
+        current_portal_view += group_count;
+        for (i = 0; i < group_count; ++i) {
+            OGLLeadPortalGroup* group = &groups[i];
+            if (!RenderPortalViewAndSurfaces((int)group, (float*)&saved))
+                --current_portal_view;
         }
-    collected:
-        if (n) {
-            saved = g_OGLViewState;
-            int j;
-            for (j = 0; j < n; ++j)
-                GroupRenderSurfacesByKeyAndEntity(&candidates[j], &group_count, groups);
-            portal_view_count += group_count;
-            ++view_pass_index;
-            current_portal_view += group_count;
-            for (j = 0; j < group_count; ++j)
-                if (!RenderPortalViewAndSurfaces((int)&groups[j], (float*)&saved))
-                    --current_portal_view;
-            --view_pass_index;
-            g_OGLViewState = saved;
-        }
-        return i;
+        --view_pass_index;
+        g_OGLViewState = saved;
+        return processed;
     } OGL_CATCH("CRender3D::mfRenderPortals")
 }

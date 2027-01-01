@@ -12727,6 +12727,32 @@
       ]
     },
     {
+      "source": "src/RendOGL/portal_leading.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        {
+          "name": "ProcessLeadingPortalSurfaces",
+          "symbol": "?ProcessLeadingPortalSurfaces@OGLLeadPortalRenderer@@QAEHPAUOGLLeadSortedSurface@@H@Z",
+          "va": "0x2004b3a0",
+          "end_va": "0x2004b635"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/create_element.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHsc-"],
+      "functions": [
+        {
+          "name": "OGLRenderer::CreateRenderElementByType",
+          "symbol": "?CreateRenderElementByType@OGLRendererBase@@UAEPAUOGLRenderElementBase@@H@Z",
+          "va": "0x2004c510",
+          "end_va": "0x2004c834"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/fan_3d_batch.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],

@@ -103,6 +103,21 @@ It restarts the blue search on the first row in each direction and stops
 a scan on a miss after a hit. It retains the first improved row's distance,
 grid and palette pointers, and distance increment for subsequent searches.
 
+### Render elements and portal passes
+
+`CreateRenderElementByType` (`0x2004c510`) dispatches types 5–17 through
+a 13-entry table at `0x2004c800`. Unhandled types return null. Both polygon
+blend variants (5 and 6) get an 8×8 default size and a single orientation
+pointing at `g_aEffector_orient_bases` after construction.
+
+`ProcessLeadingPortalSurfaces` (`0x2004b3a0`) returns the length of the
+sorted prefix with effector sort order at most 1, including skipped elements.
+Only kind 1 contributes candidates. Recursive passes exclude the current
+surface key. The renderer groups candidates by key and entity, saves and
+restores the view around the passes, and decrements `current_portal_view`
+for each failed render. The pass is skipped when `view_pass_index + 1 >= 4`,
+portals are disabled, or recursion is disabled during a special view.
+
 ### Queued 3D triangle fans
 
 `AppendQueued3DFanToRenderBatch` (`0x20028f60`) flushes when either

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "96f4da209b0e498fc0454e30bdd58a1639a5e00a",
+  "revision": "64754b76ed6a7901b77b217e77995543554eb16e",
   "targets": [
     {
       "name": "RendOGL",
@@ -22241,6 +22241,59 @@
               "raw_matched_bytes": 691,
               "masked_matched_bytes": 811,
               "reloc_bytes": 120,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/portal_leading.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "ProcessLeadingPortalSurfaces",
+              "va": "0x2004b3a0",
+              "end_va": "0x2004b635",
+              "orig_bytes": 661,
+              "comp_bytes": 661,
+              "raw_matched_bytes": 606,
+              "masked_matched_bytes": 661,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/create_element.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::CreateRenderElementByType",
+              "va": "0x2004c510",
+              "end_va": "0x2004c834",
+              "orig_bytes": 804,
+              "comp_bytes": 804,
+              "raw_matched_bytes": 644,
+              "masked_matched_bytes": 804,
+              "reloc_bytes": 204,
               "exact": true,
               "status": "match"
             }

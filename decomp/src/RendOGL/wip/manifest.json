@@ -106,25 +106,6 @@
       "notes": "637/637B (+0B, 48.5%); +0x00..+0xb6 byte-identical using default-copy 16B OGLCF struct; remaining diffs are r/g/b/a spill order and rgb_style/alpha_style if vs switch"
     },
     {
-      "source": "portal_leading_wip.cpp",
-      "name": "ProcessLeadingPortalSurfaces",
-      "va": "0x2004b3a0",
-      "end_va": "0x2004b635",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2",
-        "/EHsc-"
-      ],
-      "symbol": "?ProcessLeadingPortalSurfaces@OGLLeadPortalRenderer@@QAEHPAUOGLLeadSortedSurface@@H@Z",
-      "primary": true,
-      "baseline_diffs": 508,
-      "notes": "656/661B (-5B, 23.1%); original keeps this in edx (spilled [ebp-0x14]) with eax as zero reg and n in ebx; ours puts this in esi. Variable-order variants (i/n/group_count inside/outside try) produce identical code. Calls GroupRenderSurfacesByKeyAndEntity with ecx=this (member alias needed in verify)."
-    },
-    {
       "source": "window_open_wip.cpp",
       "name": "OGLRenderer::InitializeRendererWithDriverFallback",
       "va": "0x2007b0d0",
@@ -534,24 +515,6 @@
       "primary": true,
       "baseline_diffs": 257,
       "notes": "604/592B (+12B, 57.5%); reload tex->head after applying render state. Tried index reuse, loop restructuring and draw-helper inlining."
-    },
-    {
-      "source": "create_element_wip.cpp",
-      "name": "OGLRenderer::CreateRenderElementByType",
-      "va": "0x2004c510",
-      "end_va": "0x2004c800",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/EHsc-"
-      ],
-      "symbol": "?CreateRenderElementByType@OGLCreateElemRenderer@@UAEPAUOGLRenderElementBase@@H@Z",
-      "primary": true,
-      "baseline_diffs": 569,
-      "notes": "544/752B (-208B, 24.3%); OGLPolyBlendElem (case 5) and OGLAnimPolyBlendElem (case 6) need inline constructors (+0x18/+0x1c=8.0f, +0x20=1, +0x24=g_aEffector_orient_bases)."
     },
     {
       "source": "font_load_wip.cpp",
