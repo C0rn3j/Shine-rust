@@ -1,4 +1,14 @@
 program,address,name,milestone,evidence
+ShineMap_v50,00401fe0,FilterStructuralBrushesIntoTree,parameters_typed,00402005 loads the object brush list at +12 and 004020bf loads the root from the tree
+ShineMap_v51,00402070,FilterStructuralBrushesIntoTree,parameters_typed,00402095 loads the object brush list at +12 and 00402150 loads the tree before the recursive call
+ShineMap_v50,00401480,BuildBrushWindings,behavior_understood,004014bd passes normal and distance then 00401522 clips the winding against flipped planes with zero epsilon
+ShineMap_v51,004014c0,BuildBrushWindings,behavior_understood,Matched decomp/src/ShineMap/brush_geometry.inl clips each face against flipped planes with zero epsilon
+ShineMap_v50,00431780,FloodBspAreas,parameters_typed,Matched decomp/src/ShineMap_v50/portal.cpp reads tree->pRoot before the inlined leaf test
+ShineMap_v51,004336a0,FloodBspAreas,parameters_typed,Matched decomp/src/ShineMap_v51/portal.cpp reads tree->pRoot before the inlined leaf test
+ShineMap_v51,0042d1f0,AllocateBspTree,behavior_understood,0042d1f0 requests 0x84 bytes and 0042d202-0042d219 set bounds after the embedded 104-byte outside node
+ShineMap_v51,004332d0,FloodConnectedLeaves,behavior_understood,Matched portal.cpp checks depth at +0x54 and opacity at +0x4c before following portals at +0x64
+ShineMap_v50,004500f0,ComputeWindingArea,return_verified,00450190 accumulates fan area in ST0 and 00401317 multiplies the returned value by the brush height
+ShineMap_v51,0046be70,ComputeWindingArea,return_verified,00401356 calls ComputeWindingArea and 0040135b multiplies ST0 by the brush height
 ShineEng,10001600,NetworkMessageParseDeltaObject,behavior_understood,docs/file-formats/SDM.md Object delta: selector 31 consumes an explicit 54-bit mask
 ShineEng,10001990,NetworkMessageWriteDeltaObject,behavior_understood,docs/file-formats/SDM.md Object delta: preset matches increment the third word of each 12-byte entry
 ShineEng,100020d0,NetworkReadPlayerStateDelta,behavior_understood,docs/file-formats/SDM.md Player delta: 52 interleaved field flags followed by four masked arrays
