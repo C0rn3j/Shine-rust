@@ -12843,6 +12843,18 @@
       ]
     },
     {
+      "source": "src/RendOGL/palette_red.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        {
+          "name": "UpdateNearestPaletteLookupRedAxis",
+          "va": "0x2008af80",
+          "end_va": "0x2008b141"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/palette_green.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5"],

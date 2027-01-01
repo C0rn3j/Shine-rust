@@ -78,13 +78,13 @@ void OGLPolyBlendSelf::PrepareAnimatedBlendedPolygonRenderElement() {
             for (int tex_idx = 0; tex_idx < layer->texture_layers.count; ++tex_idx) {
                 OGLTextureLayer* tl = layer->texture_layers.data[tex_idx];
                 if (tl->current_texture || tl->animation) {
-                    tl->UpdateTextureLayerAnimatedFrame((OGLSceneRenderEntry*)g_pCurrent_draw_entity, i * 2);
+                    tl->UpdateTextureLayerAnimatedFrame((OGLSceneRenderEntry*)g_pCurrent_draw_entity, i << 1);
                     OGLTextureInfo* tex = tl->current_texture;
                     if (tex) {
                         OGLTextureInfo** bucket = &g_apAnim_poly_blend_texture_buckets[layer_idx * 32];
                         for (int b = 0; b < 32; ++b) {
                             if (!bucket[b]) {
-                                bucket[b] = tex;
+                                g_apAnim_poly_blend_texture_buckets[layer_idx * 32 + b] = tex;
                                 int* rec = (int*)((uchar*)g_pBatch_vertex_buffer_base + base_vert * 16);
                                 tl->current_texture->batch_list_head = rec;
                                 rec[3] = 4;

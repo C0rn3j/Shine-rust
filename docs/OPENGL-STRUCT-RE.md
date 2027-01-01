@@ -97,6 +97,12 @@ paths (`0x2007c9b0`, `0x2007cd10`) stop as soon as either dimension reaches
 one. The weighted path uses a 3×3 table of shifts at `0x200ac968`, giving the
 center four times the weight of a corner. These are static findings.
 
+`UpdateNearestPaletteLookupRedAxis` (`0x2008af80`) searches from the
+palette color's red bin upward, then from the preceding bin downward.
+It restarts the green search at each direction change but retains the
+hit flag across both scans. A hit on the upward scan therefore makes
+the first miss on the downward scan terminate the search.
+
 `UpdateNearestPaletteLookupGreenAxis` (`0x2008b150`) scans upward from
 the saved green coordinate, then downward from one below the saved start.
 It restarts the blue search on the first row in each direction and stops

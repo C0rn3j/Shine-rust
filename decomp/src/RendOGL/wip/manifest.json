@@ -57,22 +57,6 @@
     },
     {
       "source": "inv_cmap_wip.cpp",
-      "name": "UpdateNearestPaletteLookupRedAxis",
-      "va": "0x2008af80",
-      "end_va": "0x2008b141",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5"
-      ],
-      "symbol": "_UpdateNearestPaletteLookupRedAxis",
-      "primary": true,
-      "baseline_diffs": 253,
-      "notes": "445/449B (-4B, 43.7%); Spencer Thomas inv_cmap redloop; remaining diff is first/rxx_step register allocation (ebp vs eax/esp+0x14)"
-    },
-    {
-      "source": "inv_cmap_wip.cpp",
       "name": "UpdateNearestPaletteLookupBlueAxis",
       "va": "0x2008b420",
       "end_va": "0x2008b5d8",
@@ -83,9 +67,9 @@
         "/G5"
       ],
       "symbol": "_UpdateNearestPaletteLookupBlueAxis",
-      "primary": false,
-      "baseline_diffs": 305,
-      "notes": "419/440B (-21B, 30.7%); Spencer Thomas inv_cmap blueloop (__cdecl, 1 stack arg); reuses restart parameter as detect flag"
+      "primary": true,
+      "baseline_diffs": 258,
+      "notes": "440/440B (41.4%, 87.2% structural); cache upper bound at restart for the forward fill, advance indices in the loop bodies. First difference +0xf; zero register and upper-bound spill differ."
     },
     {
       "source": "poly_blend_sprite_wip.cpp",
@@ -581,8 +565,8 @@
       ],
       "symbol": "_BuildPaletteNearestColorLookup",
       "primary": false,
-      "baseline_diffs": 259,
-      "notes": "784/784B (+0B, 67.0%); Spencer Thomas inv_cmap_2 top-level driver using int rshift/gshift/bshift masked with & 0xff on shift (matches exact 784B size and cdq/sub/sar signed div by 2); remaining diffs are rshift/gshift/bshift register assignment and setup store order; tried all 6 rgb permutations, uchar/uint args, static vs extern globals, c4/bc order, bdist/rdist/gdist order, do-while loop."
+      "baseline_diffs": 152,
+      "notes": "784/784B (80.6%); chained blue levels/stride and full three-factor allocation expression. Shift register permutation and swapped green/blue pointer spills remain; tried setup permutations, shift types, parameter reuse and allocation factoring."
     },
     {
       "source": "font_wrap_wip.cpp",
@@ -663,8 +647,8 @@
       ],
       "symbol": "@RenderCurvePatchElement@4",
       "primary": true,
-      "baseline_diffs": 613,
-      "notes": "813/865B (-52B, 29.1%); delta[3] and moving prev_verts/prev_indices down cut diffs from 650 to 613; remaining diff is x87 transform scheduling and stack frame size (sub esp,0x228 vs 0x23c) plus row/col LOD loop register allocation."
+      "baseline_diffs": 230,
+      "notes": "857/865B (-8B, 73.4%, 89.1% structural); re-read grid dimensions, use countdown loops and per-row index count. Stack offsets differ from +0x1a; first non-stack difference +0x256 after vertex emission. VC6 hoists index count across rows."
     },
     {
       "source": "poly_blend_anim_wip.cpp",
@@ -679,8 +663,8 @@
       ],
       "symbol": "?PrepareAnimatedBlendedPolygonRenderElement@OGLPolyBlendSelf@@QAEXXZ",
       "primary": true,
-      "baseline_diffs": 576,
-      "notes": "853/881B (-28B, 34.6%); remaining diff is sub esp,0x4c vs 0x50 and ebx/ebp register swap for g_pCurrent_draw_entity; tried OGLPackedColor, prev_verts/prev_indices swap, /GX, /Ob2."
+      "baseline_diffs": 550,
+      "notes": "866/881B (-15B, 37.6%, 90.7% structural); indexed bucket write and i << 1 recover frame size. i * 2 gives 529 diffs but loses the frame size and drops to 89.1% structural. First scheduling difference at +0xa3."
     }
   ]
 }

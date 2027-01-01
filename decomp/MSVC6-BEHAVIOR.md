@@ -107,6 +107,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Loop update placement can affect the preceding loop** (SP4 `/O2 /G5`, `src/RendOGL/palette_red.cpp`, `0x2008af80`). Moving `--i` and `first = 0` from opposite ends of the reverse loop body into its `for` header changed the 449-byte function to 443 bytes, with 253 masked differences beginning at `+0x9`. Moving only the forward updates into its header kept the size and changed 25 bytes. Initializing `first` before the distance and pointer setup instead of immediately before the forward scan changed 20 bytes.
+
 - **Vector macros versus inline functions** (VC6 RTM and SP4, `/O2 /G5 /Ob2`):
   in `src/ShineMap/winding.inl`, replacing the `Dot` expression macro with
   an inline function taking two `float*` arguments changes the last component's
