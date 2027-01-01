@@ -354,6 +354,17 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **A volatile member read can preserve the local register cursor** (SP4
+  `/O2 /G5 /GX /Ob2`, `ValidateEffectorTextureSequenceLinks`, `0x200305c0`).
+  With an ordinary layer pointer, `vc6_trace.py --local` assigns EAX at
+  ordinal 31 for `texture_layers[j]`. At 47 the cursor starts at ECX,
+  which holds the sequence, so the entity pointer gets EDX. Reading
+  `slot->animation` through a `const volatile OGLTextureLayer*` leaves
+  ordinal 31 already assigned EAX on entry to local allocation. The cursor
+  still starts at EAX at 47, fixing `+0x4b` and `+0x53` without changing
+  the number of memory reads. This is a code generation observation;
+  the original source qualifiers are unknown.
+
 - **Layout-preserving header edits can change unrelated instructions**
   (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/effector_draw.cpp`). Flattening
   `OGLRenderer::GLStrings` into four direct pointer fields preserves all

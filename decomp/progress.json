@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "dd600ca5b6b1ed4f388ddedf9594311f8a692916",
+  "revision": "7f72298f1a1c24d7db6f8146f2f702ad1e65109e",
   "targets": [
     {
       "name": "RendOGL",
@@ -14703,11 +14703,11 @@
               "end_va": "0x20030669",
               "orig_bytes": 169,
               "comp_bytes": 169,
-              "raw_matched_bytes": 160,
-              "masked_matched_bytes": 167,
+              "raw_matched_bytes": 162,
+              "masked_matched_bytes": 169,
               "reloc_bytes": 8,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLFaceRenderElement::ComputeFaceRenderElementCenter",

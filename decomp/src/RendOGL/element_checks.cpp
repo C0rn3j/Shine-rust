@@ -42,7 +42,9 @@ int OGLRenderElementBase::ValidateEffectorTextureSequenceLinks(OGLEffector* effe
     for (int i = 0, count = effect->layers.count; i < count; ++i) {
         OGLEffectorLayer& layer = effect->layers[i];
         for (int j = 0; j < layer.texture_layers.count; ++j) {
-            OGLEffectorTextureSequence* seq = layer.texture_layers[j]->animation;
+            // Keep the animation load separate for VC6's register allocator.
+            const volatile OGLTextureLayer* slot = layer.texture_layers[j];
+            OGLEffectorTextureSequence* seq = slot->animation;
             if (!seq || !seq->frame_time || !seq->first_texture) continue;
             int frame = (int)((time - entity->flStart_time) / seq->frame_time);
             OGLTextureInfo* texture = seq->first_texture;
