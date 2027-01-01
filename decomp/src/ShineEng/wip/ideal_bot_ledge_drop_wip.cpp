@@ -97,7 +97,10 @@ static inline float Dot3(const float* a, const float* b) {
     return a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 }
 
-#define TRY_DROP_D(dx, dy, threshold) \
+#define KEEP_BETTER_POINT() \
+    if (alignment > best) { best = alignment; CopyPoint(chosen, point); }
+
+#define TRY_DROP_D(dx, dy, threshold, update) \
     float dir[3] = { dx, dy, 0 }; \
     point[0] += dx * 40; point[1] += dy * 40; \
     toGoal[2] = 0; \
@@ -124,7 +127,7 @@ static inline float Dot3(const float* a, const float* b) {
                     best = 1; \
                     break; \
                 } \
-                if (alignment > best) { best = alignment; CopyPoint(chosen, point); } \
+                update; \
             } \
         } \
     }
@@ -206,11 +209,14 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
                 GetEnvironmentPoint(ledge, slot, point);
                 float alignment, length;
                 int side = flags & 0xc0;
-                if (!side) { TRY_DROP_D(1, 0, -0.1); }
-                else if (side == 0x40) { TRY_DROP_D(-1, 0, 0.2); }
-                else if (side == 0x80) { TRY_DROP_D(0, 1, -0.1); }
-                else if (side == 0xc0) { TRY_DROP_D(0, -1, -0.1); }
-                else continue;
+                // Sharing this comparison across +X and -Y lets VC6 merge their far paths.
+                if (!side) { TRY_DROP_D(1, 0, -0.1, goto comparePoint); }
+                else if (side == 0x40) { TRY_DROP_D(-1, 0, 0.2, KEEP_BETTER_POINT()); }
+                else if (side == 0x80) { TRY_DROP_D(0, 1, -0.1, KEEP_BETTER_POINT()); }
+                else if (side == 0xc0) { TRY_DROP_D(0, -1, -0.1, goto comparePoint); }
+                continue;
+comparePoint:
+                KEEP_BETTER_POINT();
             }
             if (best < 0 && haveNear) {
                 CopyPoint(chosen, nearPoint);
@@ -379,3 +385,4 @@ retryLanding:
     } SHINE_UNGUARD
 }
 #undef TRY_DROP_D
+#undef KEEP_BETTER_POINT

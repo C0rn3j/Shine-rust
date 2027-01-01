@@ -64,8 +64,8 @@
       ],
       "symbol": "?FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
       "primary": true,
-      "baseline_diffs": 3087,
-      "notes": "5007/4977 B (+30), 36 structural differences in TRY_DROP_D. /EHc- recovers the missing x87 store without volatile; shifting the suffix by three bytes raises the raw count from 3076 to 3087."
+      "baseline_diffs": 2844,
+      "notes": "5008/4977 B (+31), 8 extra instructions at +0x69e. Sharing the +X/-Y best-point comparison fixes the +0x547 branches but moves chosen, attempt/j and outward. Keep /EHc- for the fall-damage store."
     },
     {
       "source": "ideal_bot_ledge_drop_exact_size_wip.cpp",
