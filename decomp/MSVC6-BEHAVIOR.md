@@ -354,6 +354,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Separate bounds checks can change register allocation** (SP4
+  `/O2 /G5 /GX /Ob2`, `DrawScaledFontGlyph`, `0x20045880`). Replacing
+  `if (idx < 0 || idx >= font->metric_count) idx = 0;` with two identical
+  assignments in `if` and `else if` arms puts the glyph index in ESI and
+  the font pointer in EDI. The combined check swaps them. Both forms
+  compile to 264 bytes; the first difference moves from `+0x1a` to `+0x30`
+  with separate checks, reducing the total from 46 to 37 bytes.
+
 - **A volatile member read can preserve the local register cursor** (SP4
   `/O2 /G5 /GX /Ob2`, `ValidateEffectorTextureSequenceLinks`, `0x200305c0`).
   With an ordinary layer pointer, `vc6_trace.py --local` assigns EAX at

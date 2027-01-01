@@ -330,6 +330,13 @@ maps indices outside 0..3 to zero. The glyph accessors (`0x20058c20`,
 `0x20058c70`, `0x20058ca0`) index by character code minus 33 and sign-extend
 the last two shorts of each metric as width and height.
 
+`DrawScaledFontGlyph` (`0x20045880`) occupies slot `+0x0c` in both
+renderer vtables. It subtracts 33 from the character code and uses metric
+zero for out-of-range indices. The fourth argument passes through to
+`QueuePartialEffectQuad` as a pointer to four color floats. After the
+draw, it reloads the signed glyph width and returns it in EAX, scaled
+and truncated to an integer when the horizontal scale differs from one.
+
 `WrapFontTextFromCurrentCursor` (`0x20045250`) reloads the screen cursor
 after a line break. `MeasureAndWrapFontText` (`0x20045550`) starts each
 line at zero. Both update the maximum width before testing for overflow.

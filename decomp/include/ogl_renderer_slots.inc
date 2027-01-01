@@ -3,7 +3,7 @@
 OGL_BASE(int, WrapFontTextFromCurrentCursor, (char*, int, int*))
 OGL_BASE(int, DrawFormattedFontText, (int, int, int, int))
 OGL_BASE(int*, MeasureAndWrapFontText, (int*, int, int*, int*))
-OGL_BASE(void, DrawScaledFontGlyph, (int, int, int, uint, float, float))
+OGL_BASE(int, DrawScaledFontGlyph, (int, int, int, float*, float, float))
 OGL_BASE(void, SelectRendererFontIndex, (int))
 OGL_BASE(int, GetRendererFontIndex, ())
 OGL_BASE(OGLStartupFont*, GetSelectedRendererFontSlot, ())
