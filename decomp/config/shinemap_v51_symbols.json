@@ -1385,6 +1385,122 @@
           "end_va": "0x0046f368"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v51/console_io.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "RestoreConsoleState",
+          "va": "0x0046a590",
+          "end_va": "0x0046a5c7"
+        },
+        {
+          "name": "SetConsoleCursorPos",
+          "va": "0x0046a5d0",
+          "end_va": "0x0046a5f9"
+        },
+        {
+          "name": "SetConsoleForegroundColor",
+          "va": "0x0046a600",
+          "end_va": "0x0046a652"
+        },
+        {
+          "name": "SetConsoleBackgroundColor",
+          "va": "0x0046a660",
+          "end_va": "0x0046a6b2"
+        },
+        {
+          "name": "WriteColoredConsoleText",
+          "va": "0x0046a6c0",
+          "end_va": "0x0046a9e7"
+        },
+        {
+          "name": "FillConsoleCharacter",
+          "va": "0x0046a9f0",
+          "end_va": "0x0046aa91"
+        },
+        {
+          "name": "DrawConsoleBox",
+          "va": "0x0046aaa0",
+          "end_va": "0x0046ac02"
+        },
+        {
+          "name": "DrawConsoleHorizontalLine",
+          "va": "0x0046ac10",
+          "end_va": "0x0046ac53"
+        },
+        {
+          "name": "DrawConsoleVerticalLine",
+          "va": "0x0046ac60",
+          "end_va": "0x0046acb1"
+        },
+        {
+          "name": "ConsoleStatsNoOp",
+          "va": "0x0046ad90",
+          "end_va": "0x0046adc4"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/console.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "HandleCtrlCSignal",
+          "va": "0x0046e510",
+          "end_va": "0x0046e5b2"
+        },
+        {
+          "name": "InitializeConsoleUi",
+          "va": "0x0046e5c0",
+          "end_va": "0x0046e783"
+        },
+        {
+          "name": "PrintConsoleStatusMessage",
+          "va": "0x0046e790",
+          "end_va": "0x0046e8fd"
+        },
+        {
+          "name": "PrintCompilerMessage",
+          "va": "0x0046e900",
+          "end_va": "0x0046eae9"
+        },
+        {
+          "name": "PrintVerboseMessage",
+          "va": "0x0046eaf0",
+          "end_va": "0x0046eb30"
+        },
+        {
+          "name": "PrintCompilerWarning",
+          "va": "0x0046eb30",
+          "end_va": "0x0046ed1c"
+        },
+        {
+          "name": "UpdateConsoleProgressBar",
+          "va": "0x0046ed20",
+          "end_va": "0x0046ee2f"
+        },
+        {
+          "name": "WriteFormattedLogLine",
+          "va": "0x0046ee30",
+          "end_va": "0x0046f00d"
+        }
+      ]
     }
   ]
 }

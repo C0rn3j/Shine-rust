@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "ac7b2b02131b6f31bbac1017aedd7e3db9b1a4a7",
+  "revision": "1de45e8f113f0ad267a22de0400d65460f3af47c",
   "targets": [
     {
       "name": "RendOGL",
@@ -106914,6 +106914,248 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/console_io.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "RestoreConsoleState",
+              "va": "0x0044ec00",
+              "end_va": "0x0044ec37",
+              "orig_bytes": 55,
+              "comp_bytes": 55,
+              "raw_matched_bytes": 43,
+              "masked_matched_bytes": 55,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetConsoleCursorPos",
+              "va": "0x0044ec40",
+              "end_va": "0x0044ec69",
+              "orig_bytes": 41,
+              "comp_bytes": 41,
+              "raw_matched_bytes": 37,
+              "masked_matched_bytes": 41,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetConsoleForegroundColor",
+              "va": "0x0044ec70",
+              "end_va": "0x0044ecc2",
+              "orig_bytes": 82,
+              "comp_bytes": 82,
+              "raw_matched_bytes": 68,
+              "masked_matched_bytes": 82,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetConsoleBackgroundColor",
+              "va": "0x0044ecd0",
+              "end_va": "0x0044ed22",
+              "orig_bytes": 82,
+              "comp_bytes": 82,
+              "raw_matched_bytes": 68,
+              "masked_matched_bytes": 82,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteColoredConsoleText",
+              "va": "0x0044ed30",
+              "end_va": "0x0044f057",
+              "orig_bytes": 807,
+              "comp_bytes": 807,
+              "raw_matched_bytes": 708,
+              "masked_matched_bytes": 807,
+              "reloc_bytes": 140,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FillConsoleCharacter",
+              "va": "0x0044f060",
+              "end_va": "0x0044f101",
+              "orig_bytes": 161,
+              "comp_bytes": 161,
+              "raw_matched_bytes": 154,
+              "masked_matched_bytes": 161,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawConsoleBox",
+              "va": "0x0044f110",
+              "end_va": "0x0044f272",
+              "orig_bytes": 354,
+              "comp_bytes": 354,
+              "raw_matched_bytes": 311,
+              "masked_matched_bytes": 354,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawConsoleHorizontalLine",
+              "va": "0x0044f280",
+              "end_va": "0x0044f2c3",
+              "orig_bytes": 67,
+              "comp_bytes": 67,
+              "raw_matched_bytes": 57,
+              "masked_matched_bytes": 67,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawConsoleVerticalLine",
+              "va": "0x0044f2d0",
+              "end_va": "0x0044f321",
+              "orig_bytes": 81,
+              "comp_bytes": 81,
+              "raw_matched_bytes": 71,
+              "masked_matched_bytes": 81,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConsoleStatsNoOp",
+              "va": "0x0044f400",
+              "end_va": "0x0044f434",
+              "orig_bytes": 52,
+              "comp_bytes": 52,
+              "raw_matched_bytes": 44,
+              "masked_matched_bytes": 52,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/console.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "HandleCtrlCSignal",
+              "va": "0x004527b0",
+              "end_va": "0x00452852",
+              "orig_bytes": 162,
+              "comp_bytes": 162,
+              "raw_matched_bytes": 115,
+              "masked_matched_bytes": 162,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeConsoleUi",
+              "va": "0x00452860",
+              "end_va": "0x00452a0f",
+              "orig_bytes": 431,
+              "comp_bytes": 431,
+              "raw_matched_bytes": 264,
+              "masked_matched_bytes": 431,
+              "reloc_bytes": 180,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PrintConsoleStatusMessage",
+              "va": "0x00452a10",
+              "end_va": "0x00452b69",
+              "orig_bytes": 345,
+              "comp_bytes": 345,
+              "raw_matched_bytes": 238,
+              "masked_matched_bytes": 345,
+              "reloc_bytes": 116,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PrintCompilerMessage",
+              "va": "0x00452b70",
+              "end_va": "0x00452d48",
+              "orig_bytes": 472,
+              "comp_bytes": 472,
+              "raw_matched_bytes": 358,
+              "masked_matched_bytes": 472,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PrintVerboseMessage",
+              "va": "0x00452d50",
+              "end_va": "0x00452d8d",
+              "orig_bytes": 61,
+              "comp_bytes": 61,
+              "raw_matched_bytes": 51,
+              "masked_matched_bytes": 61,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PrintCompilerWarning",
+              "va": "0x00452d90",
+              "end_va": "0x00452f68",
+              "orig_bytes": 472,
+              "comp_bytes": 472,
+              "raw_matched_bytes": 358,
+              "masked_matched_bytes": 472,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UpdateConsoleProgressBar",
+              "va": "0x00452f70",
+              "end_va": "0x0045306e",
+              "orig_bytes": 254,
+              "comp_bytes": 254,
+              "raw_matched_bytes": 193,
+              "masked_matched_bytes": 254,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteFormattedLogLine",
+              "va": "0x00453070",
+              "end_va": "0x00453241",
+              "orig_bytes": 465,
+              "comp_bytes": 465,
+              "raw_matched_bytes": 402,
+              "masked_matched_bytes": 465,
+              "reloc_bytes": 100,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -109741,6 +109983,248 @@
               "comp_bytes": 296,
               "raw_matched_bytes": 208,
               "masked_matched_bytes": 296,
+              "reloc_bytes": 100,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/console_io.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "RestoreConsoleState",
+              "va": "0x0046a590",
+              "end_va": "0x0046a5c7",
+              "orig_bytes": 55,
+              "comp_bytes": 55,
+              "raw_matched_bytes": 41,
+              "masked_matched_bytes": 55,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetConsoleCursorPos",
+              "va": "0x0046a5d0",
+              "end_va": "0x0046a5f9",
+              "orig_bytes": 41,
+              "comp_bytes": 41,
+              "raw_matched_bytes": 35,
+              "masked_matched_bytes": 41,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetConsoleForegroundColor",
+              "va": "0x0046a600",
+              "end_va": "0x0046a652",
+              "orig_bytes": 82,
+              "comp_bytes": 82,
+              "raw_matched_bytes": 66,
+              "masked_matched_bytes": 82,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetConsoleBackgroundColor",
+              "va": "0x0046a660",
+              "end_va": "0x0046a6b2",
+              "orig_bytes": 82,
+              "comp_bytes": 82,
+              "raw_matched_bytes": 66,
+              "masked_matched_bytes": 82,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteColoredConsoleText",
+              "va": "0x0046a6c0",
+              "end_va": "0x0046a9e7",
+              "orig_bytes": 807,
+              "comp_bytes": 807,
+              "raw_matched_bytes": 704,
+              "masked_matched_bytes": 807,
+              "reloc_bytes": 140,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FillConsoleCharacter",
+              "va": "0x0046a9f0",
+              "end_va": "0x0046aa91",
+              "orig_bytes": 161,
+              "comp_bytes": 161,
+              "raw_matched_bytes": 152,
+              "masked_matched_bytes": 161,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawConsoleBox",
+              "va": "0x0046aaa0",
+              "end_va": "0x0046ac02",
+              "orig_bytes": 354,
+              "comp_bytes": 354,
+              "raw_matched_bytes": 309,
+              "masked_matched_bytes": 354,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawConsoleHorizontalLine",
+              "va": "0x0046ac10",
+              "end_va": "0x0046ac53",
+              "orig_bytes": 67,
+              "comp_bytes": 67,
+              "raw_matched_bytes": 55,
+              "masked_matched_bytes": 67,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawConsoleVerticalLine",
+              "va": "0x0046ac60",
+              "end_va": "0x0046acb1",
+              "orig_bytes": 81,
+              "comp_bytes": 81,
+              "raw_matched_bytes": 69,
+              "masked_matched_bytes": 81,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConsoleStatsNoOp",
+              "va": "0x0046ad90",
+              "end_va": "0x0046adc4",
+              "orig_bytes": 52,
+              "comp_bytes": 52,
+              "raw_matched_bytes": 42,
+              "masked_matched_bytes": 52,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/console.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "HandleCtrlCSignal",
+              "va": "0x0046e510",
+              "end_va": "0x0046e5b2",
+              "orig_bytes": 162,
+              "comp_bytes": 162,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 162,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeConsoleUi",
+              "va": "0x0046e5c0",
+              "end_va": "0x0046e783",
+              "orig_bytes": 451,
+              "comp_bytes": 451,
+              "raw_matched_bytes": 285,
+              "masked_matched_bytes": 451,
+              "reloc_bytes": 180,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PrintConsoleStatusMessage",
+              "va": "0x0046e790",
+              "end_va": "0x0046e8fd",
+              "orig_bytes": 365,
+              "comp_bytes": 365,
+              "raw_matched_bytes": 259,
+              "masked_matched_bytes": 365,
+              "reloc_bytes": 116,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PrintCompilerMessage",
+              "va": "0x0046e900",
+              "end_va": "0x0046eae9",
+              "orig_bytes": 489,
+              "comp_bytes": 489,
+              "raw_matched_bytes": 376,
+              "masked_matched_bytes": 489,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PrintVerboseMessage",
+              "va": "0x0046eaf0",
+              "end_va": "0x0046eb30",
+              "orig_bytes": 64,
+              "comp_bytes": 64,
+              "raw_matched_bytes": 55,
+              "masked_matched_bytes": 64,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PrintCompilerWarning",
+              "va": "0x0046eb30",
+              "end_va": "0x0046ed1c",
+              "orig_bytes": 492,
+              "comp_bytes": 492,
+              "raw_matched_bytes": 379,
+              "masked_matched_bytes": 492,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UpdateConsoleProgressBar",
+              "va": "0x0046ed20",
+              "end_va": "0x0046ee2f",
+              "orig_bytes": 271,
+              "comp_bytes": 271,
+              "raw_matched_bytes": 211,
+              "masked_matched_bytes": 271,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteFormattedLogLine",
+              "va": "0x0046ee30",
+              "end_va": "0x0046f00d",
+              "orig_bytes": 477,
+              "comp_bytes": 477,
+              "raw_matched_bytes": 414,
+              "masked_matched_bytes": 477,
               "reloc_bytes": 100,
               "exact": true,
               "status": "match"
