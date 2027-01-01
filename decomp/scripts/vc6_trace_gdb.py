@@ -21,6 +21,67 @@ def num(ptr):
     return ids.get(ptr, -1)
 
 
+def operand(p, depth=0):
+    if not p:
+        return None
+    if depth > 12:
+        raise ValueError("recursive C2 operand")
+    kind = read(p + 8, 1)
+    key = [kind, read(p + 10, 2)]
+    if kind in (5, 6):
+        return key + [read(p + 32), read(p + 36), read(p + 16, 1), read(p + 17, 1),
+                      operand(read(p + 40), depth+1), operand(read(p + 44), depth+1)]
+    if kind == 7:
+        return key + [read(p + 24), read(p + 28)]
+    if kind == 9:
+        return key + [read(read(p + 20), 10)]
+    return key + [read(p + (24 if kind == 1 else 20))]
+
+
+def operands(p):
+    result = []
+    while p:
+        if len(result) > 1024:
+            raise ValueError("invalid C2 operand list")
+        result.append(operand(p))
+        p = read(p)
+    return result
+
+
+def snapshot(label, anchor):
+    """Freeze the live stream before the first comparison, including moved labels."""
+    ptr = anchor
+    while read(ptr + 12) and ptr != head:
+        ptr = read(ptr + 12)
+    chain = []
+    seen = set()
+    while ptr and ptr != end:
+        if ptr in seen:
+            raise ValueError("cyclic tuple snapshot")
+        seen.add(ptr)
+        ids.setdefault(ptr, len(ids))
+        chain.append(ptr)
+        ptr = read(ptr)
+    rows = []
+    for ptr in chain:
+        kind = read(ptr + 8, 1)
+        row = dict(id=num(ptr), kind=kind, op=read(ptr+4), typ=read(ptr+10, 2))
+        if not read(ptr+9, 1) & 1:
+            row["emits"] = False
+        if kind in (14, 17):
+            row["cond"] = read(ptr+32)
+        if kind == 17 and read(ptr+24) and read(read(ptr+24)+8, 1) == 4:
+            target = read(read(read(ptr+24)+20)+50)
+            if target:
+                row["target"] = ids.get(target, -target)
+        if 12 <= kind <= 18 and row["op"] != 0x1bc:
+            row["src"] = operands(read(ptr+24))
+            if kind != 17:
+                row["dst"] = operands(read(ptr+28))
+        rows.append(row)
+    emit("snapshot", label=num(label), order=[j for j, _ in refs(label)], stream=rows)
+
+
 def refs(label):
     node = read(label + 28)
     result = []
@@ -53,13 +114,14 @@ class Hook(gdb.Breakpoint):
         super().__init__(f"*{pc:#x}", gdb.BP_HARDWARE_BREAKPOINT, internal=True)
 
     def stop(self):
-        global ids, watcher, current
+        global ids, watcher, current, head, end, captured
         if self.pc == 0x10765cc9:
             if watcher:
                 watcher.enabled = False
             ids = {}
             cfg = read(reg("ecx") + 8)
-            t, end = read(read(cfg) + 28), read(read(cfg + 4) + 32)
+            head = t = read(read(cfg) + 28)
+            end = read(read(cfg + 4) + 32)
             while t and t != end:
                 if t in ids:
                     raise ValueError("cycle in C2 tuples")
@@ -83,11 +145,16 @@ class Hook(gdb.Breakpoint):
             candidate, anchor = reg("ecx"), reg("edx")
             label = read(read(read(anchor + 24) + 20) + 50)
             key = (label, reg("edi"))
+            if model >= 0 and num(label) == model and not captured:
+                snapshot(label, anchor)
+                captured = True
             if current != key:
                 emit("order", label=num(label), mark=key[1], refs=refs(label))
                 current = key
             emit("pair", candidate=num(candidate), anchor=num(anchor),
                  credits=[read(t + 18, 2) for t in (candidate, anchor)])
+        elif self.pc == 0x1073067a:
+            emit("length", id=num(reg("ebp")), length=reg("eax"))
         elif self.pc == 0x107306c3:
             emit("size", score=reg("ebx"), threshold=reg("eax"), start_after=num(reg("esi")))
         elif self.pc == 0x1073070b:
@@ -111,10 +178,14 @@ class Hook(gdb.Breakpoint):
 
 minimum = int(os.environ["C2_MIN"])
 watch = int(os.environ["C2_WATCH"])
+model = int(os.environ["C2_MODEL"])
+captured = False
 ids = {}
 watcher = current = None
 # x86 allows four hardware breakpoints; watch mode needs one data slot.
 points = [0x10765cc9, 0x1072f5a8, 0x107306c3, 0x1073070b]
 if watch >= 0:
     points = [0x10765cc9, 0x10765cdc, 0x1072fddc]
+elif model >= 0:
+    points[2] = 0x1073067a
 hooks = [Hook(pc) for pc in points]

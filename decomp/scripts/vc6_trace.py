@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 
 import try_match as tm
+from vc6_cross_jump import Sweep, Tuple, size_test
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "tools/msvc6.4/Bin"
@@ -16,12 +17,40 @@ C2_HASH = "5649bd68ed833fcf4396c4a0a834e94ab1ec162316b3cbc3d8a9beabdc54e517"
 FLAGS = ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHc-"]
 
 
-def size_test(counted, candidate, anchor, threshold=20, split=False):
-    """SP4 size-tested path only. Return (score, new anchor credit or None)."""
-    score = counted + max(candidate, anchor)
-    if score <= threshold and not split:
-        return score, None
-    return score, max(threshold, score + anchor) & 0xffff
+def replay(events, order=None, *, lengths=None):
+    """Rebuild the first selected label pass using measured instruction lengths."""
+    start = next((i for i, e in enumerate(events) if e["event"] == "snapshot"), None)
+    if start is None:
+        raise ValueError("no snapshot: check --model-label against the order events")
+    snap = events[start]
+    stream = [Tuple(**row) for row in snap["stream"]]
+    nodes = {t.id: t for t in stream}
+    expected = []
+    for event in events[start+1:]:
+        kind = event["event"]
+        if kind == "function" or (kind == "order" and
+                (event["label"] != snap["label"] or (expected and event["mark"] == 1))):
+            break
+        if kind == "length":
+            nodes[event["id"]].length = event["length"]
+        if kind in ("pair", "merge", "length"):
+            expected.append(event)
+    if order is not None:
+        if sorted(order) != sorted(snap["order"]):
+            raise ValueError("order must permute the captured unconditional references")
+        for ident, length in (lengths or {}).items():
+            if nodes[ident].length is not None or not 0 <= length <= 15:
+                raise ValueError(f"invalid or already measured width for {ident}")
+            nodes[ident].length = length
+    elif lengths:
+        raise ValueError("supplemental lengths require a proposed order")
+    predicted = Sweep(stream, snap["order"] if order is None else order).run()
+    if order is None:
+        actual = [e for e in predicted if e["event"] != "size"]
+        if actual != expected:
+            i = next(i for i in range(max(len(actual), len(expected))) if actual[i:i+1] != expected[i:i+1])
+            raise ValueError(f"model event {i}: predicted {actual[i:i+1]}, observed {expected[i:i+1]}")
+    return predicted
 
 
 def simulate(order, lengths):
@@ -88,18 +117,18 @@ def variants(paths, ledge=False):
                 yield f"{path}:{name}", text, digest
 
 
-def trace(path, obj, includes, minimum, watch):
+def trace(path, obj, includes, minimum, watch, model=-1):
     def win(p):
         return "Z:" + str(p.resolve()).replace("/", "\\")
 
-    cmd = ["gdb", "-nx", "-q", "-batch", "-ex", "set confirm off",
+    cmd = ["gdb", "-nx", "-q", "-batch", "-ex", "set confirm off", "-ex", "set python print-stack full",
            "-ex", "handle SIGSEGV nostop noprint pass", "-ex", "starti",
            "-ex", "source scripts/vc6_trace_gdb.py", "-ex", "continue",
            "-ex", "quit $_exitcode", "--args", "wibo", str(BIN / "CL.EXE"),
            *FLAGS, *("/I" + win(p) for p in includes), "/Fo" + win(obj), win(path)]
     proc = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, timeout=120,
-                          env=dict(os.environ, C2_MIN=str(minimum), C2_WATCH=str(watch)))
+                          env=dict(os.environ, C2_MIN=str(minimum), C2_WATCH=str(watch), C2_MODEL=str(model)))
     events = [json.loads(line[3:]) for line in proc.stdout.splitlines() if line.startswith("C2 ")]
     if (proc.returncode or not obj.exists() or "Python Exception" in proc.stdout
             or "Traceback" in proc.stdout or not events):
@@ -116,7 +145,9 @@ def main():
     parser.add_argument("--va", required=True, type=lambda s: int(s, 0))
     parser.add_argument("--top", type=int, default=1)
     parser.add_argument("--min-tuples", type=int, default=1)
-    parser.add_argument("--watch", type=int, default=-1, help="watch one tuple's prev instead of merges")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--watch", type=int, default=-1, help="watch one tuple's prev instead of merges")
+    modes.add_argument("--model-label", type=int, default=-1, help="capture and replay one label's first pass")
     parser.add_argument("--ledge", action="store_true", help="generate ledge dispatch and exit variants")
     parser.add_argument("--out", type=Path, required=True, help="new directory for ranked sources and traces")
     args = parser.parse_args()
@@ -144,15 +175,21 @@ def main():
             src.write_text(text)
             obj = Path(tmp) / f"traced{n}.obj"
             events = trace(src, obj, [*includes, ROOT / "include", ROOT / "src" / args.target],
-                           args.min_tuples, args.watch)
+                           args.min_tuples, args.watch, args.model_label)
             def body(path):
                 return tm.diff_func.parse_obj_functions(Path(path))[0][result.symbol]
             if body(obj) != body(result.obj_path):
                 raise RuntimeError(f"{name}: traced code differs from ranked object")
             log = src.with_suffix(".jsonl")
             log.write_text("".join(json.dumps(e) + "\n" for e in events))
-            checked = check_credits(events)
-            print(f"{name}: {result.masked_diffs} masked differences, {checked} credits checked, "
+            if args.model_label >= 0:
+                predicted = replay(events)
+                src.with_suffix(".model.json").write_text(json.dumps(predicted, indent=2) + "\n")
+                count = sum(e["event"] == "pair" for e in predicted)
+                summary = f"{count} pair{'s' if count != 1 else ''} replayed"
+            else:
+                summary = f"{check_credits(events)} credits checked"
+            print(f"{name}: {result.masked_diffs} masked differences, {summary}, "
                   f"{len(events)} events in {log}")
 
 

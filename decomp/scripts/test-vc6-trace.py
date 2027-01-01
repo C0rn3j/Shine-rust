@@ -3,6 +3,106 @@ import unittest
 from pathlib import Path
 
 import vc6_trace as trace
+from vc6_cross_jump import Sweep, Tuple, equal, operands_equal
+
+
+def jump(n, target=99):
+    return Tuple(n, 16, kind=17, target=target, length=5)
+
+
+class TupleTests(unittest.TestCase):
+    def test_operands(self):
+        a = [5, 0x1004, 33, -5, 0x81, 0x49, [1, 0x2004, 7], None]
+        b = [5, 0x5004, 33, -5, 1, 1, [1, 0x3004, 7], None]
+        self.assertTrue(operands_equal([a, [11, 0, 7]], [b]))
+        self.assertTrue(operands_equal([[10, 0, 3]], [[10, 0, 4]]))
+        self.assertFalse(operands_equal([[10, 0, 3]], []))
+        self.assertFalse(operands_equal([[0, 0]], [[0, 0]]))
+        self.assertFalse(operands_equal([[7, 0, 2, 1]], [[7, 0, 2, 2]]))
+        b[-2][-1] = 8
+        self.assertFalse(operands_equal([a], [b]))
+
+    def test_extended_operands(self):
+        one = (0x3fff << 64) | (1 << 63)
+        self.assertFalse(operands_equal([[9, 0, one]], [[9, 0, one+1]]))
+        self.assertTrue(operands_equal([[9, 0, 0]], [[9, 0, 1 << 79]]))
+
+    def test_tuple_kinds(self):
+        self.assertTrue(equal(Tuple(1, 1, typ=0x1004), Tuple(2, 1, typ=0x8004)))
+        self.assertFalse(equal(Tuple(1, 1, 14, cond=3), Tuple(2, 1, 14, cond=4)))
+        self.assertFalse(equal(jump(1, 7), jump(2, 8)))
+        self.assertTrue(equal(jump(1, 7), jump(2, 8), adjacent=True))
+        self.assertFalse(equal(Tuple(1, 1, 19), Tuple(2, 1, 19)))
+
+    def test_swap_restarts_with_new_anchor(self):
+        stream = [jump(0, 50), Tuple(1, 1, length=7), jump(2),
+                  Tuple(3, 3), Tuple(4, 1, length=7), jump(5),
+                  Tuple(6, 6), Tuple(7, 1, length=7), jump(8)]
+        sweep = Sweep(stream, [2, 5, 8])
+        events = sweep.run()
+        self.assertEqual([(e["candidate"], e["anchor"]) for e in events if e["event"] == "pair"],
+                         [(5, 2), (8, 5)])
+        self.assertEqual(sweep.order, [5, 8])
+        self.assertNotIn(1, sweep.chain)
+        self.assertEqual(sweep.chain[sweep.chain.index(stream[2].target)+1], 4)
+        self.assertEqual(events[-1]["score"], 12)
+
+    def test_internal_split_changes_next_suffix(self):
+        # The 12-byte match ends with an internal jump, then a short store.
+        # Keep the prefix and jump, redirect only the store. A later scan
+        # must now see the new target and its newly inserted label.
+        stream = [Tuple(0, 2), Tuple(1, 1, length=1), jump(2, 50),
+                  Tuple(3, 4, length=1), jump(4), Tuple(5, 3),
+                  Tuple(6, 1, length=1), jump(7, 50), Tuple(8, 4, length=1), jump(9)]
+        sweep = Sweep(stream, [9, 4])
+        events = sweep.run()
+        self.assertEqual(events[-1], dict(event="merge", removed=4, survivor=9,
+                                         start_after=2, target_after=7, credit=20))
+        self.assertNotIn(3, sweep.chain)
+        self.assertIn(1, sweep.chain)
+        self.assertEqual(sweep.nodes[4].target, sweep.chain[sweep.chain.index(8)-1])
+        self.assertEqual(sweep._suffix(4, 9)[2], [(4, 9)])
+
+    def test_changed_label_and_markers(self):
+        stream = [Tuple(0, 2), Tuple(1, 0x1ae, 26), Tuple(2, 0x1bc, 22),
+                  Tuple(3, 1, length=19), jump(4), Tuple(5, 3),
+                  Tuple(6, 0x1ae, 26), Tuple(7, 1, length=19), jump(8), jump(9, 1)]
+        sweep = Sweep(stream, [8, 4])
+        sweep.run()
+        self.assertEqual(sweep.nodes[9].target, 6)
+        self.assertIn(2, sweep.chain)
+        self.assertEqual(sweep.nodes[8].credit, 24)
+
+    def test_cutoff_and_order(self):
+        def replay(order):
+            stream = [Tuple(0, 2), Tuple(1, 1, length=20), jump(2),
+                      Tuple(3, 3), Tuple(4, 1, length=20), jump(5)]
+            return Sweep(stream, order).run()
+        self.assertEqual(replay([2, 5])[-1]["score"], 20)
+        self.assertEqual(replay([5, 2])[-1]["score"], 20)
+
+    def test_snapshot_replay_and_reorder(self):
+        stream = [Tuple(0, 2), Tuple(1, 1), jump(2), Tuple(3, 3), Tuple(4, 1), jump(5)]
+        events = [dict(event="snapshot", stream=[vars(t) for t in stream], order=[2, 5], label=99),
+                  dict(event="pair", candidate=5, anchor=2, credits=[0, 0]),
+                  dict(event="length", id=4, length=21),
+                  dict(event="merge", removed=5, survivor=2, start_after=3, target_after=0, credit=21)]
+        self.assertEqual(trace.replay(events)[-1]["survivor"], 2)
+        self.assertEqual(trace.replay(events, [5, 2])[-1]["survivor"], 5)
+        with self.assertRaises(ValueError):
+            trace.replay(events, [5, 5])
+        events[-1]["credit"] = 22
+        with self.assertRaisesRegex(ValueError, "model event"):
+            trace.replay(events)
+
+    def test_supplemental_lengths(self):
+        stream = [Tuple(0, 2), Tuple(1, 1), jump(2), Tuple(3, 3), Tuple(4, 1), jump(5)]
+        events = [dict(event="snapshot", stream=[vars(t) for t in stream], order=[2, 5], label=99)]
+        with self.assertRaisesRegex(ValueError, "missing encoded length"):
+            trace.replay(events, [5, 2])
+        self.assertEqual(trace.replay(events, [5, 2], lengths={1: 7})[-1]["score"], 12)
+        with self.assertRaisesRegex(ValueError, "already measured"):
+            trace.replay(events, [5, 2], lengths={2: 2})
 
 
 class TraceTests(unittest.TestCase):
