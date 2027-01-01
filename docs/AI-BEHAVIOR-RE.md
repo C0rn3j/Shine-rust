@@ -414,6 +414,14 @@ the first trigger slot. It checks for a safe neighbor common to the
 preceding and following nodes, then inserts the following node itself
 with a random environment index.
 
+[`SlimPolish_Think`](../decomp/src/ShineEng/ai_item_scoring.cpp)
+(`100c0a20`) requires both the waypoint's hurt bit and a `trigger_hurt`
+in slot zero with positive `touchDebounceTime`. A hurt trigger in a later
+slot can raise the graph cost without satisfying this check. The
+[item and objective scoring checks](../decomp/src/ShineEng/waypoint_hazards.h)
+also inspect slot zero. [Domination free walkers](../decomp/src/ShineEng/ideal_assault_callbacks.cpp)
+(`100995b0`) use a strict `> 1` threshold for that field.
+
 The [nearby-item callback](../decomp/src/ShineEng/ideal_enemy_prediction.cpp)
 (`0x100a57d0`) keeps up to 24 candidates from the distance-sorted chain.
 It skips invalid attachments, items more than 20 seconds from respawn

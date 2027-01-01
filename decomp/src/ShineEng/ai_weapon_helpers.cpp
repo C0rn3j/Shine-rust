@@ -12,7 +12,6 @@
 extern "C" {
 extern NetworkCvar g_cvar_sv_gravity, g_cvar_pl_maxspeed;
 __declspec(dllimport) int __cdecl rand();
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 double __cdecl fabs(double);
 double __cdecl sqrt(double);
 int __cdecl abs(int);
@@ -866,8 +865,8 @@ void AICallback_FindItem_event_entry(CIdealObject* obj, int eventId) {
                 CWaypointNode* node = item->currentWaypoint;
                 float p = visibility * 0.4;
                 p = -(1.0 - p);
-                if ((node->contents & WP_TRIGGER_HURT) && node->triggerCount > 0 && node->triggers[0]->className &&
-                    !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
+                if ((node->contents & WP_TRIGGER_HURT) && node->triggerCount > 0 &&
+                    IsHurtTriggerName(node->triggers[0]->className) &&
                     node->triggers[0]->touchDebounceTime > 10)
                     op->score = node->triggers[0]->touchDebounceTime * -800;
                 if (node->searchGeneration == g_nWaypoint_search_gen) {
@@ -1313,8 +1312,7 @@ void AICallback_FindItem_Think(CIdealObjective* obj, int eventId, int context) {
                     if (node) {
                         float weight = -(1.0 - scale * 0.4);
                         if ((node->contents & WP_TRIGGER_HURT) && node->triggerCount > 0 &&
-                            node->triggers[0]->className &&
-                            !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
+                            IsHurtTriggerName(node->triggers[0]->className) &&
                             node->triggers[0]->touchDebounceTime > 10) {
                             op->score = node->triggers[0]->touchDebounceTime * -800;
                         } else {

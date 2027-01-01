@@ -7,7 +7,6 @@
 
 extern "C" {
 extern NetworkCvar g_cvar_w_sonic_shot_size;
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 extern NetworkCvar g_cvar_pl_jump_speed;
 CItemDef* FindItemDefinitionByClassName(char*);
 void InitializeBotIdealDefaultStorage(CIdealCircumstance*);
@@ -15,8 +14,7 @@ void TryRecordEnemyEventPosition(float*, CIdealCircumstance*, float);
 void RecordEnemyOriginSample(float*, CIdealCircumstance*);
 
 static inline bool HasHurtTrigger(CWaypointNode* node) {
-    return node->triggerCount && node->triggers[0] && node->triggers[0]->className &&
-           !_stricmp(node->triggers[0]->className, "trigger_hurt");
+    return node->triggerCount && node->triggers[0] && IsHurtTriggerName(node->triggers[0]->className);
 }
 
 void AICallback_SlimPolish_Check(CIdealObject* obj, void*, CIdealObject* result) {

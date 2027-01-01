@@ -10,7 +10,6 @@ __declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);
 __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ...);
 __declspec(dllimport) int __cdecl atoi(const char*);
 __declspec(dllimport) double __cdecl atof(const char*);
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 double __cdecl fabs(double);
 double __cdecl sqrt(double);
 extern unsigned g_dwWaypointDebugDumpFlags;
@@ -71,7 +70,7 @@ void CWaypointNode::UpdateWaypointSpecialTypeMask() {
             if (trigger->entityType == ENT_JUMP_PAD) mask |= WP_JUMP_PAD;
             else if (trigger->entityType == ENT_TELEPORT) mask |= WP_TELEPORT;
             else if (trigger->entityType == ENT_DOOR_TRIGGER) mask |= WP_DOOR_TRIGGER;
-            else if (trigger->className && !_stricmp(trigger->className, "trigger_hurt")) mask |= WP_TRIGGER_HURT;
+            else if (IsHurtTriggerName(trigger->className)) mask |= WP_TRIGGER_HURT;
         }
     }
     contents = mask;

@@ -5,9 +5,9 @@
 #include "guard.h"
 #include "server_trace.h"
 #include "waypoint_targets.h"
+#include "waypoint_triggers.h"
 extern "C" {
 extern CEntity** g_ppServer_entities;
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 }
 
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
@@ -175,8 +175,8 @@ extern "C" float EvaluateBotDeviationStepCost(float* origin, float* step, CEntit
                 break;
             }
             if (sample->candidateCount <= 0) continue;
-            if (sample->candidates[0]->triggerCount && sample->candidates[0]->triggers[0]->className &&
-                !_stricmp(sample->candidates[0]->triggers[0]->className, "trigger_hurt")) {
+            if (sample->candidates[0]->triggerCount &&
+                IsHurtTriggerName(sample->candidates[0]->triggers[0]->className)) {
                 cost += 1;
                 continue;
             }

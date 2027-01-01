@@ -7,7 +7,7 @@
 #include "ai_weapon_helpers.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
-#include "waypoint_triggers.h"
+#include "waypoint_hazards.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -21,7 +21,6 @@ extern NetworkCvar g_cvar_w_sonic_shot_size, g_cvar_w_pistol_hspread, g_cvar_w_p
 extern NetworkCvar g_cvar_w_shotgun_hspread, g_cvar_w_shotgun_vspread;
 bool HasEntityActiveWeaponAmmo(CEntity*);
 int __cdecl abs(int);
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 unsigned __cdecl strlen(const char*);
 double __cdecl fabs(double);
 double __cdecl sqrt(double);
@@ -322,9 +321,7 @@ void AICallback_Mario_FindItem_Think(CIdealObjective* obj, void* event, CIdealPr
                     CWaypointNode* node = op->target->currentWaypoint;
                     if (node) {
                         weight = -(1.0 - scale * 0.4);
-                        if (node->triggerCount > 0 && (node->contents & WP_TRIGGER_HURT) && node->triggers[0] &&
-                            node->triggers[0]->className && !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
-                            node->triggers[0]->touchDebounceTime > 10) {
+                        if (IsHazardousWaypoint(node, 10)) {
                             op->score = node->triggers[0]->touchDebounceTime * -800;
                         } else {
                             float last = state->ReadFloat(3);
@@ -559,8 +556,7 @@ float ScoreBotItemGoalVariantA(int type, CEntity* owner, CIdealObject* obj, CEnt
     }
     bool hurt = false;
     CWaypointNode* node = item->currentWaypoint;
-    if (node && (node->contents & WP_TRIGGER_HURT) && node->triggerCount && node->triggers[0] &&
-        node->triggers[0]->className && !_stricmp(node->triggers[0]->className, "trigger_hurt")) {
+    if (node && HasFirstHurtTrigger(node)) {
         hurt = true;
         score -= item->currentWaypoint->triggers[0]->touchDebounceTime * 800;
     }
@@ -2040,8 +2036,7 @@ float ScoreBotItemGoalVariantB(int type, CEntity* owner, CIdealObject* obj, CEnt
     }
     bool hurt = false;
     CWaypointNode* node = item->currentWaypoint;
-    if (node && (node->contents & WP_TRIGGER_HURT) && node->triggerCount && node->triggers[0] &&
-        node->triggers[0]->className && !_stricmp(node->triggers[0]->className, "trigger_hurt")) {
+    if (node && HasFirstHurtTrigger(node)) {
         hurt = true;
         score -= item->currentWaypoint->triggers[0]->touchDebounceTime * 800;
     }

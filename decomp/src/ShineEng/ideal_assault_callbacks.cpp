@@ -10,7 +10,7 @@
 #include "server_services.h"
 #include "server_trace.h"
 #include "factories/server_objects.h"
-#include "waypoint_triggers.h"
+#include "waypoint_hazards.h"
 
 extern int g_nWaypoint_search_gen;
 
@@ -36,7 +36,6 @@ extern int g_nAiAssBaseDefenderCheckLine;
 extern int g_nAiAssBaseDefenderThinkLine;
 extern int g_nAiEeControlThinkLine;
 
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 unsigned GetEntityUsableWeaponsMask(CEntity*);
 extern CEntity** g_ppServer_entities;
 extern int g_nServer_max_clients;
@@ -3212,12 +3211,6 @@ void AICallback_CTF_Commander_Think(CIdealObjective* obj, int, CIdealObject* res
                                     counts[0], counts[1], counts[2], counts[3], counts[4]);
 }
 
-static inline bool HazardousPoint(CWaypointNode* node, float limit) {
-    return node->triggerCount > 0 && (node->contents & WP_TRIGGER_HURT) && node->triggers[0] &&
-           node->triggers[0]->className && !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
-           node->triggers[0]->touchDebounceTime > limit;
-}
-
 static inline bool CheckingDomPoint(CIdealObjective* main) {
     return main && !_stricmp(main->name, "DOM_OB_Check_Point");
 }
@@ -3282,7 +3275,7 @@ void AICallback_DOM_FREE_WALKER_Think(CIdealObjective* obj, void* event, CIdealP
                     CWaypointNode* node = point->currentWaypoint;
                     float weight = scale * 0.4;
                     weight = -(1.0 - weight);
-                    if (HazardousPoint(node, 1))
+                    if (IsHazardousWaypoint(node, 1))
                         op->score = node->triggers[0]->touchDebounceTime * -800;
                     op->score = 500;
                     if (owned < count) op->score = 1500;
@@ -3392,7 +3385,7 @@ void AICallback_DOM_ATTACK_ENEMY_POINTS_Think(CIdealObjective* obj, void* event,
                 CWaypointNode* node = point->currentWaypoint;
                 if (node) {
                     float weight = -(1.0 - scale * 0.4);
-                    if (HazardousPoint(node, 10))
+                    if (IsHazardousWaypoint(node, 10))
                         op->score = node->triggers[0]->touchDebounceTime * -800;
                     if (owned < count) op->score += 1000;
                     if (!op->target->teamNumber) op->score += 500;
@@ -3491,9 +3484,7 @@ void AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective* obj, void* event) {
                     CWaypointNode* node = point->currentWaypoint;
                     if (node) {
                         float weight = -(1.0 - scale * 0.4);
-                        if (node->triggerCount > 0 && (node->contents & WP_TRIGGER_HURT) && node->triggers[0] &&
-                            node->triggers[0]->className && !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
-                            node->triggers[0]->touchDebounceTime > 10)
+                        if (IsHazardousWaypoint(node, 10))
                             op->score -= node->triggers[0]->touchDebounceTime * 100;
                         op->score += 1000;
                         if (!op->target->teamNumber) op->score += 500;

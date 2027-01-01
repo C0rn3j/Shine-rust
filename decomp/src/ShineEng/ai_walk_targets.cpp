@@ -8,7 +8,6 @@ extern int g_nWaypoint_search_gen;
 
 extern "C" {
 __declspec(dllimport) int __cdecl rand();
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 double __cdecl sqrt(double);
 __declspec(dllimport) double __cdecl floor(double);
 }
@@ -76,8 +75,8 @@ extern "C" void AICallback_Walk_GetTargetsFild(CIdealObjective* obj) {
         float scores[4] = {-100000,-100000,-100000,-100000};
 #define node nodes[n]
         for (n = 0; n < count; ++n) {
-            if ((node->contents & WP_TRIGGER_HURT) && node->triggerCount && node->triggers[0]->className &&
-                !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
+            if ((node->contents & WP_TRIGGER_HURT) && node->triggerCount &&
+                IsHurtTriggerName(node->triggers[0]->className) &&
                 node->triggers[0]->touchDebounceTime > 0) node->landingScore -= 1000000;
             if (node->cluster == start) node->landingScore -= 1300;
             else if (distant) {

@@ -6,11 +6,11 @@
 #include "server_services.h"
 #include "server_trace.h"
 #include "ideal_path_controls.h"
+#include "waypoint_triggers.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_w_grenade_delay, g_cvar_sv_gravity;
 extern int g_eeControlLine, g_itemThinkLine;
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, unsigned);
 __declspec(dllimport) char* __cdecl _strupr(char*);
 __declspec(dllimport) char* __cdecl strstr(const char*, const char*);
@@ -1172,8 +1172,8 @@ extern "C" float ScoreGrenadeDeviationDirection(float* origin, float* step, CIde
                 break;
             }
             if (sample->candidateCount <= 0) continue;
-            if (sample->candidates[0]->triggerCount && sample->candidates[0]->triggers[0]->className &&
-                !_stricmp(sample->candidates[0]->triggers[0]->className, "trigger_hurt")) {
+            if (sample->candidates[0]->triggerCount &&
+                IsHurtTriggerName(sample->candidates[0]->triggers[0]->className)) {
                 cost += 1;
                 continue;
             }
@@ -1244,8 +1244,8 @@ extern "C" float ScoreRocketDeviationDirection(float* origin, float* step, CIdea
                 break;
             }
             if (sample->candidateCount <= 0) continue;
-            if (sample->candidates[0]->triggerCount && sample->candidates[0]->triggers[0]->className &&
-                !_stricmp(sample->candidates[0]->triggers[0]->className, "trigger_hurt")) {
+            if (sample->candidates[0]->triggerCount &&
+                IsHurtTriggerName(sample->candidates[0]->triggers[0]->className)) {
                 cost += 1;
                 continue;
             }

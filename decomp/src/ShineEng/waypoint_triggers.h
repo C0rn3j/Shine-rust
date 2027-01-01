@@ -13,4 +13,10 @@ enum EWaypointSpecialMask {
     WP_JUMP_PAD = 1, WP_TRIGGER_HURT = 2, WP_TELEPORT = 4, WP_DOOR_TRIGGER = 16
 };
 
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
+
+static inline bool IsHurtTriggerName(const char* name) {
+    return name && !_stricmp(name, "trigger_hurt");
+}
+
 #endif

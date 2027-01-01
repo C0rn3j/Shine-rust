@@ -2,7 +2,7 @@
 #include "entity_client.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
-#include "waypoint_triggers.h"
+#include "waypoint_hazards.h"
 
 void __cdecl AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
@@ -10,7 +10,6 @@ extern "C" {
 extern NetworkCvar g_cvar_w_sonic_shot_size;
 extern float g_hudZero[3];
 __declspec(dllimport) int __cdecl rand();
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 void __cdecl WriteIdealTraceLogFileFormatted(CIdealWorld*, const char*, ...);
 int __cdecl CountActiveBotWeaponFireActions(char*, CEntity*, CIdealObject*);
 double __cdecl fabs(double);
@@ -59,9 +58,7 @@ void AICallback_SlimPolish_Think(CIdealObject* obj) {
         world->actionButtons |= BotMovement::JumpButton;
         return;
     }
-    if ((bot->currentWaypoint->contents & WP_TRIGGER_HURT) && bot->currentWaypoint->triggerCount &&
-        bot->currentWaypoint->triggers[0] && bot->currentWaypoint->triggers[0]->className &&
-        !_stricmp(bot->currentWaypoint->triggers[0]->className, "trigger_hurt") &&
+    if (HasFirstHurtTrigger(bot->currentWaypoint) &&
         bot->currentWaypoint->triggers[0]->touchDebounceTime > 0) {
         world->AddIdealObjectUniqueEntry(bot->currentWaypoint);
         world->RefreshBotVisibleWaypoints();
@@ -69,8 +66,7 @@ void AICallback_SlimPolish_Think(CIdealObject* obj) {
         for (int i = 0; i < count; ++i) {
             CWaypointNode* node = world->visibleNodes[i];
             if (node->hops > 8) break;
-            if ((node->contents & WP_TRIGGER_HURT) && node->triggers[0]->className &&
-                !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
+            if ((node->contents & WP_TRIGGER_HURT) && IsHurtTriggerName(node->triggers[0]->className) &&
                 node->triggers[0]->touchDebounceTime > 0 &&
                 !world->AddIdealObjectUniqueEntry(bot->currentWaypoint)) break;
         }

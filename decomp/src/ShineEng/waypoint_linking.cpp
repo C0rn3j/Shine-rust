@@ -5,12 +5,12 @@
 #include "static_arrays.h"
 #include "waypoint_types.h"
 #include "waypoint_triggers.h"
+
 extern "C" {
 extern int g_nNum_server_entities;
 extern CEntity** g_ppServer_entities;
 extern ShineIntrusiveLink g_itemList;
 void __cdecl EngineFreeIfNonNull(void*);
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 double __cdecl fabs(double);
 void* __cdecl memcpy(void*, const void*, unsigned);
 }
@@ -59,7 +59,7 @@ void CReferenceMap::LinkSingleWaypointToNearbyEntities(int index) {
         if (i >= 4)
             break;
         CEntity* trigger = nodes[index]->triggers[i];
-        if (trigger && trigger->className && !_stricmp(trigger->className, "trigger_hurt") &&
+        if (trigger && IsHurtTriggerName(trigger->className) &&
             nodes[index]->triggers[i]->touchDebounceTime >= 100)
             return;
     }
@@ -232,7 +232,7 @@ void CReferenceMap::BuildWaypointClustersAndAdjacency(int first) {
                     bool skip = false;
                     for (i = 0; i < nodes[first]->triggerCount && i < 4; ++i) {
                         CEntity* trigger = nodes[first]->triggers[i];
-                        if (trigger && trigger->className && !_stricmp(trigger->className, "trigger_hurt") &&
+                        if (trigger && IsHurtTriggerName(trigger->className) &&
                             nodes[first]->triggers[i]->touchDebounceTime >= 100) {
                             skip = true;
                             break;
