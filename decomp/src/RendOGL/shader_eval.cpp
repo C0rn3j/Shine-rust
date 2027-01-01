@@ -809,7 +809,7 @@ void __cdecl RotateVertexTexcoords(float degrees, int texcoord_set) {
     float s = g_aWave_sin_table[idx & 0x3ff];
     float c = g_aWave_sin_table[(idx + 0x100) & 0x3ff];
     float hc = c * 0.5f;
-    float hs = s * 0.5f;
+    float hs = (float)(s * 0.5f);
     float tx = (0.5f - hc) + hs;
     float ty = (0.5f - hs) - hc;
     float* uv = (float*)((uchar*)g_pBatch_vertex_buffer + g_batch_uv_field_offset + texcoord_set * 8);

@@ -368,6 +368,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **An explicit float cast can change scheduling without a spill**
+  (SP4 `/O2 /G5`, `RotateVertexTexcoords`, `0x200440f0`). Changing
+  `float hs = s * 0.5f;` to `float hs = (float)(s * 0.5f);` moves
+  `fadd st,st(1)` ahead of `add eax,ecx; xor ecx,ecx` at `+0x72`.
+  The product stays on the x87 stack. Casting only the cosine product
+  leaves the original five differences; casting both products also
+  matches the 213-byte function.
+
 - **Check both sides of an x87 branch when the total length matches**
   (SP4 `/O2 /G5`, `ComputeBatchVertexFogFactors`, `0x20044410`).
   `f = k * len * (vd * 0.5f)` leaves an extra `fxch` on the outside

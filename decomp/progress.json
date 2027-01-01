@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "47cfa73a67a5c3014b2ba0a2c82f48fa65120c48",
+  "revision": "5a91ab4c5a47f4e616a28f44918cc903520a41ed",
   "targets": [
     {
       "name": "RendOGL",
@@ -7457,11 +7457,11 @@
               "end_va": "0x200441c5",
               "orig_bytes": 213,
               "comp_bytes": 213,
-              "raw_matched_bytes": 153,
-              "masked_matched_bytes": 208,
+              "raw_matched_bytes": 158,
+              "masked_matched_bytes": 213,
               "reloc_bytes": 56,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "StretchVertexTexcoords",
