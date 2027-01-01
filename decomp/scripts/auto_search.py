@@ -739,6 +739,15 @@ def _render_aim_descent(src: str, g: dict[str, str]) -> str:
         anchor = "static __forceinline float Normalize(float* v, bool flat"
         src = must_replace(src, anchor, helper + anchor)
         src = must_replace(src, "needed = Normalize(correction)", "needed = NormalizeHorizontal(correction)")
+    if g["missile"] == "point":
+        start = src.index("end[0] = owner->velocity[0];")
+        end = src.index("Normalize(view);", start)
+        indent = src[src.rindex("\n", 0, start) + 1:start]
+        flight = src[start:end].replace("correction", "point")
+        for i, name in enumerate(("vx", "vy")):
+            flight = must_replace(flight, f"end[{i}] =", f"float {name} =")
+            flight = must_replace(flight, f"end[{i}]", name)
+        src = src[:start] + "Vector3 point;\n" + indent + flight + src[end:]
     return src
 
 
@@ -750,7 +759,7 @@ PROFILES: dict[str, TargetProfile] = {
         description="Aim waypoint sub-index and horizontal descent normalization",
         axes=(Axis("loop", ("original", "separate")), Axis("scope", ("original", "view")),
               Axis("next", ("original", "offset")), Axis("descriptor", ("original", "index")),
-              Axis("correction", ("original", "xyz", "xy"))),
+              Axis("correction", ("original", "xyz", "xy")), Axis("missile", ("original", "point"))),
         render_fn=_render_aim_descent,
     ),
     "ideal_bot_aim_frame": TargetProfile(

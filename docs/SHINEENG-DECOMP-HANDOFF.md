@@ -275,6 +275,8 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 
     - **Descent search:** run the same command with `ideal_bot_aim_descent` (48/48 compiled). Staging the grounded waypoint sub-index and returning the horizontal normalization length through an inline `double` helper while keeping `needed` a `float` gives `StrDiff=123`, `+4 B`, `raw=11,443`. The helper return type is a codegen hypothesis. With `loop=separate` this becomes `+32 B`, `raw=11,467`, frame `0x124`; both `fabs` spills are present at `-0x38/-0xe0` versus release `-0x3c/-0xe0`, with no QWORD store for `needed`. All five axes set to their last choices give an exact-size control (`StrDiff=128`, `raw=11,256`, frame `0x120`). The extra four bytes of the first candidate cannot be counted against manifest padding.
 
+    - **Missile point:** extending `ideal_bot_aim_descent` with `missile=point` brings the exhaustive search to 96/96 compiled. Keep the preceding five-axis controls with `missile=original`. Using scalar `vx`, `vy` and a separate predicted point with `loop=separate`, `scope=original`, `next=offset`, `descriptor=index`, `correction=xyz` gives `StrDiff=111`, `-32 B`, `raw=11,359`, first difference `+0x33`. SP4 packs 139 objects into 35 slots, frame `0x124`; the two double spills move to `-0x38/-0xd0`. This improves the predicted point arithmetic; the earlier velocity update still spills its Y component.
+
 ### 3.2.1 `auto_search.py` Saturation Assessment
 
 Use `python3 scripts/auto_search.py --list` from `decomp/` to see the active profiles. Revisit source structure before repeating a search that has plateaued.
