@@ -116,6 +116,10 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
   an inline function taking two `float*` arguments changes the last component's
   `fld`/`fmul` operand order in `ClassifyWindingAgainstPlane` (v50 `00450fa0`,
   v51 `0046cd20`). Both bodies remain 153 bytes; check offsets `+0x2a..2d`.
+  In `ClipWindingInPlace` (v50 `00450c30`, v51 `0046c9b0`), staging
+  `dot = Dot(normal, w->p[i]); dot -= dist;` instead of subtracting in the
+  same expression reverses the Y product's `fld` and `fmul` operands at
+  `+0x45` without an intervening store. The 870-byte body otherwise matches.
 
 - **A local pointer before a virtual call can change register allocation in the catch block** (SP4 `/O2 /G5 /GX /Ob2 /EHsc-`, `src/RendOGL/portal_leading.cpp`, `0x2004b3a0`). Passing `(int)&groups[i]` directly versus assigning `group = &groups[i]` and passing `(int)group` produced two 661-byte bodies. The local reproduced both the scaled address calculation and the registers used to rethrow `char*` at `+0x22b`, eliminating 23 differing bytes.
 

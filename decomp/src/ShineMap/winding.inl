@@ -127,6 +127,63 @@ void AverageWindingPoints(MapWinding* w, float* center) {
     center[2] *= scale;
 }
 
+extern double fabs(double);
+#pragma intrinsic(fabs)
+#define Add(a,b,out) ((out)[0] = (a)[0] + (b)[0], \
+                      (out)[1] = (a)[1] + (b)[1], \
+                      (out)[2] = (a)[2] + (b)[2])
+#define Scale(a,s,out) ((out)[0] = (a)[0] * (s), \
+                        (out)[1] = (a)[1] * (s), \
+                        (out)[2] = (a)[2] * (s))
+
+MapWinding* CreateBasePlaneWinding(float* normal, float dist) {
+    float origin[3], right[3], up[3];
+    float largest = -32768;
+    int axis = -1;
+    for (int i = 0; i < 3; i++) {
+        float magnitude = fabs(normal[i]);
+        if (magnitude > largest) {
+            largest = magnitude;
+            axis = i;
+        }
+    }
+    if (axis == -1) AbortCompiler("BaseWindingForPlane: no axis found");
+    up[0] = g_vecOrigin[0];
+    up[1] = g_vecOrigin[1];
+    up[2] = g_vecOrigin[2];
+    switch (axis) {
+    case 0:
+    case 1: up[2] = 1; break;
+    case 2: up[0] = 1; break;
+    }
+    float d = -Dot(up, normal);
+    up[0] += d * normal[0];
+    up[1] += d * normal[1];
+    up[2] += d * normal[2];
+    float length = sqrt(Dot(up, up));
+    if (length == 0.0) {
+        up[0] = up[1] = up[2] = 0;
+    } else {
+        double scale = 1.0 / length;
+        Scale(up, scale, up);
+    }
+    Scale(normal, dist, origin);
+    Cross(up, normal, right);
+    Scale(up, 32768, up);
+    Scale(right, 32768, right);
+    MapWinding* w = AllocateWinding(4);
+    Subtract(origin, right, w->p[0]);
+    Add(w->p[0], up, w->p[0]);
+    Add(origin, right, w->p[1]);
+    Add(w->p[1], up, w->p[1]);
+    Add(origin, right, w->p[2]);
+    Subtract(w->p[2], up, w->p[2]);
+    Subtract(origin, right, w->p[3]);
+    Subtract(w->p[3], up, w->p[3]);
+    w->numpoints = 4;
+    return w;
+}
+
 MapWinding* CopyWinding(MapWinding* w) {
     MapWinding* copy = AllocateWinding(w->numpoints);
     memcpy(copy, w, sizeof(int) + w->numpoints * sizeof(float[3]));
@@ -142,6 +199,126 @@ MapWinding* ReverseWinding(MapWinding* w) {
     }
     copy->numpoints = w->numpoints;
     return copy;
+}
+
+enum { FRONT, BACK, ON };
+
+static __forceinline void AppendPoint(MapWinding* w, float* point) {
+    w->p[w->numpoints][0] = point[0];
+    w->p[w->numpoints][1] = point[1];
+    w->p[w->numpoints][2] = point[2];
+    w->numpoints++;
+}
+
+static inline void ClassifyPoints(MapWinding* w, float* normal, float dist, float epsilon,
+                                  float* distances, int* sides, int* counts, float& dot, int split) {
+    counts[0] = counts[1] = counts[2] = 0;
+    for (int i = 0; i < w->numpoints; i++) {
+        // The two routines load the Y product in opposite x87 operand orders.
+        if (split) {
+            dot = Dot(w->p[i], normal) - dist;
+        } else {
+            dot = Dot(normal, w->p[i]);
+            dot -= dist;
+        }
+        distances[i] = dot;
+        if (dot > epsilon) sides[i] = FRONT;
+        else if (dot < -epsilon) sides[i] = BACK;
+        else sides[i] = ON;
+        counts[sides[i]]++;
+    }
+    sides[i] = sides[0];
+    distances[i] = distances[0];
+}
+
+static __forceinline void IntersectEdge(float* a, float* b, float* normal, float dist,
+                                 float fraction, float* mid) {
+    for (int j = 0; j < 3; j++) {
+        if (normal[j] == 1) mid[j] = dist;
+        else if (normal[j] == -1) mid[j] = -dist;
+        else mid[j] = a[j] + fraction * (b[j] - a[j]);
+    }
+}
+
+void SplitWindingByPlane(MapWinding* w, float* normal, float dist, float epsilon,
+                         MapWinding** outFront, MapWinding** outBack) {
+    float distances[132];
+    int sides[132], counts[3];
+    static float dot;
+    float mid[3];
+    ClassifyPoints(w, normal, dist, epsilon, distances, sides, counts, dot, 1);
+    *outFront = *outBack = 0;
+    if (!counts[FRONT]) {
+        MapWinding* copy = AllocateWinding(w->numpoints);
+        memcpy(copy, w, sizeof(int) + w->numpoints * sizeof(float[3]));
+        *outBack = copy;
+        return;
+    }
+    if (!counts[BACK]) {
+        MapWinding* copy = AllocateWinding(w->numpoints);
+        memcpy(copy, w, sizeof(int) + w->numpoints * sizeof(float[3]));
+        *outFront = copy;
+        return;
+    }
+    int capacity = w->numpoints + 4;
+    MapWinding* front = *outFront = AllocateWinding(capacity);
+    MapWinding* back = *outBack = AllocateWinding(capacity);
+    for (int i = 0; i < w->numpoints; i++) {
+        float* a = w->p[i];
+        if (sides[i] == ON) {
+            AppendPoint(front, a);
+            AppendPoint(back, a);
+            continue;
+        }
+        if (sides[i] == FRONT) AppendPoint(front, a);
+        if (sides[i] == BACK) AppendPoint(back, a);
+        if (sides[i+1] == ON || sides[i+1] == sides[i]) continue;
+        float* b = w->p[(i+1) % w->numpoints];
+        dot = distances[i] / (distances[i] - distances[i+1]);
+        IntersectEdge(a, b, normal, dist, dot, mid);
+        AppendPoint(front, mid);
+        AppendPoint(back, mid);
+    }
+    if (front->numpoints > capacity || back->numpoints > capacity)
+        AbortCompiler("ClipWinding: points exceeded estimate");
+    if (front->numpoints > 128 || back->numpoints > 128)
+        AbortCompiler("ClipWinding: MAX_POINTS_ON_WINDING");
+}
+
+void ClipWindingInPlace(MapWinding** winding, float* normal, float dist, float epsilon) {
+    float distances[132];
+    int sides[132], counts[3];
+    static float dot;
+    float mid[3];
+    MapWinding* w = *winding;
+    ClassifyPoints(w, normal, dist, epsilon, distances, sides, counts, dot, 0);
+    if (!counts[FRONT]) {
+        FreeWinding(w);
+        *winding = 0;
+        return;
+    }
+    if (!counts[BACK]) return;
+    int capacity = w->numpoints + 4;
+    MapWinding* front = AllocateWinding(capacity);
+    for (int i = 0; i < w->numpoints; i++) {
+        float* a = w->p[i];
+        if (sides[i] == ON) {
+            AppendPoint(front, a);
+            continue;
+        }
+        if (sides[i] == FRONT) AppendPoint(front, a);
+        if (sides[i+1] == ON || sides[i+1] == sides[i]) continue;
+        float* b = w->p[(i+1) % w->numpoints];
+        dot = distances[i] / (distances[i] - distances[i+1]);
+        IntersectEdge(a, b, normal, dist, dot, mid);
+        AppendPoint(front, mid);
+    }
+    if (front->numpoints > capacity)
+        AbortCompiler("ClipWinding: points exceeded estimate");
+    if (front->numpoints > 128)
+        AbortCompiler("ClipWinding: MAX_POINTS_ON_WINDING");
+    FreeWinding(w);
+    *winding = front;
 }
 
 int ClassifyWindingAgainstPlane(MapWinding* w, float* normal, float dist) {

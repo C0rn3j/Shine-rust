@@ -126,6 +126,11 @@
           "end_va": "0x0045029d"
         },
         {
+          "name": "CreateBasePlaneWinding",
+          "va": "0x004502a0",
+          "end_va": "0x00450576"
+        },
+        {
           "name": "CopyWinding",
           "va": "0x00450580",
           "end_va": "0x00450617"
@@ -134,6 +139,16 @@
           "name": "ReverseWinding",
           "va": "0x00450620",
           "end_va": "0x004506db"
+        },
+        {
+          "name": "SplitWindingByPlane",
+          "va": "0x004506e0",
+          "end_va": "0x00450c30"
+        },
+        {
+          "name": "ClipWindingInPlace",
+          "va": "0x00450c30",
+          "end_va": "0x00450f96"
         },
         {
           "name": "ClassifyWindingAgainstPlane",

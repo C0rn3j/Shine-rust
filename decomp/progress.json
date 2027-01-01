@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "1632ed26e462d22cbb9723cdf226b473ea5d4985",
+  "revision": "4b78f27cb6a89e44df0ead4c8be47d7cd88a8d32",
   "targets": [
     {
       "name": "RendOGL",
@@ -96092,6 +96092,18 @@
               "status": "match"
             },
             {
+              "name": "CreateBasePlaneWinding",
+              "va": "0x004502a0",
+              "end_va": "0x00450576",
+              "orig_bytes": 726,
+              "comp_bytes": 726,
+              "raw_matched_bytes": 633,
+              "masked_matched_bytes": 726,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "CopyWinding",
               "va": "0x00450580",
               "end_va": "0x00450617",
@@ -96112,6 +96124,30 @@
               "raw_matched_bytes": 148,
               "masked_matched_bytes": 187,
               "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SplitWindingByPlane",
+              "va": "0x004506e0",
+              "end_va": "0x00450c30",
+              "orig_bytes": 1360,
+              "comp_bytes": 1360,
+              "raw_matched_bytes": 1170,
+              "masked_matched_bytes": 1360,
+              "reloc_bytes": 196,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClipWindingInPlace",
+              "va": "0x00450c30",
+              "end_va": "0x00450f96",
+              "orig_bytes": 870,
+              "comp_bytes": 870,
+              "raw_matched_bytes": 761,
+              "masked_matched_bytes": 870,
+              "reloc_bytes": 116,
               "exact": true,
               "status": "match"
             },
@@ -96950,6 +96986,18 @@
               "status": "match"
             },
             {
+              "name": "CreateBasePlaneWinding",
+              "va": "0x0046c020",
+              "end_va": "0x0046c2f6",
+              "orig_bytes": 726,
+              "comp_bytes": 726,
+              "raw_matched_bytes": 633,
+              "masked_matched_bytes": 726,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "CopyWinding",
               "va": "0x0046c300",
               "end_va": "0x0046c397",
@@ -96970,6 +97018,30 @@
               "raw_matched_bytes": 148,
               "masked_matched_bytes": 187,
               "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SplitWindingByPlane",
+              "va": "0x0046c460",
+              "end_va": "0x0046c9b0",
+              "orig_bytes": 1360,
+              "comp_bytes": 1360,
+              "raw_matched_bytes": 1170,
+              "masked_matched_bytes": 1360,
+              "reloc_bytes": 196,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClipWindingInPlace",
+              "va": "0x0046c9b0",
+              "end_va": "0x0046cd16",
+              "orig_bytes": 870,
+              "comp_bytes": 870,
+              "raw_matched_bytes": 761,
+              "masked_matched_bytes": 870,
+              "reloc_bytes": 116,
               "exact": true,
               "status": "match"
             },
