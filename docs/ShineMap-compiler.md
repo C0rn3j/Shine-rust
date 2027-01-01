@@ -1265,6 +1265,16 @@ BSP/VIS/LIGHT archive. Both clients reached 45 seconds; a 380×380 crop
 covering the block and wall matched pixel for pixel. This verifies the
 planar output path; no runtime layer blending was demonstrated.
 
+`FilterDrawSurfacesIntoTree` (v50 `0042acd0`, v51 `0042c310`) counts
+a surface in the emitted total only when it gains a leaf reference.
+Both versions subdivide patches with parameters 8 and 32. v50 tests the
+resulting vertices. v51 `FilterPatchIntoLeaves` (`0042b2b0`) first clips
+both triangles of each grid cell into the BSP, then tests the vertices.
+v50 links effects at their origin. v51 calls virtual slot `+0x14` when
+a custom filter is present. Otherwise `FilterMeshIntoLeaves` (`0042ae00`)
+samples the translated bounds in 16-unit steps starting at the minimum,
+or tests just the origin when both bounds are within 0.001 of zero.
+
 v51 Tree client effects generate recursive branch positions for linking
 the effect to BSP leaves. Four Wine comparisons, including two maps with
 315 trees, matched every decoded entry. The generated branch positions

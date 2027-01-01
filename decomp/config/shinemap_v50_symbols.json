@@ -710,6 +710,24 @@
           "end_va": "0x00429c25"
         },
         {
+          "name": "FilterDrawSurfacesIntoTree",
+          "va": "0x0042acd0",
+          "end_va": "0x0042b048"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/leaves.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
           "name": "AddSurfacePointToLeaves",
           "va": "0x00429e80",
           "end_va": "0x00429f50"

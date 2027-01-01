@@ -715,6 +715,34 @@
           "end_va": "0x0042ac45"
         },
         {
+          "name": "FilterMeshIntoLeaves",
+          "va": "0x0042ae00",
+          "end_va": "0x0042af83"
+        },
+        {
+          "name": "FilterPatchIntoLeaves",
+          "va": "0x0042b2b0",
+          "end_va": "0x0042b565"
+        },
+        {
+          "name": "FilterDrawSurfacesIntoTree",
+          "va": "0x0042c310",
+          "end_va": "0x0042c661"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/leaves.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
           "name": "AddSurfacePointToLeaves",
           "va": "0x0042b030",
           "end_va": "0x0042b100"

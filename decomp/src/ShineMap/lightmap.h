@@ -33,9 +33,34 @@ struct MapEffector {
 #endif
 };
 
+struct MapDrawSurface;
+#ifdef SHINEMAP_V51
+struct SurfaceFilter {
+    virtual void Slot0() = 0;
+    virtual void Slot1() = 0;
+    virtual void Slot2() = 0;
+    virtual void Slot3() = 0;
+    virtual void Slot4() = 0;
+    virtual int Filter(MapDrawSurface*, BspBuildTree*) = 0;
+};
+#endif
+
 struct MapSurfaceSettings {
-    unsigned char field00[0x2138];
+#ifdef SHINEMAP_V51
+    unsigned char field00[0x2054];
+    int flare;
+    unsigned char field2058[0xc8];
+    SurfaceFilter* filter;
+    unsigned char field2124[0x14];
+#else
+    unsigned char field00[0x2050];
+    int flare;
+    unsigned char field2054[0xe4];
+#endif
     int sampleSize;
+#ifdef SHINEMAP_V51
+    float mins[3], maxs[3];
+#endif
 };
 
 struct MapDrawSurface {
@@ -54,7 +79,7 @@ struct MapDrawSurface {
     float normal[3];
     int uvNormalized;
     int patch, patchWidth, patchHeight;
-    int isMesh, field80, field84;
+    int isMesh, isEffect, field84;
 };
 
 typedef char _check_MapDrawVertex_size[sizeof(MapDrawVertex) == 44 ? 1 : -1];

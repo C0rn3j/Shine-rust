@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "08cb0a99396fa41a744eaf13e480843096cec114",
+  "revision": "c18ab5088dc24e56ea95c6ba79a1f0a55f11cf1d",
   "targets": [
     {
       "name": "RendOGL",
@@ -97597,6 +97597,31 @@
               "status": "match"
             },
             {
+              "name": "FilterDrawSurfacesIntoTree",
+              "va": "0x0042acd0",
+              "end_va": "0x0042b048",
+              "orig_bytes": 888,
+              "comp_bytes": 888,
+              "raw_matched_bytes": 719,
+              "masked_matched_bytes": 888,
+              "reloc_bytes": 204,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/leaves.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
               "name": "AddSurfacePointToLeaves",
               "va": "0x00429e80",
               "end_va": "0x00429f50",
@@ -99242,6 +99267,55 @@
               "exact": true,
               "status": "match"
             },
+            {
+              "name": "FilterMeshIntoLeaves",
+              "va": "0x0042ae00",
+              "end_va": "0x0042af83",
+              "orig_bytes": 387,
+              "comp_bytes": 387,
+              "raw_matched_bytes": 360,
+              "masked_matched_bytes": 387,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FilterPatchIntoLeaves",
+              "va": "0x0042b2b0",
+              "end_va": "0x0042b565",
+              "orig_bytes": 693,
+              "comp_bytes": 693,
+              "raw_matched_bytes": 667,
+              "masked_matched_bytes": 693,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FilterDrawSurfacesIntoTree",
+              "va": "0x0042c310",
+              "end_va": "0x0042c661",
+              "orig_bytes": 849,
+              "comp_bytes": 849,
+              "raw_matched_bytes": 684,
+              "masked_matched_bytes": 849,
+              "reloc_bytes": 200,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/leaves.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
             {
               "name": "AddSurfacePointToLeaves",
               "va": "0x0042b030",

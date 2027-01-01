@@ -2,7 +2,7 @@
 
 extern "C" {
 extern void AbortCompiler(const char*, ...);
-extern int g_nMapDrawSurfaces, g_nSlvSurfaces;
+extern int g_nMapDrawSurfaces;
 extern MapDrawSurface g_aMapDrawSurfaces[];
 extern MapWinding* AllocateWinding(int);
 extern void FreeWinding(MapWinding*);
@@ -82,88 +82,169 @@ MapWinding* ExtractDrawSurfaceWinding(MapDrawSurface* surface) {
     return w;
 }
 
-static inline void LinkSurface(BspBuildNode* node) {
-    BspSurfaceRef* ref = (BspSurfaceRef*)AllocateCompilerMemory(sizeof(BspSurfaceRef));
-    ref->index = g_nSlvSurfaces;
-    ref->next = node->pSurfaceList;
-    node->pSurfaceList = ref;
-}
+extern int AddSurfacePointToLeaves(float*, MapDrawSurface*, BspBuildNode*);
+extern int AddSurfaceWindingToLeaves(MapWinding*, BspSplitFace::Side*, MapDrawSurface*, BspBuildNode*);
+#ifdef SHINEMAP_V51
+extern int SplitWindingToLeaves(float*, MapDrawSurface*, BspBuildNode*);
+extern int FilterPatchWindingIntoLeaves(MapWinding*, MapDrawSurface*, BspBuildNode*);
+#endif
 
-static inline int LinkUniqueSurface(BspBuildNode* node) {
-    if (node->nOpaque) return 0;
-    for (BspSurfaceRef* ref = node->pSurfaceList; ref; ref = ref->next)
-        if (ref->index == g_nSlvSurfaces) return 0;
-    LinkSurface(node);
+extern void EmitTriangleMeshSurface(MapDrawSurface*);
+extern void EmitPatchSurface(MapDrawSurface*);
+extern void EmitEffectSurface(MapDrawSurface*);
+extern void EmitAreaPortalSurface(MapDrawSurface*);
+extern void EmitFaceSurface(MapDrawSurface*);
+extern void PrintCompilerWarning(const char*, ...);
+extern int g_nStripFaces, g_nFanFaces, g_nSlvVertexes, g_nSlvIndexes;
+
+#ifdef SHINEMAP_V51
+extern BakeMesh* SubdivideBakeMesh(BakeMesh, float, float);
+extern void FreeBakeMesh(BakeMesh*);
+extern double fabs(double);
+#pragma intrinsic(fabs)
+
+static inline int IsZeroVector(float* v) {
+    for (int i = 0; i < 3; i++)
+        if (fabs(g_vecOrigin[i] - v[i]) > 0.001) return 0;
     return 1;
 }
 
-// v50 0x00429e80, v51 0x0042b030
-int AddSurfacePointToLeaves(float* point, MapDrawSurface* surface, BspBuildNode* node) {
-    if (node->nPlaneIndex != -1) {
-        // VC6 keeps the first comparison in extended precision here.
-        int count = 0;
-        MapPlane* plane = &g_aMapPlanes[node->nPlaneIndex];
-        float d = plane->aNormal[0]*point[0] + plane->aNormal[1]*point[1] +
-                  plane->aNormal[2]*point[2] - plane->flDistance;
-        if (d >= -0.1) count += AddSurfacePointToLeaves(point, surface, node->pFront);
-        if (d <= 0.1) count += AddSurfacePointToLeaves(point, surface, node->pBack);
-        return count;
+// v51 0x0042ae00
+int FilterMeshIntoLeaves(MapDrawSurface* surface, BspBuildTree* tree) {
+    float mins[3], maxs[3], point[3];
+    mins[0] = surface->settings->mins[0];
+    mins[1] = surface->settings->mins[1];
+    mins[2] = surface->settings->mins[2];
+    maxs[0] = surface->settings->maxs[0];
+    maxs[1] = surface->settings->maxs[1];
+    maxs[2] = surface->settings->maxs[2];
+    if (IsZeroVector(mins) && IsZeroVector(maxs))
+        return AddSurfacePointToLeaves(surface->vectors[0], surface, tree->pRoot);
+    int refs = 0;
+    for (float x = mins[0]; x <= maxs[0]; x += 16) {
+        for (float y = mins[1]; y <= maxs[1]; y += 16) {
+            for (float z = mins[2]; z <= maxs[2]; z += 16) {
+                point[0] = surface->vectors[0][0] + x;
+                point[1] = surface->vectors[0][1] + y;
+                point[2] = surface->vectors[0][2] + z;
+                refs += AddSurfacePointToLeaves(point, surface, tree->pRoot);
+            }
+        }
     }
-    return LinkUniqueSurface(node);
+    return refs;
 }
 
-#ifdef SHINEMAP_V51
-// v51 0x0042b100: despite the inventory name the input is a single point.
-int SplitWindingToLeaves(float* point, MapDrawSurface* surface, BspBuildNode* node) {
-    if (node->nPlaneIndex != -1) {
-        MapPlane* plane = &g_aMapPlanes[node->nPlaneIndex];
-        float d = plane->aNormal[0]*point[0] + plane->aNormal[1]*point[1] +
-                  plane->aNormal[2]*point[2] - plane->flDistance;
-        // Initializing count after d makes VC6 reload the rounded float.
-        int count = 0;
-        if (d >= -0.1) count += SplitWindingToLeaves(point, surface, node->pFront);
-        if (d <= 0.1) count += SplitWindingToLeaves(point, surface, node->pBack);
-        return count;
-    }
-    return LinkUniqueSurface(node);
-}
+#define PATCH_POINT(n, col, row) do { \
+    w->p[n][0] = mesh->vertices[(row)*mesh->width + (col)].position[0]; \
+    w->p[n][1] = mesh->vertices[(row)*mesh->width + (col)].position[1]; \
+    w->p[n][2] = mesh->vertices[(row)*mesh->width + (col)].position[2]; \
+} while (0)
 
-// v51 0x0042b1e0
-int FilterPatchWindingIntoLeaves(MapWinding* w, MapDrawSurface* surface, BspBuildNode* node) {
-    if (node->nPlaneIndex != -1) {
-        MapPlane* plane = &g_aMapPlanes[node->nPlaneIndex];
-        MapWinding *front, *back;
-        SplitWindingByPlane(w, plane->aNormal, plane->flDistance, 0.1f, &front, &back);
-        int count = 0;
-        if (front) count += FilterPatchWindingIntoLeaves(front, surface, node->pFront);
-        if (back) count += FilterPatchWindingIntoLeaves(back, surface, node->pBack);
-        FreeWinding(w);
-        return count;
+// v51 0x0042b2b0
+int FilterPatchIntoLeaves(MapDrawSurface* surface, BspBuildTree* tree) {
+    BakeMesh patch = { surface->patchWidth, surface->patchHeight, surface->vertices };
+    BakeMesh* mesh = SubdivideBakeMesh(patch, 8, 32);
+    int refs = 0;
+    for (int x = 0; x < mesh->width - 1; x++) {
+        for (int y = 0; y < mesh->height - 1; y++) {
+            MapWinding* w = AllocateWinding(3);
+            PATCH_POINT(0, x, y);
+            PATCH_POINT(1, x+1, y);
+            PATCH_POINT(2, x, y+1);
+            w->numpoints = 3;
+            refs += FilterPatchWindingIntoLeaves(w, surface, tree->pRoot);
+            w = AllocateWinding(3);
+            PATCH_POINT(0, x+1, y);
+            PATCH_POINT(1, x+1, y+1);
+            PATCH_POINT(2, x, y+1);
+            w->numpoints = 3;
+            refs += FilterPatchWindingIntoLeaves(w, surface, tree->pRoot);
+        }
     }
-    return LinkUniqueSurface(node);
+    for (int i = 0; i < mesh->width * mesh->height; i++)
+        refs += SplitWindingToLeaves(mesh->vertices[i].position, surface, tree->pRoot);
+    FreeBakeMesh(mesh);
+    return refs;
+}
+#undef PATCH_POINT
+#else
+extern BakeMesh SubdivideBakeMesh(BakeMesh, float, float);
+static inline int FilterPatchIntoLeaves(MapDrawSurface* surface, BspBuildTree* tree) {
+    BakeMesh patch = { surface->patchWidth, surface->patchHeight, surface->vertices };
+    BakeMesh mesh = SubdivideBakeMesh(patch, 8, 32);
+    int refs = 0;
+    for (int i = 0; i < mesh.width * mesh.height; i++)
+        refs += AddSurfacePointToLeaves(mesh.vertices[i].position, surface, tree->pRoot);
+    return refs;
 }
 #endif
 
-// v50 0x0042a100, v51 0x0042b720
-int AddSurfaceWindingToLeaves(MapWinding* w, BspSplitFace::Side* side,
-                              MapDrawSurface* surface, BspBuildNode* node) {
-    if (!w) return 0;
-    if (node->nPlaneIndex != -1) {
-        if (node->nPlaneIndex == side->nPlaneIndex)
-            return AddSurfaceWindingToLeaves(w, side, surface, node->pFront);
-        if ((node->nPlaneIndex ^ 1) == side->nPlaneIndex)
-            return AddSurfaceWindingToLeaves(w, side, surface, node->pBack);
-        MapPlane* plane = &g_aMapPlanes[node->nPlaneIndex];
-        MapWinding *front, *back;
-        SplitWindingByPlane(w, plane->aNormal, plane->flDistance, 0.1f, &front, &back);
-        int count = AddSurfaceWindingToLeaves(front, side, surface, node->pFront);
-        count += AddSurfaceWindingToLeaves(back, side, surface, node->pBack);
-        FreeWinding(w);
-        return count;
-    }
-    if (node->nOpaque) return 0;
-    LinkSurface(node);
-    FreeWinding(w);
-    return 1;
+static inline int FilterModel(MapDrawSurface* surface, BspBuildTree* tree) {
+    int refs = 0;
+    for (int j = 0; j < surface->vertexCount; j++)
+        refs += AddSurfacePointToLeaves(surface->vertices[j].position, surface, tree->pRoot);
+    return refs;
 }
+
+// v50 0x0042acd0, v51 0x0042c310
+void FilterDrawSurfacesIntoTree(MapObject* object, BspBuildTree* tree) {
+    int total, patches, patchRefs, faces, faceRefs, models, modelRefs, effects, effectRefs;
+    PrintVerboseMessage("----- FilterDrawsurfsIntoTree -----\n");
+    total = patches = models = faces = effects = 0;
+    patchRefs = modelRefs = faceRefs = effectRefs = 0;
+    for (int i = object->nFirstDrawSurface; i < g_nMapDrawSurfaces; i++) {
+        MapDrawSurface* surface = &g_aMapDrawSurfaces[i];
+        if (!surface->vertexCount && !surface->isEffect) continue;
+        if (surface->settings->flare && (surface->patch || surface->isMesh))
+            PrintCompilerWarning("WARNING: surface at (%i %i %i) has Flare but isn't Polygon\n",
+                                 (int)surface->vectors[0][0], (int)surface->vectors[0][1],
+                                 (int)surface->vectors[0][2]);
+        int refs;
+        if (surface->isMesh) {
+            models++;
+            refs = FilterModel(surface, tree);
+            EmitTriangleMeshSurface(surface);
+            modelRefs += refs;
+        } else if (surface->patch) {
+            patches++;
+            refs = FilterPatchIntoLeaves(surface, tree);
+            EmitPatchSurface(surface);
+            patchRefs += refs;
+        } else if (surface->isEffect) {
+            effects++;
+#ifdef SHINEMAP_V51
+            if (surface->settings->filter)
+                refs = surface->settings->filter->Filter(surface, tree);
+            else
+                refs = FilterMeshIntoLeaves(surface, tree);
+#else
+            refs = AddSurfacePointToLeaves(surface->vectors[0], surface, tree->pRoot);
+#endif
+            EmitEffectSurface(surface);
+            effectRefs += refs;
+        } else {
+            faces++;
+            MapWinding* w = ExtractDrawSurfaceWinding(surface);
+            refs = AddSurfaceWindingToLeaves(w, surface->side, surface, tree->pRoot);
+            faceRefs += refs;
+            if (surface->settings->flare) EmitAreaPortalSurface(surface);
+            EmitFaceSurface(surface);
+        }
+        if (refs > 0) total++;
+    }
+    PrintVerboseMessage("%5i total emitted drawsurfs\n", total);
+    PrintVerboseMessage("%5i emitted patch drawsurfs\n", patches);
+    PrintVerboseMessage("%5i patch references\n", patchRefs);
+    PrintVerboseMessage("%5i emitted face drawsurfs\n", faces);
+    PrintVerboseMessage("%5i face references\n", faceRefs);
+    PrintVerboseMessage("%5i emitted model drawsurfs\n", models);
+    PrintVerboseMessage("%5i models references\n", modelRefs);
+    PrintVerboseMessage("%5i emitted effects drawsurfs\n", effects);
+    PrintVerboseMessage("%5i effects references\n", effectRefs);
+    PrintVerboseMessage("%5i strip faces\n", g_nStripFaces);
+    PrintVerboseMessage("%5i fan faces\n", g_nFanFaces);
+    PrintVerboseMessage("%7i total vertexes\n", g_nSlvVertexes);
+    PrintVerboseMessage("%7i total indexes\n", g_nSlvIndexes);
+}
+
 }
