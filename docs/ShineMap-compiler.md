@@ -2441,6 +2441,15 @@ copies the page from 24 to 44. Fields with placeholder names remain open.
 and plane for the reverse direction. Internal portal and cluster bitsets
 round up to multiples of 64 bits. Keep their index spaces separate.
 
+The VIS winding stores its point count at offset 4 in v50 and offset 0
+in v51. The plane and bounding sphere helpers use the same geometry in
+both builds. Directed portals grow from 60 to 76 bytes in v51, where
+`00439f70` skips removed portals during the candidate flood.
+`0043b260` maps directed portal bits to destination clusters, follows
+each cluster's merged-parent chain and sets the child's bit when the
+root is visible. `0043bfd0` returns **1 to reject** a merge if either
+winding has a point more than 0.2 units in front of the opposite plane.
+
 * `004362d0` computes facing bits and floods reachable candidates.
   `00436610` sorts by increasing candidate count unless `-nosort`.
   `-fast` uses reachable bits as final visibility.

@@ -1,4 +1,5 @@
-#include "../ShineMap/lightmap.h"
+#include "../ShineMap/slv_surface.h"
+#include "../ShineMap/visibility.h"
 
 struct SlvPlane { float normal[3], distance; int type; };
 struct SlvBrush { int firstSide, sideCount; unsigned int contents; };
@@ -35,6 +36,8 @@ extern SlvModel g_aSlvModels[];
 extern int g_aSlvLeafFaces[], g_aSlvLeafBrushes[];
 extern int g_nCurrentObject;
 extern MapObject g_aMapObjects[];
+extern SlvDiskSurface g_aSlvSurfaces[];
+extern int g_nSlvLightingBytes;
 
 void InitializeBspOutputCounters() {
     g_nSlvModels = 0;
@@ -190,10 +193,36 @@ void FinishSlvModelRecord(BspBuildNode* root) {
     g_nSlvModels++;
 }
 
+void CountLightmapPages() {
+    PrintVerboseMessage("----- CountLightmaps -----\n");
+    int pages = 0;
+    for (int i = 0; i < g_nSlvSurfaces; i++)
+        if (g_aSlvSurfaces[i].page > pages) pages = g_aSlvSurfaces[i].page;
+    pages++;
+    g_nSlvLightingBytes = pages * 128 * 128 * 3;
+    if (g_nSlvLightingBytes > 0x1000000) AbortCompiler("MAX_MAP_LIGHTING");
+    PrintVerboseMessage("%5i drawSurfaces\n", g_nSlvSurfaces);
+    PrintVerboseMessage("%5i lightmaps\n", pages);
+}
+
 int CountSetBits(const unsigned char* data, int bitCount) {
     int count = 0;
     for (int i = 0; i < bitCount; i++)
         if (data[i >> 3] & (1 << (i & 7))) count++;
     return count;
+}
+
+int CompressVisibilityRow(unsigned char* row, unsigned char* output) {
+    int bytes = (g_pVisibilityHeader->clusterCount + 7) >> 3;
+    unsigned char* dst = output;
+    for (int i = 0; i < bytes; i++) {
+        *dst++ = row[i];
+        if (row[i]) continue;
+        int run = 1;
+        for (i++; i < bytes && !row[i] && run != 255; i++) run++;
+        *dst++ = run;
+        i--;
+    }
+    return dst - output;
 }
 }

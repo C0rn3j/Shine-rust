@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "83133e693f2cccc797bd3819c6642b81e4223851",
+  "revision": "e635c3a39713b00cedab112f54d78659d6ef6550",
   "targets": [
     {
       "name": "RendOGL",
@@ -105828,6 +105828,103 @@
               "reloc_bytes": 0,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "CountLightmapPages",
+              "va": "0x004377e0",
+              "end_va": "0x00437855",
+              "orig_bytes": 117,
+              "comp_bytes": 117,
+              "raw_matched_bytes": 77,
+              "masked_matched_bytes": 117,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CompressVisibilityRow",
+              "va": "0x0044bc80",
+              "end_va": "0x0044bcde",
+              "orig_bytes": 94,
+              "comp_bytes": 94,
+              "raw_matched_bytes": 91,
+              "masked_matched_bytes": 94,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/visibility.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "FloodPortalCandidates",
+              "va": "0x00436220",
+              "end_va": "0x004362c8",
+              "orig_bytes": 168,
+              "comp_bytes": 168,
+              "raw_matched_bytes": 157,
+              "masked_matched_bytes": 168,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputePortalPlane",
+              "va": "0x00436520",
+              "end_va": "0x00436604",
+              "orig_bytes": 228,
+              "comp_bytes": 228,
+              "raw_matched_bytes": 222,
+              "masked_matched_bytes": 228,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComparePortalCandidateCounts",
+              "va": "0x00436610",
+              "end_va": "0x00436638",
+              "orig_bytes": 40,
+              "comp_bytes": 40,
+              "raw_matched_bytes": 40,
+              "masked_matched_bytes": 40,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputePortalBoundingSphere",
+              "va": "0x00436890",
+              "end_va": "0x00436987",
+              "orig_bytes": 247,
+              "comp_bytes": 247,
+              "raw_matched_bytes": 232,
+              "masked_matched_bytes": 247,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildClusterHearability",
+              "va": "0x00436ee0",
+              "end_va": "0x004370cd",
+              "orig_bytes": 493,
+              "comp_bytes": 493,
+              "raw_matched_bytes": 396,
+              "masked_matched_bytes": 493,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
             }
           ]
         }
@@ -107654,6 +107751,115 @@
               "raw_matched_bytes": 60,
               "masked_matched_bytes": 60,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CountLightmapPages",
+              "va": "0x00441ee0",
+              "end_va": "0x00441f58",
+              "orig_bytes": 120,
+              "comp_bytes": 120,
+              "raw_matched_bytes": 80,
+              "masked_matched_bytes": 120,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CompressVisibilityRow",
+              "va": "0x00466ea0",
+              "end_va": "0x00466efe",
+              "orig_bytes": 94,
+              "comp_bytes": 94,
+              "raw_matched_bytes": 91,
+              "masked_matched_bytes": 94,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/visibility.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "FloodPortalCandidates",
+              "va": "0x00439f70",
+              "end_va": "0x0043a024",
+              "orig_bytes": 180,
+              "comp_bytes": 180,
+              "raw_matched_bytes": 168,
+              "masked_matched_bytes": 180,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputePortalPlane",
+              "va": "0x0043b140",
+              "end_va": "0x0043b224",
+              "orig_bytes": 228,
+              "comp_bytes": 228,
+              "raw_matched_bytes": 222,
+              "masked_matched_bytes": 228,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CountClusterVisibilityBits",
+              "va": "0x0043b260",
+              "end_va": "0x0043b341",
+              "orig_bytes": 225,
+              "comp_bytes": 225,
+              "raw_matched_bytes": 193,
+              "masked_matched_bytes": 225,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputePortalBoundingSphere",
+              "va": "0x0043b580",
+              "end_va": "0x0043b676",
+              "orig_bytes": 246,
+              "comp_bytes": 246,
+              "raw_matched_bytes": 231,
+              "masked_matched_bytes": 246,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CanMergeVisLeaves",
+              "va": "0x0043bfd0",
+              "end_va": "0x0043c068",
+              "orig_bytes": 152,
+              "comp_bytes": 152,
+              "raw_matched_bytes": 146,
+              "masked_matched_bytes": 152,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildClusterHearability",
+              "va": "0x0043cb50",
+              "end_va": "0x0043cd3d",
+              "orig_bytes": 493,
+              "comp_bytes": 493,
+              "raw_matched_bytes": 396,
+              "masked_matched_bytes": 493,
+              "reloc_bytes": 108,
               "exact": true,
               "status": "match"
             }

@@ -899,6 +899,59 @@
           "name": "CountSetBits",
           "va": "0x004391a0",
           "end_va": "0x004391dc"
+        },
+        {
+          "name": "CountLightmapPages",
+          "va": "0x00441ee0",
+          "end_va": "0x00441f58"
+        },
+        {
+          "name": "CompressVisibilityRow",
+          "va": "0x00466ea0",
+          "end_va": "0x00466efe"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/visibility.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "FloodPortalCandidates",
+          "va": "0x00439f70",
+          "end_va": "0x0043a024"
+        },
+        {
+          "name": "ComputePortalPlane",
+          "va": "0x0043b140",
+          "end_va": "0x0043b224"
+        },
+        {
+          "name": "CountClusterVisibilityBits",
+          "va": "0x0043b260",
+          "end_va": "0x0043b341"
+        },
+        {
+          "name": "ComputePortalBoundingSphere",
+          "va": "0x0043b580",
+          "end_va": "0x0043b676"
+        },
+        {
+          "name": "CanMergeVisLeaves",
+          "va": "0x0043bfd0",
+          "end_va": "0x0043c068"
+        },
+        {
+          "name": "BuildClusterHearability",
+          "va": "0x0043cb50",
+          "end_va": "0x0043cd3d"
         }
       ]
     }
