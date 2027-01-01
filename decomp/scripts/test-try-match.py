@@ -672,6 +672,33 @@ class TryMatchTests(unittest.TestCase):
                     for start, end in ((0x29e3, 0x29eb), (0x29fa, 0x2a0e)):
                         self.assertEqual(code[start+shift:end+shift], release[start:end])
 
+    def test_aim_limits(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_limits"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        variants = [("default", profile.render_fn(base, profile.default_genome()))]
+        variants.extend((key, profile.render_fn(base, dict(profile.default_genome(), vertical="cast", compare=key)))
+                        for key in ("range", "needed"))
+        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+        release = try_match.load_target_bytes(target)
+        with tempfile.TemporaryDirectory(prefix="test-aim-limits-") as td:
+            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
+            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
+                              for r in results},
+                             {"default": (None, 0, 14, 8985, 0x39), "range": (None, 0, 14, 9366, 0x39),
+                              "needed": (None, -8, 14, 9356, 0x39)})
+            for r in results:
+                code = diff_func.parse_obj_functions(Path(r.obj_path))[0][r.symbol]
+                self.assertEqual(int.from_bytes(code[0x1a:0x1e], "little"), 0x124)
+                shift = {"default": 8, "range": 6, "needed": 0}[r.label]
+                if r.label != "default":
+                    self.assertEqual(code[0x126f+shift:0x1275+shift], release[0x126d:0x1273])
+                # Exclude absolute CVar and constant addresses and stack displacements.
+                for start, end, delta in ((0x396, 0x3a4, 0), (0x9e2, 0x9e8, 0),
+                                          (0x29fa, 0x2a0e, 0x1b+shift), (0x2a43, 0x2a4d, 0x1b+shift),
+                                          (0x2a91, 0x2a95, 0x1b+shift)):
+                    self.assertEqual(code[start+delta:end+delta], release[start:end])
+
     def test_aim_rocket_profile(self):
         profile = auto_search.PROFILES["ideal_bot_aim_rocket"]
         base = (auto_search.WIP_DIR / profile.manifest_source).read_text()

@@ -1124,7 +1124,58 @@ def _render_aim_velocity(src: str, g: dict[str, str]) -> str:
                 }""")
 
 
+def _render_aim_limits(src: str, g: dict[str, str]) -> str:
+    velocity = PROFILES["ideal_bot_aim_velocity"]
+    vertical = "double" if g["vertical"] == "cast" else g["vertical"]
+    src = velocity.render_fn(src, dict(velocity.default_genome(), layout=g["layout"], vertical=vertical,
+                                       basis=g["basis"]))
+    if g["vertical"] == "cast":
+        src = must_replace(src, "if (vertical > 0)", "if ((float)vertical > 0)")
+    if g["compare"] == "range":
+        src = must_replace(src, "(needed = NormalizeHorizontal(correction)) < range + 16",
+                           "range + 16 > (needed = NormalizeHorizontal(correction))")
+    anchor = "static __forceinline bool Near("
+    src = must_replace(src, anchor, """static __forceinline bool BelowSpeed(double limit, double velocity) {
+    return limit > fabs(velocity);
+}
+""" + anchor)
+    src = must_replace(src, "fabs(owner->velocity[2]) < g_cvar_pl_jump_speed.numericValue",
+                       "BelowSpeed(g_cvar_pl_jump_speed.numericValue, owner->velocity[2])")
+    src = must_replace(src, "if (rate < g_cvar_pl_AirAccelerate.numericValue * 12.0)",
+                       "double acceleration = g_cvar_pl_AirAccelerate.numericValue;\n"
+                       "                        if (rate < acceleration * 12.0)")
+    src = must_replace(src, "float xy = SquareXY(view);\n                if (xy < 10000) view[2] *= xy",
+                       "if (SquareXY(view) < 10000) view[2] *= SquareXY(view)")
+    if g["flags"] == "direct":
+        src = must_replace(src, "unsigned state = owner->flags;\n                            if (state & 0x400)",
+                           "if (owner->flags & 0x400)")
+    if g["outgoing"] == "direct":
+        src = must_replace(src, "                        double halfOut = outLength * 0.5;\n", "")
+        src = src.replace(" * halfOut)", " * (outLength * 0.5))")
+    if g["square"] == "staged":
+        src = must_replace(src, "float square = SquareXY(direction);",
+                           "float square = direction[0] * direction[0];\n"
+                           "                square += direction[1] * direction[1];")
+    elif g["square"] == "separate":
+        src = must_replace(src, "float square = SquareXY(direction);",
+                           "float square = direction[1] * direction[1];\n"
+                           "                float squareX = direction[0] * direction[0];\n"
+                           "                square += squareX;")
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_limits": TargetProfile(
+        key="ideal_bot_aim_limits",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Jump speed and acceleration CVar loads with local product ordering",
+        axes=(Axis("layout", ("previous", "current", "before", "following")),
+              Axis("vertical", ("original", "cast", "double")), Axis("basis", ("explicit", "helper")),
+              Axis("flags", ("direct", "local")), Axis("outgoing", ("direct", "local")),
+              Axis("square", ("staged", "separate", "combined")), Axis("compare", ("range", "needed"))),
+        render_fn=_render_aim_limits,
+    ),
     "ideal_bot_aim_velocity": TargetProfile(
         key="ideal_bot_aim_velocity",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
