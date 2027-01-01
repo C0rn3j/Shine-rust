@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "57bdbe93470f230e60c7227ad09698363e05a431",
+  "revision": "f68e1fb1b9a320a7e3bc07f9ad58b01c6da31f86",
   "targets": [
     {
       "name": "RendOGL",
@@ -145,12 +145,12 @@
               "va": "0x20002230",
               "end_va": "0x2000277a",
               "orig_bytes": 1354,
-              "comp_bytes": 1269,
-              "raw_matched_bytes": 63,
-              "masked_matched_bytes": 93,
+              "comp_bytes": 1354,
+              "raw_matched_bytes": 1318,
+              "masked_matched_bytes": 1354,
               "reloc_bytes": 36,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "MultiplyMatrix4x4",
