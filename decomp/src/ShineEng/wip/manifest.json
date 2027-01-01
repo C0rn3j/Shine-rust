@@ -59,12 +59,31 @@
         "/c",
         "/O2",
         "/G5",
-        "/GX"
+        "/GX",
+        "/EHc-"
       ],
       "symbol": "?FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
       "primary": true,
-      "baseline_diffs": 3076,
-      "notes": "Zero volatile; 5004/4977 B (+27 B), StrDiff=37 (98.38%, 3 hunks in TRY_DROP_D + 1 fst at +0e0a), first=+0x230 (0 regalloc/stack-slot diffs)."
+      "baseline_diffs": 3087,
+      "notes": "5007/4977 B (+30), 36 structural differences in TRY_DROP_D. /EHc- recovers the missing x87 store without volatile; shifting the suffix by three bytes raises the raw count from 3076 to 3087."
+    },
+    {
+      "source": "ideal_bot_ledge_drop_exact_size_wip.cpp",
+      "name": "CIdealWorld::FindBotLedgeDropPath",
+      "va": "0x100daad0",
+      "end_va": "0x100dbe41",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
+      "symbol": "?FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
+      "primary": false,
+      "baseline_diffs": 614,
+      "notes": "4977/4977 B, masked differences confined to +0x4e3..+0x971. Last two directions reversed; retain primary for closer instruction ordering."
     },
     {
       "source": "ideal_bot_aim_wip.cpp",

@@ -90,6 +90,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **x87 return values from `extern "C"` calls** (VC6 SP4 `/O2 /G5`): With `/GX`, a `float` result assigned to a local and immediately compared against a memory operand can compile directly to `fcomp`. Appending `/EHc-` removes the assumption that C-linkage calls cannot throw and can retain an `fst` to the local before the same `fcomp`. The comparison still uses `st(0)`. Check exception flags before changing the local's qualifiers.
+
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
 - **Global coloring, pressure splitting & reload hoisting** (`c2/regalloc/global_color_registers.c`, `score_live_ranges.c`, `build_live_ranges.c`, `insert_live_range_by_priority.c`, `choose_register_for_live_range.c`, `mark_register_pressure_splits.c`, `split_uncolourable_live_range.c`, `place_split_points_for_range.c`, `split_live_range_regions.c`, `hoist_candidate_reloads.c`, `insert_upward_exposed_reloads.c`):

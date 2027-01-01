@@ -19,7 +19,7 @@
     - `.rsrc`: `8,192 / 8,192` file bytes
     - `.reloc`: `28,376 / 147,456` file bytes (reserved zero-filled space; encoder already verified 1:1 given the original 57,762 site list)
     - **Total:** `1,700,636 / 1,843,200` file bytes (**92.3%**), `57,240 / 57,762` HIGHLOW sites, **19 gaps remaining**
-  - `python3 decomp/scripts/try_match.py --target ShineEng --wip --check-regression`: **6/6 compiled, 0 regressions** (5 primary + 1 alternate).
+  - `python3 decomp/scripts/try_match.py --target ShineEng --wip --check-regression`: **7/7 compiled, 0 regressions** (5 primary + 2 alternates).
 - **Recent commits** (`origin/main` is at `a2608621`; commits after it are local only, not pushed):
   - `9cfbb341` `decomp: add stack/register structural diffing and /FAcs slot report` (`--score-mode`/`--diff-mode {raw,stack,struct}` in `try_match.py`/`auto_search.py`, PE/call/tail-jmp `orig` reloc masking, `decomp/scripts/stack_slots.py`, 5 new tests in `test-try-match.py` — 18/18 passing; uncommitted doc updates in `decomp/MSVC6-BEHAVIOR.md` and `docs/SHINEENG-DECOMP-HANDOFF.md`)
   - `e61f7488` `scripts: Update decomp` (`auto_search.py` + `try_match.py` default `jobs = os.cpu_count()`)
@@ -77,7 +77,7 @@ Ordered by proximity to exact match (verified live via `try_match.py --wip --che
 | 1 | `CWorldCollision::WorldClipBoxTraceToBrush` | `0x10129c00..0x1012a179` (1,401 B) | **10** (99.3%) | `world_trace_brush_wip.cpp` | `/O2 /G5` |
 | 2 | `CIdealWorld::FindBotPathToTargetList` | `0x100dbe50..0x100dc4a8` (1,624 B) | **13** (99.2%) vol; **19** plain | `ideal_bot_target_list_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154260`/`0x10163968` |
 | 3 | `ServerExtractMapNameAndIntermissionSpawn` | `0x10055b10..0x10055ef7` (999 B) | **19** (98.1%) | `server_map_extract_wip.cpp` | `/O2 /G5 /GX`, EH `0x10152ff0`/`0x10160640` |
-| 4 | `CIdealWorld::FindBotLedgeDropPath` | `0x100daad0..0x100dbe41` (4,977 B) | **3,076** (38.5%, `StrDiff=37` / 98.4%, `+27 B`, zero `volatile`) | `ideal_bot_ledge_drop_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154240`/`0x101638f0` |
+| 4 | `CIdealWorld::FindBotLedgeDropPath` | `0x100daad0..0x100dbe41` (4,977 B) | **3,087** (36 structural differences, +30 B); **614** alternate (87.7%, exact size) | `ideal_bot_ledge_drop_wip.cpp`, `ideal_bot_ledge_drop_exact_size_wip.cpp` | `/O2 /G5 /GX /EHc-`, EH `0x10154240`/`0x101638f0` |
 | 5 | `CIdealWorld::UpdateBotMovementAndAimControls` | `0x100ce580..0x100d1b1c` (13,724 B unpadded; `0x100d1b20` incl. 4 `0x90` pad bytes) | **10,394** (24.3%, **exact size** unpadded, `StrDiff=540` / 90.5%); **11,431** (unpadded `StrDiff=202` / 96.45%, **exact size** alt) | `ideal_bot_aim_wip.cpp`; `ideal_bot_aim_exact_size_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154210` |
 
 *(Matched & integrated: `AICallback_RL_Deviation_Think` `0x100ab380..0x100abf7c` 3,068 B in `src/ShineEng/ideal_evasion.cpp`; `CIdealWorld::StepBotNavigationPath` `0x100d2a20..0x100d6774` 15,700 B in `src/ShineEng/ideal_bot_step.cpp`; `AICallback_OTHER_Deviation_Think` `0x100ac8a0..0x100add34` 5,268 B in `src/ShineEng/ideal_other_deviation.cpp`.)*
@@ -185,10 +185,11 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
    - VC6 shares the two cursor updates at `+0x55c`. Preserve the duplicate C++ and the post-loop `if (i < 0) goto searchDir;` together. An unconditional jump gives 5,507 B. Sharing the update via `goto reached` gives 5,475 B with either exhaustion form (different scratch registers at `+0x301`, missing `mov edi,eax` at `+0x5bf`).
 
 10. **`CIdealWorld::FindBotLedgeDropPath` (`0x100daad0..0x100dbe41`, 4,977 B):**
-    - [Tracked draft](../decomp/src/ShineEng/wip/ideal_bot_ledge_drop_wip.cpp): 5,004 B (+27), 3,076 differing bytes. `--diff-mode struct` reports 37 instruction differences in four hunks. The first byte difference (`+0x230`) is a branch displacement.
+    - [Primary](../decomp/src/ShineEng/wip/ideal_bot_ledge_drop_wip.cpp): 5,007 B (+30), 3,087 masked byte differences. `--diff-mode struct` reports 36 instruction differences in three hunks. The first byte difference (`+0x230`) is a branch displacement.
+    - [Exact-size alternate](../decomp/src/ShineEng/wip/ideal_bot_ledge_drop_exact_size_wip.cpp): 4,977 B, 614 masked byte differences confined to `+0x4e3..+0x971`. Continuing after the near path and testing `side != 0x80` before `side == 0xc0` puts the negative Y case first. This reverses the last two bodies (205 structural differences), but restores the suffix position. The jump at `+0x69e` goes to `+0x7fe` instead of `+0x80e`. Use the primary for instruction order and the alternate for checking offsets outside the direction loop.
     - Keep a separate `int slot` for the second environment scan. Reusing `i` swaps the base and index at `+0x39a` (`[esi+ecx+0xda8]` in the DLL). The concatenation at `+0x128e` already matches (`add eax,ecx` at compiled `+0x12a9`).
     - **Direction selection (+30 B):** the DLL branches from `+0x547` to the last direction's far path (`+0x972`) or jumps to the third direction's near path (`+0x7cc`). The second direction compares against `0.2` and jumps at `+0x69e` into the third direction's `fnstsw` at `+0x80e`. The draft keeps the first two far comparisons and branches backward from the third to the first. Check the target of each jump when comparing variants; an exact aggregate size can hide a different layout.
-    - **Fall damage (−3 B):** the DLL stores `st(0)` to `[ebp-0x20]` at `+0xe0a` and compares it directly with `[ebp-0x48]`. The draft only compares. `ideal_descent_search.cpp` and `ideal_jump.cpp` use a `const volatile float&` for this pattern. Plain references, temporary arrays and inline comparisons did not recover the store.
+    - **Fall damage:** use `--flags "/nologo /c /O2 /G5 /GX /EHc-"` for standalone comparisons. Both drafts emit `fst [ebp-0x20]; fcomp [ebp-0x48]` after `CalculateFallDamageFromSpeed` with a plain `float damage`. Omitting `/EHc-` drops the store at DLL offset `+0xe0a`, shifting the suffix three bytes and incidentally lowering the primary's raw difference count to 3,076.
     - **Why the baseline WIP's `4,977/4,977` was an accidental size cancellation and why `targets` stole `ebx`:** the old WIP had 6 genuine structural/idiom bugs (`+29 B` in `TRY_DROP` cancelling `-31 B` in the `attempt` tail). Fixing them cleanly (zero `volatile` in `TRY_DROP`) shifts `score_live_ranges.c` live-through loop-depth penalties (`-N * (1 << loop_depth)`) so **`n` automatically beats `targets` for `ebx`** across Loops 2, 3, and 4a, keeping `targets` in `[ebp+0xc]`.
     - **All 6 exact C++ fixes proven (recorded verbatim so work survives `/tmp/` cleanup):**
       1. **Clean 3D `TRY_DROP` (zero `volatile`):** Replace `NormalizeHorizontal` / `NormalizeAndGetLength` with plain 3D `Normalize3(float* v)` (`v[2]*v[2] + v[1]*v[1] + v[0]*v[0]`, `v[0] *= scale; v[1] *= scale; v[2] *= scale;`), `Normalize3Len(float* v)`, `Dot3(a, b)` (`a[0]*b[0] + a[1]*b[1] + a[2]*b[2]`), and inside each `side` branch:
@@ -317,13 +318,13 @@ Five C++ functions remain unmatched.
   - Blocked on **VC6 SP4 `c2.dll` micro-tie-breaking**: register-coloring (`color()`) / `g_local_rotation_cursor` tie order, Pentium `/G5` instruction scheduler ties (`WorldClipBoxTraceToBrush` `+049a`), and `ADDRTAKEN` / `volatile` trade-offs (`FindBotPathToTargetList`, `ServerExtractMapNameAndIntermissionSpawn`).
 
 - **Bucket B — 2 remaining structural/stack functions:**
-  - `CIdealWorld::FindBotLedgeDropPath`: the tracked draft is 5,004/4,977 B (3,076 diffs). See §3.2 item 10 for the direction branches and fall-damage store.
+  - `CIdealWorld::FindBotLedgeDropPath`: only the direction branches remain in the structural diff. See §3.2 item 10 for both drafts.
   - `CIdealWorld::UpdateBotMovementAndAimControls`: 10,398 / 11,435 diffs against the padded range. Both drafts compile to the unpadded 13,724 B.
 
 ### Concrete Ordered Next Steps
 
 1. **Apply the proven `stack_slots.py` + `--diff-mode struct` + targeted `MSVC6-decomp` workflow in order:**
-   - `FindBotLedgeDropPath`: start with `ideal_bot_ledge_drop_wip.cpp` and compare the branch targets at `+0x547` and `+0x69e` before addressing the store at `+0xe0a`.
+   - `FindBotLedgeDropPath`: use `/GX /EHc-` and compare the branch targets at `+0x547` and `+0x69e` in both drafts.
    - `UpdateBotMovementAndAimControls` (run `stack_slots.py` + structural diff + PCH structural sweeps).
    - Finally, the 3 tiny tie-breakers (`WorldClipBoxTraceToBrush`, `FindBotPathToTargetList`, `ServerExtractMapNameAndIntermissionSpawn`).
 
