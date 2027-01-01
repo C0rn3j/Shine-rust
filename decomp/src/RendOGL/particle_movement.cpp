@@ -3,7 +3,7 @@
 #include "ogl_particle.h"
 
 extern "C" {
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
+__declspec(dllimport) int __cdecl _stricmp(const char*, const char*) throw();
 void __cdecl ParseThreeFloats(const char*, float*);
 void __cdecl ParseNamedOrNumericColor(const char*, float*);
 int __cdecl ParseScriptInteger(const char*);

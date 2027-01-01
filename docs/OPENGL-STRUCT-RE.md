@@ -1573,6 +1573,9 @@ floating-point rounding remain unverified.
 12- or 28-byte record per modifier. It appends the pointer on success, deletes
 the record on failure and shrinks the pointer array after parsing. `Scroll`
 and `ConstScroll` share a parser and supply different evaluator tags (3 and 4).
+`ScrollVertexTexcoords` (`0x20043fe0`) multiplies each component by the
+frame delta, subtracts its ceiling, then adds that offset to each vertex
+in the selected UV set. The offset is in `(-1, 0]` for ordinary finite inputs.
 The outer parser checks the value or name for nonempty input but passes only
 the value to the nested parser.
 

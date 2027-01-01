@@ -130,7 +130,8 @@ void OGLEffectorManager::EffectorCompileOrient(OGLEffector* effect, int index, c
             case 3: ParseThreeFloats(arg, basis.offset); break;
             }
         }
-        basis.normal[0] = basis.up[2]*basis.right[1] - basis.up[1]*basis.right[2];
+        float upYRightZ = basis.up[1] * basis.right[2];
+        basis.normal[0] = basis.up[2]*basis.right[1] - upYRightZ;
         basis.normal[1] = basis.up[0]*basis.right[2] - basis.right[0]*basis.up[2];
         basis.normal[2] = basis.right[0]*basis.up[1] - basis.up[0]*basis.right[1];
     } OGL_CATCH("CEffector::mfCompileOrient")

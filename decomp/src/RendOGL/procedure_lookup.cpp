@@ -1,7 +1,7 @@
 #include "ogl_proc.h"
 
 extern "C" {
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
+__declspec(dllimport) int __cdecl _stricmp(const char*, const char*) throw();
 __declspec(dllimport) char* __cdecl strncpy(char*, const char*, uint);
 char* __cdecl strcpy(char*, const char*);
 #pragma intrinsic(strcpy)

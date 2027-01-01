@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "0dddbb3cddd33691d1748a55115cd518b55fd14b",
+  "revision": "71936e0288a00c44175ba25e3179729b2f1cdd48",
   "targets": [
     {
       "name": "RendOGL",
@@ -7408,11 +7408,11 @@
               "end_va": "0x20044085",
               "orig_bytes": 165,
               "comp_bytes": 165,
-              "raw_matched_bytes": 116,
-              "masked_matched_bytes": 152,
+              "raw_matched_bytes": 129,
+              "masked_matched_bytes": 165,
               "reloc_bytes": 36,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OffsetVertexTexcoords",
@@ -15274,11 +15274,11 @@
               "end_va": "0x2003edf1",
               "orig_bytes": 529,
               "comp_bytes": 529,
-              "raw_matched_bytes": 443,
-              "masked_matched_bytes": 521,
+              "raw_matched_bytes": 451,
+              "masked_matched_bytes": 529,
               "reloc_bytes": 100,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "ParseEffectorSurfaceAndLightSettings",
@@ -15871,12 +15871,12 @@
               "va": "0x20003060",
               "end_va": "0x20003168",
               "orig_bytes": 264,
-              "comp_bytes": 260,
-              "raw_matched_bytes": 124,
-              "masked_matched_bytes": 211,
+              "comp_bytes": 264,
+              "raw_matched_bytes": 181,
+              "masked_matched_bytes": 264,
               "reloc_bytes": 108,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -15898,12 +15898,12 @@
               "va": "0x2003f230",
               "end_va": "0x2003f834",
               "orig_bytes": 1540,
-              "comp_bytes": 1552,
-              "raw_matched_bytes": 95,
-              "masked_matched_bytes": 411,
+              "comp_bytes": 1540,
+              "raw_matched_bytes": 1219,
+              "masked_matched_bytes": 1540,
               "reloc_bytes": 344,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLRenderElementBase::DeleteRenderElementBase",
@@ -17504,11 +17504,11 @@
               "end_va": "0x2000bff0",
               "orig_bytes": 2208,
               "comp_bytes": 2208,
-              "raw_matched_bytes": 1389,
-              "masked_matched_bytes": 2194,
+              "raw_matched_bytes": 1403,
+              "masked_matched_bytes": 2208,
               "reloc_bytes": 920,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -20109,11 +20109,11 @@
               "end_va": "0x2002ee54",
               "orig_bytes": 516,
               "comp_bytes": 516,
-              "raw_matched_bytes": 413,
-              "masked_matched_bytes": 512,
+              "raw_matched_bytes": 417,
+              "masked_matched_bytes": 516,
               "reloc_bytes": 120,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLParticleSpray::ParseParticleStageParameters",

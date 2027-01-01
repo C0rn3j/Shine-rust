@@ -4,8 +4,8 @@
 #include "ogl_script.h"
 
 extern "C" {
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
-__declspec(dllimport) char* __cdecl strtok(char*, const char*);
+__declspec(dllimport) int __cdecl _stricmp(const char*, const char*) throw();
+__declspec(dllimport) char* __cdecl strtok(char*, const char*) throw();
 int __cdecl ParseScriptInteger(const char*);
 int DAT_2049debc;
 OGLTArray<int>* DAT_2012ec88;

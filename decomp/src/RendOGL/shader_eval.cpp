@@ -783,8 +783,8 @@ void __cdecl ScaleVertexTexcoords(float* scale_uv, int texcoord_set) {
 void __cdecl ScrollVertexTexcoords(float* scroll_uv, int texcoord_set) {
     float s = g_flRender_frame_delta * scroll_uv[0];
     float t = g_flRender_frame_delta * scroll_uv[1];
-    s = (float)(s - ceil((double)s));
-    t = (float)(t - ceil((double)t));
+    s -= ceil(s);
+    t -= ceil(t);
     float* uv = (float*)((uchar*)g_pBatch_vertex_buffer + g_batch_uv_field_offset + texcoord_set * 8);
     for (int i = 0; i < g_render_batch_vertex_count; i++, uv = (float*)((uchar*)uv + g_batch_vertex_stride)) {
         uv[0] = s + uv[0];

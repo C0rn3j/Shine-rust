@@ -4,7 +4,7 @@
 
 extern "C" {
 extern OGLRenderer* g_pRenderer;
-__declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
+__declspec(dllimport) int __cdecl _stricmp(const char*, const char*) throw();
 int __cdecl ParseScriptInteger(const char*);
 float __cdecl ParseScriptFloat(const char*);
 

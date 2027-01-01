@@ -160,9 +160,9 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **1,457 / 1,548** tracked functions matched | **263,625 / 331,659** bytes in matched functions (79.5%) | **297,840 / 331,659** masked bytes (89.8%).
+**RendOGL:** **1,463 / 1,548** tracked functions matched | **268,847 / 331,659** bytes in matched functions (81.1%) | **299,061 / 331,659** masked bytes (90.2%).
 
-The independent partial link reproduces **459,072 / 868,352** file bytes and **18,313 / 29,708** HIGHLOW sites. There are 414 unassigned ranges.
+The independent partial link reproduces **466,836 / 868,352** file bytes and **18,693 / 29,708** HIGHLOW sites. There are 402 unassigned ranges.
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
@@ -340,7 +340,7 @@ The eight cache slots contain a `TArray` at `+0x40c`. Its inline `Count` and `Fr
 | `DecompressResourceLzssSharedState` | `0x20085df0` | 372 B | **MATCH** (372/372 masked, 88B reloc) |
 | `DecompressResourceLzss` | `0x20085f70` | 44 B | **MATCH** (44/44 masked, 20B reloc) |
 
-### `src/RendOGL/shader_eval.cpp` (26 / 37 matched — 6,006 / 11,009 B exact)
+### `src/RendOGL/shader_eval.cpp` (29 / 37 matched — 7,130 / 11,009 B exact)
 
 Covers the contiguous waveform, specular/directional lighting, vertex color, deform, texcoord, and fog batch evaluation cluster at `0x20041e30..0x20044f8b` (skipping `DeformVerticesAlongNormalsWave` at `0x200432f0`). Preserves the original engine bug in `ApplyAlphaGenWaveformToBatchColors` (`dst = base + offset + 3; dst[3] = a;`) and merges Ghidra's split `0x20044250` + `0x20044260` into `TransformVertexTexcoords` (96 B).
 
@@ -369,7 +369,7 @@ Covers the contiguous waveform, specular/directional lighting, vertex color, def
 | `ComputeSphereMapEntityAxisTexcoords` | `0x20043de0` | 219 B | **MATCH** (219/219 masked, 44B reloc) |
 | `ApplyPositionWaveToTexcoords` | `0x20043ec0` | 205 B | **MATCH** (205/205 masked, 56B reloc) |
 | `ScaleVertexTexcoords` | `0x20043f90` | 74 B | **MATCH** (74/74 masked, 20B reloc) |
-| `ScrollVertexTexcoords` | `0x20043fe0` | 165 B | 152/165 B (92.1%) — `uv` init scheduling WIP |
+| `ScrollVertexTexcoords` | `0x20043fe0` | 165 B | **MATCH** (165/165 masked, 36 B reloc) |
 | `OffsetVertexTexcoords` | `0x20044090` | 90 B | **MATCH** (90/90 masked, 20B reloc) |
 | `RotateVertexTexcoords` | `0x200440f0` | 213 B | 208/213 B (97.7%) — 5-byte scheduling diff |
 | `StretchVertexTexcoords` | `0x200441d0` | 118 B | **MATCH** (118/118 masked, 44B reloc) |
