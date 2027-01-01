@@ -265,11 +265,11 @@ def frame_snapshot():
     cfg = read(fn + 8)
     ptr = read(read(cfg) + 28)
     tail = read(read(cfg + 4) + 32)
-    seen = set()
+    seen = {}
     while ptr and ptr != tail:
         if ptr in seen:
             raise ValueError("cycle in frame tuple stream")
-        seen.add(ptr)
+        seen[ptr] = len(seen)
         ptr = read(ptr)
     if len(seen) < minimum:
         return
@@ -281,9 +281,11 @@ def frame_snapshot():
         return None
 
     objects = []
+    indices = {}
     sym = read(0x1079f220)
     while sym:
         index, cls = read(sym + 56), read(sym + 4, 1)
+        indices[sym] = index
         fe = read(sym) if cls in (4, 5) else 0
         home = read(fe + 12) if fe else read(sym + 40)
         interference = read(read(0x1079f204) + 4 * index)
@@ -296,7 +298,23 @@ def frame_snapshot():
         slot = read(0x1079f228) + 20 * i
         slots.append(dict(size=read(slot + 8), refs=read(slot + 12),
                           members=list(bit_indices(read(slot)))))
-    emit("frame", function=name(read(fn)), tuples=len(seen), objects=objects, slots=slots,
+    extra = {}
+    if frame_refs:
+        accesses = []
+        for ptr, ordinal in seen.items():
+            if not read(ptr + 9, 1) & 1:
+                continue
+            for side, field in (("src", 24), ("dst", 28)):
+                op = read(ptr + field)
+                while op:
+                    kind = read(op + 8, 1)
+                    sym = read(op + 20) if kind in (2, 3) else read(op + 32) if kind in (5, 6) else 0
+                    storage = read(sym + 8) if sym else 0
+                    if storage in indices:
+                        accesses.append([indices[storage], ordinal, read(ptr + 16, 2), side])
+                    op = read(op)
+        extra["references"] = accesses
+    emit("frame", function=name(read(fn)), tuples=len(seen), objects=objects, slots=slots, **extra,
          parameter_slots=read(0x1079f21c), fpo_or_aligned=bool(read(sp + 0x1c)))
 
 
@@ -441,6 +459,7 @@ allocation = os.environ.get("C2_ALLOCATION") == "1"
 globopt = os.environ.get("C2_GLOBOPT") == "1"
 reuse = os.environ.get("C2_REUSE") == "1"
 frame = os.environ.get("C2_FRAME") == "1"
+frame_refs = os.environ.get("C2_FRAME_REFS") == "1"
 initial_ids = {}
 threaded = []
 origins = {}

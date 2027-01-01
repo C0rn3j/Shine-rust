@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 import vc6_trace as trace
+from vc6_frame import Frame
 from vc6_cross_jump import Sweep, Tuple, equal, operands_equal
 
 
@@ -11,6 +12,28 @@ def jump(n, target=99):
 
 
 class FrameTests(unittest.TestCase):
+    def example(self):
+        objects = [dict(index=i, cls=4, size=4, refs=2, conflicts=[1-i], offset=-20-4*i)
+                   for i in range(2)]
+        return dict(event="frame", objects=objects, parameter_slots=0, fpo_or_aligned=False,
+                    references=[[i, n, 0, "src"] for n, i in enumerate([1, 0, 0, 1])],
+                    slots=trace.pack_locals(objects))
+
+    def test_last_reference_breaks_ties(self):
+        frame = Frame(self.example(), 16)
+        self.assertEqual(frame.search({1: -20}, {}, [0, 1], 1),
+                         [(1, [(0, -1)]), (1, [(1, 1)])])
+        self.assertEqual(frame.search({0: -20}, {}, [0], 1), [(0, [])])
+        self.assertEqual(frame.offsets({0: -1, 1: -1}), {1: -20, 0: -24})
+
+    def test_reject_incomplete_replay(self):
+        event = self.example()
+        with self.assertRaisesRegex(ValueError, "baseline offsets"):
+            Frame(event, 0)
+        event["references"].pop()
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            Frame(event, 16)
+
     def test_reverse_scan_and_two_sided_interference(self):
         objects = [dict(index=i, cls=4, size=size, refs=1, conflicts=conflicts)
                    for i, (size, conflicts) in enumerate([(4, [1]), (4, []), (8, []),
