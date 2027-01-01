@@ -368,6 +368,16 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **An array temporary can change which x87 products spill** (SP4
+  `/O2 /G5`, `DeformVerticesAlongNormalsWaveWithTexcoords`, `0x200438d0`).
+  Replacing separate `dx, dy, dz` with `float delta[3]` grows the frame
+  from `0x10` to `0x18`. VC6 stores X and Y at `[esp+0x14]` and
+  `[esp+0x18]` and keeps Z on the x87 stack. With the array, moving
+  both pointer advances into the `for` update after `i++` cuts the
+  difference from 76 to 15 bytes. Casting the first path's scale-times-
+  sine product to `float` recovers the remaining load order. All eight
+  combinations of these three edits produce 407 bytes.
+
 - **Caching an array base across null entries changes loop setup** (SP4
   `/O2 /G5 /GX /EHsc-`, `DestroyAnimationResourceRegistry`, `0x200139f0`).
   Direct indexing reloads `registry.data` at the loop head, even with a

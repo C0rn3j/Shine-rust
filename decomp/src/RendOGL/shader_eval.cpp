@@ -629,24 +629,25 @@ void __cdecl DeformVerticesAlongNormalsWaveWithTexcoords(OGLVertexWaveDeform* de
     float* norm = g_pBatch_vertex_buffer_base;
     float* pos = (float*)g_pBatch_vertex_buffer;
     if ((g_pCurrent_batch_effector->flags & EF_NO_DEFORM_EDGES) == 0) {
-        for (int i = 0; i < g_render_batch_vertex_count; i++) {
+        for (int i = 0; i < g_render_batch_vertex_count;
+             i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride), norm += 4) {
             float arg = (g_batch_separate_uv_array[i * 2 + 1] + g_batch_separate_uv_array[i * 2] +
                          pos[2] + pos[1] + pos[0]) * deform->spatial_scale +
                         g_flRender_frame_delta * deform->wave.frequency + deform->wave.phase;
             int idx = QRound(arg * 1024.0f) & 0x3ff;
-            float s = g_cvar_r_WaveScale_value * g_aWave_sin_table[idx] * deform->wave.amplitude +
-                      deform->wave.base;
-            float dx = s * norm[0];
-            float dy = s * norm[1];
-            float dz = s * norm[2];
-            pos[0] += dx;
-            pos[1] += dy;
-            pos[2] += dz;
-            pos = (float*)((uchar*)pos + g_batch_vertex_stride);
-            norm += 4;
+            float s = (float)(g_cvar_r_WaveScale_value * g_aWave_sin_table[idx]) *
+                      deform->wave.amplitude + deform->wave.base;
+            float delta[3];
+            delta[0] = s * norm[0];
+            delta[1] = s * norm[1];
+            delta[2] = s * norm[2];
+            pos[0] += delta[0];
+            pos[1] += delta[1];
+            pos[2] += delta[2];
         }
     } else {
-        for (int i = 0; i < g_render_batch_vertex_count; i++) {
+        for (int i = 0; i < g_render_batch_vertex_count;
+             i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride), norm += 4) {
             if (*(int*)&norm[3] == 0) {
                 float arg = (g_batch_separate_uv_array[i * 2 + 1] + g_batch_separate_uv_array[i * 2] +
                              pos[2] + pos[1] + pos[0]) * deform->spatial_scale +
@@ -654,15 +655,14 @@ void __cdecl DeformVerticesAlongNormalsWaveWithTexcoords(OGLVertexWaveDeform* de
                 int idx = QRound(arg * 1024.0f) & 0x3ff;
                 float s = g_aWave_sin_table[idx] * deform->wave.amplitude * g_cvar_r_WaveScale_value +
                           deform->wave.base;
-                float dx = s * norm[0];
-                float dy = s * norm[1];
-                float dz = s * norm[2];
-                pos[0] += dx;
-                pos[1] += dy;
-                pos[2] += dz;
+                float delta[3];
+                delta[0] = s * norm[0];
+                delta[1] = s * norm[1];
+                delta[2] = s * norm[2];
+                pos[0] += delta[0];
+                pos[1] += delta[1];
+                pos[2] += delta[2];
             }
-            pos = (float*)((uchar*)pos + g_batch_vertex_stride);
-            norm += 4;
         }
     }
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "63c01035a25dba80a6b75ea9ff5e7565c9919786",
+  "revision": "08954b6b6c866d7d63c948114fe561d44d848237",
   "targets": [
     {
       "name": "RendOGL",
@@ -7349,11 +7349,11 @@
               "end_va": "0x20043a67",
               "orig_bytes": 407,
               "comp_bytes": 407,
-              "raw_matched_bytes": 209,
-              "masked_matched_bytes": 291,
+              "raw_matched_bytes": 323,
+              "masked_matched_bytes": 407,
               "reloc_bytes": 84,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "DeformVerticesFromCenter",
