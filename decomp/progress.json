@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "4c15c77e391151b6e446161391e5cede627ffbed",
+  "revision": "35d621a91d0e32b1d169c41df697c96d5859f4ac",
   "targets": [
     {
       "name": "RendOGL",
@@ -97342,6 +97342,152 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/lightmap.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "PackLightmapRectangle",
+              "va": "0x00431910",
+              "end_va": "0x004319b3",
+              "orig_bytes": 163,
+              "comp_bytes": 163,
+              "raw_matched_bytes": 155,
+              "masked_matched_bytes": 163,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocatePatchLightmap",
+              "va": "0x004319c0",
+              "end_va": "0x00431b54",
+              "orig_bytes": 404,
+              "comp_bytes": 404,
+              "raw_matched_bytes": 349,
+              "masked_matched_bytes": 404,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocateDrawSurfaceLightmaps",
+              "va": "0x004320d0",
+              "end_va": "0x00432290",
+              "orig_bytes": 448,
+              "comp_bytes": 448,
+              "raw_matched_bytes": 321,
+              "masked_matched_bytes": 448,
+              "reloc_bytes": 140,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/mesh.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "FreeBakeMesh",
+              "va": "0x00428020",
+              "end_va": "0x00428039",
+              "orig_bytes": 25,
+              "comp_bytes": 25,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 25,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocatePatchGrid",
+              "va": "0x00428040",
+              "end_va": "0x0042807a",
+              "orig_bytes": 58,
+              "comp_bytes": 58,
+              "raw_matched_bytes": 52,
+              "masked_matched_bytes": 58,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CopyBakeMesh",
+              "va": "0x00428080",
+              "end_va": "0x004280dd",
+              "orig_bytes": 93,
+              "comp_bytes": 93,
+              "raw_matched_bytes": 87,
+              "masked_matched_bytes": 93,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TransposeBakeMesh",
+              "va": "0x004280e0",
+              "end_va": "0x00428181",
+              "orig_bytes": 161,
+              "comp_bytes": 161,
+              "raw_matched_bytes": 149,
+              "masked_matched_bytes": 161,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InvertBakeMeshRows",
+              "va": "0x00428190",
+              "end_va": "0x00428247",
+              "orig_bytes": 183,
+              "comp_bytes": 183,
+              "raw_matched_bytes": 183,
+              "masked_matched_bytes": 183,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmoothPatchMeshCorners",
+              "va": "0x00428710",
+              "end_va": "0x00428860",
+              "orig_bytes": 336,
+              "comp_bytes": 336,
+              "raw_matched_bytes": 328,
+              "masked_matched_bytes": 336,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LerpBakeVertex",
+              "va": "0x00428e30",
+              "end_va": "0x00428eeb",
+              "orig_bytes": 187,
+              "comp_bytes": 187,
+              "raw_matched_bytes": 173,
+              "masked_matched_bytes": 187,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -98572,6 +98718,128 @@
               "raw_matched_bytes": 143,
               "masked_matched_bytes": 254,
               "reloc_bytes": 132,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/lightmap.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "PackLightmapRectangle",
+              "va": "0x00433830",
+              "end_va": "0x004338d0",
+              "orig_bytes": 160,
+              "comp_bytes": 160,
+              "raw_matched_bytes": 154,
+              "masked_matched_bytes": 160,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocateDrawSurfaceLightmaps",
+              "va": "0x00434030",
+              "end_va": "0x00434204",
+              "orig_bytes": 468,
+              "comp_bytes": 468,
+              "raw_matched_bytes": 343,
+              "masked_matched_bytes": 468,
+              "reloc_bytes": 140,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/mesh.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "FreeBakeMesh",
+              "va": "0x004282d0",
+              "end_va": "0x004282e9",
+              "orig_bytes": 25,
+              "comp_bytes": 25,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 25,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocatePatchGrid",
+              "va": "0x004282f0",
+              "end_va": "0x0042832a",
+              "orig_bytes": 58,
+              "comp_bytes": 58,
+              "raw_matched_bytes": 52,
+              "masked_matched_bytes": 58,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TransposeBakeMesh",
+              "va": "0x00428330",
+              "end_va": "0x004283d1",
+              "orig_bytes": 161,
+              "comp_bytes": 161,
+              "raw_matched_bytes": 149,
+              "masked_matched_bytes": 161,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InvertBakeMeshRows",
+              "va": "0x004283e0",
+              "end_va": "0x00428497",
+              "orig_bytes": 183,
+              "comp_bytes": 183,
+              "raw_matched_bytes": 183,
+              "masked_matched_bytes": 183,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmoothPatchMeshCorners",
+              "va": "0x00428960",
+              "end_va": "0x00428ab0",
+              "orig_bytes": 336,
+              "comp_bytes": 336,
+              "raw_matched_bytes": 324,
+              "masked_matched_bytes": 336,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LerpBakeVertex",
+              "va": "0x00429080",
+              "end_va": "0x0042913b",
+              "orig_bytes": 187,
+              "comp_bytes": 187,
+              "raw_matched_bytes": 166,
+              "masked_matched_bytes": 187,
+              "reloc_bytes": 28,
               "exact": true,
               "status": "match"
             }

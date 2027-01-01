@@ -1,0 +1,1 @@
+#include "../ShineMap/lightmap.inl"

@@ -606,6 +606,72 @@
           "end_va": "0x00434aae"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v51/lightmap.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "PackLightmapRectangle",
+          "va": "0x00433830",
+          "end_va": "0x004338d0"
+        },
+        {
+          "name": "AllocateDrawSurfaceLightmaps",
+          "va": "0x00434030",
+          "end_va": "0x00434204"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/mesh.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "FreeBakeMesh",
+          "va": "0x004282d0",
+          "end_va": "0x004282e9"
+        },
+        {
+          "name": "AllocatePatchGrid",
+          "va": "0x004282f0",
+          "end_va": "0x0042832a"
+        },
+        {
+          "name": "TransposeBakeMesh",
+          "va": "0x00428330",
+          "end_va": "0x004283d1"
+        },
+        {
+          "name": "InvertBakeMeshRows",
+          "va": "0x004283e0",
+          "end_va": "0x00428497"
+        },
+        {
+          "name": "SmoothPatchMeshCorners",
+          "va": "0x00428960",
+          "end_va": "0x00428ab0"
+        },
+        {
+          "name": "LerpBakeVertex",
+          "va": "0x00429080",
+          "end_va": "0x0042913b"
+        }
+      ]
     }
   ]
 }

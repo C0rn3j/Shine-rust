@@ -44,6 +44,19 @@
       ],
       "baseline_diffs": 389,
       "notes": "VC6 keeps the opposite child list in EBP and merges the duplicate free blocks differently. Tried list initialization, switch, loop form, inline fragment creation and declaration order."
+    },
+    {
+      "source": "patch_lightmap_wip.cpp",
+      "name": "AllocatePatchLightmap",
+      "va": "0x004338d0",
+      "end_va": "0x00433ade",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
+      "symbol": "_AllocatePatchLightmap",
+      "primary": true,
+      "include_dirs": ["../../ShineMap"],
+      "baseline_diffs": 340,
+      "notes": "531/526 bytes. At +0x66 the original selects the sample size in ECX before spilling for FILD. VC6 spills each branch separately, rotating later registers. Vertex indexing also uses a memory IMUL operand instead of loading patchWidth first."
     }
   ]
 }
