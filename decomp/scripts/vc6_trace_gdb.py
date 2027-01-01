@@ -386,6 +386,60 @@ def color_neighbour(ident):
     return color_range(lr)
 
 
+def fp_sources(t):
+    p = read(t + 24)
+    result = []
+    while p:
+        kind = read(p + 8, 1)
+        sym = read(p + 20) if kind in (1, 2, 3) else 0
+        result.append([kind, read(p + 12), read(sym + 4, 1) if sym else None, read(sym + 28) if sym else None])
+        p = read(p)
+    return result
+
+
+def x87_hook(pc):
+    """SP4 floating-point live range queues and fit decisions, before integer coloring."""
+    global fp_pass, fp_input
+    if pc == 0x10765b30:
+        register_stream(reg("ecx"))
+        fp_input = (reg("ecx"), [[i, read(t + 16, 2), read(t + 4), fp_sources(t)] for t, i in ids.items()
+                                 if read(t + 8, 1) == 12 and read(t + 10, 2) & 0xf000 == 0x4000])
+        return
+    if pc == 0x1075d35d:
+        if read(reg("esp")) == 0x1075c943:
+            fn = reg("ecx")
+            register_stream(fn)
+            fp_pass = None
+            if len(ids) >= minimum:
+                if not fp_input or fp_input[0] != fn:
+                    raise ValueError("missing pre-lowering stream for x87 allocation")
+                fp_pass = dict(function=register_function(fn), before_lowering=fp_input[1],
+                               input=register_rows(), rounds=[])
+        if fp_pass is None:
+            return
+        lr = reg("edx")
+        queue = []
+        seen = set()
+        while lr:
+            if lr in seen:
+                raise ValueError("cycle in x87 queue")
+            seen.add(lr)
+            queue.append(dict(ident=read(lr + 28), symbol=read(read(lr) + 28), priority=signed(read(lr + 12)),
+                              tie=read(lr + 64), weight=signed(read(lr + 60))))
+            lr = read(lr + 20)
+        spared = read(reg("esp") + 4)
+        fp_pass["rounds"].append(dict(queue=queue, spared=list(bit_indices(spared)) if spared else [],
+                                      fits=[]))
+    elif fp_pass is None:
+        return
+    elif pc == 0x1075c9db:
+        fp_pass["rounds"][-1]["fits"].append([read(reg("ebp") + 28), bool(reg("eax"))])
+    elif pc == 0x1075c975:
+        register_stream(reg("edi"))
+        emit("x87", **fp_pass, output=register_rows())
+        fp_pass = None
+
+
 def color_hook(pc):
     global color_pass, pending
     if pc == 0x10765bd2:
@@ -476,6 +530,9 @@ class Hook(gdb.Breakpoint):
 
     def stop(self):
         global ids, watcher, current, head, end, captured
+        if x87:
+            x87_hook(self.pc)
+            return False
         if colors:
             color_hook(self.pc)
             return False
@@ -619,6 +676,9 @@ frame = os.environ.get("C2_FRAME") == "1"
 frame_refs = os.environ.get("C2_FRAME_REFS") == "1"
 local = os.environ.get("C2_LOCAL") == "1"
 colors = os.environ.get("C2_COLORS") == "1"
+x87 = os.environ.get("C2_X87") == "1"
+fp_pass = None
+fp_input = None
 color_pass = None
 local_pass = pending = None
 conflicts = {}
@@ -636,7 +696,9 @@ early_points = {0x10765b30: "before_lowering", 0x10765bd2: "before_global_color"
 global_points = {0x107659c4: "before_trees", 0x10765a0e: "before_globopt",
                  0x10765a1c: "after_globopt", 0x10765b30: "before_lowering",
                  0x10765ab5: "before_redundant", 0x10765ac3: "after_redundant"}
-if colors:
+if x87:
+    points = [0x10765b30, 0x1075d35d, 0x1075c9db, 0x1075c975]
+elif colors:
     points = [0x10765bd2, 0x1071afe6, 0x10723551, 0x1071ae3e]
 elif local:
     points = [0x10723b79, 0x10723b82, 0x1072eb52, 0x1072ee00]

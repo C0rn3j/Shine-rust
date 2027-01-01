@@ -314,6 +314,8 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 
     - **Horizontal velocity copy order:** `python3 scripts/auto_search.py ideal_bot_aim_horizontal_speed --end-va 0x100d1b1c --mode exhaustive --score-mode struct --runner wibo` compiled 24/24. Default **`StrDiff=40`, -16 B, raw=10,957**; `vertical=original` gives **`StrDiff=41`, -12 B, raw=9,446**. Both retain frame `0x124` and start differing at `+0x39`. An inline XY copy into a two-float local matches the release's load/load/store/store registers at `+0xc78` and `+0xd3e` (both at -2 B), but writes to `-0xac/-0xa8` instead of `-0x94/-0x90`. The default has 139 objects in 36 slots; both double spills now use `-0xac`. Retain the 44-difference objective control for the waypoint slot and the 93-difference control for the two spills.
 
+    - **Forward normalization at `+0x21d1`:** `vc6_trace.py SOURCE --x87 --va 0x100ce580 --min-tuples 1000 --out DIR` verifies 213 direct local products in the horizontal-speed default. For the first multiply C2 ranks forward X (`0x1bf60`) above the reciprocal (`0x14b22`); Y (`0x1bfa0`) also ranks higher. An earlier draft reproducing the release has X `0x1abe0` < reciprocal `0x1f481` < Y `0x1f820`. Both traces give the reciprocal weight 1 and both components -7. The input to x87 allocation already differs. Look for symbol ordering changes that place the reciprocal between X and Y.
+
 ### 3.2.1 `auto_search.py` Saturation Assessment
 
 Use `python3 scripts/auto_search.py --list` from `decomp/` to see the active profiles. Revisit source structure before repeating a search that has plateaued.

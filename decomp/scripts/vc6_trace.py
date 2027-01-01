@@ -213,8 +213,41 @@ def check_colors(event):
             raise ValueError(f"global register choice differs: {row}")
 
 
+def local_fp_rank(ident):
+    """SP4 pack_expression_cost for a direct, non-temporary local leaf."""
+    folded = (ident >> 16) ^ (ident & 0xffff)
+    return 0x10000 | ((folded & 0x7ff) << 5) | (folded >> 11)
+
+
+def check_x87(event):
+    """Check ranked local products and queue prefixes up to each rescore."""
+    products = 0
+    for ordinal, _, op, sources in event["before_lowering"]:
+        if op != 0x16f or len(sources) != 2 or not all(
+                kind == 2 and cls == 4 and rank for kind, rank, cls, _ in sources):
+            continue
+        ranks = [s[1] for s in sources]
+        if ranks != [local_fp_rank(s[3]) for s in sources] or ranks[0] < ranks[1]:
+            raise ValueError(f"x87 local product rank differs at tuple {ordinal}: {sources}")
+        products += 1
+    for i, batch in enumerate(event["rounds"]):
+        queue = batch["queue"]
+        keys = [(r["priority"], r["tie"]) for r in queue]
+        if keys != sorted(keys, reverse=True):
+            raise ValueError(f"x87 queue order differs in round {i}")
+        expected = [r["ident"] for r in queue if r["weight"] > 0 or r["ident"] in batch["spared"]]
+        actual = [ident for ident, _ in batch["fits"]]
+        if any(not fits for _, fits in batch["fits"][:-1]):
+            raise ValueError(f"x87 fit failure without a rescore in round {i}")
+        if actual != expected[:len(actual)]:
+            raise ValueError(f"x87 fit order differs in round {i}: {actual} vs {expected}")
+        if i == len(event["rounds"]) - 1 and len(actual) != len(expected):
+            raise ValueError("incomplete x87 fit sequence")
+    return products
+
+
 def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=False, allocation=False,
-          globopt=False, reuse=False, frame=False, frame_refs=False, local=False, colors=False):
+          globopt=False, reuse=False, frame=False, frame_refs=False, local=False, colors=False, x87=False):
     def win(p):
         return "Z:" + str(p.resolve()).replace("/", "\\")
 
@@ -230,7 +263,7 @@ def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=Fal
                                    C2_ALLOCATION=str(int(allocation)), C2_GLOBOPT=str(int(globopt)),
                                    C2_REUSE=str(int(reuse)), C2_FRAME=str(int(frame or frame_refs)),
                                    C2_FRAME_REFS=str(int(frame_refs)), C2_LOCAL=str(int(local)),
-                                   C2_COLORS=str(int(colors))))
+                                   C2_COLORS=str(int(colors)), C2_X87=str(int(x87))))
     events = [json.loads(line[3:]) for line in proc.stdout.splitlines() if line.startswith("C2 ")]
     if (proc.returncode or not obj.exists() or "Python Exception" in proc.stdout
             or "Traceback" in proc.stdout or not events):
@@ -257,6 +290,7 @@ def main():
     modes.add_argument("--allocation", action="store_true", help="track inserted jumps through register allocation")
     modes.add_argument("--local", action="store_true", help="record and replay local scratch register choices")
     modes.add_argument("--colors", action="store_true", help="trace global register costs and live range operands")
+    modes.add_argument("--x87", action="store_true", help="trace x87 live range queues, fit tests and copy folding")
     modes.add_argument("--frame", action="store_true", help="capture packed stack objects, interference and slot membership")
     modes.add_argument("--frame-refs", action="store_true", help="also record direct frame operand order for vc6_frame.py")
     modes.add_argument("--globopt", action="store_true", help="capture branches and FP literals around global optimization")
@@ -292,7 +326,7 @@ def main():
             obj = Path(tmp) / f"traced{n}.obj"
             events = trace(src, obj, [*includes, ROOT / "include", ROOT / "src" / args.target],
                            args.min_tuples, args.watch, args.model_label, args.phases, args.early, args.allocation,
-                           args.globopt, args.reuse, args.frame, args.frame_refs, args.local, args.colors)
+                           args.globopt, args.reuse, args.frame, args.frame_refs, args.local, args.colors, args.x87)
             def body(path):
                 return tm.diff_func.parse_obj_functions(Path(path))[0][result.symbol]
             if body(obj) != body(result.obj_path):
@@ -302,7 +336,11 @@ def main():
                 for e in events:
                     check_local(e)
             log.write_text("".join(json.dumps(e) + "\n" for e in events))
-            if args.colors:
+            if args.x87:
+                products = sum(check_x87(e) for e in events)
+                count = sum(len(b["fits"]) for e in events for b in e["rounds"])
+                summary = f"{products} ranked local products verified, {count} x87 fit tests in verified queue order"
+            elif args.colors:
                 for e in events:
                     check_colors(e)
                 summary = f'{sum(len(e["choices"]) for e in events)} global register choices verified'

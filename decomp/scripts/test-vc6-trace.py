@@ -12,6 +12,41 @@ def jump(n, target=99):
 
 
 class RegisterTests(unittest.TestCase):
+    def test_x87_ranked_products(self):
+        self.assertEqual(trace.local_fp_rank(0x10001), 0x10000)
+        operands = [[2, 0x1f481, 4, 4004], [2, 0x1abe0, 4, 1375]]
+        event = dict(before_lowering=[[12, 4, 0x16f, operands], [13, 4, 0x16e, operands[::-1]]], rounds=[])
+        self.assertEqual(trace.check_x87(event), 1)
+        operands.reverse()
+        with self.assertRaisesRegex(ValueError, "product rank differs"):
+            trace.check_x87(event)
+        operands.reverse()
+        operands[0][1] += 1
+        with self.assertRaisesRegex(ValueError, "product rank differs"):
+            trace.check_x87(event)
+
+    def test_x87_rescore_and_pruning(self):
+        a = dict(ident=6, priority=1, tie=20, weight=2)
+        b = dict(ident=7, priority=1, tie=19, weight=1)
+        c = dict(ident=8, priority=-1, tie=25, weight=0)
+        batch = dict(queue=[a, b, c], spared=[], fits=[[6, False]])
+        last = dict(queue=[b, c], spared=[], fits=[[7, True]])
+        event = dict(before_lowering=[], rounds=[batch, last])
+        trace.check_x87(event)
+        batch["fits"].append([7, True])
+        with self.assertRaisesRegex(ValueError, "without a rescore"):
+            trace.check_x87(event)
+        batch["fits"] = [[7, True]]
+        with self.assertRaisesRegex(ValueError, "fit order"):
+            trace.check_x87(event)
+        batch["queue"] = [b, a, c]
+        with self.assertRaisesRegex(ValueError, "queue order"):
+            trace.check_x87(event)
+        event["rounds"] = [last]
+        last["fits"] = []
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            trace.check_x87(event)
+
     def test_global_costs_and_tie_order(self):
         row = dict(ident=12, order=[2, 1, 3], allowed=[1, 2], prefs=[[1, 3]], chosen=2,
                    neighbours=[dict(weight=8, allowed=[1], prefs=[[1, 3], [2, 7]]),
