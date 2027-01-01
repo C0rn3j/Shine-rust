@@ -107,13 +107,13 @@ def signature(opt):
              t.src if t.target is None else t.src[1:], positions.get(t.target)) for t in rows]
 
 
-def check_targets(opt):
+def check_targets(opt, runs=((402, 819, 826), (566, 678, 680))):
     spec = tm.resolve_target("ShineEng", va=0x100daad0)
     code = tm.disassemble_bytes(tm.load_target_bytes(spec), spec.va)
     jumps = [i for i, ins in enumerate(code) if ins.mnemonic.startswith("j")]
     branches = [n for n in opt.chain if opt.nodes[n].kind == 17 and opt.nodes[n].op != 0x18c]
     mapping = dict(zip(branches, jumps, strict=True))
-    for source, target, following in [(402, 819, 826), (566, 678, 680)]:
+    for source, target, following in runs:
         # Only these two short x87 runs have one instruction per real tuple.
         start = opt.chain.index(opt.nodes[source].target)
         run = [n for n in opt.chain[start:opt.chain.index(following)] if opt.nodes[n].emits]
