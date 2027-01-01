@@ -459,6 +459,22 @@ class TryMatchTests(unittest.TestCase):
         self.assertEqual(info["counts"], {})
         self.assertIn("100.0% structural match", try_match.format_diff_report(info))
 
+    def test_aim_profile_unpadded(self):
+        profile = auto_search.PROFILES["ideal_bot_aim"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        self.assertEqual(profile.render_fn(base, profile.default_genome()), base)
+        staged = {axis.name: axis.choices[-1] for axis in profile.axes}
+        variants = [(choice, profile.render_fn(base, dict(staged, ladder=choice)))
+                    for choice in ("original", "xy")]
+        results = try_match.eval_variants(
+            variants, try_match.resolve_target("ShineEng", va=0x100ce580),
+            flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+            compiler="msvc6.4", score_mode="struct",
+        )
+        self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
+                          for r in results},
+                         {"original": (None, 0, 158, 11799), "xy": (None, -4, 154, 11804)})
+
     def test_auto_search_struct_scoring_and_beam(self):
         a = {
             "genome": {"x": "1"},

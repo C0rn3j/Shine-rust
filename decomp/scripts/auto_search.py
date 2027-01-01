@@ -577,7 +577,64 @@ def _volume_axes(primary_default: bool) -> tuple[Axis, ...]:
 # Profile registry
 # ---------------------------------------------------------------------------
 
-PROFILES: dict[str, TargetProfile] = {}
+def _render_bot_aim(src: str, g: dict[str, str]) -> str:
+    # Keep the original three-load helper available for pursuit and item copies.
+    for helper, kind, arg in (("CopyEnt", "CEntity", "e"), ("CopyNode", "CWaypointNode", "n")):
+        if g[helper] == "original":
+            continue
+        name = "CopyTargetOrigin" if helper == "CopyEnt" else helper
+        staged = f"""static __forceinline void {name}(float* out, {kind}* {arg}) {{
+    unsigned x = ((unsigned*){arg}->origin)[0];
+    unsigned y = ((unsigned*){arg}->origin)[1];
+    ((unsigned*)out)[0] = x;
+    unsigned z = ((unsigned*){arg}->origin)[2];
+    ((unsigned*)out)[1] = y;
+    ((unsigned*)out)[2] = z;
+}}"""
+        if helper == "CopyNode":
+            line = next(line for line in src.splitlines() if "void CopyNode(" in line)
+            src = must_replace(src, line, staged)
+        else:
+            anchor = "void CIdealWorld::UpdateBotMovementAndAimControls()"
+            src = must_replace(src, anchor, staged + "\n" + anchor)
+            for entity in ("owner", "(CEntity*)mainObjective->enemy",
+                           "(CEntity*)mainObjective->defended", "owner"):
+                src = must_replace(src, f"CopyEnt(target, {entity});", f"{name}(target, {entity});")
+    if g["pursuit"] == "entity":
+        src = must_replace(src, "Copy(target, owner->enemy->origin);", "CopyEnt(target, owner->enemy);")
+    if g["velocity"] == "early":
+        src = must_replace(src, """if (projection < -0.7) {
+                                Copy(offset, owner->velocity);
+                                offset[2] = 0;""", """Copy(offset, owner->velocity);
+                            offset[2] = 0;
+                            if (projection < -0.7) {""")
+    if g["horizontal"] == "clear":
+        for vec, length in (("travel", "range"), ("correction", "needed")):
+            src = must_replace(src, f"float {length} = Normalize({vec}, true);",
+                               f"{vec}[2] = 0;\n                    float {length} = Normalize({vec});")
+    if g["ladder"] == "xy":
+        src = must_replace(src, "float inv = InvSqrtSq(direction);",
+                           "float square = SquareXY(direction);\n                float inv = InvSqrt(square);")
+    return src
+
+
+PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim": TargetProfile(
+        key="ideal_bot_aim",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Objective copies, airborne steering and ladder direction",
+        axes=(
+            Axis("CopyEnt", ("original", "staged")),
+            Axis("CopyNode", ("original", "staged")),
+            Axis("pursuit", ("original", "entity")),
+            Axis("velocity", ("original", "early")),
+            Axis("horizontal", ("original", "clear")),
+            Axis("ladder", ("original", "xy")),
+        ),
+        render_fn=_render_bot_aim,
+    ),
+}
 
 
 # ---------------------------------------------------------------------------
@@ -778,7 +835,7 @@ def run_search(args: argparse.Namespace) -> int:
         wip_path = WIP_DIR / entry["source"]
         base_src = wip_path.read_text(encoding="utf-8", errors="replace")
         va = tm._parse_hex_int(entry["va"])
-        end_va = tm._parse_hex_int(entry["end_va"])
+        end_va = tm._parse_hex_int(args.end_va if args.end_va is not None else entry["end_va"])
         spec = tm.resolve_target(target_name, va=va, end_va=end_va)
         flags = args.flags.split() if args.flags else list(entry.get("flags", tm.DEFAULT_FLAGS))
         include_dirs = (
@@ -1132,7 +1189,7 @@ def main() -> int:
     parser.add_argument("--template", type=Path, default=None, help="Generic C++ template with /*@AXES...@*/ or /*@axis: a | b @*/")
     parser.add_argument("--dll-target", default="RendOGL", help="Target DLL for --template mode (default: RendOGL)")
     parser.add_argument("--va", default=None, help="Target function start VA (hex) for --template mode")
-    parser.add_argument("--end-va", default=None, help="Target function end VA (hex) for --template mode")
+    parser.add_argument("--end-va", default=None, help="Exclusive function end VA (hex); overrides a profile's manifest boundary")
     parser.add_argument("--func", default=None, help="Target function name/VA lookup for --template mode")
     parser.add_argument("--symbol", default=None, help="Mangled symbol hint")
     parser.add_argument("--flags", default=None, help="Space-separated VC6 compiler flags override")
