@@ -107,6 +107,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Vector assignment and pointer reuse can jointly trigger a spill** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/wip/smd_shadow_batch_wip.cpp`, `0x20019420`). With the model cached for both lookup and skinning, assigning the 12-byte `OGLVec3` as a unit spills the old index count to `[esp+0x10]` and produces 190 bytes. Three component assignments produce 179 bytes. Reading the model global again for the call gives 186 and 176 bytes respectively. The 186-byte variant matches the target length but misses its spill.
+
 - **A float temporary can change scheduling without adding a store** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/water_phong_lut.cpp`, `0x20005b60`). Staging `slope * (pi/2)` in `float numerator` keeps the product on the x87 stack and schedules `fdivp` before the `phong_range` byte load at +0x99. Inlining the product reverses those instructions (eight differing bytes, same 356-byte size). Earlier in this loop, initializing two floats independently from one `double raw` leaves one copy on the x87 stack and emits `fst` and a single-precision reload for the sign test.
 
 - **Inline count access and pointer deletion interact** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/terrain_dtor.cpp`, `0x20023ae0`). The sector loop matches with `i < sectors.Count()` and `delete sectors[i]`. Reading `.count` directly, adding an explicit null guard, or making both changes gives 215 differing bytes at the same 595-byte size. Test these choices together when the saved-register order changes around a deletion loop.

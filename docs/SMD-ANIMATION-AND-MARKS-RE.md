@@ -15,6 +15,7 @@ surface marks (including `ShadowMark`) across `ShineEng.dll` and `RendOGL.dll`.
 | `RendOGL.dll` | `0x20015d30` | `LoadSmdAnimationScript` | Shared `.sms`/`.sma` caching & owner scale capture |
 | `RendOGL.dll` | `0x200186e0` | `UpdateSmdBoneHierarchyTransforms` | Recursive bone transform propagation |
 | `RendOGL.dll` | `0x2001a6e0` | `QueueSmdBoneRenderElements` | Per-bone (`0..nCount`) render & shadow-volume queueing |
+| `RendOGL.dll` | `0x20019420` | `BuildSmdSurfaceShadowBatch` | Copies the bone center, conditionally skins the bone, then advances batch counts. Statistics include changes made by skinning because the routine snapshots both counts before the call. |
 | `RendOGL.dll` | `0x2001ac40` | `UpdateAndQueueSmdModel` | Per-entity pose update, root X/Y zeroing, attachments |
 | `RendOGL.dll` | `0x2001d000` | `ParseSmdBoneKeyFrame` | Keyframe record parsing & owner scale application |
 | `RendOGL.dll` | `0x2001ddf0` | `BlendSmdBoneKeyFrames` | Action blend modes `0/1/5/6/7` in x87 `f64` |
