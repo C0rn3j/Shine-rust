@@ -245,8 +245,8 @@
       ],
       "symbol": "?WrapFontTextFromCurrentCursor@OGLRendererBase@@UAEHPADHPAH@Z",
       "primary": true,
-      "baseline_diffs": 471,
-      "notes": "764/755B (80.3% structural). Guarded do/while, indexed glyph read and bounded tag scan keep text in a register and move the final copy after the loop. First difference +0x11: text in EBX instead of EDI; output offset in EDI instead of EBX. Tag exit and stack slot order still differ."
+      "baseline_diffs": 392,
+      "notes": "754/755B (81.3% structural). Indexed line stores and a volatile pointer argument keep the text load after REP STOS. First difference +0x26: early cursor spill. Text in EBP instead of EDI; line counter and table pointer stack slots swapped."
     },
     {
       "source": "font_wrap_wip.cpp",
@@ -262,8 +262,8 @@
       ],
       "symbol": "?MeasureAndWrapFontText@OGLRendererBase@@UAEPAHPAHH00@Z",
       "primary": false,
-      "baseline_diffs": 653,
-      "notes": "807/812B (62.4% structural). Space-first wrap and end_x; first difference +0x21, first structural difference +0x44. Final copy follows newline path. Duplicating line increments as in the cursor variant grows this one to 839B; start = ++i shrinks to 805B but loses the separate newline LEA."
+      "baseline_diffs": 540,
+      "notes": "812/812B (85.3% structural). Guarded do/while places final copy after loop. Indexed line stores and a single height store. Text in EBP instead of EDI at +0x21; stack slots, tag exit and overflow copy still differ."
     },
     {
       "source": "curve_render_wip.cpp",

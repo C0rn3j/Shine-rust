@@ -354,6 +354,17 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **A volatile pointer parameter can delay an argument load past an
+  intrinsic clear** (SP4 `/O2 /G5 /GX`). Both RendOGL font wrappers
+  copy the input pointer to a local after clearing 40 pointers with
+  `memset`. With `char* volatile input` (or `int* volatile text_ptr`)
+  VC6 loads the argument immediately after `rep stosd`. Removing just
+  the top-level qualifier moves the load into the register saves before
+  the clear. Sizes stay at 754 and 812 bytes, but differences increase
+  from 392 to 404 and 540 to 556 respectively. The qualifier affects
+  the pointer itself; character reads remain ordinary. This reproduces
+  the load timing without establishing the original source qualifiers.
+
 - **An indexed read can change which loop variable stays in a register**
   (SP4 `/O2 /G5 /GX`, `WrapFontTextFromCurrentCursor`, `0x20045250`).
   In the guarded `do/while` draft, deriving the glyph from `text[i]`
