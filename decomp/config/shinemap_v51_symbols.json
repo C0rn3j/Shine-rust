@@ -929,6 +929,11 @@
           "end_va": "0x0043a024"
         },
         {
+          "name": "ComputeBasePortalVisibility",
+          "va": "0x0043a030",
+          "end_va": "0x0043a26e"
+        },
+        {
           "name": "ComputePortalPlane",
           "va": "0x0043b140",
           "end_va": "0x0043b224"
@@ -939,14 +944,39 @@
           "end_va": "0x0043b341"
         },
         {
+          "name": "BuildClusterVisibility",
+          "va": "0x0043b350",
+          "end_va": "0x0043b577"
+        },
+        {
           "name": "ComputePortalBoundingSphere",
           "va": "0x0043b580",
           "end_va": "0x0043b676"
         },
         {
+          "name": "FreeVisWinding",
+          "va": "0x0043b680",
+          "end_va": "0x0043b7b8"
+        },
+        {
           "name": "CanMergeVisLeaves",
           "va": "0x0043bfd0",
           "end_va": "0x0043c068"
+        },
+        {
+          "name": "TryMergeVisLeaves",
+          "va": "0x0043c070",
+          "end_va": "0x0043c324"
+        },
+        {
+          "name": "MergeVisLeaves",
+          "va": "0x0043c330",
+          "end_va": "0x0043c49a"
+        },
+        {
+          "name": "MergeVisPortals",
+          "va": "0x0043c9a0",
+          "end_va": "0x0043cb49"
         },
         {
           "name": "BuildClusterHearability",

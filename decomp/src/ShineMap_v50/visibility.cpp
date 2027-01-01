@@ -8,11 +8,19 @@ struct VisWinding {
     float points[1][3]; // variable-length tail
 };
 
+struct VisPlane {
+    float normal[3], distance;
+};
+
+struct VisPassage {
+    VisPassage* next;
+};
+
 struct VisPortal {
 #ifdef SHINEMAP_V51
     int number, hint, removed;
 #endif
-    float normal[3], distance;
+    VisPlane plane;
     int destination;
     float center[3], radius;
     VisWinding* winding;
@@ -20,7 +28,7 @@ struct VisPortal {
     unsigned char *facing, *reachable, *visible;
     int candidateCount;
 #ifdef SHINEMAP_V51
-    int field48;
+    VisPassage* passages;
 #endif
 };
 
@@ -42,13 +50,16 @@ extern VisCluster* g_pVisibilityClusters;
 extern int g_nPortalCount, g_nVisibilityClusters;
 extern int CountSetBits(const unsigned char*, int);
 extern void PrintCompilerMessage(const char*, ...);
+extern void PrintVerboseMessage(const char*, ...);
 extern void AbortCompiler(const char*, ...);
 extern void* memcpy(void*, const void*, unsigned);
-#pragma intrinsic(memcpy)
+extern void* memset(void*, int, unsigned);
+#pragma intrinsic(memcpy, memset)
+extern int g_nPortalRowBytes, g_nPortalRowWords, g_nTotalVisible;
 extern int g_nClusterRowBytes, g_nClusterRowWords;
 extern unsigned char *g_pUncompressedPvs, *g_pVisibilityCursor, *g_pVisibilityStart, *g_pVisibilityEnd;
 
-void FloodPortalCandidates(VisPortal* source, int clusterIndex) {
+__forceinline void FloodPortalCandidates(VisPortal* source, int clusterIndex) {
     VisCluster* cluster = &g_pVisibilityClusters[clusterIndex];
     for (int i = 0; i < cluster->count; i++) {
         VisPortal* p = cluster->portals[i];
@@ -61,6 +72,58 @@ void FloodPortalCandidates(VisPortal* source, int clusterIndex) {
         source->reachable[index >> 3] |= 1 << (index & 7);
         FloodPortalCandidates(source, p->destination);
     }
+}
+
+extern void* AllocateCompilerMemory(int);
+extern int g_nTotalMightSee;
+
+// v50 0x004362d0, v51 0x0043a030 (BasePortalVis job in CompileVisibility).
+void ComputeBasePortalVisibility(int index) {
+    VisPortal* source = &g_pDirectedPortals[index];
+#ifdef SHINEMAP_V51
+    if (source->removed) return;
+#endif
+    source->facing = (unsigned char*)AllocateCompilerMemory(g_nPortalRowBytes);
+#ifndef SHINEMAP_V51
+    memset(source->facing, 0, g_nPortalRowBytes);
+#endif
+    source->reachable = (unsigned char*)AllocateCompilerMemory(g_nPortalRowBytes);
+#ifndef SHINEMAP_V51
+    memset(source->reachable, 0, g_nPortalRowBytes);
+#endif
+    source->visible = (unsigned char*)AllocateCompilerMemory(g_nPortalRowBytes);
+#ifndef SHINEMAP_V51
+    memset(source->visible, 0, g_nPortalRowBytes);
+#endif
+    VisPortal* other = g_pDirectedPortals;
+    for (int i = 0; i < g_nPortalCount * 2; i++, other++) {
+        if (i == index) continue;
+#ifdef SHINEMAP_V51
+        if (other->removed) continue;
+#endif
+        for (int j = 0; j < other->winding->count; j++) {
+            float d = (other->winding->points[j][0]*source->plane.normal[0]
+                    + other->winding->points[j][1]*source->plane.normal[1]
+                    + other->winding->points[j][2]*source->plane.normal[2] - source->plane.distance);
+            if (d > 0.1) break;
+        }
+        if (j == other->winding->count) continue;
+        for (j = 0; j < source->winding->count; j++) {
+            float d = (source->winding->points[j][0]*other->plane.normal[0]
+                    + source->winding->points[j][1]*other->plane.normal[1]
+                    + source->winding->points[j][2]*other->plane.normal[2] - other->plane.distance);
+            if (d < -0.1) break;
+        }
+        if (j == source->winding->count) continue;
+        source->facing[i >> 3] |= 1 << (i & 7);
+    }
+    FloodPortalCandidates(source, source->destination);
+    int count = 0;
+    for (i = 0; i < g_nPortalCount * 2; i++)
+        if (source->reachable[i >> 3] & (1 << (i & 7))) count++;
+    source->candidateCount = count;
+    PrintVerboseMessage("portal %i: %i mightsee\n", index, count);
+    g_nTotalMightSee += source->candidateCount;
 }
 
 void ComputePortalPlane(VisWinding* w, float* plane) {
@@ -108,15 +171,17 @@ int CountClusterVisibilityBits(const unsigned char* portalBits, unsigned char* c
 }
 
 // Despite the inventory name, a nonzero result rejects the merge.
-int CanMergeVisLeaves(VisWinding* a, VisWinding* b, float* planeA, float* planeB) {
+// The caller also pushes both distances separately; this build reads the copies in the planes.
+int CanMergeVisLeaves(VisWinding* a, VisWinding* b, VisPlane* planeA, VisPlane* planeB,
+                      float distanceA, float distanceB) {
     if (!a || !b) return 0;
     for (int i = 0; i < a->count; i++) {
         float* p = a->points[i];
-        if (p[0]*planeB[0] + p[1]*planeB[1] + p[2]*planeB[2] - planeB[3] > 0.2) return 1;
+        if (p[0]*planeB->normal[0] + p[1]*planeB->normal[1] + p[2]*planeB->normal[2] - planeB->distance > 0.2) return 1;
     }
-    for (i = 0; i < b->count; i++) {
-        float* p = b->points[i];
-        if (p[0]*planeA[0] + p[1]*planeA[1] + p[2]*planeA[2] - planeA[3] > 0.2) return 1;
+    for (int j = 0; j < b->count; j++) {
+        float* p = b->points[j];
+        if (p[0]*planeA->normal[0] + p[1]*planeA->normal[1] + p[2]*planeA->normal[2] - planeA->distance > 0.2) return 1;
     }
     return 0;
 }
@@ -126,6 +191,59 @@ int ComparePortalCandidateCounts(VisPortal** left, VisPortal** right) {
     return (*left)->candidateCount < (*right)->candidateCount ? -1 : 1;
 }
 #endif
+
+void BuildClusterVisibility(int index) {
+    unsigned char portalBits[4096], row[32000], compressed[32000];
+    int root = index;
+#ifdef SHINEMAP_V51
+    VisCluster* parent = &g_pVisibilityClusters[root];
+    while (parent->mergedParent >= 0) {
+        root = parent->mergedParent;
+        parent = &g_pVisibilityClusters[root];
+    }
+#endif
+    memset(portalBits, 0, g_nPortalRowBytes);
+    VisCluster* cluster = &g_pVisibilityClusters[root];
+    for (int i = 0; i < cluster->count; i++) {
+        VisPortal* p = cluster->portals[i];
+#ifdef SHINEMAP_V51
+        if (p->removed) continue;
+#endif
+        if (p->status != 2) AbortCompiler("portal not done");
+        for (int j = 0; j < g_nPortalRowWords; j++)
+            ((unsigned*)portalBits)[j] |= ((unsigned*)p->visible)[j];
+        int bit = p - g_pDirectedPortals;
+        portalBits[bit >> 3] |= 1 << (bit & 7);
+    }
+    memset(row, 0, g_nClusterRowBytes);
+#ifdef SHINEMAP_V51
+    row[root >> 3] |= 1 << (root & 7);
+    int count = CountClusterVisibilityBits(portalBits, row);
+    g_nTotalVisible += count;
+    PrintVerboseMessage("cluster: %4i : %4i visible\n", index, count);
+#else
+    for (i = 0; i < g_nPortalCount * 2; i++) {
+        if (portalBits[i >> 3] & (1 << (i & 7))) {
+            int dest = g_pDirectedPortals[i].destination;
+            row[dest >> 3] |= 1 << (dest & 7);
+        }
+    }
+    int count = CountSetBits(row, g_nVisibilityClusters);
+    if (row[index >> 3] & (1 << (index & 7)))
+        PrintCompilerMessage("WARNING: Leaf portals saw into leaf\n");
+    row[index >> 3] |= 1 << (index & 7);
+#endif
+    memcpy(g_pUncompressedPvs + index * g_nClusterRowBytes, row, g_nClusterRowBytes);
+#ifndef SHINEMAP_V51
+    g_nTotalVisible += count + 1;
+#endif
+    int size = CompressVisibilityRow(row, compressed);
+    unsigned char* dst = g_pVisibilityCursor;
+    g_pVisibilityCursor += size;
+    if (g_pVisibilityCursor > g_pVisibilityEnd) AbortCompiler("Vismap expansion overflow");
+    g_pVisibilityHeader->offsets[index][0] = dst - g_pVisibilityStart;
+    memcpy(dst, compressed, size);
+}
 
 void ComputePortalBoundingSphere(VisPortal* portal) {
     VisWinding* w = portal->winding;
@@ -152,6 +270,156 @@ void ComputePortalBoundingSphere(VisPortal* portal) {
     portal->center[2] = center[2];
     portal->radius = radius;
 }
+
+#ifdef SHINEMAP_V51
+extern VisCluster* g_pVisibilityFaces;
+
+int TryMergeVisLeaves(int from, int to) {
+    VisCluster* src;
+    int a, i, b, j;
+    VisPortal* combined[256];
+    for (a = 0; a < 2; a++) {
+        src = a ? &g_pVisibilityClusters[from] : &g_pVisibilityFaces[from];
+        for (i = 0; i < src->count; i++) {
+            VisPortal* p = src->portals[i];
+            if (p->destination == to) continue;
+            for (b = 0; b < 2; b++) {
+                VisCluster* dst = b ? &g_pVisibilityClusters[to] : &g_pVisibilityFaces[to];
+                for (j = 0; j < dst->count; j++) {
+                    VisPortal* q = dst->portals[j];
+                    if (q->destination == from) continue;
+                    VisPlane first, second;
+                    first = p->plane;
+                    second = q->plane;
+                    if (CanMergeVisLeaves(p->winding, q->winding, &first, &second,
+                                          p->plane.distance, q->plane.distance)) return 0;
+                }
+            }
+        }
+    }
+    for (a = 0; a < 2; a++) {
+        VisCluster* dst;
+        if (a) {
+            src = &g_pVisibilityClusters[from];
+            dst = &g_pVisibilityClusters[to];
+        } else {
+            src = &g_pVisibilityFaces[from];
+            dst = &g_pVisibilityFaces[to];
+        }
+        int count = 0;
+        for (i = 0; i < src->count; i++) {
+            VisPortal* p = src->portals[i];
+            if (p->destination == to) p->removed = 1;
+            else combined[count++] = p;
+        }
+        for (j = 0; j < dst->count; j++) {
+            VisPortal* q = dst->portals[j];
+            if (q->destination == from) q->removed = 1;
+            else combined[count++] = q;
+        }
+        memcpy(dst->portals, combined, count * sizeof(VisPortal*));
+        dst->count = count;
+        src->mergedParent = to;
+    }
+    return 1;
+}
+
+void MergeVisLeaves() {
+    int total = 0, merged;
+    do {
+        merged = 0;
+        for (int i = 0; i < g_nVisibilityClusters; i++) {
+            VisCluster* cluster = &g_pVisibilityClusters[i];
+            if (cluster->mergedParent >= 0) continue;
+            for (int j = 0; j < cluster->count; j++) {
+                VisPortal* p = cluster->portals[j];
+                if (p->removed || p->hint) continue;
+                if (!TryMergeVisLeaves(i, p->destination)) continue;
+                for (int k = 0; k < g_nPortalCount * 2; k++) {
+                    VisPortal* q = &g_pDirectedPortals[k];
+                    if (q->removed) continue;
+                    while (g_pVisibilityClusters[q->destination].mergedParent >= 0)
+                        q->destination = g_pVisibilityClusters[q->destination].mergedParent;
+                }
+                merged++;
+                break;
+            }
+        }
+        total += merged;
+    } while (merged);
+    PrintCompilerMessage("%5d Leaves merged\n", total);
+}
+
+extern VisWinding* TryMergeVisPortals(VisWinding*, VisWinding*, float*);
+extern int g_nWorkerThreads, g_nActiveVisWindings;
+extern void FreeCompilerMemory(void*);
+
+static inline void FreePortalWinding(VisWinding* w) {
+    if (w->count == (int)0xdeaddead) AbortCompiler("FreeWinding: freed a freed winding");
+    w->count = 0xdeaddead;
+    if (g_nWorkerThreads == 1) g_nActiveVisWindings--;
+    FreeCompilerMemory(w);
+}
+
+extern VisPortal* g_pVisibilityFacePortals;
+
+// 0x0043b680: the inventory name covers the entire VIS cleanup pass.
+void FreeVisWinding() {
+    VisPassage* passages[256];
+    for (int i = 0; i < g_nPortalCount * 2; i++) {
+        VisPortal* p = &g_pDirectedPortals[i];
+        if (p->facing) FreeCompilerMemory(p->facing);
+        // Fast VIS can share the reachable and visible bitsets.
+        if (p->reachable && p->reachable == p->visible) {
+            FreeCompilerMemory(p->reachable);
+        } else {
+            if (p->reachable) FreeCompilerMemory(p->reachable);
+            if (p->visible) FreeCompilerMemory(p->visible);
+        }
+        int count = 0;
+        for (VisPassage* pass = p->passages; pass; pass = pass->next)
+            passages[count++] = pass;
+        for (int j = 0; j < count; j++) FreeCompilerMemory(passages[j]);
+        if (p->winding) FreePortalWinding(p->winding);
+    }
+    FreeCompilerMemory(g_pDirectedPortals);
+    FreeCompilerMemory(g_pVisibilityClusters);
+    FreeCompilerMemory(g_pUncompressedPvs);
+    FreeCompilerMemory(g_pVisibilityFaces);
+    FreeCompilerMemory(g_pVisibilityFacePortals);
+}
+
+void MergeVisPortals() {
+    int total, hints;
+    total = hints = 0;
+    for (int i = 0; i < g_nVisibilityClusters; i++) {
+        VisCluster* cluster = &g_pVisibilityClusters[i];
+        if (cluster->mergedParent >= 0) continue;
+        for (int j = 0; j < cluster->count; j++) {
+            VisPortal* p = cluster->portals[j];
+            if (p->removed) continue;
+            for (int k = j + 1; k < cluster->count; k++) {
+                VisPortal* q = cluster->portals[k];
+                if (q->removed || p->destination != q->destination) continue;
+                VisWinding* merged = TryMergeVisPortals(p->winding, q->winding, p->plane.normal);
+                if (!merged) continue;
+                FreePortalWinding(p->winding);
+                p->winding = merged;
+                if (p->hint && q->hint) hints++;
+                p->hint |= q->hint;
+                ComputePortalBoundingSphere(p);
+                q->removed = 1;
+                total++;
+                i--;
+                break;
+            }
+            if (k < cluster->count) break;
+        }
+    }
+    PrintCompilerMessage("%5d Portals merged\n", total);
+    PrintCompilerMessage("%5d Hint portals merged\n", hints);
+}
+#endif
 
 void BuildClusterHearability() {
     unsigned char row[32000], compressed[32000];

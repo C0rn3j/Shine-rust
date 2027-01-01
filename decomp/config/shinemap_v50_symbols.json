@@ -904,6 +904,11 @@
           "end_va": "0x004362c8"
         },
         {
+          "name": "ComputeBasePortalVisibility",
+          "va": "0x004362d0",
+          "end_va": "0x00436520"
+        },
+        {
           "name": "ComputePortalPlane",
           "va": "0x00436520",
           "end_va": "0x00436604"
@@ -912,6 +917,11 @@
           "name": "ComparePortalCandidateCounts",
           "va": "0x00436610",
           "end_va": "0x00436638"
+        },
+        {
+          "name": "BuildClusterVisibility",
+          "va": "0x00436640",
+          "end_va": "0x00436885"
         },
         {
           "name": "ComputePortalBoundingSphere",

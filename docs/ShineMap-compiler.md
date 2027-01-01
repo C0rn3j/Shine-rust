@@ -2450,6 +2450,18 @@ each cluster's merged-parent chain and sets the child's bit when the
 root is visible. `0043bfd0` returns **1 to reject** a merge if either
 winding has a point more than 0.2 units in front of the opposite plane.
 
+The v51 `BasePortalVis` callback at `0043a030` is labeled as a branch
+target in the cached `CompileVisibility` listing. The job dispatch and
+the return at `0043a26d` establish its function range. Both versions
+require a point more than 0.1 units in front of the source plane and
+a source point more than 0.1 units behind the candidate plane. v51
+skips removed portals before allocating bitsets and when testing candidates.
+
+`0043b680` (inventory name `FreeVisWinding`) releases the v51 VIS data
+after archive writing. It frees shared reachable/visible storage once,
+then releases passage lists, windings and the global arrays. VIS tracks
+active windings at `01e2bc0c`, separately from BSP's `0b081d94`.
+
 * `004362d0` computes facing bits and floods reachable candidates.
   `00436610` sorts by increasing candidate count unless `-nosort`.
   `-fast` uses reachable bits as final visibility.

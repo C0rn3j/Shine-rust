@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "fb933286a6c74ece57ae49f5e2ed1a19c1ead896",
+  "revision": "77ec865a9290151d3c1eebd774aef5b59ace0318",
   "targets": [
     {
       "name": "RendOGL",
@@ -105905,6 +105905,18 @@
               "status": "match"
             },
             {
+              "name": "ComputeBasePortalVisibility",
+              "va": "0x004362d0",
+              "end_va": "0x00436520",
+              "orig_bytes": 592,
+              "comp_bytes": 592,
+              "raw_matched_bytes": 510,
+              "masked_matched_bytes": 592,
+              "reloc_bytes": 92,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "ComputePortalPlane",
               "va": "0x00436520",
               "end_va": "0x00436604",
@@ -105925,6 +105937,18 @@
               "raw_matched_bytes": 40,
               "masked_matched_bytes": 40,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildClusterVisibility",
+              "va": "0x00436640",
+              "end_va": "0x00436885",
+              "orig_bytes": 581,
+              "comp_bytes": 581,
+              "raw_matched_bytes": 488,
+              "masked_matched_bytes": 581,
+              "reloc_bytes": 104,
               "exact": true,
               "status": "match"
             },
@@ -107830,6 +107854,18 @@
               "status": "match"
             },
             {
+              "name": "ComputeBasePortalVisibility",
+              "va": "0x0043a030",
+              "end_va": "0x0043a26e",
+              "orig_bytes": 574,
+              "comp_bytes": 574,
+              "raw_matched_bytes": 501,
+              "masked_matched_bytes": 574,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "ComputePortalPlane",
               "va": "0x0043b140",
               "end_va": "0x0043b224",
@@ -107854,6 +107890,18 @@
               "status": "match"
             },
             {
+              "name": "BuildClusterVisibility",
+              "va": "0x0043b350",
+              "end_va": "0x0043b577",
+              "orig_bytes": 551,
+              "comp_bytes": 551,
+              "raw_matched_bytes": 464,
+              "masked_matched_bytes": 551,
+              "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "ComputePortalBoundingSphere",
               "va": "0x0043b580",
               "end_va": "0x0043b676",
@@ -107866,6 +107914,18 @@
               "status": "match"
             },
             {
+              "name": "FreeVisWinding",
+              "va": "0x0043b680",
+              "end_va": "0x0043b7b8",
+              "orig_bytes": 312,
+              "comp_bytes": 312,
+              "raw_matched_bytes": 237,
+              "masked_matched_bytes": 312,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "CanMergeVisLeaves",
               "va": "0x0043bfd0",
               "end_va": "0x0043c068",
@@ -107874,6 +107934,42 @@
               "raw_matched_bytes": 146,
               "masked_matched_bytes": 152,
               "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TryMergeVisLeaves",
+              "va": "0x0043c070",
+              "end_va": "0x0043c324",
+              "orig_bytes": 692,
+              "comp_bytes": 692,
+              "raw_matched_bytes": 664,
+              "masked_matched_bytes": 692,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MergeVisLeaves",
+              "va": "0x0043c330",
+              "end_va": "0x0043c49a",
+              "orig_bytes": 362,
+              "comp_bytes": 362,
+              "raw_matched_bytes": 308,
+              "masked_matched_bytes": 362,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MergeVisPortals",
+              "va": "0x0043c9a0",
+              "end_va": "0x0043cb49",
+              "orig_bytes": 425,
+              "comp_bytes": 425,
+              "raw_matched_bytes": 377,
+              "masked_matched_bytes": 425,
+              "reloc_bytes": 56,
               "exact": true,
               "status": "match"
             },
