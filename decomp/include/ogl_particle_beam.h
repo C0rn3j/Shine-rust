@@ -29,9 +29,12 @@ static __forceinline void SetBeamEndpoint(OGLParticle* p) {
     {
         OGLVec3 delta;
         delta.SetThreeWordComponents(forward.flX * 5, forward.flY * 5, forward.flZ * 5);
+        // These references preserve VC6's Y/Z load order in the next addition.
+        float& y = target.flY;
+        float& z = target.flZ;
         target.flX = origin.flX + delta.flX;
-        target.flY = origin.flY + delta.flY;
-        target.flZ = origin.flZ + delta.flZ;
+        y = origin.flY + delta.flY;
+        z = origin.flZ + delta.flZ;
     }
     {
         OGLVec3 delta;

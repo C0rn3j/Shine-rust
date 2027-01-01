@@ -368,6 +368,18 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Field references in one expression can affect later x87 additions**
+  (SP4 `/O2 /G5 /GX`, `AdvanceParticleMotion`, `0x2002d060`).
+  In the first beam offset, assigning Y and Z through local `float&`
+  references to `target.flY` and `target.flZ` changes the following
+  right-vector addition. At `+0x1b5` and `+0x1c1`, VC6 now loads the
+  target component first and adds the delta from memory. Reversing the
+  operands in the second addition alone had no effect. `vc6_trace.py
+  --x87` shows the ranked symbol pairs at tuples 105 and 107 changing
+  from `(293,245)` and `(295,251)` to `(294,293)` and `(297,296)`.
+  `--frame` gives identical offsets for all 15 objects in eight slots.
+  The only four changed bytes are the two pairs of stack displacements.
+
 - **A volatile array base can change the order of the two address
   loads** (SP4 `/O2 /G5 /GX /Ob2`, `LoadBspFogVolumes`, `0x2000f870`).
   With `&fog_volumes[i]` or `&fog_volumes.data[i]`, the loop at `+0x155`
