@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "ec3d4033df406ef2307bab0f4074eb4e9ed02d5d",
+  "revision": "e5ac80b632368a859802cf4def02aaaf428d474f",
   "targets": [
     {
       "name": "RendOGL",
@@ -13818,6 +13818,30 @@
               "raw_matched_bytes": 330,
               "masked_matched_bytes": 424,
               "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/nvidia_buffers.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "AllocateNvidiaRenderBuffers",
+              "va": "0x2006f230",
+              "end_va": "0x2006f58f",
+              "orig_bytes": 863,
+              "comp_bytes": 863,
+              "raw_matched_bytes": 623,
+              "masked_matched_bytes": 863,
+              "reloc_bytes": 240,
               "exact": true,
               "status": "match"
             }

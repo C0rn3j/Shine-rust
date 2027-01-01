@@ -1,5 +1,10 @@
 {
   "symbols": {
+    "??_C@_0EB@KICI@?6Allocate?5render?5buffer?5for?5NVid@": "0x200ab708",
+    "??_C@_0EK@HAHM@?5?5Allocating?5?$CFf?5kbytes?5of?5fast?5A@": "0x200ab6bc",
+    "??_C@_07BPKO@Failed?6?$AA@": "0x200ab6b4",
+    "??_C@_03FLLE@Ok?6?$AA@": "0x200ab6b0",
+    "??_C@_0BO@PHKI@Can?8t?5allocate?5buffers?5for?5RB?$AA@": "0x200ab690",
     "??_C@_0DA@HNG@CCurvWorld?3?3mfSetBorderInward?3?5b@": "0x200a0918",
     "??_C@_0BB@BBPB@MAX_PATCH_FACETS?$AA@": "0x200a08d0",
     "??_C@_0DB@CEML@CCurvWorld?3?3mfSetBorderInward?3?5m@": "0x200a08e4",
@@ -1983,6 +1988,7 @@
     "??_C@_0CI@PAFC@?5?5?4?4?4ignoring?5GL_EXT_texture_cub@": "0x200a999c"
   },
   "overrides": {
+    "0x2006f2d6": "0x20095480",
     "0x200592a6": "0x2009529c",
     "0x20001bfb": "0x2008f268",
     "0x2000107b": "0x2008f218",

@@ -950,6 +950,7 @@ def addresses(config):
         "_g_nUpdate_bone_matrices": 0x2021448C,
         "_g_nApply_entity_world_matrix": 0x20214490,
         "_g_aVar_fences": 0x204FF4C8,
+        "_g_bump_tangent_vectors": 0x204FF560,
         "_g_nVar_fence_count": 0x204FF4BC,
         "_g_nBatch_flag_204ff4b8": 0x204FF4B8,
         "_g_nBatch_reset_204ff554": 0x204FF554,

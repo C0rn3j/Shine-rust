@@ -6,7 +6,7 @@ extern void* g_pBatch_vertex_buffer;
 extern int g_batch_uv_field_offset;
 extern uint* g_render_batch_indices;
 extern int g_render_batch_index_count;
-void *g_apBump_tangent_light_vecs[4], *g_apBump_tangent_half_vecs[4];
+void* g_bump_tangent_vectors[8];  // Four light vectors followed by four half vectors.
 
 static inline void BindBaseCoordinates() {
     glClientActiveTextureARB(0x84c0);
@@ -24,14 +24,14 @@ void __cdecl OpenGLDrawBumpPassGeometry(OGLEffectorLayer*, int mode, int light) 
     case 1:
     case 2:
         glClientActiveTextureARB(0x84c1);
-        glTexCoordPointer(3, 0x1406, 16, g_apBump_tangent_light_vecs[light]);
+        glTexCoordPointer(3, 0x1406, 16, g_bump_tangent_vectors[light]);
         glEnableClientState(0x8078);
         BindBaseCoordinates();
         break;
     case 3:
     case 4:
         glClientActiveTextureARB(0x84c1);
-        glTexCoordPointer(3, 0x1406, 16, g_apBump_tangent_half_vecs[light]);
+        glTexCoordPointer(3, 0x1406, 16, g_bump_tangent_vectors[light + 4]);
         glEnableClientState(0x8078);
         BindBaseCoordinates();
         break;

@@ -122,6 +122,15 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Reusing a stride across pointer stores** (SP4 `/O2 /G5`,
+  `src/RendOGL/nvidia_buffers.cpp`, `0x2006f230`). With an ordinary
+  global `int`, C2 keeps `(limit + 2) * 16` across stores through a
+  pointer into a global pointer array. A local copy for the earlier
+  buffer layout and a `const volatile int&` for the two loop reads
+  reproduce the independent loads at `+0x31b` and `+0x339` (863 bytes
+  versus 851 with ordinary reads). The qualifier models observed loads;
+  the binary alone cannot establish the original declaration.
+
 - **Immediate byte stores after register reuse** (SP4 `/O2 /G5 /GX`):
   when a zeroed register supplies several initializers, moving two `bool`
   initializers past a vector copy that reuses that register can change both

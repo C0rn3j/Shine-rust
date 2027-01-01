@@ -371,22 +371,6 @@
       "notes": "811/812B (-1B, 18.7%); exact sub esp,0x24, +0x00..+0x20 match, exact 0x204b6944/0x204b6d44 scratch buffers and out_height line_height loop; remaining diff is same loop tail layout hoisting if (i-start!=0) after newline branch."
     },
     {
-      "source": "nvidia_buffers_wip.cpp",
-      "name": "AllocateNvidiaRenderBuffers",
-      "va": "0x2006f230",
-      "end_va": "0x2006f58f",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5"
-      ],
-      "symbol": "@AllocateNvidiaRenderBuffers@4",
-      "primary": true,
-      "baseline_diffs": 167,
-      "notes": "863/863B (80.6%); paired light/half pointer iteration matches size. First diff +0x259: VC6 reuses (g_render_buffer_vertex_limit+2)*16 in edi instead of reloading it. Tried alignment helpers, cursor types, loop forms, /Oa, /Ow, /Ob0/Ob2, /GB, /G6, msvc6.5."
-    },
-    {
       "source": "curve_render_wip.cpp",
       "name": "RenderCurvePatchElement",
       "va": "0x2002b380",

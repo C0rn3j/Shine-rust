@@ -7416,6 +7416,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/nvidia_buffers.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        {
+          "name": "AllocateNvidiaRenderBuffers",
+          "symbol": "@AllocateNvidiaRenderBuffers@4",
+          "va": "0x2006f230",
+          "end_va": "0x2006f58f"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/bump_pass.cpp",
       "compiler": "msvc6.4",
       "flags": [

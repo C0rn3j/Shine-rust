@@ -16,14 +16,12 @@ extern OGLVarFenceSlot g_aVar_fences[17];         // 0x204ff4c8 (slot 1 at 0x204
 extern void* g_render_buffer_system_allocation;   // 0x204ff3e8
 extern void* g_pBatch_vertex_buffer;              // 0x204ff4a0
 extern void* g_pBatch_vertex_buffer_base;         // 0x204ff55c
-extern void* g_pDefault_var_vertex_buffer;        // 0x204ff4cc
 extern float* g_pBatch_vertex_fog_factors;        // 0x204ff588
 extern float* g_batch_separate_uv_array;          // 0x204ff580
 extern float* g_batch_separate_lightmap_uv_array; // 0x204ff584
 extern uint* g_batch_separate_color_array;        // 0x204ff58c
 extern uint* g_render_batch_indices;              // 0x204ff4a8
-extern void* g_apBump_tangent_light_vecs[4];      // 0x204ff560
-extern void* g_apBump_tangent_half_vecs[4];       // 0x204ff570
+extern void* g_bump_tangent_vectors[8];      // 0x204ff560
 void* __cdecl memset(void*, int, size_t);
 #pragma intrinsic(memset)
 }
@@ -88,30 +86,36 @@ extern "C" int __fastcall AllocateNvidiaRenderBuffers(OGLRenderer* pRenderer) {
     }
     memset(sys, 0, sys_size);
 
-    ALIGN_ASSIGN(g_pBatch_vertex_buffer, sys, void*);
-    g_pDefault_var_vertex_buffer = g_pBatch_vertex_buffer;
+    ALIGN_ASSIGN(g_aVar_fences[0].buffer, sys, void*);
+    g_pBatch_vertex_buffer = g_aVar_fences[0].buffer;
     ALIGN_ASSIGN(g_pBatch_vertex_buffer_base, sys, void*);
 
-    uchar* cur = sys + (g_render_buffer_vertex_limit + 2) * 16;
+    int count = g_render_buffer_vertex_limit;
+    uchar* cur = sys + (count + 2) * 16;
     ALIGN_ASSIGN(g_pBatch_vertex_fog_factors, cur, float*);
-    cur += g_render_buffer_vertex_limit * 4 + 32;
+    cur += count * 4 + 32;
     ALIGN_ASSIGN(g_batch_separate_uv_array, cur, float*);
-    cur += g_render_buffer_vertex_limit * 8 + 32;
+    cur += count * 8 + 32;
     ALIGN_ASSIGN(g_batch_separate_lightmap_uv_array, cur, float*);
-    cur += g_render_buffer_vertex_limit * 8 + 32;
+    cur += count * 8 + 32;
     ALIGN_ASSIGN(g_batch_separate_color_array, cur, uint*);
-    cur += g_render_buffer_vertex_limit * 4 + 32;
+    cur += count * 4 + 32;
     ALIGN_ASSIGN(g_render_batch_indices, cur, uint*);
     cur += g_render_buffer_triangle_limit * 12 + 32;
 
     if (pRenderer->feature_flags & 2) {
-        void** light = g_apBump_tangent_light_vecs;
-        for (void** half = g_apBump_tangent_half_vecs;
-             (int)half < (int)(g_apBump_tangent_half_vecs + 4); ++half, ++light) {
-            ALIGN_ASSIGN(*light, cur, void*);
-            cur += (g_render_buffer_vertex_limit + 2) * 16;
-            ALIGN_ASSIGN(*half, cur, void*);
-            cur += (g_render_buffer_vertex_limit + 2) * 16;
+        // The first four pointers hold light vectors, the next four half vectors.
+        // Preserve the DLL's independent limit loads after each pointer store.
+        const volatile int& limit = g_render_buffer_vertex_limit;
+        for (void** half = g_bump_tangent_vectors + 4;
+             (int)half < (int)(g_bump_tangent_vectors + 8); ++half) {
+            void* aligned;
+            ALIGN_ASSIGN(aligned, cur, void*);
+            half[-4] = aligned;
+            cur += (limit + 2) * 16;
+            ALIGN_ASSIGN(aligned, cur, void*);
+            *half = aligned;
+            cur += (limit + 2) * 16;
         }
     }
     return 1;
