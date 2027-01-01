@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "server_trace.h"
 #include "factories/entity.h"
 #include "console_variables.h"
@@ -62,9 +63,9 @@ void CIdealWorld::CheckBotStuckAndJump() {
         g_nBotStuckDebugLine = 10646;
         ApplyBotArrivalBraking();
         g_nBotStuckDebugLine = 10647;
-        motionFlags = (motionFlags & ~8) | ((IsBotAirborneOrFalling() & 1) << 3);
-        if (motionFlags & 8) return;
-        if (!(owner->flags & 0x200) || owner->inWater) return;
+        motionFlags = (motionFlags & ~BotMovement::Airborne) | ((IsBotAirborneOrFalling() & 1) << 3);
+        if (motionFlags & BotMovement::Airborne) return;
+        if (!(owner->flags & BotMovement::Grounded) || owner->inWater) return;
         Vector3 forward, down;
         CopyPoint(forward, owner->velocity);
         forward[0] = forward[0] * 0.2f + owner->origin[0];
@@ -176,7 +177,7 @@ int CIdealWorld::TraceAndSlideBotStep(float* direction) {
     maxs[2] = 64;
     CopyPoint(point, owner->origin);
     point[2] += 18;
-    if (owner->flags & 0x400) {
+    if (owner->flags & BotMovement::PartialGround) {
         point[0] += velocity[0] * 0.8f;
         point[1] += velocity[1] * 0.8f;
         point[2] += velocity[2] * 0.8f;
@@ -196,7 +197,7 @@ int CIdealWorld::TraceAndSlideBotStep(float* direction) {
     if (!trace.startSolid && !trace.allSolid) {
         if (trace.fraction == 1) goto unsupported;
         if (point[2] - trace.endPosition[2] > limit) return 2;
-    } else if ((owner->flags & 0x400) && (owner->flags & 0x200)) {
+    } else if ((owner->flags & BotMovement::PartialGround) && (owner->flags & BotMovement::Grounded)) {
         Vector3 start, clipped;
         CopyPoint(start, owner->origin);
         start[2] += 18;
@@ -297,8 +298,8 @@ bool CIdealWorld::FindBotRocketJumpShortcut(CIdealObjective* objective, CWaypoin
             FindReachableWaypointsForTargetList(owner->currentWaypoint, &launch, 1, 0, 0, &result, 0);
         if (result.count > 0) {
             result.InsertTargetDescriptorAt(result.count, result.targets[result.count - 1].node, selected, 0,
-                                            0, 9, 0);
-            result.InsertTargetDescriptorAt(result.count, target, 0, 0, 0, 0, 0);
+                                            0, CHANGE_BY_POINT_AND_ROCKETJUMP, 0);
+            result.InsertTargetDescriptorAt(result.count, target, 0, 0, 0, CHANGE_BY_RPOINT, 0);
         }
         out->count = 0;
         *out = result;
@@ -465,7 +466,7 @@ bool CIdealWorld::FindBotRocketJumpPathToTarget(CIdealObjective* objective, CWay
                 if (g_sBotWaypointGraph.trajectory[i].velocity[2] < landingVelocity)
                     node->landingScore -= 100;
                 if (node->searchGeneration == landingGeneration) node->landingScore += 400;
-                if (node->poiType == 7) node->landingScore -= 200;
+                if (node->poiType == BotMovement::Ladder) node->landingScore -= 200;
                 if (node == owner->currentWaypoint) node->landingScore -= 900;
                 if (!node->neighborCount)
                     node->landingScore -= 2000;
@@ -499,7 +500,8 @@ bool CIdealWorld::FindBotRocketJumpPathToTarget(CIdealObjective* objective, CWay
         out->count = 0;
         *out = result;
         if (!result.count) return false;
-        out->InsertTargetDescriptorAt(0, owner->currentWaypoint, 0, owner->origin, 0, 9, 1);
+        out->InsertTargetDescriptorAt(0, owner->currentWaypoint, 0, owner->origin, 0,
+                                      CHANGE_BY_POINT_AND_ROCKETJUMP, 1);
         return true;
     }
     SHINE_UNGUARD

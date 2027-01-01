@@ -3,7 +3,7 @@
 
 #include "bot_commands.h"
 
-// Include only in movement units. Even unused declarations in bot_path.h
+// Include explicitly in consumers. Even unused declarations in bot_path.h
 // or ideal_classes.h can change VC6 instruction order in other callers.
 struct CWaypointTargetDescriptor;
 void GetTargetDescriptorPosition(float* out, CWaypointTargetDescriptor* target);
@@ -33,6 +33,7 @@ namespace BotMovement {
     enum ControlFlags {
         MoveEnemy = 0x80, MoveObjective = 0x100, FollowPath = 0x200,
         Descending = 0x400, FaceLadder = 0x800,
+        LookAtTarget = 0x2000, // bLookAtTarget in the world dump
         AimEnemy = 0x4000, AimPoint = 0x8000, LookAhead = 0x10000,
         RocketJump = 0x100000, PreviousRocketJump = 0x200000, RocketJumpTwoFramesAgo = 0x400000
     };

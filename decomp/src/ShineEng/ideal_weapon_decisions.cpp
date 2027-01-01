@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "ideal_path_controls.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "bot_path.h"
@@ -99,7 +100,7 @@ void AICallback_TakeNearItem_Think(CIdealObject* obj) {
         obj->nextThink = g_flServer_game_time + 0.3;
         CIdealWorld* world = obj->world;
         CEntity* bot = world->owner;
-        if (bot->health <= 0 || (!(bot->flags & 0x200) && !bot->inWater) ||
+        if (bot->health <= 0 || (!(bot->flags & BotMovement::Grounded) && !bot->inWater) ||
             !world->path.stuck || world->path.direct || world->path.count < 3 ||
             world->path.count - world->path.cursor < 2 || !bot->currentWaypoint) return;
         CIdealCircumstance* nearest = GET_STATE(obj, "C_Nearst_Items", 0);
@@ -121,16 +122,18 @@ void AICallback_TakeNearItem_Think(CIdealObject* obj) {
                 CWaypointNode* node = item->currentWaypoint;
                 if (!node || node->searchGeneration != g_nWaypoint_search_gen ||
                     node->hops >= world->path.count || node->hops <= world->path.cursor ||
-                    node != world->path.targets[node->hops].node || world->path.targets[node->hops].type ||
+                    node != world->path.targets[node->hops].node ||
+                    world->path.targets[node->hops].type != CHANGE_BY_RPOINT ||
                     (world->path.targets[node->hops].flags & 1)) continue;
                 if (node->groundObject) break;
                 float ready = state->ReadFloat(1);
                 if (ready > g_flServer_game_time + 0.2) continue;
-                world->path.targets[item->currentWaypoint->hops].type = 0;
+                world->path.targets[item->currentWaypoint->hops].type = CHANGE_BY_RPOINT;
                 world->path.targets[item->currentWaypoint->hops].flags |= 1;
                 COPY3(world->path.targets[item->currentWaypoint->hops].position, item->origin);
                 obj->world->path.InsertTargetDescriptorAt(item->currentWaypoint->hops + 1,
-                    item->currentWaypoint, 0, item->origin, (int)item->currentWaypoint->groundObject, 2, 25);
+                    item->currentWaypoint, 0, item->origin, (int)item->currentWaypoint->groundObject,
+                    CHANGE_BY_POINT, 25);
                 break;
             }
             int items = ++g_nWaypoint_search_gen;
@@ -148,7 +151,7 @@ void AICallback_TakeNearItem_Think(CIdealObject* obj) {
                 node->searchGeneration = path;
                 for (int j = 0; j < node->neighborCount; ++j) {
                     CWaypointNode* neighbor = node->neighbors[j];
-                    if (neighbor->poiType != 7 && neighbor->searchGeneration == items) {
+                    if (neighbor->poiType != BotMovement::Ladder && neighbor->searchGeneration == items) {
                         neighbor->hops = i;
                         neighbor->searchGeneration = adjacent;
                         ++count;
@@ -169,7 +172,7 @@ void AICallback_TakeNearItem_Think(CIdealObject* obj) {
                         else if (neighbor->hops == index + 1) after = node->hops;
                     }
                     if (before > 0 && after > 0) {
-                        world->path.targets[index].type = 0;
+                        world->path.targets[index].type = CHANGE_BY_RPOINT;
                         world->path.targets[index].flags |= 1;
                         world->path.targets[index].node = item->currentWaypoint;
                         COPY3(world->path.targets[index].position, item->origin);
@@ -250,10 +253,8 @@ void AICallback_TakeItem_Check(CIdealObjective* obj, int, CIdealObject* out) {
                 }
             } else state->SetStorageByte(4, 3, 0);
             result->result = 0;
-            obj->world->controlFlags |= 0x10000;
-            obj->world->controlFlags |= 0x2000;
-            obj->world->controlFlags |= 0x200;
-            obj->moveTo = 6;
+            RequestPathFollowing(obj, true);
+            obj->moveTo = MOVE_TO_TARGITEM;
         } else END_ITEM(4, "TAKEITEM_END_NULL_ITEM");
     } SHINE_UNGUARD
 }
@@ -303,7 +304,7 @@ void AICallback_OriginControl_event_entry(CIdealObject* obj, IdealEventRecord* e
         if (scale != 0) {
             dir[0] *= scale; dir[1] *= scale; dir[2] *= scale;
         }
-        if (bot->flags & 0x200) {
+        if (bot->flags & BotMovement::Grounded) {
             if (bot->groundEntity == other && obj->world->path.wait) GROUND_PUSH(160);
         } else PUSH_BOT(60);
     }
@@ -414,7 +415,7 @@ void AICallback_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
 #undef node
         float delta[3];
         COPY3(delta, best->origin);
-        obj->moveTo = 1;
+        obj->moveTo = MOVE_TO_TARG_POI;
         COPY3(obj->point, delta);
         obj->SetStorageDword(1, target->number);
     } SHINE_UNGUARD
@@ -475,7 +476,7 @@ void AICallback_FightingPros_GetTargetsFild(CIdealObjective* obj) {
 #undef node
         float dest[3];
         COPY3(dest, best->origin);
-        obj->moveTo = 1;
+        obj->moveTo = MOVE_TO_TARG_POI;
         COPY3(obj->point, dest);
         obj->SetStorageDword(1, target->number);
     } SHINE_UNGUARD
@@ -546,7 +547,7 @@ void AICallback_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
 #undef node
         float dest[3];
         COPY3(dest, best->origin);
-        obj->moveTo = 2;
+        obj->moveTo = MOVE_TO_RPOINT;
         obj->waypoint = best;
         COPY3(obj->point, dest);
         obj->SetStorageDword(1, start->number);

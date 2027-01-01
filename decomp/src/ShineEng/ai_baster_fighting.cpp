@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "entity_client.h"
 #include "bot_path.h"
 #include "server_services.h"
@@ -49,7 +50,7 @@ static inline void ScoreWater(CEntity* owner, CWaypointNode* node) {
         node->landingScore += rise * 1.2;
     }
     if (node->hasWater) node->landingScore -= 450;
-    if (node->poiType == 7) node->landingScore -= 1000;
+    if (node->poiType == BotMovement::Ladder) node->landingScore -= 1000;
 }
 
 static inline CIdealCircumstance* GetState(CIdealObject* obj, char* name, CEntity* entity) {
@@ -85,7 +86,7 @@ static inline void ChooseItem(CIdealObjective* obj, CWaypointNode* best,
                               CIdealCircumstance** items, int itemCount) {
     for (int m = 0; m < itemCount; ++m) {
         if (best == ((CEntity*)items[m]->key)->currentWaypoint) {
-            obj->moveTo = 6;
+            obj->moveTo = MOVE_TO_TARGITEM;
             obj->item = (CEntity*)items[m]->key;
             break;
         }
@@ -175,7 +176,7 @@ void AICallback_Baster_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
     }
 
     COPY3(position, best->origin);
-    obj->moveTo = 1;
+    obj->moveTo = MOVE_TO_TARG_POI;
     COPY3(obj->point, position);
     self->SetStorageDword(1, start->number);
     ChooseItem(obj, best, items, itemCount);
@@ -275,7 +276,7 @@ void AICallback_Baster_FightingPros_GetTargetsFild(CIdealObjective* obj) {
 
     Vector3 position;
     COPY3(position, best->origin);
-    obj->moveTo = 1;
+    obj->moveTo = MOVE_TO_TARG_POI;
     COPY3(obj->point, position);
     self->SetStorageDword(1, start->number);
     ChooseItem(obj, best, items, itemCount);

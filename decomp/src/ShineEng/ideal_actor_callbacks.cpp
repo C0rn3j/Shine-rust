@@ -5,7 +5,7 @@
 #include "player_move.h"
 #include "server_services.h"
 #include "server_trace.h"
-#include "bot_movement.h"
+#include "ideal_path_controls.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_w_grenade_delay, g_cvar_sv_gravity;
@@ -155,8 +155,7 @@ void AICallback_EE_MAN_Go_Think(CIdealObjective* obj) {
 static inline void FollowPath(CIdealObjective* obj, CEntity* owner) {
     if ((owner->flags & BotMovement::Grounded) && obj->world->mainObjective != obj)
         obj->world->SetIdealMainObjective(obj);
-    obj->world->controlFlags |= BotMovement::LookAhead;
-    obj->world->controlFlags |= BotMovement::FollowPath;
+    RequestPathFollowing(obj);
 }
 
 void AICallback_EE_MAN_Go_Check(CIdealObjective* obj, void*, CIdealProcedure* out) {

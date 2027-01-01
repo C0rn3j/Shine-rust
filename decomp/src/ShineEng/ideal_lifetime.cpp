@@ -1,4 +1,5 @@
 #include "ideal_object.h"
+#include "bot_movement.h"
 #include "console_variables.h"
 
 extern "C" {
@@ -17,7 +18,7 @@ CIdealWorld::CIdealWorld() {
     field04 = 0;
     traceCount = 0;
     trace = 0;
-    motionFlags &= ~0x10;
+    motionFlags &= ~BotMovement::AirLatch;
     memset(pages, 0, sizeof(pages));
     markedCount = 0;
     for (int k = 0; k < 32; ++k) markedNodes[k] = 0;
@@ -37,7 +38,7 @@ CIdealWorld::CIdealWorld() {
     motionFlags &= ~7;
     landingVelocity = 0;
     predictedWaypoint = 0;
-    motionFlags &= ~8;
+    motionFlags &= ~BotMovement::Airborne;
     operationTraceCount = 0;
     eventChannel = 0;
     controlFlags = (controlFlags & ~0x20) | 0xe;

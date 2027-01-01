@@ -1,4 +1,5 @@
 #include "ideal_object.h"
+#include "bot_movement.h"
 #include "server_waypoints.h"
 #include "factories/entity.h"
 #include "guard.h"
@@ -47,7 +48,7 @@ unsigned char CIdealWorld::CheckBotStandingOnValidWaypoint() {
             probe[2] -= node->waterLevel - node->origin[2];
         }
     }
-    if (!(motionFlags & 8)) {
+    if (!(motionFlags & BotMovement::Airborne)) {
         if (!node) goto failed;
         if (!node->CheckPointInWaypointNode(probe, 0)) goto failed;
     } else {

@@ -1,5 +1,5 @@
 #include "ai_weapon_helpers.h"
-#include "bot_movement.h"
+#include "ideal_path_controls.h"
 #include "bot_path.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -198,8 +198,7 @@ void AICallback_Landing_Check(CIdealObjective* obj, void*, CIdealObject* out) {
     if (g_flServer_game_time > obj->time) FAIL_CHECK("TIME_OUT");
     if (obj->world->mainObjective != obj) FAIL_CHECK("NOT_MAIN");
     if (!(obj->world->motionFlags & BotMovement::Airborne)) FAIL_CHECK("NOT_FLY");
-    obj->world->controlFlags |= BotMovement::LookAhead;
-    obj->world->controlFlags |= BotMovement::FollowPath;
+    RequestPathFollowing(obj);
     obj->moveTo = MOVE_TO_RPOINT;
 }
 
@@ -226,9 +225,7 @@ void AICallback_Walk_Check(CIdealObjective* obj, int, CIdealObject* out) {
     if (!Path(obj->world).stuck && obj->waypoint &&
         NearPoint(((CWaypointNode*)obj->waypoint)->origin, point, 80)) FAIL_CHECK("AT_TARGET_POI");
     result->result = 0;
-    obj->world->controlFlags |= BotMovement::LookAhead;
-    obj->world->controlFlags |= 0x2000;
-    obj->world->controlFlags |= BotMovement::FollowPath;
+    RequestPathFollowing(obj, true);
     obj->moveTo = MOVE_TO_RPOINT;
 }
 
@@ -408,7 +405,7 @@ void AICallback_Swimming_Think(CIdealObject* obj) {
         WorldNavigation* nav = (WorldNavigation*)world;
         if (nav->path.stuck || !world->mainObjective->moveTo ||
             (!NearPoint(bot->origin, world->mainObjective->point, 128) &&
-             (nav->path.direct || (nav->path.targets[nav->path.cursor].node->poiType != 7 &&
+             (nav->path.direct || (nav->path.targets[nav->path.cursor].node->poiType != BotMovement::Ladder &&
                                    !nav->path.targets[nav->path.cursor].type)))) {
             if (!bot->currentWaypoint || bot->currentWaypoint->navFlags)
                 world->actionButtons |= BotMovement::JumpButton;
@@ -691,7 +688,7 @@ void AICallback_Landing_GetTargetsFild(CIdealObjective* obj) {
                 double distance = NodeDistance(g_sServerCollisionWorld.waypointGraph.trajectory[i].position, node);
                 // The original divides by the zero-based sample index even for sample zero.
                 score -= (float)(distance / i) * 5;
-                if (node->poiType == 7) score -= 200;
+                if (node->poiType == BotMovement::Ladder) score -= 200;
                 if (!node->neighborCount) score -= 2000;
                 else score += node->neighborCount * 80;
                 if (!node->envPointCount) score -= 1000;
@@ -1063,7 +1060,7 @@ static inline void EnvironmentPosition(CWaypointNode* node, int index, float* ou
 
 static inline void TargetPosition(CWaypointTargetDescriptor* target, float* out) {
     switch (target->type) {
-    case 2:
+    case CHANGE_BY_POINT:
         out[0] = target->position[0];
         out[1] = target->position[1];
         out[2] = target->position[2];
@@ -1087,8 +1084,8 @@ void AICallback_Polish1A_Check(CIdealObject* obj, void*, CIdealObject* out) {
     for (int i = start; i < end; ++i) {
         if (i >= 64) return;
         CWaypointTargetDescriptor* current = &world->path.targets[i];
-        if (world->path.targets[i].type || (world->path.targets[i].flags & 8) ||
-            !current->node || current->node->poiType == 7) continue;
+        if (world->path.targets[i].type != CHANGE_BY_RPOINT || (world->path.targets[i].flags & 8) ||
+            !current->node || current->node->poiType == BotMovement::Ladder) continue;
         CWaypointNode* node = world->path.targets[i].node;
         unsigned char flags = node->envFlags[current->subIndex];
         int index;
@@ -1119,12 +1116,13 @@ void AICallback_Polish1A_Check(CIdealObject* obj, void*, CIdealObject* out) {
         if (flags & 3) continue;
         float prev[3], point[3], next[3], test[3];
         TargetPosition(&world->path.targets[i-1], prev);
-        if (current->type != 0 && current->type != 8) continue;
+        if (current->type != CHANGE_BY_RPOINT && current->type != CHANGE_BY_GETTING_UP) continue;
         EnvironmentPosition(node, current->subIndex, point);
         EnvironmentPosition(node, index, test);
         TargetPosition(&world->path.targets[i+1], next);
-        if (world->path.targets[i-1].node->poiType != 7 && node->poiType != 7 &&
-            world->path.targets[i+1].node->poiType != 7)
+        if (world->path.targets[i - 1].node->poiType != BotMovement::Ladder &&
+            node->poiType != BotMovement::Ladder &&
+            world->path.targets[i + 1].node->poiType != BotMovement::Ladder)
             prev[2] = point[2] = next[2] = test[2] = 0;
         float incoming[3], outgoing[3], altIn[3], altOut[3];
         incoming[0] = point[0] - prev[0];
@@ -1164,8 +1162,8 @@ void AICallback_Polish1B_Check(CIdealObject* obj, void*, CIdealObject* out) {
         if (i == world->path.cursor) continue;
         if (i >= 64) return;
         CWaypointTargetDescriptor* current = &world->path.targets[i];
-        if (current->type || (world->path.targets[i].flags & 8) ||
-            !current->node || current->node->poiType == 7) continue;
+        if (current->type != CHANGE_BY_RPOINT || (world->path.targets[i].flags & 8) ||
+            !current->node || current->node->poiType == BotMovement::Ladder) continue;
         unsigned char flags = world->path.targets[i].node->envFlags[world->path.targets[i].subIndex];
         int index;
         float random;
@@ -1196,12 +1194,13 @@ void AICallback_Polish1B_Check(CIdealObject* obj, void*, CIdealObject* out) {
         if (!(flags & 3)) continue;
         float prev[3], point[3], next[3], test[3];
         TargetPosition(&world->path.targets[i-1], prev);
-        if (current->type != 0 && current->type != 8) continue;
+        if (current->type != CHANGE_BY_RPOINT && current->type != CHANGE_BY_GETTING_UP) continue;
         EnvironmentPosition(current->node, current->subIndex, point);
         EnvironmentPosition(current->node, index, test);
         TargetPosition(&world->path.targets[i+1], next);
-        if (world->path.targets[i-1].node->poiType != 7 && current->node->poiType != 7 &&
-            world->path.targets[i+1].node->poiType != 7)
+        if (world->path.targets[i - 1].node->poiType != BotMovement::Ladder &&
+            current->node->poiType != BotMovement::Ladder &&
+            world->path.targets[i + 1].node->poiType != BotMovement::Ladder)
             prev[2] = point[2] = next[2] = test[2] = 0;
         float incoming[3], outgoing[3], altIn[3], altOut[3];
         incoming[0] = point[0] - prev[0];

@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "ideal_path_controls.h"
 #include "ideal_actor_callbacks.h"
 #include "ai_weapon_helpers.h"
 #include "registration_targets.h"
@@ -195,10 +196,9 @@ static inline void Complete(CIdealProcedure* out, char* reason) {
 }
 
 static inline void FollowPath(CIdealObjective* obj) {
-    obj->moveTo = 2;
+    obj->moveTo = MOVE_TO_RPOINT;
     if (obj == obj->world->mainObjective) {
-        obj->world->controlFlags |= 0x10000;
-        obj->world->controlFlags |= 0x200;
+        RequestPathFollowing(obj);
     }
 }
 
@@ -270,7 +270,7 @@ void AICallback_DOM_S_Check_Point(CIdealSentence* sentence) {
     CIdealObjective* goal = sentence->world->AIFindOrCreateObjective("DOM_OB_Check_Point", 1, 2, parent);
     if (goal) {
         goal->item = sentence->operation->target;
-        goal->moveTo = 6;
+        goal->moveTo = MOVE_TO_TARGITEM;
         goal->parentGoal = parent;
     }
 }
@@ -421,9 +421,8 @@ void AICallback_ASS_Commander_Check(void* value, unsigned, void* result) {
 void AICallback_DOM_FREE_WALKER_Check(CIdealObjective* obj, void*, CIdealObject* result) {
     SHINE_GUARD("DOM_FREE_WALKER_Check") {
         CIdealProcedure* out = (CIdealProcedure*)result;
-        obj->moveTo = 6;
-        obj->world->controlFlags |= 0x10000;
-        obj->world->controlFlags |= 0x200;
+        obj->moveTo = MOVE_TO_TARGITEM;
+        RequestPathFollowing(obj);
         obj->GetStorageDword(0);
         if (!obj->parentGoal) { Complete(out, "NO_PARENT_OBJ"); return; }
         if (obj->parentGoal->GetStorageDword(2) != 0) {
@@ -443,7 +442,7 @@ void AICallback_DOM_POINTS_DEFENDER_Check(CIdealObjective* obj, void*, CIdealObj
 void AICallback_DOM_ATTACK_ENEMY_POINTS_Check(CIdealObjective* obj, void*, CIdealObject* result) {
     SHINE_GUARD("DOM_ATTACK_ENEMY_POINTS_Check") {
         CIdealProcedure* out = (CIdealProcedure*)result;
-        obj->moveTo = 6;
+        obj->moveTo = MOVE_TO_TARGITEM;
         obj->GetStorageDword(0);
         if (!obj->parentGoal) { Complete(out, "NO_PARENT_OBJ"); return; }
         if (obj->parentGoal->GetStorageDword(2) != 4) {
@@ -457,9 +456,8 @@ void AICallback_DOM_ATTACK_ENEMY_POINTS_Check(CIdealObjective* obj, void*, CIdea
 void AICallback_DOM_CHECK_POINT_Check(CIdealObjective* obj, void*, CIdealObject* result) {
     SHINE_GUARD("DOM_CHECK_POINT_Check") {
         CIdealProcedure* out = (CIdealProcedure*)result;
-        obj->moveTo = 6;
-        obj->world->controlFlags |= 0x10000;
-        obj->world->controlFlags |= 0x200;
+        obj->moveTo = MOVE_TO_TARGITEM;
+        RequestPathFollowing(obj);
         CEntity* owner = obj->world->owner;
         if (!obj->parentGoal) { Complete(out, "NO_PARENT_OBJ"); return; }
         if (obj->world->mainObjective != obj) { Complete(out, "NOT_MAIN"); return; }
@@ -475,10 +473,8 @@ void AICallback_DOM_CHECK_POINT_Check(CIdealObjective* obj, void*, CIdealObject*
             if (main && obj->item) main->SetStorageDword(6, (unsigned)obj->item);
             return;
         }
-        obj->world->controlFlags |= 0x10000;
-        obj->world->controlFlags |= 0x2000;
-        obj->world->controlFlags |= 0x200;
-        obj->moveTo = 6;
+        RequestPathFollowing(obj, true);
+        obj->moveTo = MOVE_TO_TARGITEM;
         out->result = 0;
     } TEAM_UNGUARD(g_nDomAiLine_CHECK_POINT_Check)
 }
@@ -545,9 +541,8 @@ void AICallback_CTF_BaseDefender_Check(CIdealObjective* obj, int, CIdealObject* 
                 }
             }
         }
-        obj->moveTo = 2;
-        obj->world->controlFlags |= 0x10000;
-        obj->world->controlFlags |= 0x200;
+        obj->moveTo = MOVE_TO_RPOINT;
+        RequestPathFollowing(obj);
         out->result = 0;
     } TEAM_UNGUARD(g_nCtf_base_defender_check_line)
 }
@@ -590,7 +585,7 @@ void AICallback_EE_MAN_Control_Think(CIdealObject* value) {
         if (obj->moveTo || _strnicmp(main->name, "EE_OB", 5)) {
             bot->hullRadius = 0;
             bot->hullMinZ = 0;
-            bot->flags &= ~0x40000;
+            bot->flags &= ~BotMovement::NoKnockback;
         }
     } TEAM_UNGUARD(g_nAiEeControlThinkLine)
 }
@@ -616,7 +611,8 @@ void AICallback_CTF_BaseDefender_Think(CIdealObject* obj) {
     float distance = DistanceToFlag(owner, flag);
     bool defend = false;
     if (obj->world->path.stuck) defend = true;
-    else if ((main->item == g_pCtf_blue_flag_entity || main->item == g_pCtf_red_flag_entity) && main->moveTo == 6) {
+    else if ((main->item == g_pCtf_blue_flag_entity || main->item == g_pCtf_red_flag_entity) &&
+             main->moveTo == MOVE_TO_TARGITEM) {
         if (WithinFlagRange(owner->origin, ((CEntity*)main->item)->origin)) defend = false;
     } else defend = true;
     if (distance > 450 && defend) obj->world->SetIdealMainObjective((CIdealObjective*)obj);
@@ -638,7 +634,7 @@ void AICallback_ASS_BaseDefender_Think(void* value) {
                 g_nAiAssBaseDefenderThinkLine = 883;
                 if (g_pAssault_dropped_flag_entity && obj->world->mainObjective &&
                     obj->world->mainObjective->item == g_pAssault_dropped_flag_entity &&
-                    obj->world->mainObjective->moveTo == 6 &&
+                    obj->world->mainObjective->moveTo == MOVE_TO_TARGITEM &&
                     WithinFlagRange(owner->origin, ((CEntity*)obj->world->mainObjective->item)->origin))
                     defend = false;
             }
@@ -686,7 +682,7 @@ static inline void StartCarrier(CIdealObject* obj, char* goalName, char* mainNam
     CIdealObjective* goal = obj->world->AIFindOrCreateObjective(goalName, 1, 2, parent);
     if (goal) {
         goal->item = flag;
-        goal->moveTo = 6;
+        goal->moveTo = MOVE_TO_TARGITEM;
     }
     CIdealObject* main = obj->LookupIdealObjectInBucket(mainName, 0, 3, true);
     if (main) main->SetStorageDword(3, 0);
@@ -1013,16 +1009,16 @@ static inline CWaypointNode* RandomClusterPoint(CWaypointCluster* cluster) {
     return cluster->points[index];
 }
 
-static inline void SetPoint(CIdealObjective* obj, CWaypointNode* node, int move, CEntity* item,
-                            bool setItem = true) {
+static inline void SetObjectivePoint(CIdealObjective* obj, CWaypointNode* node, EMoveToType move,
+                                     CEntity* item, bool setItem = true) {
     float point[3];
     point[0] = node->origin[0];
     point[1] = node->origin[1];
     point[2] = node->origin[2];
     obj->waypoint = node;
-    if (move == 6) obj->item = item;
+    if (move == MOVE_TO_TARGITEM) obj->item = item;
     obj->moveTo = move;
-    if (move == 2 && setItem) obj->item = item;
+    if (move == MOVE_TO_RPOINT && setItem) obj->item = item;
     obj->point[0] = point[0];
     obj->point[1] = point[1];
     obj->point[2] = point[2];
@@ -1032,7 +1028,7 @@ void AICallback_DOM_OWNER_DEFENDER_GetTargetsFild(CIdealObjective* obj) {
     if (!obj->defended || !obj->GetCircumstance("C_EnemyState", (CEntity*)obj->defended)) return;
     CWaypointNode* node = ((CEntity*)obj->defended)->currentWaypoint;
     if (node) {
-        SetPoint(obj, node, 2, 0, false);
+        SetObjectivePoint(obj, node, MOVE_TO_RPOINT, 0, false);
     }
 }
 
@@ -1041,7 +1037,7 @@ void AICallback_CTF_BaseDefender_GetTargetsFild(CIdealObjective* obj) {
     CEntity* flag = CTFFindUnflaggedOpposingTeamFlag(owner->teamNumber);
     if (!flag || !flag->currentWaypoint) return;
     CWaypointNode* node = RandomClusterPoint(flag->currentWaypoint->cluster);
-    SetPoint(obj, node, 2, flag);
+    SetObjectivePoint(obj, node, MOVE_TO_RPOINT, flag);
 }
 
 void AICallback_DOM_POINTS_DEFENDER_GetTargetsFild(CIdealObjective* obj) {
@@ -1058,7 +1054,7 @@ void AICallback_DOM_POINTS_DEFENDER_GetTargetsFild(CIdealObjective* obj) {
     }
     if (!item->currentWaypoint) return;
     CWaypointNode* node = RandomClusterPoint(item->currentWaypoint->cluster);
-    SetPoint(obj, node, 2, item);
+    SetObjectivePoint(obj, node, MOVE_TO_RPOINT, item);
 }
 
 static inline CWaypointNode* FlagWaypoint(CEntity* flag) {
@@ -1074,7 +1070,7 @@ void AICallback_ASS_CarrierDefender_GetTargetsFild(CIdealObjective* obj) {
     GetTeamFlagOrPlayerCountByIndex(other);
     if (obj->carrying && obj->GetCircumstance("C_EnemyState", (CEntity*)obj->carrying)) {
         CWaypointNode* node = ((CEntity*)obj->carrying)->currentWaypoint;
-        if (node) SetPoint(obj, node, 2, 0, false);
+        if (node) SetObjectivePoint(obj, node, MOVE_TO_RPOINT, 0, false);
         return;
     }
     if (GetClientActiveOverlayMode() == 1 && obj->carrying) {
@@ -1084,7 +1080,7 @@ void AICallback_ASS_CarrierDefender_GetTargetsFild(CIdealObjective* obj) {
         obj->point[1] = node->origin[1];
         obj->point[2] = node->origin[2];
         obj->waypoint = node;
-        obj->moveTo = 2;
+        obj->moveTo = MOVE_TO_RPOINT;
         obj->world->path.stuck = -3;
     } else if (g_pAssault_red_flag_entity) {
         if (!g_pAssault_red_flag_entity->currentWaypoint) {
@@ -1094,7 +1090,7 @@ void AICallback_ASS_CarrierDefender_GetTargetsFild(CIdealObjective* obj) {
                     flag->origin, 0, flag->groundEntity, &flag->waypointEnvironment, 0);
         }
         if (!g_pAssault_red_flag_entity->currentWaypoint) return;
-        obj->moveTo = 2;
+        obj->moveTo = MOVE_TO_RPOINT;
         obj->waypoint = g_pAssault_red_flag_entity->currentWaypoint;
         obj->point[0] = g_pAssault_red_flag_entity->currentWaypoint->origin[0];
         obj->point[1] = g_pAssault_red_flag_entity->currentWaypoint->origin[1];
@@ -1120,7 +1116,7 @@ void AICallback_CTF_CarrierDefender_GetTargetsFild(CIdealObjective* obj) {
     CEntity* stand = CTFFindUnflaggedOpposingTeamFlag(other);
     if (obj->carrying && obj->GetCircumstance("C_EnemyState", (CEntity*)obj->carrying)) {
         CWaypointNode* node = ((CEntity*)obj->carrying)->currentWaypoint;
-        if (node) SetPoint(obj, node, 2, 0, false);
+        if (node) SetObjectivePoint(obj, node, MOVE_TO_RPOINT, 0, false);
         return;
     }
     if (team == 1) {
@@ -1132,7 +1128,7 @@ void AICallback_CTF_CarrierDefender_GetTargetsFild(CIdealObjective* obj) {
     }
     if (GetCtfFlagCarryStatus(other) != 1) {
         CWaypointNode* node = FlagWaypoint(opposing);
-        if (node) SetPoint(obj, node, 6, opposing);
+        if (node) SetObjectivePoint(obj, node, MOVE_TO_TARGITEM, opposing);
     } else if (stand) {
         obj->waypoint = stand->currentWaypoint;
         if (!stand->currentWaypoint) return;
@@ -1149,7 +1145,7 @@ void AICallback_ASS_FlagReturn_GetTargetsFild(CIdealObjective* obj) {
     if (!flag->currentWaypoint) return;
     CWaypointNode* node = RandomClusterPoint(flag->currentWaypoint->cluster);
     if (node) {
-        SetPoint(obj, node, 2, flag);
+        SetObjectivePoint(obj, node, MOVE_TO_RPOINT, flag);
     }
 }
 
@@ -1159,7 +1155,7 @@ void AICallback_ASS_Carrier_GetTargetsFild(CIdealObjective* obj) {
     if (GetClientActiveOverlayMode() == 1) {
         CItemDef* def = FindItemDefinitionByClassName("team_CTF_redflag");
         if (owner->playerState->powerups[def->ammoType] != 0 && flag) {
-            SetPoint(obj, FlagWaypoint(flag), 6, flag);
+            SetObjectivePoint(obj, FlagWaypoint(flag), MOVE_TO_TARGITEM, flag);
         }
     } else if (obj->world->mainObjective == obj) {
         obj->world->SetIdealMainObjective((CIdealObjective*)obj->parentGoal);
@@ -1187,7 +1183,7 @@ void AICallback_CTF_Carrier_GetTargetsFild(CIdealObjective* obj) {
         while (stand && (stand->spawnFlags & DROPPED_ITEM))
             stand = FindNextEntityByStringField(stand, 0x8c, name);
         if (owner->playerState->powerups[powerup] != 0 && stand) {
-            SetPoint(obj, FlagWaypoint(stand), 6, stand);
+            SetObjectivePoint(obj, FlagWaypoint(stand), MOVE_TO_TARGITEM, stand);
             return;
         }
     }
@@ -1262,12 +1258,12 @@ void AICallback_ASS_BaseDefender_GetTargetsFild(CIdealObjective* obj) {
     float distance = DistanceToFlag(owner, flag);
     if (distance > 400) {
         CWaypointNode* node = RandomClusterPoint(flag->currentWaypoint->cluster);
-        SetPoint(obj, node, 2, flag);
+        SetObjectivePoint(obj, node, MOVE_TO_RPOINT, flag);
     } else if (g_pAssault_blue_flag_entity && g_pAssault_blue_flag_entity->currentWaypoint) {
         obj->point[0] = g_pAssault_blue_flag_entity->currentWaypoint->origin[0];
         obj->point[1] = g_pAssault_blue_flag_entity->currentWaypoint->origin[1];
         obj->point[2] = g_pAssault_blue_flag_entity->currentWaypoint->origin[2];
-        obj->moveTo = 2;
+        obj->moveTo = MOVE_TO_RPOINT;
         obj->item = flag;
         obj->waypoint = g_pAssault_blue_flag_entity->currentWaypoint;
     }
@@ -1400,7 +1396,7 @@ void AICallback_CTF_FlagReturn_Think(CIdealObjective* obj, int event) {
                 volatile float seen = state->ReadFloat(11);
                 if (g_flServer_game_time - 30 > seen) {
                     if (owner->health > 45 && seen > g_flServer_game_time - 15.0 &&
-                        GetEntityUsableWeaponsMask(owner) && (owner->flags & 0x200)) {
+                        GetEntityUsableWeaponsMask(owner) && (owner->flags & BotMovement::Grounded)) {
                         CIdealObjective* main = obj->world->mainObjective;
                         if (main != obj && main->parentGoal != obj) {
                             obj->enemy = enemy;
@@ -1499,7 +1495,7 @@ void AICallback_CTF_FlagReturn_GetTargetsFild(CIdealObjective* obj) {
                     CWaypointNode* node = g_sServerCollisionWorld.waypointGraph.SearchIdealWaypointGraph(
                         point, 0, 0, 0, 0);
                     if (node) {
-                        obj->moveTo = 2;
+                        obj->moveTo = MOVE_TO_RPOINT;
                         obj->waypoint = node;
                         return;
                     }
@@ -1510,7 +1506,7 @@ void AICallback_CTF_FlagReturn_GetTargetsFild(CIdealObjective* obj) {
     CEntity* flag = CTFFindUnflaggedOpposingTeamFlag(other);
     if (flag && flag->currentWaypoint) {
         CWaypointNode* node = RandomClusterPoint(flag->currentWaypoint->cluster);
-        if (node) SetPoint(obj, node, 2, flag);
+        if (node) SetObjectivePoint(obj, node, MOVE_TO_RPOINT, flag);
     }
 }
 
@@ -1723,9 +1719,8 @@ void AICallback_ASS_Carrier_Check(void* value, int event, void* result) {
     SHINE_GUARD("AIF_OBJ_ASS_Carrier_Check") {
         CIdealObjective* obj = (CIdealObjective*)value;
         CIdealProcedure* out = (CIdealProcedure*)result;
-        obj->moveTo = 6;
-        obj->world->controlFlags |= 0x10000;
-        obj->world->controlFlags |= 0x200;
+        obj->moveTo = MOVE_TO_TARGITEM;
+        RequestPathFollowing(obj);
         float time = (int)obj->GetStorageDword(0);
         if (!obj->parentGoal) { Complete(out, "NO_PARENT_OBJ"); return; }
         CountCarrierFailures(obj);
@@ -1783,9 +1778,8 @@ void AICallback_ASS_Carrier_Check(void* value, int event, void* result) {
 void AICallback_CTF_Carrier_Check(CIdealObjective* obj, int event, CIdealObject* result) {
     SHINE_GUARD("AIF_OBJ_CTF_Carrier_Check") {
         CIdealProcedure* out = (CIdealProcedure*)result;
-        obj->moveTo = 6;
-        obj->world->controlFlags |= 0x10000;
-        obj->world->controlFlags |= 0x200;
+        obj->moveTo = MOVE_TO_TARGITEM;
+        RequestPathFollowing(obj);
         float time = (int)obj->GetStorageDword(0);
         if (!obj->parentGoal) { Complete(out, "NO_PARENT_OBJ"); return; }
         out->result = 0;
@@ -3316,7 +3310,7 @@ void AICallback_DOM_FREE_WALKER_Think(CIdealObjective* obj, void* event, CIdealP
             }
         }
     }
-    obj->moveTo = 6;
+    obj->moveTo = MOVE_TO_TARGITEM;
     out->result = 0;
     obj->nextThink = g_flServer_game_time + 1.5;
 }
@@ -3441,7 +3435,7 @@ void AICallback_DOM_ATTACK_ENEMY_POINTS_Think(CIdealObjective* obj, void* event,
             }
         }
     }
-    obj->moveTo = 6;
+    obj->moveTo = MOVE_TO_TARGITEM;
     out->result = 0;
     obj->nextThink = g_flServer_game_time + 1;
 }
@@ -3537,7 +3531,7 @@ void AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective* obj, void* event) {
             obj->point[1] = node->origin[1];
             obj->point[2] = node->origin[2];
             obj->waypoint = node;
-            obj->moveTo = 2;
+            obj->moveTo = MOVE_TO_RPOINT;
             world->path.stuck = -3;
         }
     } else if (defended) {

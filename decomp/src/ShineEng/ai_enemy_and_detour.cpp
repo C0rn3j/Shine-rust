@@ -1,4 +1,5 @@
 #include "ideal_actor_callbacks.h"
+#include "bot_movement.h"
 #include "entity_client.h"
 #include "factories/server_objects.h"
 #include "item_defs.h"
@@ -22,8 +23,8 @@ void AICallback_SlimPolish_Check(CIdealObject* obj, void*, CIdealObject* result)
     if (!obj) return;
     CIdealWorld* world = obj->world;
     CEntity* bot = world->owner;
-    if (bot->currentWaypoint && ((bot->flags & 0x200) || bot->inWater > 0) &&
-        (bot->currentWaypoint->contents & 2)) world->actionButtons |= 0x800;
+    if (bot->currentWaypoint && ((bot->flags & BotMovement::Grounded) || bot->inWater > 0) &&
+        (bot->currentWaypoint->contents & 2)) world->actionButtons |= BotMovement::JumpButton;
     if (world->path.direct || world->path.stuck) return;
     int start = world->path.cursor + 1;
     int end = world->path.cursor + 5;
@@ -32,7 +33,7 @@ void AICallback_SlimPolish_Check(CIdealObject* obj, void*, CIdealObject* result)
         if (i == world->path.cursor) continue;
         if (i >= 64) break;
         CWaypointTargetDescriptor* desc = &world->path.targets[i];
-        if ((desc->type != 0 && desc->type != 1) || (desc->flags & 8) ||
+        if ((desc->type != CHANGE_BY_RPOINT && desc->type != CHANGE_BY_ENVPOINT) || (desc->flags & 8) ||
             !desc->node || !HasHurtTrigger(desc->node)) continue;
         CWaypointNode* prev = world->path.targets[i - 1].node;
         CWaypointNode* current = world->path.targets[i].node;
@@ -57,7 +58,7 @@ void AICallback_SlimPolish_Check(CIdealObject* obj, void*, CIdealObject* result)
                     // Bind the index here so VC6 recomputes the insertion position.
                     int& currentIndex = i;
                     world->path.InsertTargetDescriptorAt(currentIndex + 1, after, index, 0,
-                                                         (int)after->groundObject, 0, 0);
+                                                         (int)after->groundObject, CHANGE_BY_RPOINT, 0);
                     break;
                 }
             }

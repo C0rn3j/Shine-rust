@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "ideal_cache.h"
 #include "guard.h"
 
@@ -38,7 +39,7 @@ CIdealObjective::CIdealObjective() {
     check = 0;
     checkName = 0;
     prevMainGoal = 0;
-    moveTo = 0;
+    moveTo = MOVE_TO_NONE;
     waypoint = enemy = defended = carrying = 0;
     point[0] = point[1] = point[2] = 0;
     item = 0;

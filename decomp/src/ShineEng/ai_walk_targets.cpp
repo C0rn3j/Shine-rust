@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "guard.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
@@ -124,12 +125,12 @@ extern "C" void AICallback_Walk_GetTargetsFild(CIdealObjective* obj) {
             }
             float dest[3];
             COPY3(dest, best->origin);
-            obj->moveTo = 2;
+            obj->moveTo = MOVE_TO_RPOINT;
             COPY3(obj->point, dest);
             obj->waypoint = best;
             for (n = history - 1; n > 0; --n)
                 obj->SetStorageDword(n, obj->GetStorageDword(n-1));
             obj->SetStorageDword(0, (unsigned)best->cluster);
-        } else obj->moveTo = 0;
+        } else obj->moveTo = MOVE_TO_NONE;
     } SHINE_UNGUARD
 }

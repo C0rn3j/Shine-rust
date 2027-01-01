@@ -1,3 +1,4 @@
+#include "ideal_dump_helpers.h"
 #include "ideal_classes.h"
 #include "bot_path.h"
 #include "startup.h"
@@ -11,7 +12,6 @@ extern char g_szEmptyString[];
 extern float g_flServer_game_time;
 extern _iobuf* g_pIdealDumpFile;
 int __cdecl GetEntityActiveWeaponIndex(CEntity*);
-__declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);
 __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
 __declspec(dllimport) _iobuf* __cdecl fopen(const char*, const char*);
 __declspec(dllimport) int __cdecl fflush(_iobuf*);
@@ -60,15 +60,15 @@ void CIdealWorld::DumpIdealWorldStateToLogFile(char* path, int flags) {
     int weapon = GetEntityActiveWeaponIndex(owner);
     fprintf(g_pIdealDumpFile, "weapons in hands / \356\360\363\346\350\345 \342 \360\363\352\340\365: %i (", weapon);
     switch (weapon) {
-    case 0: fprintf(g_pIdealDumpFile, "PISTOL"); break;
-    case 1: fprintf(g_pIdealDumpFile, "MACHINEGUN"); break;
-    case 2: fprintf(g_pIdealDumpFile, "SHOTGUN"); break;
-    case 3: fprintf(g_pIdealDumpFile, "GLAUNCHER"); break;
-    case 4: fprintf(g_pIdealDumpFile, "RIFLE"); break;
-    case 5: fprintf(g_pIdealDumpFile, "RLAUNCHER"); break;
-    case 6: fprintf(g_pIdealDumpFile, "HYPERBLASTER"); break;
-    case 8: fprintf(g_pIdealDumpFile, "SUPERSONIC"); break;
-    case 7: fprintf(g_pIdealDumpFile, "ELEKTRA"); break;
+    case WEAPON_PISTOL:           fprintf(g_pIdealDumpFile, "PISTOL"); break;
+    case WEAPON_MACHINEGUN:       fprintf(g_pIdealDumpFile, "MACHINEGUN"); break;
+    case WEAPON_SHOTGUN:          fprintf(g_pIdealDumpFile, "SHOTGUN"); break;
+    case WEAPON_GRENADE_LAUNCHER: fprintf(g_pIdealDumpFile, "GLAUNCHER"); break;
+    case WEAPON_RIFLE:            fprintf(g_pIdealDumpFile, "RIFLE"); break;
+    case WEAPON_ROCKET_LAUNCHER:  fprintf(g_pIdealDumpFile, "RLAUNCHER"); break;
+    case WEAPON_HYPERBLASTER:     fprintf(g_pIdealDumpFile, "HYPERBLASTER"); break;
+    case WEAPON_SUPERSONIC:       fprintf(g_pIdealDumpFile, "SUPERSONIC"); break;
+    case WEAPON_ELEKTRA:          fprintf(g_pIdealDumpFile, "ELEKTRA"); break;
     default: fprintf(g_pIdealDumpFile, "NONE"); break;
     }
     fprintf(g_pIdealDumpFile, ")\n");
@@ -149,15 +149,7 @@ void CIdealWorld::DumpIdealWorldStateToLogFile(char* path, int flags) {
         }
         if (mainObjective->defended) fprintf(g_pIdealDumpFile, "TargetsFild.Defended   = 0x%p\n", mainObjective->defended);
         fprintf(g_pIdealDumpFile, "TargetsFild.move_to    = %i (MOVE_TO_", mainObjective->moveTo);
-        switch (mainObjective->moveTo) {
-        case 0: fprintf(g_pIdealDumpFile, "NONE"); break;
-        case 1: fprintf(g_pIdealDumpFile, "TARG_POI"); break;
-        case 2: fprintf(g_pIdealDumpFile, "RPOINT"); break;
-        case 3: fprintf(g_pIdealDumpFile, "CARRYING"); break;
-        case 4: fprintf(g_pIdealDumpFile, "ENEMY"); break;
-        case 5: fprintf(g_pIdealDumpFile, "DEFENDED"); break;
-        case 6: fprintf(g_pIdealDumpFile, "TARGITEM"); break;
-        }
+        WriteMoveToName(g_pIdealDumpFile, mainObjective->moveTo);
         fprintf(g_pIdealDumpFile, ")\n");
     }
     this->path.DumpTargetDescriptorListDebug(g_pIdealDumpFile);

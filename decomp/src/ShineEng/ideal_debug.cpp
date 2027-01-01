@@ -1,3 +1,4 @@
+#include "ideal_dump_helpers.h"
 #include "ideal_classes.h"
 #include "ideal_cache.h"
 #include "console_variables.h"
@@ -7,7 +8,6 @@
 #include "entity_geometry.h"
 
 extern "C" {
-__declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);
 __declspec(dllimport) int __cdecl vsprintf(char*, const char*, char*);
 __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
 char* __cdecl strcat(char*, const char*);
@@ -224,15 +224,7 @@ void CIdealObjective::Slot08(int output) {
     TARGET("Defended  ", defended)
 #undef TARGET
     fprintf(file, "TargetsFild.move_to    = %i (MOVE_TO_", moveTo);
-    switch (moveTo) {
-    case 0: fprintf(file, "NONE"); break;
-    case 1: fprintf(file, "TARG_POI"); break;
-    case 2: fprintf(file, "RPOINT"); break;
-    case 3: fprintf(file, "CARRYING"); break;
-    case 4: fprintf(file, "ENEMY"); break;
-    case 5: fprintf(file, "DEFENDED"); break;
-    case 6: fprintf(file, "TARGITEM"); break;
-    }
+    WriteMoveToName(file, moveTo);
     fprintf(file, ")\n");
     if (parentGoal) fprintf(file, "parent_objective    = 0x%p; %s\n", parentGoal, parentGoal->name);
     fprintf(file, "prev_objective      = 0x%p\n", prevGoal);

@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "entity_client.h"
 #include "bot_path.h"
 #include "server_trace.h"
@@ -65,12 +66,13 @@ static inline float FastRoot(float square) {
 }
 
 bool CIdealWorld::IsBotAirborneOrFalling() {
-    if (owner->flags & 0x100200 || owner->inWater > 0) return false;
+    if (owner->flags & (BotMovement::OnLadder | BotMovement::Grounded) || owner->inWater > 0) return false;
     float gravity = g_cvar_sv_gravity.numericValue;
-    if ((motionFlags & 8) && owner->velocity[2] >= gravity * 0.33) return true;
+    if ((motionFlags & BotMovement::Airborne) && owner->velocity[2] >= gravity * 0.33) return true;
     if (!path.stuck && !path.direct && path.cursor > 0) {
         unsigned char type = path.targets[path.cursor - 1].type;
-        if (type == 7 || type == 4 || type == 9) return true;
+        if (type == CHANGE_BY_POINT_AND_JUMP || type == CHANGE_BY_POINT_AND_FLY ||
+            type == CHANGE_BY_POINT_AND_ROCKETJUMP) return true;
     }
     ServerTraceResult trace;
     float mins[3], maxs[3], end[3];
@@ -90,7 +92,7 @@ bool CIdealWorld::IsBotAirborneOrFalling() {
 }
 
 void CIdealWorld::UpdateBotPredictedWaypoint() {
-    if (!(motionFlags & 8)) predictedWaypoint = 0;
+    if (!(motionFlags & BotMovement::Airborne)) predictedWaypoint = 0;
     float point[3], velocity[3];
     velocity[0] = owner->velocity[0];
     velocity[1] = owner->velocity[1];
@@ -329,7 +331,7 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
                     ledge->dropScore = 100000000;
                     continue;
                 }
-                approach.targets[approach.count - 1].type = 0;
+                approach.targets[approach.count - 1].type = CHANGE_BY_RPOINT;
                 approach.targets[approach.count - 1].subIndex = index;
                 CopyPoint(point, chosen);
                 break;
@@ -340,7 +342,7 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
         if (best < 0) return false;
         point[2] -= 16;
         if (!approach.count) return false;
-        approach.targets[approach.count].type = 4;
+        approach.targets[approach.count].type = CHANGE_BY_POINT_AND_FLY;
         approach.targets[approach.count].flags |= 1;
         approach.targets[approach.count].node = approach.targets[approach.count - 1].node;
         approach.targets[approach.count].position[0] = point[0];
@@ -404,7 +406,7 @@ retryLanding:
                         node->landingScore -= 100;
                     if (node->searchGeneration == landingGeneration) node->landingScore += 400;
                     node->landingScore -= Distance(g_sBotWaypointGraph.trajectory[si].position, node->origin) / si * 5;
-                    if (node->poiType == 7) node->landingScore -= 200;
+                    if (node->poiType == BotMovement::Ladder) node->landingScore -= 200;
                     if (node == owner->currentWaypoint) node->landingScore -= 1900;
                     if (!node->neighborCount) node->landingScore -= 2000;
                     else node->landingScore += node->neighborCount * 80;
@@ -470,7 +472,7 @@ retryLanding:
         int offset = out->count;
         out->count += path.count;
         for (i = 0; i < path.count; ++i) out->targets[offset + i] = path.targets[i];
-        out->targets[approach.count - 1].type = 4;
+        out->targets[approach.count - 1].type = CHANGE_BY_POINT_AND_FLY;
         out->targets[approach.count - 1].flags |= 1;
         out->pathCost = path.pathCost + cost + 1;
         return true;
@@ -483,39 +485,39 @@ bool CIdealWorld::ApplyBotArrivalBraking() {
     if (!owner) goto fail;
     if (!mainObjective) goto brake;
     {
-        if (!(owner->flags & 0x200)) goto fail;
+        if (!(owner->flags & BotMovement::Grounded)) goto fail;
         float delta[3], position[3], target[3];
         CopyPoint(position, owner->origin);
         position[2] += 18;
         switch (mainObjective->moveTo) {
-        case 0:
-        case 1: goto fail;
-        case 2:
+        case MOVE_TO_NONE:
+        case MOVE_TO_TARG_POI: goto fail;
+        case MOVE_TO_RPOINT:
             if (mainObjective->waypoint) {
                 CopyPoint(target, ((CWaypointNode*)mainObjective->waypoint)->origin);
                 if (!WithinRadius(target, position, 50)) goto fail;
             }
             break;
-        case 3:
+        case MOVE_TO_CARRYING:
             if (mainObjective->carrying) {
                 CopyPoint(target, ((CEntity*)mainObjective->carrying)->origin);
                 if (!WithinRadius(target, position, 50)) goto fail;
             }
             break;
-        case 4:
+        case MOVE_TO_ENEMY:
             mainObjective->ValidateEnemy();
             if (mainObjective->enemy) {
                 CopyPoint(target, ((CEntity*)mainObjective->enemy)->origin);
                 if (!WithinRadius(target, position, 50)) goto fail;
             }
             break;
-        case 5:
+        case MOVE_TO_DEFENDED:
             if (mainObjective->defended) {
                 CopyPoint(target, ((CEntity*)mainObjective->defended)->origin);
                 if (!WithinRadius(target, position, 50)) goto fail;
             }
             break;
-        case 6:
+        case MOVE_TO_TARGITEM:
             mainObjective->ValidateItem();
             if (mainObjective->item) {
                 CopyPoint(target, ((CEntity*)mainObjective->item)->origin);

@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "entity_client.h"
 #include "server_waypoints.h"
 #include "ai_weapon_helpers.h"
@@ -185,7 +186,7 @@ void AICallback_Lr300_FightingEvas_GetTargetsFild(Goal* goal) {
             node->landingScore += lift * 1.2;
         }
         if (node->hasWater) node->landingScore -= 450;
-        if (node->poiType == 7) node->landingScore -= 1000;
+        if (node->poiType == BotMovement::Ladder) node->landingScore -= 1000;
         float height = (node->origin[2] - bot->origin[2]) * 0.3;
         if (height > 512)
             height = 512;
@@ -215,7 +216,7 @@ void AICallback_Lr300_FightingEvas_GetTargetsFild(Goal* goal) {
     }
     float destination[3];
     COPY(best->origin, destination);
-    goal->moveTo = 1;
+    goal->moveTo = MOVE_TO_TARG_POI;
     COPY(destination, goal->point);
     goal->SetStorageDword(1, target->number);
 }

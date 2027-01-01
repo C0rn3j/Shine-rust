@@ -1,4 +1,5 @@
 #include "bot_path.h"
+#include "bot_movement.h"
 #include "ideal_actor_callbacks.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -86,7 +87,7 @@ void AICallback_EE_WOMAN_Go_GetTargetsFild(CIdealObjective* obj) {
     float bestScore = -1000000;
     for (int i = 0; i < g_idealWaypointCount; ++i) {
         CWaypointNode* node = g_idealWaypoints[i];
-        if (!node->neighborCount || node->triggerCount || node->poiType == 7) continue;
+        if (!node->neighborCount || node->triggerCount || node->poiType == BotMovement::Ladder) continue;
         for (int j = 0; j < node->neighborCount; ++j)
             if (node->neighbors[j]->triggerCount) goto skip;
         {
@@ -117,7 +118,7 @@ void AICallback_EE_WOMAN_Go_GetTargetsFild(CIdealObjective* obj) {
         obj->point[1] = best->origin[1];
         obj->point[2] = best->origin[2];
         obj->waypoint = best;
-        obj->moveTo = 2;
+        obj->moveTo = MOVE_TO_RPOINT;
     }
 }
 }

@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "entity_client.h"
 #include "bot_path.h"
 #include "server_services.h"
@@ -43,7 +44,7 @@ static inline float QuickLength(float* v) {
         node->landingScore += rise * weight; \
     } \
     if (node->hasWater) node->landingScore -= 450; \
-    if (node->poiType == 7) node->landingScore -= 1000
+    if (node->poiType == BotMovement::Ladder) node->landingScore -= 1000
 
 #define WAYPOINT_HEIGHT \
     float height = (node->origin[2] - owner->origin[2]) * 0.3; \
@@ -186,7 +187,7 @@ void AICallback_Mario_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
         }
     }
     COPY3(position, best->origin);
-    obj->moveTo = 1;
+    obj->moveTo = MOVE_TO_TARG_POI;
     COPY3(obj->point, position);
     obj->SetStorageDword(1, start->number);
 }

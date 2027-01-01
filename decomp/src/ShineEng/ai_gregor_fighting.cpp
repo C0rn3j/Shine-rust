@@ -4,7 +4,7 @@
 #include "ai_weapon_helpers.h"
 
 // Keep this callback in its own unit. VC6 changes the two reloads at 1008fa38
-// when unrelated declarations from the other combat callbacks precede it.
+// when other combat callbacks or even bot_movement.h precede it.
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
 typedef CIdealCircumstance State;
@@ -134,7 +134,7 @@ void AICallback_Gregor_FightingPros_GetTargetsFild(Goal* goal) {
             nodes[i]->landingScore += lift * 1.2;
         }
         if (nodes[i]->hasWater) nodes[i]->landingScore -= 450;
-        if (nodes[i]->poiType == 7) nodes[i]->landingScore -= 1000;
+        if (nodes[i]->poiType == 7) nodes[i]->landingScore -= 1000; // Ladder
         float height = (nodes[i]->origin[2] - bot->origin[2]) * 0.3;
         if (height > 512)
             height = 512;
@@ -170,12 +170,12 @@ void AICallback_Gregor_FightingPros_GetTargetsFild(Goal* goal) {
 
     float destination[3];
     COPY(best->origin, destination);
-    goal->moveTo = 1;
+    goal->moveTo = 1; // MOVE_TO_TARG_POI
     COPY(destination, goal->point);
     goal->SetStorageDword(1, target->number);
     for (i = 0; i < itemCount; ++i) {
         if (best == ((CEntity*)items[i]->key)->currentWaypoint) {
-            goal->moveTo = 6;
+            goal->moveTo = 6; // MOVE_TO_TARGITEM
             goal->item = (CEntity*)items[i]->key;
             break;
         }

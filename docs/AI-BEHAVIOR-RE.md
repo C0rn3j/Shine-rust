@@ -308,11 +308,21 @@ Supersonic (8); this dispatcher has no corresponding selection call.
 
 ### Movement call order (static analysis)
 
+The [path controls](../decomp/src/ShineEng/ideal_path_controls.h) set
+`LookAhead` and `FollowPath` separately. `Walk_Check` (`0x100bb420`),
+`TakeItem_Check` (`0x100b7520`) and `DOM_CHECK_POINT_Check` (`0x10099cc0`)
+also set bit 13, printed as `bLookAtTarget` by the
+[world dump](../decomp/src/ShineEng/ideal_world_dump.cpp) (`0x100d7b30`).
+The aim routine tests a separate bit, `AimPoint` (`0x8000`), before
+using the explicit aim position.
+
 [Descent prediction](../decomp/src/ShineEng/ideal_descent.cpp) (`0x100da9b0`)
 adds time to the apex and time falling to the requested height, then projects
 horizontal velocity over that interval. The arrival check (`0x100dcaa0`)
-tests waypoint and actor targets within 50 units. For an item it discounts
-up to 30 units of vertical separation before testing a 16-unit radius.
+skips `MOVE_TO_NONE` and `MOVE_TO_TARG_POI`. It tests waypoint and actor
+targets within 50 units of a point 18 units above the bot origin. For an
+item it discounts up to 30 units of vertical separation before testing a
+16-unit radius. With no main objective it goes straight to braking.
 
 [Waypoint recovery](../decomp/src/ShineEng/ideal_bot_steering.cpp) (`0x100dff60`)
 probes 30 units above the origin. If the bot has moved off its current
