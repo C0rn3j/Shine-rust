@@ -368,6 +368,16 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Check both sides of an x87 branch when the total length matches**
+  (SP4 `/O2 /G5`, `ComputeBatchVertexFogFactors`, `0x20044410`).
+  `f = k * len * (vd * 0.5f)` leaves an extra `fxch` on the outside
+  path, while the inside path folds a load into `fadd [esp+0xc]`.
+  The two size changes cancel at 601 bytes. Reusing `len` with
+  `len *= k; f = len * (vd * 0.5f);` alone gives 599 bytes. Reading
+  `view_d` through `const volatile float&` in the inside sum alone gives
+  603 bytes by separating `fld` and `faddp`. Together they match all
+  601 bytes, with no intermediate store of the scaled length.
+
 - **A volatile packed read can keep a load separate from XOR** (SP4
   `/O2 /G5 /GX /Ob2`, `ValidateGeneralCombinerProgram`, `0x20054460`).
   Comparing two 16-bit name bitfields emits `mov ebx,edi; xor ebx,[eax]`

@@ -928,9 +928,11 @@ void __cdecl ComputeBatchVertexFogFactors(void) {
         float f;
         if (view_out) {
             float k = vd / (vd - view_d);
-            f = k * len * (vd * 0.5f);
+            len *= k;
+            f = len * (vd * 0.5f);
         } else {
-            f = (vd + view_d) * len * 0.5f;
+            // VC6 loads the eye distance separately before the x87 add.
+            f = (vd + (const volatile float&)view_d) * len * 0.5f;
         }
         if (f > 1.0f)
             f = 1.0f;

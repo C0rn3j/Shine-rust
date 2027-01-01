@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "673b72ae0197b64baa2be9795a7188f797a7570d",
+  "revision": "47cfa73a67a5c3014b2ba0a2c82f48fa65120c48",
   "targets": [
     {
       "name": "RendOGL",
@@ -7529,11 +7529,11 @@
               "end_va": "0x20044669",
               "orig_bytes": 601,
               "comp_bytes": 601,
-              "raw_matched_bytes": 430,
-              "masked_matched_bytes": 582,
+              "raw_matched_bytes": 449,
+              "masked_matched_bytes": 601,
               "reloc_bytes": 152,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "GenerateFogVertexTexcoords",
