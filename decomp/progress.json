@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "b98be87bb57d5f10660d2c2bec8ba6afa7cb09cc",
+  "revision": "ec3d4033df406ef2307bab0f4074eb4e9ed02d5d",
   "targets": [
     {
       "name": "RendOGL",
@@ -22724,6 +22724,32 @@
               "raw_matched_bytes": 1014,
               "masked_matched_bytes": 1292,
               "reloc_bytes": 288,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/patch_facets.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CCurvWorld::BuildPatchCollisionFacets",
+              "va": "0x20033190",
+              "end_va": "0x20033735",
+              "orig_bytes": 1445,
+              "comp_bytes": 1445,
+              "raw_matched_bytes": 1314,
+              "masked_matched_bytes": 1445,
+              "reloc_bytes": 164,
               "exact": true,
               "status": "match"
             }

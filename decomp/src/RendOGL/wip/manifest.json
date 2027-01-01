@@ -126,24 +126,6 @@
     },
     {
       "source": "patch_collide_wip.cpp",
-      "name": "BuildPatchCollisionFacets",
-      "va": "0x20033190",
-      "end_va": "0x20033735",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "?BuildPatchCollisionFacets@CCurvWorld@@QAEXPAUOGLPatchGrid@@PAUOGLPatchCollisionMesh@@@Z",
-      "primary": false,
-      "baseline_diffs": 991,
-      "notes": "1441/1445B (-4B, 99.1% stack-normalized); member calls, corrected neighboring triangles and new[] allocations. Stack slots differ; EDI reload moved from inner loop head to latch."
-    },
-    {
-      "source": "patch_collide_wip.cpp",
       "name": "BuildPatchCollisionMesh",
       "va": "0x20034c20",
       "end_va": "0x20034fa2",
@@ -158,7 +140,7 @@
       "symbol": "?BuildPatchCollisionMesh@CCurvWorld@@QAEPAUOGLPatchCollisionMesh@@HHPAM@Z",
       "primary": false,
       "baseline_diffs": 10,
-      "notes": "898/898B (98.9%); mfCreatePatchFacets uses original dimensions and only X after transpose. Remaining height reloads at +0x173 and +0x209. Reconcile grid helper member symbols on promotion."
+      "notes": "898/898B (98.9%); mfCreatePatchFacets uses original dimensions and only X after transpose. Remaining height reloads at +0x173 and +0x209."
     },
     {
       "source": "curve_mesh_wip.cpp",

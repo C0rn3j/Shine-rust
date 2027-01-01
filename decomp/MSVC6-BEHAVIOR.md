@@ -122,6 +122,15 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Scalar locals versus fixed-index arrays** (SP4 `/O2 /G5 /GX /Ob2`,
+  `src/RendOGL/patch_facets.cpp`, `0x20033190`). Four border indices
+  and four adjustment flags as separate `int` locals match. Changing
+  just the flags to `int[4]` with constant subscripts changes 33 bytes;
+  using arrays for both groups changes 48. All three builds are 1445
+  bytes. Before chasing stack offsets, check branch destinations: here
+  two quad failures exit the inner loop, and changing those exits to
+  `continue` also moves an outer-index reload away from the loop head.
+
 - **Returning zero from an inline vector normalization helper** (SP4
   `/O2 /G5 /GX /Ob2`, `src/RendOGL/patch_bevel.cpp`, `0x20033b10`).
   `if (length == 0) return 0;` emits `fstp st(0); fld [zero]` and a

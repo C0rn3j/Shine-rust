@@ -12983,6 +12983,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/patch_facets.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "CCurvWorld::BuildPatchCollisionFacets",
+          "symbol": "?BuildPatchCollisionFacets@CCurvWorld@@QAEXPAUOGLPatchGrid@@PAUOGLPatchCollisionMesh@@@Z",
+          "va": "0x20033190",
+          "end_va": "0x20033735"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/patch_bevel.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],

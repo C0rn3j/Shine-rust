@@ -965,6 +965,7 @@ def addresses(config):
         "_WriteRendererLogIfEnabled": 0x2004CA30,
         "_g_aSkybox_axis_table": 0x200AB434,
         "_g_aPatch_planes": 0x20440778,
+        "_g_aPatch_facets": 0x2044C780,
         "_g_aVec3_zero": 0x200EE744,
         "?ClipWindingAgainstPlane@CCurvWorld@@QAEXPAPAUOGLWinding@@PAMMM@Z": 0x20035BD0,
         "_g_pfnActive_LogWglSetDeviceGammaRamp3DFX": 0x204BE5A0,
