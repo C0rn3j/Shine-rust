@@ -368,6 +368,15 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Case order in one switch can move shared code in another** (SP4
+  `/O2 /G5`, `EvaluateEffectorWaveformAtInput`, `0x20042050`). Both
+  eight-entry jump tables share the invalid-wave case. With that case
+  first in both switches its diagnostic pointer is at `+0x1b2`.
+  Placing it after two, four or six waveform cases in the second switch
+  moves the pointer to `+0x3c` and both tables target `0x2004207a`
+  for case zero. This removes 315 masked differences at unchanged
+  length (1,032 bytes). The case order in the original source is unknown.
+
 - **Naming a promoted argument can change later call registers** (SP4
   `/O2 /G5 /GX`, `FindSmdBoneByBaseName`, `0x20013fa0`). Passing
   `prefix[0]` directly to `toupper` makes `--local` choose ECX for

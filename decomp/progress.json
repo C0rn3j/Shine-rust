@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "1de45e8f113f0ad267a22de0400d65460f3af47c",
+  "revision": "18d73441b47bf578d9ef3736b72e3f4a70955b65",
   "targets": [
     {
       "name": "RendOGL",
@@ -7169,11 +7169,11 @@
               "end_va": "0x20042458",
               "orig_bytes": 1032,
               "comp_bytes": 1032,
-              "raw_matched_bytes": 460,
-              "masked_matched_bytes": 717,
+              "raw_matched_bytes": 774,
+              "masked_matched_bytes": 1032,
               "reloc_bytes": 272,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "ComputeVertexSpecularAlpha",

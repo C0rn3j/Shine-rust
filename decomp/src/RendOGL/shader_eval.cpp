@@ -149,9 +149,6 @@ float __cdecl EvaluateEffectorWaveformAtInput(OGLEffectorWaveform* waveform, flo
         }
     } else {
         switch (waveform->kind) {
-        case OGL_WAVE_INVALID:
-            g_pEngine_import->methods->fatal(g_pEngine_import, "EvalWaveForm2 called with 'EWF_None' in Effector '%s'\n", g_pCurrent_batch_effector->name);
-            return 1.0f;
         case OGL_WAVE_SIN: {
             int idx = QRoundSigned((float)((input * waveform->frequency + waveform->phase) * 1024.0));
             if (idx > 0x3ff)
@@ -164,6 +161,10 @@ float __cdecl EvaluateEffectorWaveformAtInput(OGLEffectorWaveform* waveform, flo
                 idx = 0x3ff;
             return g_aWave_sawtooth_table[idx] * waveform->amplitude + waveform->base;
         }
+        // Case placement makes VC6 share the first switch's invalid-wave handler.
+        case OGL_WAVE_INVALID:
+            g_pEngine_import->methods->fatal(g_pEngine_import, "EvalWaveForm2 called with 'EWF_None' in Effector '%s'\n", g_pCurrent_batch_effector->name);
+            return 1.0f;
         case OGL_WAVE_INVERSE_SAWTOOTH: {
             int idx = QRoundSigned((float)((input * waveform->frequency + waveform->phase) * 1024.0));
             if (idx > 0x3ff)
