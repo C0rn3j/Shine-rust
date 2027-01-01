@@ -10,6 +10,9 @@ struct ShineConsoleVariable {
     int integer_value;
     char* string_value;
     ShineConsoleVariable *next, *prev, *modified_next, *modified_prev;
+
+    int GetInt() const { return integer_value; }
+    const char* GetString() const { return string_value; }
 };
 typedef char CheckCvarSize[sizeof(ShineConsoleVariable) == 40 ? 1 : -1];
 typedef void (__cdecl *OGLCvarCallback)(ShineConsoleVariable*);

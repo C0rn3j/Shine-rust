@@ -103,8 +103,8 @@
       ],
       "symbol": "?InitializeWindowsOpenGLRenderer@OGLOpenDrvRenderer@@QAEHPBD@Z",
       "primary": true,
-      "baseline_diffs": 1383,
-      "notes": "2351/2353B (-2B, 41.2%); CRender3DOpenGL::mfOpenDrv; ReloadTextureRegistryAfterContextReset called as member (ecx=this); blocked on +0xa7 log scheduling (mov ecx,[eax] before push 4; push eax), which makes cross_jump_pair merge +0x14a into +0xa9, plus minor MaxTextureSize/GetVersionExA/stats scheduling diffs."
+      "baseline_diffs": 25,
+      "notes": "2353/2353B (98.9%); shared fail_unload, version ternary, texture limit locals and inline CVar getters. Remaining masked differences at +0x1d1..+0x1f3 in video-setting loads. Tried getter combinations, setters, statement permutations and scoped temporaries. Check resolved operands before promotion."
     },
     {
       "source": "patch_collide_wip.cpp",
@@ -513,8 +513,8 @@
       ],
       "symbol": "_BuildPaletteNearestColorLookup",
       "primary": false,
-      "baseline_diffs": 152,
-      "notes": "784/784B (80.6%); chained blue levels/stride and full three-factor allocation expression. Shift register permutation and swapped green/blue pointer spills remain; tried setup permutations, shift types, parameter reuse and allocation factoring."
+      "baseline_diffs": 69,
+      "notes": "784/784B (91.2%); RGB shift declaration order and independent pointer sums recover the prefix. First difference +0x21e: original squares blue first. Permuting terms, signedness, square helpers and partial sums did not recover the register order."
     },
     {
       "source": "font_wrap_wip.cpp",
@@ -595,8 +595,8 @@
       ],
       "symbol": "?PrepareAnimatedBlendedPolygonRenderElement@OGLPolyBlendSelf@@QAEXXZ",
       "primary": true,
-      "baseline_diffs": 550,
-      "notes": "866/881B (-15B, 37.6%, 90.7% structural); indexed bucket write and i << 1 recover frame size. i * 2 gives 529 diffs but loses the frame size and drops to 89.1% structural. First scheduling difference at +0xa3."
+      "baseline_diffs": 538,
+      "notes": "868/881B (-13B, 38.9%, 90.7% structural); per-layer bucket cursor, indexed bucket write and reordered record stores preserve the 0x50 frame. A 525-difference variant lost the frame and reduced structural agreement."
     }
   ]
 }

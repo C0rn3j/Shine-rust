@@ -51,6 +51,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## CFG Layout, Cross-Jumping, Tail Sinking & Epilogue Cloning
 
+- **A shared cleanup label can produce multiple copies of the cleanup** (SP4 `/O2 /G5 /GX`, `window_open_drv_wip.cpp`, `0x2007b610`). Sending four error branches to `fail_unload` reproduced the separate unload calls and jumps to shutdown. Spelling out the unload call in each branch and jumping to shutdown shortened the 2,353-byte draft by 16 bytes, with the first change at `+0x9c`. Try both source forms even when the disassembly repeats the cleanup.
+
 - **Shared tails after register allocation** (VC6 SP4 `/O2 /G5 /GX`): A single exit sequence in the assembly can come from identical statements at separate source exits. C2 allocates registers before late tail merging, so replacing those statements with a jump to one shared source block can change scratch registers and spill code. A redundant loop-exhaustion test can also affect block layout even when optimized away. Test the exit structure and the exhaustion test together.
 
 - **DFS / RPO ordering** (`c2/flowgraph/cfg_build_edges.c`, `cfg_edge_new.c`, `cfg_dfs_rpo.c`, `cfg_relayout_rpo.c`):

@@ -73,7 +73,9 @@ void OGLPolyBlendSelf::PrepareAnimatedBlendedPolygonRenderElement() {
         }
         EmitSpriteQuadVertices(entity, pos, packed, orients[i]->offset);
         int base_vert = g_render_batch_vertex_count;
-        for (int layer_idx = 0; layer_idx < g_pCurrent_batch_effector->layers.count; ++layer_idx) {
+        OGLTextureInfo** bucket = g_apAnim_poly_blend_texture_buckets;
+        for (int layer_idx = 0; layer_idx < g_pCurrent_batch_effector->layers.count;
+             ++layer_idx, bucket += 32) {
             OGLEffectorLayer* layer = &g_pCurrent_batch_layers[layer_idx];
             for (int tex_idx = 0; tex_idx < layer->texture_layers.count; ++tex_idx) {
                 OGLTextureLayer* tl = layer->texture_layers.data[tex_idx];
@@ -81,15 +83,14 @@ void OGLPolyBlendSelf::PrepareAnimatedBlendedPolygonRenderElement() {
                     tl->UpdateTextureLayerAnimatedFrame((OGLSceneRenderEntry*)g_pCurrent_draw_entity, i << 1);
                     OGLTextureInfo* tex = tl->current_texture;
                     if (tex) {
-                        OGLTextureInfo** bucket = &g_apAnim_poly_blend_texture_buckets[layer_idx * 32];
                         for (int b = 0; b < 32; ++b) {
                             if (!bucket[b]) {
                                 g_apAnim_poly_blend_texture_buckets[layer_idx * 32 + b] = tex;
                                 int* rec = (int*)((uchar*)g_pBatch_vertex_buffer_base + base_vert * 16);
                                 tl->current_texture->batch_list_head = rec;
                                 rec[3] = 4;
-                                rec[11] = 6;
                                 rec[7] = g_render_batch_index_count;
+                                rec[11] = 6;
                                 rec[15] = 0;
                                 tl->current_texture->batch_list_tail = rec + 12;
                                 break;
@@ -98,8 +99,8 @@ void OGLPolyBlendSelf::PrepareAnimatedBlendedPolygonRenderElement() {
                                 int* rec = (int*)((uchar*)g_pBatch_vertex_buffer_base + base_vert * 16);
                                 *((int*)tex->batch_list_tail + 3) = base_vert;
                                 rec[3] = 4;
-                                rec[11] = 6;
                                 rec[7] = g_render_batch_index_count;
+                                rec[11] = 6;
                                 rec[15] = 0;
                                 tl->current_texture->batch_list_tail = rec + 12;
                                 break;

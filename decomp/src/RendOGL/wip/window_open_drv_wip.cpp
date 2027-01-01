@@ -1,5 +1,6 @@
 #include "ogl_renderer.h"
 #include "ogl_cvars.h"
+#include "ogl_effector.h"
 
 struct OSVersionInfoA {
     uint dwOSVersionInfoSize;
@@ -8,10 +9,6 @@ struct OSVersionInfoA {
     uint dwBuildNumber;
     uint dwPlatformId;
     char szCSDVersion[128];
-};
-
-struct EffectorManagerStub {
-    void EffectorsInitialize();
 };
 
 extern "C" {
@@ -29,7 +26,6 @@ extern void** g_pWindow_proc_ptr;
 extern char* g_nRenderer_selection;
 extern int DAT_205428a4;
 extern int g_nMax_texture_size;
-extern EffectorManagerStub g_Effector_manager;
 
 #define OGL_GROUP(group) extern uchar g_bHasExt##group;
 #define OGL_PROC(group, name, wrapper) extern void* g_pfnActive_##wrapper;
@@ -43,7 +39,6 @@ typedef void (__stdcall *GlGetIntegerv)(uint, int*);
 
 struct OGLOpenDrvRenderer : OGLRenderer {
     int SetConfiguredVideoModeWithFallback();
-    void ReloadTextureRegistryAfterContextReset();
     int InitializeWindowsOpenGLRenderer(const char* title);
 };
 
@@ -67,30 +62,26 @@ int OGLOpenDrvRenderer::InitializeWindowsOpenGLRenderer(const char* title) {
         if (!g_bHasExtGL) {
             g_pEngine_import->methods->log(g_pEngine_import, 4,
                 "CRender3DOpenGL::mfLoadLibrary() : Library <%s> isn't OpenGL library\n", driver_path);
-            UnloadOpenGLLibrariesAndClearFunctions();
-            goto fail;
+            goto fail_unload;
         }
 
         void* wndproc;
         void* hinst;
-        wndproc = *g_pWindow_proc_ptr;
-        hinst = *g_hInstance_ptr;
         OSVersionInfoA vinfo;
         vinfo.dwOSVersionInfoSize = sizeof(vinfo);
+        wndproc = *g_pWindow_proc_ptr;
+        hinst = *g_hInstance_ptr;
         if (!GetVersionExA(&vinfo)) {
             g_pEngine_import->methods->log(g_pEngine_import, 4,
                 "CRender3DOpenGL::mfSetOSInfo() - GetVersionEx failed!\n");
             g_pEngine_import->methods->log(g_pEngine_import, 4,
                 "CRender3DOpenGL::mfOpen() - mfSetOSInfo failed\n");
-            UnloadOpenGLLibrariesAndClearFunctions();
-            goto fail;
+            goto fail_unload;
         }
 
-        if (vinfo.dwPlatformId == 1 &&
+        unknown_447c = (vinfo.dwPlatformId == 1 &&
             (vinfo.dwMajorVersion > 4 || (vinfo.dwMajorVersion == 4 && vinfo.dwMinorVersion > 0)))
-            unknown_447c = 1;
-        else
-            unknown_447c = 0;
+            ? 1 : 0;
 
         *(void**)((uchar*)this + 0x4470) = hinst;
         *(void**)((uchar*)this + 0x4474) = wndproc;
@@ -99,23 +90,24 @@ int OGLOpenDrvRenderer::InitializeWindowsOpenGLRenderer(const char* title) {
         if (!SetConfiguredVideoModeWithFallback()) {
             g_pEngine_import->methods->log(g_pEngine_import, 4,
                 "CRender3DOpenGL::mfOpen() - mfSetMode failed\n");
-            UnloadOpenGLLibrariesAndClearFunctions();
-            goto fail;
+            goto fail_unload;
         }
 
         video_width = vid_width->integer_value;
         video_height = vid_height->integer_value;
-        color_bits = vid_colordepth->integer_value;
-        fullscreen = vid_fullscreen->integer_value;
+        color_bits = vid_colordepth->GetInt();
+        fullscreen = vid_fullscreen->GetInt();
 
         ((GlGetIntegerv)g_pfnActive_LogGlGetIntegerv)(0xd33, &unknown_4ca0);
-        if (g_cvar_gl_MaxTextureSize.integer_value > 0) {
+        if (g_cvar_gl_MaxTextureSize.integer_value <= 0) {
+            g_nMax_texture_size = unknown_4ca0;
+        } else {
             g_pEngine_import->methods->log(g_pEngine_import, 4,
                 "Force to Max Texture Size: %d\n", unknown_4ca0);
-            g_nMax_texture_size = (g_cvar_gl_MaxTextureSize.integer_value <= unknown_4ca0)
-                ? g_cvar_gl_MaxTextureSize.integer_value : unknown_4ca0;
-        } else {
-            g_nMax_texture_size = unknown_4ca0;
+            int forced = g_cvar_gl_MaxTextureSize.integer_value;
+            int limit = unknown_4ca0;
+            if (forced <= limit) limit = forced;
+            g_nMax_texture_size = limit;
         }
 
         g_pEngine_import->methods->log(g_pEngine_import, 4, "\n");
@@ -154,13 +146,13 @@ int OGLOpenDrvRenderer::InitializeWindowsOpenGLRenderer(const char* title) {
         g_pEngine_import->methods->log(g_pEngine_import, 4, "\n");
 
         g_pEngine_import->methods->log(g_pEngine_import, 4, "Mode: %d x %d (%s)\n",
-            vid_width->integer_value, vid_height->integer_value,
-            vid_fullscreen->integer_value ? "FullScreen" : "Windowed");
+            vid_width->GetInt(), vid_height->GetInt(),
+            vid_fullscreen->GetInt() ? "FullScreen" : "Windowed");
         g_pEngine_import->methods->log(g_pEngine_import, 4, "Gamma: %s\n",
             (feature_flags & 0x10) ? "Hardware" : "Software");
         g_pEngine_import->methods->log(g_pEngine_import, 4, "Max Texture size: %d\n", g_nMax_texture_size);
         g_pEngine_import->methods->log(g_pEngine_import, 4, "Max Active Textures ARB: %d\n", gl_max_texture_units);
-        g_pEngine_import->methods->log(g_pEngine_import, 4, "Texture Filter: %s\n", g_cvar_gl_TextureFilter.string_value);
+        g_pEngine_import->methods->log(g_pEngine_import, 4, "Texture Filter: %s\n", g_cvar_gl_TextureFilter.GetString());
         g_pEngine_import->methods->log(g_pEngine_import, 4, "Texture Mipmap Filter: %s\n",
             g_cvar_r_SimpleMipmaps.integer_value ? "2x2" : "3x3");
         g_pEngine_import->methods->log(g_pEngine_import, 4, "Multitexture: %s\n",
@@ -182,8 +174,8 @@ int OGLOpenDrvRenderer::InitializeWindowsOpenGLRenderer(const char* title) {
             (feature_flags & 0x1000) ? "enabled" : "disabled");
         g_pEngine_import->methods->log(g_pEngine_import, 4, "Paletted textures: %s\n",
             (feature_flags & 0x8) ? "enabled" : "disabled");
-        g_pEngine_import->methods->log(g_pEngine_import, 4, "Near Z plane: %d\n", g_cvar_r_ZNear.integer_value);
-        g_pEngine_import->methods->log(g_pEngine_import, 4, "Far Z plane: %d\n\n", g_cvar_r_ZFar.integer_value);
+        g_pEngine_import->methods->log(g_pEngine_import, 4, "Near Z plane: %d\n", g_cvar_r_ZNear.GetInt());
+        g_pEngine_import->methods->log(g_pEngine_import, 4, "Far Z plane: %d\n\n", g_cvar_r_ZFar.GetInt());
         if (feature_flags & 0x10000)
             g_pEngine_import->methods->log(g_pEngine_import, 4, " Use Hardware Effectors for GeForce2 Chip\n");
         else if (feature_flags & 0x20000)
