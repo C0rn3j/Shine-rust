@@ -15,11 +15,14 @@ void OGLBmpImage::DecodeBmpImageData(uchar* data, int length) {
     uchar* src = data + BmpLong(*(uint*)(data + 10));
     int row = (height - 1) * width;
     int wrapped = 0;
+    // Keep the true-color reads separate from the indexed depth test.
+    const short& true_color_depth = *(const short*)(data + 28);
     if ((unsigned short)BmpLong(*(short*)(data + 28)) == 8 && BmpLong(*(uint*)(data + 46))) {
         uchar* pixels = indexed_pixels;
-        uchar* dst = palette_rgb = new uchar[768];
-        bits_or_data_size = 8;
+        palette_rgb = new uchar[768];
+        uchar* dst = palette_rgb;
         uchar* pal = data + 54;
+        bits_or_data_size = 8;
         for (int i = 256; i; --i) {
             dst[2] = *pal++;
             dst[1] = *pal++;
@@ -36,10 +39,10 @@ void OGLBmpImage::DecodeBmpImageData(uchar* data, int length) {
         } else if (BmpLong(*(uint*)(data + 30)) == 1) {
             int x = 0;
             while (src < data + length && row >= 0) {
-                uchar count = *src++;
-                uchar color = *src++;
-                uchar run = count;
-                uchar value = color;
+                uchar run = *src++;
+                uchar value = *src++;
+                uchar count = run;
+                uchar color = value;
                 if (!count) {
                     if (!color) {
                         if (!wrapped) {
@@ -56,7 +59,7 @@ void OGLBmpImage::DecodeBmpImageData(uchar* data, int length) {
                     }
                     if (color > 2) run = color;
                 }
-                for (int i = 0; i < run; ++i) {
+                for (uchar i = 0; i < run; ++i) {
                     if (!count) value = *src++;
                     pixels[row + x++] = value;
                     if (x >= width) {
@@ -68,7 +71,7 @@ void OGLBmpImage::DecodeBmpImageData(uchar* data, int length) {
                 if (!count && (color & 1)) ++src;
             }
         }
-    } else if (!BmpLong(*(uint*)(data + 46)) && (unsigned short)BmpLong(*(short*)(data + 28)) == 24) {
+    } else if (!BmpLong(*(uint*)(data + 46)) && (unsigned short)BmpLong(true_color_depth) == 24) {
         OGLImagePixel* pixels = rgba_pixels;
         bits_or_data_size = 24;
         while (src < data + length && row >= 0) {
@@ -81,7 +84,7 @@ void OGLBmpImage::DecodeBmpImageData(uchar* data, int length) {
             }
             row -= width;
         }
-    } else if (!BmpLong(*(uint*)(data + 46)) && (unsigned short)BmpLong(*(short*)(data + 28)) == 32) {
+    } else if (!BmpLong(*(uint*)(data + 46)) && (unsigned short)BmpLong(true_color_depth) == 32) {
         OGLImagePixel* pixels = rgba_pixels;
         bits_or_data_size = 32;
         while (src < data + length && row >= 0) {

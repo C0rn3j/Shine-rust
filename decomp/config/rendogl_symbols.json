@@ -5398,6 +5398,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/bmp.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        {
+          "name": "OGLImage::DecodeBmpImageData",
+          "symbol": "?DecodeBmpImageData@OGLBmpImage@@QAEXPAEH@Z",
+          "va": "0x200895f0",
+          "end_va": "0x20089a35"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/image_formats.cpp",
       "compiler": "msvc6.4",
       "flags": [

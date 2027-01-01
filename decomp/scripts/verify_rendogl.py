@@ -713,7 +713,6 @@ def addresses(config):
         "_ijlInit@4": 0x2008BA0A,
         "_ijlRead@8": 0x2008BA04,
         "_ijlFree@4": 0x2008B9FE,
-        "?DecodeBmpImageData@OGLBmpImage@@QAEXPAEH@Z": 0x200895F0,
         "_g_targaBlue": 0x2056F2B8,
         "_g_targaRed": 0x2056F2BC,
         "_g_targaIndex": 0x2056F2C0,

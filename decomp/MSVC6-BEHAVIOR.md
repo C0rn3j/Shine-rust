@@ -211,6 +211,16 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
   switch tables stay in place. Try moving an independent accumulator
   initializer across the pointer arithmetic when only the loop setup differs.
 
+- **Repeated sign extensions across branches** (SP4 `/O2 /G5 /GX`,
+  `src/RendOGL/bmp.cpp`, `0x200895f0`). Three direct reads of
+  `*(short*)(data + 28)` produce a single `movsx` and a four-byte
+  spill at `+0xb8`. Binding a `const short&` for just the 24- and
+  32-bit tests keeps the indexed test separate. `vc6_trace.py --colors`
+  shows one sign-extending load before register rewrite in the first
+  case and three in the second. The latter emits `movsx` at `+0xa7`,
+  `+0x303` and `+0x3ad` and matches all 1,093 bytes. Using a separate
+  pointer to the DIB header (`data + 14`) for those two tests also works.
+
 - **Identical updates in both arms of an `if`** (SP4 `/O2 /G5 /GX`,
   `src/RendOGL/wip/font_wrap_wip.cpp`). Moving `line++` and
   `*line_ptr++ = &buffer[out_pos]` from immediately before the space

@@ -300,17 +300,6 @@
       "notes": "807/812B (62.4% structural). Space-first wrap and end_x; first difference +0x21, first structural difference +0x44. Final copy follows newline path. Duplicating line increments as in the cursor variant grows this one to 839B; start = ++i shrinks to 805B but loses the separate newline LEA."
     },
     {
-      "source": "bmp_wip.cpp",
-      "name": "OGLImage::DecodeBmpImageData",
-      "va": "0x200895f0",
-      "end_va": "0x20089a35",
-      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
-      "symbol": "?DecodeBmpImageData@OGLBmpImage@@QAEXPAEH@Z",
-      "primary": true,
-      "baseline_diffs": 441,
-      "notes": "1093/1093B (59.7%). Stack slots differ at +0x20; VC6 spills the bit depth at +0xb8 instead of reloading it. Palette and RLE loops differ. Tried packed headers, swap macros, palette indexing, run counters and byte temporary order."
-    },
-    {
       "source": "curve_render_wip.cpp",
       "name": "RenderCurvePatchElement",
       "va": "0x2002b380",

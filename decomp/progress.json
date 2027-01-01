@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "9b7ea08068a59d9584d931b8b56a6e43ee1a2bc4",
+  "revision": "d083c03e42ae2f90463701d56edfceae747dd6d5",
   "targets": [
     {
       "name": "RendOGL",
@@ -10362,6 +10362,31 @@
               "raw_matched_bytes": 12,
               "masked_matched_bytes": 12,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/bmp.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLImage::DecodeBmpImageData",
+              "va": "0x200895f0",
+              "end_va": "0x20089a35",
+              "orig_bytes": 1093,
+              "comp_bytes": 1093,
+              "raw_matched_bytes": 1077,
+              "masked_matched_bytes": 1093,
+              "reloc_bytes": 16,
               "exact": true,
               "status": "match"
             }

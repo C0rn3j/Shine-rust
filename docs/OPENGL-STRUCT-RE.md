@@ -1357,7 +1357,14 @@ saved by `LoadImageFromFilePath`, ignoring the memory input.
 
 The matching C++ in `decomp/src/RendOGL/` preserves several format quirks
 seen in the instructions. The BMP probe (`0x20089a40`) checks a byte-swapped
-header size and sets status 3 even after calling the decoder. The DDS
+header size and sets status 3 even after calling the decoder.
+`DecodeBmpImageData` (`0x200895f0`) allocates image buffers before
+testing the depth. It sign-extends the 16-bit field at file offset 28,
+reverses all four bytes and compares the low word with 8, 24 or 32.
+That word can only be `0x0000` or `0xffff`, so none of the pixel loops
+is reachable through those tests. If allocation returns normally and
+the header reads succeed, the decoder reports “Unknown BMP image format”.
+The DDS
 uncompressed path copies four bytes per pixel even for the RGB24 case.
 `ReadTargaPixel` (`0x20088e70`) resets alpha to 255 before testing for a
 repeated RLE pixel. The PNG callback (`0x2008ac20`) advances its input
