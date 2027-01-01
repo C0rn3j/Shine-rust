@@ -66,6 +66,7 @@ class Tuple:
     emits: bool = True
     credit: int = 0
     fixed: bool = False
+    paired: bool = False  # tuple flags & 4, used by SP4 compare elimination
 
     @property
     def skip(self):

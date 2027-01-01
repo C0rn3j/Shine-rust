@@ -149,6 +149,35 @@ class Optimizer(Sweep):
             return any(self.sink(self.nodes[x], self.nodes[y]) for x, y in combinations(order, 2))
         return False
 
+    def reuse_taken_compare(self, i, t):
+        # SP4 1072f364: direct equal-comparison case. Never scan through
+        # an x87 load/compare to reach a matching TEST AH,mask.
+        cmp = self.real(i, -1)
+        if not cmp or cmp.op not in (0x2f, 0x30, 0x33):
+            return False
+        pos = self.chain.index(t.target) + 1
+        while pos < len(self.chain):
+            other = self.at(pos)
+            if other.kind == 26 and self.incoming(other.id):
+                return False
+            if other.emits:
+                # 1072f415 can skip one matching instruction, provided
+                # both contiguous pairs carry flags & 4.
+                if cmp.paired and other.paired and pos+1 < len(self.chain) and self.chain[0] != cmp.id:
+                    k = self.chain.index(cmp.id)
+                    before, after = self.at(k-1), self.at(pos+1)
+                    if (before.emits and before.paired and after.emits and after.paired
+                            and before.id != other.id and equal(before, other)):
+                        pos += 1
+                        other = after
+                if other == cmp or not equal(cmp, other):
+                    return False
+                dest = self.label(pos+1)
+                self.retarget(t, dest)
+                return self.record("reuse", branch=t.id, other=other.id, label=dest)
+            pos += 1
+        return False
+
     def conditional(self, i, t):
         nxt = self.real(i)
         cc = t.typ & 255
@@ -189,7 +218,7 @@ class Optimizer(Sweep):
                 return self.record("thread", jump=t.id, target=dest)
         prev = self.real(pos, -1, True)
         if not prev or not prev.boundary or len(self.incoming(t.target)) != 1:
-            return False
+            return self.reuse_taken_compare(i, t)
         count = 0
         left, right = i+1, pos+1
         while True:
@@ -217,7 +246,7 @@ class Optimizer(Sweep):
             self.chain.insert(left-1, self.chain.pop(i))
             self.erase(pos+1, right)
             return self.record("hoist", jump=t.id, count=count)
-        return False
+        return self.reuse_taken_compare(i, t)
 
     def visit(self, i, t):
         if t.kind == 26:
@@ -357,7 +386,7 @@ def state(stream, orders):
             src = [src[0][:2], *src[1:]]
         refs = tuple(positions[n] for n in orders.get(t.id, ()) if n in positions
                      and stream[positions[n]].target == t.id) if t.kind == 26 else ()
-        yield (t.kind, t.op, t.typ, t.emits, t.fixed, t.cond, positions.get(t.target, t.target),
+        yield (t.kind, t.op, t.typ, t.emits, t.fixed, t.paired, t.cond, positions.get(t.target, t.target),
                tuple(src), tuple(t.dst), refs)
 
 

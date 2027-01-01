@@ -76,7 +76,10 @@ def snapshot(label, anchor, phase=None):
                 row["fixed"] = True
         if phase and kind == 17 and read(ptr+9, 1) & 8:
             row["fixed"] = True
-        if not read(ptr+9, 1) & 1:
+        flags = read(ptr+9, 1)
+        if phase and flags & 4:
+            row["paired"] = True
+        if not flags & 1:
             row["emits"] = False
         if kind in (14, 17):
             row["cond"] = read(ptr+32)
@@ -272,7 +275,10 @@ class Hook(gdb.Breakpoint):
                 return False
             if read(reg("esp")) == 0x10725472:
                 if ids:
-                    snapshot(None, head, "sweep")
+                    if reuse:
+                        emit("sweep")
+                    else:
+                        snapshot(None, head, "sweep")
                 return False
         if self.pc in (0x10765cc9, 0x10725478):
             if watcher:
@@ -291,6 +297,9 @@ class Hook(gdb.Breakpoint):
                 return False
             current = None
             emit("function", tuples=len(ids))
+            if reuse:
+                emit("sweep")
+                return False
             if phases:
                 hooks[-1].enabled = True
                 snapshot(None, head, "sweep")
@@ -304,6 +313,19 @@ class Hook(gdb.Breakpoint):
                     watcher = Predecessor(ptr)
         elif not ids:
             return False
+        elif reuse:
+            if self.pc == 0x1072f3a4:
+                # After the optional paired-instruction skip. EDI can be
+                # scratch here; the original comparison is saved on stack.
+                cmp = read(reg("esp")+16)
+                other = reg("esi")
+                emit("compare", branch=num(reg("ebp")), compare=num(cmp), op=read(cmp+4),
+                     other=num(other), other_op=read(other+4))
+            elif self.pc == 0x1072f47d:
+                emit("reuse", branch=num(reg("ecx")), other=num(reg("esi")), label=num(reg("edx")))
+            elif self.pc == 0x10765cdc:
+                emit("end")
+                ids = {}
         elif self.pc == 0x10727899:
             caller = read(reg("esp")+64)
             register = {0x1073067a: "ebp", 0x10726e03: "esi"}.get(caller)
@@ -360,6 +382,7 @@ phases = os.environ.get("C2_PHASES") == "1"
 early = os.environ.get("C2_EARLY") == "1"
 allocation = os.environ.get("C2_ALLOCATION") == "1"
 globopt = os.environ.get("C2_GLOBOPT") == "1"
+reuse = os.environ.get("C2_REUSE") == "1"
 initial_ids = {}
 threaded = []
 origins = {}
@@ -374,7 +397,9 @@ early_points = {0x10765b30: "before_lowering", 0x10765bd2: "before_global_color"
 global_points = {0x107659c4: "before_trees", 0x10765a0e: "before_globopt",
                  0x10765a1c: "after_globopt", 0x10765b30: "before_lowering",
                  0x10765ab5: "before_redundant", 0x10765ac3: "after_redundant"}
-if globopt:
+if reuse:
+    points = [0x10725478, 0x1072f3a4, 0x1072f47d, 0x10765cdc]
+elif globopt:
     points = [*global_points, 0x1070db83]
 elif allocation:
     # Alternate the global and local entry hooks in one hardware slot.

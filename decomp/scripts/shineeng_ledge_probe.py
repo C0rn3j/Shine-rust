@@ -67,6 +67,34 @@ def fork(opt, position=866, via=866, inverse=False):
     return branch
 
 
+def compare_reuse(events, goal):
+    """Vary the prefix before a second JE, keeping its delayed entry fixed."""
+    phase = next(e for e in events if e["event"] == "phase")
+    if not any("paired" in t for t in phase["stream"]):
+        raise ValueError("recapture --phases with tuple flags & 4")
+    for first in (653, 652, 651, 650):
+        opt = initial(events)
+        if [opt.nodes[i].op for i in range(650, 654)] != [96, 93, 110, 51]:
+            raise ValueError("unexpected distance comparison")
+        branch = fork(opt)
+        # Clone just the indicated suffix, including the original operands.
+        # These are optimizer inputs, not executable C++ candidates.
+        for i in range(first, 654):
+            clone = replace(opt.nodes[i], id=opt.fresh)
+            opt.fresh += 1
+            opt.nodes[clone.id] = clone
+            opt.chain.insert(opt.chain.index(branch), clone.id)
+        list(opt.optimize())
+        opt.layout()
+        bypass = any(e["event"] == "reuse" and e["branch"] == 654 for e in opt.events)
+        rows = signature(opt)
+        print(f"Repeat {first}..653: bypass={bypass}, {len(rows)} emitting tuples, match={rows == goal}")
+        if bypass != (first == 653) or (rows == goal) != bypass:
+            raise ValueError("unexpected taken-edge compare reuse")
+        if rows == goal:
+            check_targets(opt)
+
+
 def search(events, goal):
     """Try both guard orientations at each far/near exit in the last two arms."""
     base = initial(events)
@@ -130,6 +158,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path, help="outer WIP draft --phases JSONL")
     parser.add_argument("--search", action="store_true", help="enumerate guard and jump placements")
+    parser.add_argument("--reuse", action="store_true", help="test repeated TEST and x87 prefixes")
     args = parser.parse_args()
     events = list(map(json.loads, args.trace.read_text().splitlines()))
     if sum(e["event"] == "function" for e in events) != 1:
@@ -164,6 +193,8 @@ def main():
             if not matched:
                 raise ValueError("ordinary branch replay differs from protected result")
             check_targets(opt)
+    if args.reuse:
+        compare_reuse(events, goal)
     if args.search:
         search(events, goal)
 

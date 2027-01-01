@@ -19,6 +19,35 @@ def phase(name, *stream):
 
 
 class OptimizerTests(unittest.TestCase):
+    def test_compare_pair_requires_all_four_flags(self):
+        for missing in (None, 1, 2, 6, 7):
+            def op(n, code):
+                return Tuple(n, code, paired=n != missing)
+            branch = jump(3, 5, 6)
+            opt = Optimizer([op(1, 1), op(2, 47), branch, jump(4, 9), label(5),
+                             op(6, 1), op(7, 47), jump(8, 9, 2), label(9)], {9: [4]})
+            self.assertEqual(opt.reuse_taken_compare(2, branch), missing is None)
+            if missing is None:
+                self.assertEqual(opt.chain[opt.chain.index(branch.target)+1], 8)
+
+    def test_taken_compare_reuses_flags_on_one_edge(self):
+        branch = jump(6, 9, 6)
+        opt = Optimizer([Tuple(5, 47), branch, Tuple(7, 45), jump(8, 14),
+                         label(9), Tuple(10, 47), jump(11, 14, 2), jump(12, 9),
+                         label(14)], {9: [12], 14: [8]})
+        self.assertTrue(opt.conditional(1, branch))
+        self.assertEqual(opt.chain[opt.chain.index(branch.target)+1], 11)
+        self.assertEqual(opt.nodes[12].target, 9)
+        self.assertEqual(opt.events[-1]["event"], "reuse")
+
+    def test_taken_compare_stops_at_x87_reload(self):
+        branch = jump(654, 672, 1)
+        opt = Optimizer([Tuple(653, 51), branch, Tuple(656, 354), jump(671, 718),
+                         label(672), Tuple(674, 96), Tuple(676, 93), Tuple(677, 110),
+                         Tuple(678, 51), jump(679, 718, 1), label(718)], {718: [671]})
+        self.assertFalse(opt.conditional(1, branch))
+        self.assertEqual(branch.target, 672)
+
     def test_hoist_across_marker_stops_at_integer_flags(self):
         branch = jump(1, 6, 1)
         branch.src = [[4, 0, 0], [1, 0x8000, 0x107aded0]]
