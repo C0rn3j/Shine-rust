@@ -99,7 +99,7 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
    ```sh
    python3 scripts/auto_search.py --list
    python3 scripts/auto_search.py walk --max-seconds 300
-   python3 scripts/auto_search.py advance --resume
+   python3 scripts/auto_search.py target_list --resume
    python3 scripts/auto_search.py brush --smoke
    ```
 

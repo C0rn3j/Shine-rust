@@ -51,6 +51,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## CFG Layout, Cross-Jumping, Tail Sinking & Epilogue Cloning
 
+- **Duplicated cursor updates and loop exhaustion** (`src/ShineEng/ideal_bot_advance.cpp`, VC6 SP4 `/O2 /G5 /GX`): VC6 merges the neighbor and exact-hit cursor updates at `+0x55c`. Writing both updates and retaining `if (i < 0) goto searchDir;` after the indexed `do/while` matches all 5,477 bytes after fixups. A source-level `goto reached` to a shared update gives 5,475 bytes with either exhaustion form (different scratch registers at `+0x301`, missing `mov edi,eax` at `+0x5bf`). Duplicating the updates with an unconditional `goto searchDir;` gives 5,507 bytes. Test these choices together even when the final assembly has only one copy.
+
 - **DFS / RPO ordering** (`c2/flowgraph/cfg_build_edges.c`, `cfg_edge_new.c`, `cfg_dfs_rpo.c`, `cfg_relayout_rpo.c`):
   - `cfg_edge_new` **prepends** outgoing edges to `block->succs`, so **branch edges are visited before fallthrough** in `cfg_dfs_rpo`.
   - Because DFS cannot interleave sibling subtrees, a single `if`/`else if` chain can never place part of branch A between later branches B and C. When a binary shows that layout, look for a **second sequential `if`/phase** whose redundant condition `globopt` / `thread_cond_branch_by_implication` threads away.

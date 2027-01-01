@@ -33,8 +33,8 @@ def _insn(off: int, text: str, raw: bytes = b"\x90\x90") -> try_match.Insn:
 
 
 class TryMatchTests(unittest.TestCase):
-    def test_advance_profile_matches_draft_and_varies_each_axis(self):
-        profile = auto_search.PROFILES["advance"]
+    def test_target_list_profile_matches_draft_and_varies_each_axis(self):
+        profile = auto_search.PROFILES["target_list"]
         draft = (SCRIPT_DIR.parent / "src/ShineEng/wip" / profile.manifest_source).read_text()
         genome = profile.default_genome()
         self.assertEqual(profile.render_fn(draft, genome), draft)
@@ -187,26 +187,31 @@ class TryMatchTests(unittest.TestCase):
         )
 
     def test_include_overlay_quoted_include(self):
-        wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"
-        wip_inc = wip_dir / "include"
-        self.assertEqual([p.name for p in sorted(wip_inc.iterdir())], ["ideal_object.h"])
-
-        src = wip_dir / "ideal_bot_advance_wip.cpp"
+        src_dir = try_match.DECOMP_ROOT / "src" / "ShineEng"
+        overlay = tempfile.TemporaryDirectory()
+        self.addCleanup(overlay.cleanup)
+        override = Path(overlay.name)
+        (override / "ideal_object.h").write_text(
+            (src_dir / "ideal_object.h").read_text() + "\n#define TEST_OVERLAY 1\n"
+        )
+        src = (src_dir / "ideal_bot_advance.cpp").read_text() + (
+            "\n#ifndef TEST_OVERLAY\n#error Missing transitive header override\n#endif\n"
+        )
         spec = try_match.resolve_target("ShineEng", va=0x100de9f0)
         results = try_match.eval_variants(
-            [("ideal_bot_advance_wip", src)],
+            [("ideal_bot_advance", src)],
             spec,
             flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-            include_dirs=[wip_inc],
+            include_dirs=[override],
         )
         self.assertEqual(len(results), 1)
         self.assertIsNone(results[0].error)
-        self.assertEqual(results[0].masked_diffs, 27)
+        self.assertTrue(results[0].exact)
 
         cod = try_match.emit_facs(
             src,
             flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-            include_dirs=[wip_inc],
+            include_dirs=[override],
             symbol_substr="?AdvanceBotWaypointIndex@CIdealWorld@@QAE_NXZ",
         )
         self.assertIn("PROC", cod)
@@ -247,14 +252,14 @@ class TryMatchTests(unittest.TestCase):
 
         res = try_match.run_wip_manifest(
             manifest_path,
-            filters=["server_map_extract_wip.cpp", "ideal_bot_advance_wip.cpp"],
+            filters=["server_map_extract_wip.cpp", "ideal_bot_target_list_wip.cpp"],
         )
         by_src = {w.source: w for w in res}
-        self.assertEqual(set(by_src), {"server_map_extract_wip.cpp", "ideal_bot_advance_wip.cpp"})
+        self.assertEqual(set(by_src), {"server_map_extract_wip.cpp", "ideal_bot_target_list_wip.cpp"})
         self.assertIsNone(by_src["server_map_extract_wip.cpp"].result.error)
         self.assertEqual(by_src["server_map_extract_wip.cpp"].result.masked_diffs, 19)
-        self.assertIsNone(by_src["ideal_bot_advance_wip.cpp"].result.error)
-        self.assertEqual(by_src["ideal_bot_advance_wip.cpp"].result.masked_diffs, 27)
+        self.assertIsNone(by_src["ideal_bot_target_list_wip.cpp"].result.error)
+        self.assertEqual(by_src["ideal_bot_target_list_wip.cpp"].result.masked_diffs, 13)
 
     def test_pch_stop_matches_non_pch(self):
         wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"
@@ -577,19 +582,18 @@ class TryMatchTests(unittest.TestCase):
         self.assertEqual(step_res.struct_pct, 100.0)
         self.assertIsNone(step_res.struct_first_diff)
 
-        adv_src = wip_dir / "ideal_bot_advance_wip.cpp"
-        adv_spec = try_match.resolve_target("ShineEng", va=0x100de9f0, end_va=0x100dff55)
-        adv_res = try_match.eval_variants(
-            [("advance", adv_src)],
-            adv_spec,
+        target_src = wip_dir / "ideal_bot_target_list_wip.cpp"
+        target_spec = try_match.resolve_target("ShineEng", va=0x100dbe50)
+        target_res = try_match.eval_variants(
+            [("target_list", target_src)],
+            target_spec,
             flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-            include_dirs=[wip_dir / "include"],
             score_mode="struct",
         )[0]
-        self.assertIsNone(adv_res.error)
-        self.assertIsNotNone(adv_res.struct_diffs)
-        self.assertLess(adv_res.struct_diffs, adv_res.masked_diffs)
-        self.assertGreater(adv_res.struct_pct, 97.0)
+        self.assertIsNone(target_res.error)
+        self.assertIsNotNone(target_res.struct_diffs)
+        self.assertLess(target_res.struct_diffs, target_res.masked_diffs)
+        self.assertGreater(target_res.struct_pct, 97.0)
 
         ai_src = src_dir / "ideal_other_deviation.cpp"
         ai_spec = try_match.resolve_target("ShineEng", va=0x100ac8a0, end_va=0x100add34)

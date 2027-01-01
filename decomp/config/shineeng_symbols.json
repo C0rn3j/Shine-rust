@@ -97974,6 +97974,92 @@
       ]
     },
     {
+      "source": "src/ShineEng/ideal_bot_advance.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003f000000000000000",
+          "va": "0x10156410",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffbccccccccccccd000",
+          "va": "0x10156418",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3fff8000000000000000",
+          "va": "0x10156420",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40048000000000000000",
+          "va": "0x10156648",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffbcccccd0000000000",
+          "va": "0x10156694",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffaccccccccccccd000",
+          "va": "0x10156838",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffc9999999999999800",
+          "va": "0x101568b8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4005a000000000000000",
+          "va": "0x1015854c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@400d8000000000000000",
+          "va": "0x10159918",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@40068000000000000000",
+          "va": "0x10159920",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@4005c000000000000000",
+          "va": "0x1015abd8",
+          "size": 8
+        }
+      ],
+      "functions": [
+        {
+          "name": "CIdealWorld::AdvanceBotWaypointIndex",
+          "va": "0x100de9f0",
+          "end_va": "0x100dff55",
+          "symbol": "?AdvanceBotWaypointIndex@CIdealWorld@@QAE_NXZ"
+        }
+      ]
+    },
+    {
       "source": "src/ShineEng/ideal_bot_step.cpp",
       "compiler": "msvc6.4",
       "flags": [

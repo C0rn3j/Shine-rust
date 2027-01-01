@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "2684711ff93365daa8b6c7b361c0770f5c12a6f2",
+  "revision": "37fde38bcb5284e3f98f0dc0b10299b125edd2dd",
   "targets": [
     {
       "name": "RendOGL",
@@ -95009,6 +95009,31 @@
               "raw_matched_bytes": 1620,
               "masked_matched_bytes": 1845,
               "reloc_bytes": 232,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_bot_advance.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::AdvanceBotWaypointIndex",
+              "va": "0x100de9f0",
+              "end_va": "0x100dff55",
+              "orig_bytes": 5477,
+              "comp_bytes": 5477,
+              "raw_matched_bytes": 5205,
+              "masked_matched_bytes": 5477,
+              "reloc_bytes": 276,
               "exact": true,
               "status": "match"
             }

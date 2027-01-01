@@ -133,53 +133,56 @@ bool CIdealWorld::AdvanceBotWaypointIndex() {
             }
         }
         int i = path.count - 1;
-        CWaypointTargetDescriptor* target = path.targets + i;
         if (i >= 0) {
             do {
-                if (target->type != 4 && target->type != 8) {
-                    if (HasBotReachedPathDescriptor(target, owner->origin, owner->velocity)) return true;
+                if (path.targets[i].type != 4 && path.targets[i].type != 8) {
+                    if (HasBotReachedPathDescriptor(&path.targets[i], owner->origin, owner->velocity)) return true;
                 } else {
-                    if (target->node == predictedWaypoint) goto hitExact;
-                    for (int j = 0; j < predictedWaypoint->neighborCount; ++j)
-                        if (predictedWaypoint->neighbors[j] == target->node) goto reached;
+                    if (path.targets[i].node == predictedWaypoint) goto hitExact;
+                    for (int j = 0; j < predictedWaypoint->neighborCount; ++j) {
+                        if (predictedWaypoint->neighbors[j] == path.targets[i].node) {
+                            // VC6 merges this return with the exact-hit tail.
+                            if (i < path.count - 1) ++i;
+                            path.cursor = (short)i;
+                            return true;
+                        }
+                    }
                 }
                 --i;
-                --target;
             } while (i >= 0);
-            goto searchDir;
+            // Keep the exhaustion test: an unconditional jump changes VC6's loop layout.
+            if (i < 0) goto searchDir;
 hitExact:
             if (path.targets[i].type == 4) {
-                    Vector3 point, velocity;
-                    GetTargetDescriptorPosition(point, &path.targets[i + 1]);
-                    float height = owner->origin[2] - point[2];
-                    SubPoints(point, point, owner->origin);
-                    point[2] = 0;
-                    float distance = Speed(point) - 32;
-                    if (distance < 32) distance = 32;
-                    float time = sqrt(2 * height / g_cvar_sv_gravity.numericValue);
-                    float desired = distance / time;
-                    if (g_cvar_pl_maxspeed.numericValue < desired) desired = g_cvar_pl_maxspeed.numericValue;
-                    float speed = Speed(owner->velocity);
-                    if (speed > desired) {
-                        speed -= 80;
-                        if (speed < desired) speed = desired;
-                    } else {
-                        speed += 80;
-                        if (speed > desired) speed = desired;
-                    }
-                    float z=owner->velocity[2],y=owner->velocity[1],x=owner->velocity[0];
-                    float length = sqrt(x*x+y*y+z*z);
-                    if (length == 0) velocity[0] = velocity[1] = velocity[2] = 0;
-                    else Scale(velocity, 1.0 / length, owner->velocity);
-                    Scale(velocity,speed,velocity);
-                    owner->velocity[0] += velocity[0];
-                    owner->velocity[1] += velocity[1];
-                    owner->velocity[2] += velocity[2];
-                    float* v = owner->velocity;
-                    Scale(v, 0.5f, v);
-
+                Vector3 point, velocity;
+                GetTargetDescriptorPosition(point, &path.targets[i + 1]);
+                float height = owner->origin[2] - point[2];
+                SubPoints(point, point, owner->origin);
+                point[2] = 0;
+                float distance = Speed(point) - 32;
+                if (distance < 32) distance = 32;
+                float time = sqrt(2 * height / g_cvar_sv_gravity.numericValue);
+                float desired = distance / time;
+                if (g_cvar_pl_maxspeed.numericValue < desired) desired = g_cvar_pl_maxspeed.numericValue;
+                float speed = Speed(owner->velocity);
+                if (speed > desired) {
+                    speed -= 80;
+                    if (speed < desired) speed = desired;
+                } else {
+                    speed += 80;
+                    if (speed > desired) speed = desired;
+                }
+                float z=owner->velocity[2],y=owner->velocity[1],x=owner->velocity[0];
+                float length = sqrt(x*x+y*y+z*z);
+                if (length == 0) velocity[0] = velocity[1] = velocity[2] = 0;
+                else Scale(velocity, 1.0 / length, owner->velocity);
+                Scale(velocity,speed,velocity);
+                owner->velocity[0] += velocity[0];
+                owner->velocity[1] += velocity[1];
+                owner->velocity[2] += velocity[2];
+                float* v = owner->velocity;
+                Scale(v, 0.5f, v);
             }
-reached:
             if (i < path.count - 1) ++i;
             path.cursor = (short)i;
             return true;
@@ -260,71 +263,71 @@ searchDir:
             }
         }
         if (!CheckBotCanLandOnWaypoint(path.targets[path.cursor].node)) {
-        bool gettingUp = false;
-        if (path.targets[path.cursor].type == 8) gettingUp = true;
-        if (path.targets[path.cursor - 1].type == 8 || gettingUp) return true;
-        if (path.cursor > 0 && CheckBotCanLandOnWaypoint(path.targets[path.cursor - 1].node)) {
-            --path.cursor;
-            return true;
-        }
-        if (path.cursor < path.count - 1 && CheckBotCanLandOnWaypoint(path.targets[path.cursor + 1].node)) {
-            ++path.cursor;
-            return true;
-        }
-        if (path.cursor < path.count - 2 && CheckBotCanLandOnWaypoint(path.targets[path.cursor + 2].node)) {
-            path.cursor += 2;
-            return true;
-        }
-        int primary = ++g_nWaypoint_search_gen;
-        int secondary = ++g_nWaypoint_search_gen;
-        StampPathAndNeighbors(path, primary, secondary);
-        Vector3 point, velocity;
-        Copy(origin, owner->origin);
-        origin[2] += 32;
-        Copy(velocity, owner->velocity);
-        if (path.cursor > 0) {
-            CWaypointNode* prev = path.targets[path.cursor - 1].node;
-            if (prev->triggerCount > 0 && prev->triggers[0]->entityType == 0x46) {
-                CEntity* mover = prev->triggers[0];
-                float impulse = g_cvar_sv_gravity.numericValue * 0.1;
-                if (OverlapMover(owner, owner->origin, mover)) {
-                    { float t = impulse; velocity[2] = t + velocity[2]; }
-                    AddScaled(point, owner->origin, 0.1f, owner->velocity);
-                    if (OverlapMover(owner, point, mover, true)) {
-                        { float t = impulse; velocity[2] = t + velocity[2]; }
-                        AddScaled(point, owner->origin, 0.1f, owner->velocity);
-                        if (OverlapMover(owner, point, mover)) { float t = impulse; velocity[2] = t + velocity[2]; }
-                    }
-                }
-            }
-        }
-        CWaypointNode* hit = g_sBotWaypointGraph.FindBestWaypointAlongDirection(
-            origin, velocity, g_ppServer_entities[0], primary, secondary);
-        if (hit) {
-            if (hit->searchGeneration == primary) {
-                path.cursor = hit->hops;
+            bool gettingUp = false;
+            if (path.targets[path.cursor].type == 8) gettingUp = true;
+            if (path.targets[path.cursor - 1].type == 8 || gettingUp) return true;
+            if (path.cursor > 0 && CheckBotCanLandOnWaypoint(path.targets[path.cursor - 1].node)) {
+                --path.cursor;
                 return true;
             }
-            if (hit->searchGeneration == secondary && hit->hops > 0) {
-                path.cursor = hit->hops;
-                int bestIndex;
-                if (!LatestNeighbor(hit, primary, bestIndex)) goto fail2;
-                {
-                    unsigned char type = path.targets[path.cursor].type;
-                    if (type != 0 && type != 1 && type != 2) {path.stuck=-1;return false;}
-                    {
-                        path.cursor = (short)bestIndex;
-                        path.targets[path.cursor - 1].node = owner->currentWaypoint;
-                        path.targets[path.cursor - 1].type = 0;
-                        path.targets[path.cursor].type = 0;
-                        return true;
+            if (path.cursor < path.count - 1 && CheckBotCanLandOnWaypoint(path.targets[path.cursor + 1].node)) {
+                ++path.cursor;
+                return true;
+            }
+            if (path.cursor < path.count - 2 && CheckBotCanLandOnWaypoint(path.targets[path.cursor + 2].node)) {
+                path.cursor += 2;
+                return true;
+            }
+            int primary = ++g_nWaypoint_search_gen;
+            int secondary = ++g_nWaypoint_search_gen;
+            StampPathAndNeighbors(path, primary, secondary);
+            Vector3 point, velocity;
+            Copy(origin, owner->origin);
+            origin[2] += 32;
+            Copy(velocity, owner->velocity);
+            if (path.cursor > 0) {
+                CWaypointNode* prev = path.targets[path.cursor - 1].node;
+                if (prev->triggerCount > 0 && prev->triggers[0]->entityType == 0x46) {
+                    CEntity* mover = prev->triggers[0];
+                    float impulse = g_cvar_sv_gravity.numericValue * 0.1;
+                    if (OverlapMover(owner, owner->origin, mover)) {
+                        { float t = impulse; velocity[2] = t + velocity[2]; }
+                        AddScaled(point, owner->origin, 0.1f, owner->velocity);
+                        if (OverlapMover(owner, point, mover, true)) {
+                            { float t = impulse; velocity[2] = t + velocity[2]; }
+                            AddScaled(point, owner->origin, 0.1f, owner->velocity);
+                            if (OverlapMover(owner, point, mover)) { float t = impulse; velocity[2] = t + velocity[2]; }
+                        }
                     }
                 }
             }
-        }
+            CWaypointNode* hit = g_sBotWaypointGraph.FindBestWaypointAlongDirection(
+                origin, velocity, g_ppServer_entities[0], primary, secondary);
+            if (hit) {
+                if (hit->searchGeneration == primary) {
+                    path.cursor = hit->hops;
+                    return true;
+                }
+                if (hit->searchGeneration == secondary && hit->hops > 0) {
+                    path.cursor = hit->hops;
+                    int bestIndex;
+                    if (!LatestNeighbor(hit, primary, bestIndex)) goto fail2;
+                    {
+                        unsigned char type = path.targets[path.cursor].type;
+                        if (type != 0 && type != 1 && type != 2) {path.stuck=-1;return false;}
+                        {
+                            path.cursor = (short)bestIndex;
+                            path.targets[path.cursor - 1].node = owner->currentWaypoint;
+                            path.targets[path.cursor - 1].type = 0;
+                            path.targets[path.cursor].type = 0;
+                            return true;
+                        }
+                    }
+                }
+            }
 fail2:
-        path.stuck = -1;
-        return false;
+            path.stuck = -1;
+            return false;
         } else {
             if (path.cursor < path.count - 1 && CheckBotCanLandOnWaypoint(path.targets[path.cursor + 1].node))
                 ++path.cursor;
