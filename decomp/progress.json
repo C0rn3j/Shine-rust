@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "124e2f5c6afedf06755aea0c60aff63af3b6d815",
+  "revision": "6d99358c4c42dc50ec630130e1cbccea6dd0b34d",
   "targets": [
     {
       "name": "RendOGL",
@@ -107314,6 +107314,43 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/tjunction.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "RegisterPatchTJunctionEdges",
+              "va": "0x0042d230",
+              "end_va": "0x0042d3ca",
+              "orig_bytes": 410,
+              "comp_bytes": 410,
+              "raw_matched_bytes": 378,
+              "masked_matched_bytes": 410,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CompareTJunctionVertices",
+              "va": "0x0042d800",
+              "end_va": "0x0042d81c",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 28,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -110518,6 +110555,43 @@
               "raw_matched_bytes": 185,
               "masked_matched_bytes": 195,
               "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/tjunction.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "RegisterPatchTJunctionEdges",
+              "va": "0x0042e5f0",
+              "end_va": "0x0042e78a",
+              "orig_bytes": 410,
+              "comp_bytes": 410,
+              "raw_matched_bytes": 378,
+              "masked_matched_bytes": 410,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CompareTJunctionVertices",
+              "va": "0x0042eb90",
+              "end_va": "0x0042ebac",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 28,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 0,
               "exact": true,
               "status": "match"
             }

@@ -1505,6 +1505,29 @@
           "end_va": "0x0044dfa3"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v50/tjunction.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "RegisterPatchTJunctionEdges",
+          "va": "0x0042d230",
+          "end_va": "0x0042d3ca"
+        },
+        {
+          "name": "CompareTJunctionVertices",
+          "va": "0x0042d800",
+          "end_va": "0x0042d81c"
+        }
+      ]
     }
   ]
 }
