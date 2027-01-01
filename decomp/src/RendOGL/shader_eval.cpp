@@ -669,29 +669,42 @@ void __cdecl DeformVerticesAlongNormalsWaveWithTexcoords(OGLVertexWaveDeform* de
 
 // 0x20043a70: DeformVerticesFromCenter
 void __cdecl DeformVerticesFromCenter(OGLVertexWaveDeform* deform) {
-    float cx = g_vDeform_center[0];
-    float cy = g_vDeform_center[1];
-    float cz = g_vDeform_center[2];
+    float center[3];
+    center[0] = g_vDeform_center[0];
+    center[1] = g_vDeform_center[1];
+    center[2] = g_vDeform_center[2];
     float* pos = (float*)g_pBatch_vertex_buffer;
     float amount = EvaluateEffectorWaveformAtInput(
         &deform->wave,
         g_flRender_scene_time - g_pCurrent_render_entity->flStart_time);
-    for (int i = 0; i < g_render_batch_vertex_count; i++) {
-        float dx = pos[0] - cx;
-        float dy = pos[1] - cy;
-        float dz = pos[2] - cz;
-        float len2 = dz * dz + dy * dy + dx * dx;
-        float len = FastSqrt(len2);
+    for (int i = 0; i < g_render_batch_vertex_count;
+         i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride)) {
+        float delta[3];
+        delta[0] = pos[0] - center[0];
+        delta[1] = pos[1] - center[1];
+        delta[2] = pos[2] - center[2];
+        // Keep the square and its table-based root in the same stack slot.
+        union { float f; uint u; } sq;
+        sq.f = delta[2] * delta[2] + delta[1] * delta[1] + delta[0] * delta[0];
+        if (!sq.u) {
+            sq.f = 0.0f;
+        } else {
+            sq.u = ((((sq.u + 0xc0800000u) >> 1) + 0x3f800000u) & 0x7f800000u) |
+                   g_sqrtMantissa[(sq.u >> 8) & 0xffffu];
+        }
+        float len = sq.f;
         if (len != 0.0f) {
             float inv = 1.0f / len;
-            dx *= inv;
-            dy *= inv;
-            dz *= inv;
+            delta[0] *= inv;
+            delta[1] *= inv;
+            delta[2] *= inv;
         }
-        pos[0] += dx * amount;
-        pos[1] += dy * amount;
-        pos[2] += dz * amount;
-        pos = (float*)((uchar*)pos + g_batch_vertex_stride);
+        delta[0] *= amount;
+        delta[1] *= amount;
+        delta[2] *= amount;
+        pos[0] += delta[0];
+        pos[1] += delta[1];
+        pos[2] += delta[2];
     }
 }
 

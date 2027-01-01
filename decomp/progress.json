@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "08954b6b6c866d7d63c948114fe561d44d848237",
+  "revision": "d3137b8d1316abda6b1aad12d2139ee98bb4a5d4",
   "targets": [
     {
       "name": "RendOGL",
@@ -7360,12 +7360,12 @@
               "va": "0x20043a70",
               "end_va": "0x20043bb4",
               "orig_bytes": 324,
-              "comp_bytes": 311,
-              "raw_matched_bytes": 127,
-              "masked_matched_bytes": 179,
+              "comp_bytes": 324,
+              "raw_matched_bytes": 272,
+              "masked_matched_bytes": 324,
               "reloc_bytes": 52,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "ComputeEnvironmentMapTexcoords",

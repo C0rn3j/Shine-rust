@@ -368,6 +368,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **An in-place float/word union can avoid an extra square-root spill**
+  (SP4 `/O2 /G5`, `DeformVerticesFromCenter`, `0x20043a70`). The
+  original reuses `[esp+0x24]` for the squared length and the table-based
+  root. Writing the computed bits directly into the union matches all
+  324 bytes. Substituting `sq.f = FastSqrtRaw(sq.f)` in the nonzero
+  arm produces 328 bytes even with forced inlining. Omitting the explicit
+  `sq.f = 0.0f` on the zero path leaves one byte different at 324 bytes.
+
 - **An array temporary can change which x87 products spill** (SP4
   `/O2 /G5`, `DeformVerticesAlongNormalsWaveWithTexcoords`, `0x200438d0`).
   Replacing separate `dx, dy, dz` with `float delta[3]` grows the frame
