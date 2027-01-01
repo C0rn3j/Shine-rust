@@ -273,6 +273,8 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 
     - **Frame search:** `python3 scripts/auto_search.py ideal_bot_aim_frame --end-va 0x100d1b1c --mode exhaustive --score-mode struct --runner wibo` starts at the 147-difference exact-size result. All 128 combinations compiled. Separate loop indices, `next` reuse of `offset`, repeated landing deltas, the `ideal_bot_step.cpp` square-root helper and separate inverse-square-root helpers gave `StrDiff=136`, `+52 B`, `raw=11,418`, frame `0x124`. Enabling all seven axes gave `raw=10,027`, `-12 B`, `StrDiff=161`, frame `0x120`. Both are experimental; retain the exact-size drafts.
 
+    - **Descent search:** run the same command with `ideal_bot_aim_descent` (48/48 compiled). Staging the grounded waypoint sub-index and returning the horizontal normalization length through an inline `double` helper while keeping `needed` a `float` gives `StrDiff=123`, `+4 B`, `raw=11,443`. The helper return type is a codegen hypothesis. With `loop=separate` this becomes `+32 B`, `raw=11,467`, frame `0x124`; both `fabs` spills are present at `-0x38/-0xe0` versus release `-0x3c/-0xe0`, with no QWORD store for `needed`. All five axes set to their last choices give an exact-size control (`StrDiff=128`, `raw=11,256`, frame `0x120`). The extra four bytes of the first candidate cannot be counted against manifest padding.
+
 ### 3.2.1 `auto_search.py` Saturation Assessment
 
 Use `python3 scripts/auto_search.py --list` from `decomp/` to see the active profiles. Revisit source structure before repeating a search that has plateaued.

@@ -492,6 +492,23 @@ class TryMatchTests(unittest.TestCase):
                          {"base": (None, 0, 147, 11298), "best": (None, 52, 136, 11418),
                           "all": (None, -12, 161, 10027)})
 
+    def test_aim_descent_profile(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_descent"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        exact_size = {axis.name: axis.choices[-1] for axis in profile.axes}
+        frame = dict(exact_size, scope="original", correction="xyz")
+        variants = [(label, profile.render_fn(base, genome)) for label, genome in
+                    [("size", exact_size), ("frame", frame), ("best", dict(frame, loop="original"))]]
+        results = try_match.eval_variants(
+            variants, try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c),
+            flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+            compiler="msvc6.4", score_mode="struct",
+        )
+        self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
+                          for r in results},
+                         {"size": (None, 0, 128, 11256), "frame": (None, 32, 123, 11467),
+                          "best": (None, 4, 123, 11443)})
+
     def test_auto_search_struct_scoring_and_beam(self):
         a = {
             "genome": {"x": "1"},

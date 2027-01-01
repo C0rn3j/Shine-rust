@@ -709,7 +709,50 @@ def _render_aim_frame(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_descent(src: str, g: dict[str, str]) -> str:
+    frame = PROFILES["ideal_bot_aim_frame"]
+    genome = dict(frame.default_genome(), delta="repeat", sqrt="helper", inverse="split",
+                  loop=g["loop"], scope=g["scope"], next=g["next"])
+    src = frame.render_fn(src, genome)
+    if g["descriptor"] == "index":
+        src = must_replace(src, """                            GetEnvironmentPoint(node, desc.subIndex, target);
+                            if (node->envFlags[desc.subIndex] & 3) slow = true;""",
+                           """                            int index = desc.subIndex;
+                            GetEnvironmentPoint(desc.node, index, target);
+                            if (desc.node->envFlags[index] & 3) slow = true;""")
+    if g["correction"] != "original":
+        # Keep the caller's saved length single precision. Only the inline
+        # return type changes how C2 carries the result into the comparison.
+        xy = g["correction"] == "xy"
+        square = "SquareXY(v)" if xy else "Dot(v, v)"
+        vertical = "v[2] = 0;" if xy else "v[2] *= inv;"
+        helper = f"""static __forceinline double NormalizeHorizontal(float* v) {{
+    float length = FastSqrt({square});
+    if (length == 0) return 0;
+    float inv = 1 / length;
+    v[0] *= inv;
+    v[1] *= inv;
+    {vertical}
+    return length;
+}}
+"""
+        anchor = "static __forceinline float Normalize(float* v, bool flat"
+        src = must_replace(src, anchor, helper + anchor)
+        src = must_replace(src, "needed = Normalize(correction)", "needed = NormalizeHorizontal(correction)")
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_descent": TargetProfile(
+        key="ideal_bot_aim_descent",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Aim waypoint sub-index and horizontal descent normalization",
+        axes=(Axis("loop", ("original", "separate")), Axis("scope", ("original", "view")),
+              Axis("next", ("original", "offset")), Axis("descriptor", ("original", "index")),
+              Axis("correction", ("original", "xyz", "xy"))),
+        render_fn=_render_aim_descent,
+    ),
     "ideal_bot_aim_frame": TargetProfile(
         key="ideal_bot_aim_frame",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
