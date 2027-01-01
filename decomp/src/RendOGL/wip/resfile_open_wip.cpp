@@ -10,7 +10,7 @@ extern char* __cdecl strcpy(char* dst, const char* src);
 #pragma intrinsic(strcpy)
 
 extern OGLResourceCacheEntry g_aResource_file_cache[8];
-int __cdecl ResourceFileFallbackOpenStub(const char* path, uint* out_param);
+int __cdecl ResourceFileFallbackOpenStub(const char* path, int mode);
 }
 
 struct OGLResFileHeader {
@@ -43,7 +43,7 @@ int OGLResourceFileHandle::OpenResourceFile(uint access_mode) {
     if (access_mode == 1) {
         slot->file = fopen(slot->path, "rb");
         if (!slot->file) {
-            pFallback_handle = (void*)ResourceFileFallbackOpenStub(slot->path, &dwFallback_out_param);
+            pFallback_handle = (void*)ResourceFileFallbackOpenStub(slot->path, (int)&dwFallback_out_param);
             if (!pFallback_handle) {
                 sprintf(error, "CResFile::Open - Can't open for read resource file <%s>", slot->path);
                 return 0;
@@ -94,7 +94,9 @@ int OGLResourceFileHandle::OpenResourceFile(uint access_mode) {
         int offset = hdr.first_dir_offset;
         while (offset >= 0) {
             OGLResDirDiskEntry disk;
-            fseek(slot->file, offset, 0);
+            // The DLL loads the stream after pushing the offset, then reloads it for fread.
+            void* volatile& stream = slot->file;
+            fseek(stream, offset, 0);
             void* fp = slot->file;
             if (fread(&disk, 1, sizeof(disk), fp) != sizeof(disk)) {
                 sprintf(error, "CResFile::Open - Error read directory in resource file <%s>", slot->path);

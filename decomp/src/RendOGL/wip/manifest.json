@@ -32,10 +32,10 @@
         "/GX",
         "/Ob2"
       ],
-      "symbol": "??1OGLEffectorDtor@@UAE@XZ",
+      "symbol": "??1OGLEffector@@QAE@XZ",
       "primary": true,
       "baseline_diffs": 54,
-      "notes": "538/538B (90.0%); corrected surface_settings to +0x12c. Count() and direct deletes leave only esi/edi swapped (100% structural). Tried inline cleanup methods, pointer/reference locals and array indexing variants."
+      "notes": "538/538B (90.0%); shared OGLEffector layout with alpha and RGB waves at +0x14 and +0x0c. Only ESI/EDI swapped (100% structural). Tried inline cleanup methods, pointer/reference locals, explicit deletes and array indexing variants."
     },
     {
       "source": "font_glyph_wip.cpp",
@@ -317,8 +317,8 @@
       ],
       "symbol": "?OpenResourceFile@OGLResourceFileHandle@@QAEHI@Z",
       "primary": true,
-      "baseline_diffs": 10,
-      "notes": "856/856B (+0B, 98.8%); ResourceFileFallbackOpenStub takes (slot->path, &dwFallback_out_param) and TArray::InitializeSized matches exact header/alloc sequence; only remaining diff is fseek(slot->file, offset, 0) hoisting mov ecx,[ebp+0x400] above push 0 instead of mov eax,[ebp+0x400] after push eax at +0x1d7; tried disk/loop/for/do-while/goto/msvc6.5/Oa/Ow/GB/Ob0/resource_file.cpp context."
+      "baseline_diffs": 4,
+      "notes": "856/856B (99.5%); volatile stream read preserves the position of the fseek load after both pushes. EAX/ECX reversed for the fseek and fread stream arguments at +0x1db..+0x1f1."
     },
     {
       "source": "inv_cmap_wip.cpp",

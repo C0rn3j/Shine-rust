@@ -130,6 +130,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Scheduling a stream argument under `/G5`** (SP4 `/O2 /G5 /GX`,
+  `src/RendOGL/wip/resfile_open_wip.cpp`, `0x200851b0`). With an ordinary
+  `fseek(slot->file, offset, 0)`, C2 loads the stream before pushing zero
+  and the offset. Reading it through a `void* volatile&` keeps that load
+  after both pushes, at `+0x1da`, without changing the 856-byte size.
+  The two stream arguments still use the opposite registers from the DLL.
+  Check scheduling and register choice separately.
+
 - **Reusing a stride across pointer stores** (SP4 `/O2 /G5`,
   `src/RendOGL/nvidia_buffers.cpp`, `0x2006f230`). With an ordinary
   global `int`, C2 keeps `(limit + 2) * 16` across stores through a
