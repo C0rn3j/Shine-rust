@@ -459,6 +459,11 @@
           "end_va": "0x0044f843"
         },
         {
+          "name": "InvertMatrix4x4",
+          "va": "0x0044f850",
+          "end_va": "0x0044fd9a"
+        },
+        {
           "name": "MultiplyMatrix4x4",
           "va": "0x0044fda0",
           "end_va": "0x0044fe48"
@@ -1063,6 +1068,44 @@
           "name": "ComputeLightGridBounds",
           "va": "0x0043d0e0",
           "end_va": "0x0043d180"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/lighting.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CreateObjectLights",
+          "va": "0x00438470",
+          "end_va": "0x004387ea"
+        },
+        {
+          "name": "SampleSunThroughSky",
+          "va": "0x0043ad90",
+          "end_va": "0x0043aed3"
+        },
+        {
+          "name": "BakeSurfaceVertexColors",
+          "va": "0x0043b5b0",
+          "end_va": "0x0043b6c4"
+        },
+        {
+          "name": "ResamplePatchLightingRows",
+          "va": "0x0043b6d0",
+          "end_va": "0x0043b9bb"
+        },
+        {
+          "name": "BakeWorldLighting",
+          "va": "0x0043d180",
+          "end_va": "0x0043d294"
         }
       ]
     }

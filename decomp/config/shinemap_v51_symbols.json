@@ -469,6 +469,11 @@
           "end_va": "0x0046b5c3"
         },
         {
+          "name": "InvertMatrix4x4",
+          "va": "0x0046b5d0",
+          "end_va": "0x0046bb1a"
+        },
+        {
           "name": "MultiplyMatrix4x4",
           "va": "0x0046bb20",
           "end_va": "0x0046bbc8"
@@ -1148,6 +1153,29 @@
           "name": "TraceLightingSegment",
           "va": "0x00441b80",
           "end_va": "0x00441deb"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/lighting.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "SampleSunThroughSky",
+          "va": "0x00440760",
+          "end_va": "0x004408a3"
+        },
+        {
+          "name": "BakeWorldLighting",
+          "va": "0x004432a0",
+          "end_va": "0x004433f0"
         }
       ]
     }

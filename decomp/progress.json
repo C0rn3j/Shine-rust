@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "2e2cb48e0d44d62f1ef68d24941bdebc3a472c66",
+  "revision": "13164664752bc73b552c4ffbfd7b4aaa5fe69b2f",
   "targets": [
     {
       "name": "RendOGL",
@@ -105204,6 +105204,18 @@
               "status": "match"
             },
             {
+              "name": "InvertMatrix4x4",
+              "va": "0x0044f850",
+              "end_va": "0x0044fd9a",
+              "orig_bytes": 1354,
+              "comp_bytes": 1354,
+              "raw_matched_bytes": 1327,
+              "masked_matched_bytes": 1354,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "MultiplyMatrix4x4",
               "va": "0x0044fda0",
               "end_va": "0x0044fe48",
@@ -106417,6 +106429,79 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/lighting.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CreateObjectLights",
+              "va": "0x00438470",
+              "end_va": "0x004387ea",
+              "orig_bytes": 890,
+              "comp_bytes": 890,
+              "raw_matched_bytes": 694,
+              "masked_matched_bytes": 890,
+              "reloc_bytes": 244,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SampleSunThroughSky",
+              "va": "0x0043ad90",
+              "end_va": "0x0043aed3",
+              "orig_bytes": 323,
+              "comp_bytes": 323,
+              "raw_matched_bytes": 269,
+              "masked_matched_bytes": 323,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeSurfaceVertexColors",
+              "va": "0x0043b5b0",
+              "end_va": "0x0043b6c4",
+              "orig_bytes": 276,
+              "comp_bytes": 276,
+              "raw_matched_bytes": 244,
+              "masked_matched_bytes": 276,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResamplePatchLightingRows",
+              "va": "0x0043b6d0",
+              "end_va": "0x0043b9bb",
+              "orig_bytes": 747,
+              "comp_bytes": 747,
+              "raw_matched_bytes": 653,
+              "masked_matched_bytes": 747,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeWorldLighting",
+              "va": "0x0043d180",
+              "end_va": "0x0043d294",
+              "orig_bytes": 276,
+              "comp_bytes": 276,
+              "raw_matched_bytes": 114,
+              "masked_matched_bytes": 276,
+              "reloc_bytes": 188,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -107391,6 +107476,18 @@
               "raw_matched_bytes": 266,
               "masked_matched_bytes": 275,
               "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InvertMatrix4x4",
+              "va": "0x0046b5d0",
+              "end_va": "0x0046bb1a",
+              "orig_bytes": 1354,
+              "comp_bytes": 1354,
+              "raw_matched_bytes": 1327,
+              "masked_matched_bytes": 1354,
+              "reloc_bytes": 36,
               "exact": true,
               "status": "match"
             },
@@ -108784,6 +108881,43 @@
               "raw_matched_bytes": 552,
               "masked_matched_bytes": 619,
               "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/lighting.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "SampleSunThroughSky",
+              "va": "0x00440760",
+              "end_va": "0x004408a3",
+              "orig_bytes": 323,
+              "comp_bytes": 323,
+              "raw_matched_bytes": 270,
+              "masked_matched_bytes": 323,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeWorldLighting",
+              "va": "0x004432a0",
+              "end_va": "0x004433f0",
+              "orig_bytes": 336,
+              "comp_bytes": 336,
+              "raw_matched_bytes": 154,
+              "masked_matched_bytes": 336,
+              "reloc_bytes": 212,
               "exact": true,
               "status": "match"
             }
