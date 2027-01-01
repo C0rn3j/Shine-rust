@@ -578,6 +578,11 @@ def _volume_axes(primary_default: bool) -> tuple[Axis, ...]:
 # ---------------------------------------------------------------------------
 
 def _render_bot_aim(src: str, g: dict[str, str]) -> str:
+    if g["flags"] == "after_view":
+        flags = "        bool slow = false, enteringLadder = false;\n"
+        copy = "        Copy(view, ps->viewAngles);\n"
+        src = must_replace(src, flags, "")
+        src = must_replace(src, copy, copy + flags)
     # Keep the original three-load helper available for pursuit and item copies.
     for helper, kind, arg in (("CopyEnt", "CEntity", "e"), ("CopyNode", "CWaypointNode", "n")):
         if g[helper] == "original":
@@ -642,6 +647,7 @@ PROFILES: dict[str, TargetProfile] = {
             Axis("ladder", ("original", "xy")),
             Axis("needed", ("original", "condition")),
             Axis("flight", ("original", "z_first")),
+            Axis("flags", ("original", "after_view")),
         ),
         render_fn=_render_bot_aim,
     ),

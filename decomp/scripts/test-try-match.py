@@ -465,8 +465,7 @@ class TryMatchTests(unittest.TestCase):
         self.assertEqual(profile.render_fn(base, profile.default_genome()), base)
         staged = {axis.name: axis.choices[-1] for axis in profile.axes}
         variants = [("all", profile.render_fn(base, staged)),
-                    ("same_size", profile.render_fn(base, dict(
-                        staged, ladder="original", needed="original", flight="original")))]
+                    ("early_flags", profile.render_fn(base, dict(staged, flags="original")))]
         results = try_match.eval_variants(
             variants, try_match.resolve_target("ShineEng", va=0x100ce580),
             flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
@@ -474,7 +473,7 @@ class TryMatchTests(unittest.TestCase):
         )
         self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
                           for r in results},
-                         {"same_size": (None, 0, 158, 11799), "all": (None, -4, 148, 11852)})
+                         {"early_flags": (None, -4, 148, 11852), "all": (None, 0, 147, 11298)})
 
     def test_auto_search_struct_scoring_and_beam(self):
         a = {

@@ -122,6 +122,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Immediate byte stores after register reuse** (SP4 `/O2 /G5 /GX`):
+  when a zeroed register supplies several initializers, moving two `bool`
+  initializers past a vector copy that reuses that register can change both
+  stores from `mov byte ptr [...],cl` to `mov byte ptr [...],0`. The final
+  `/G5` schedule can still place both stores before the copy. Check source
+  order across the register's first overwrite even if the stores appear
+  adjacent to the zeroing instruction. See `test_aim_profile_unpadded`.
+
 - **Scalar locals versus fixed-index arrays** (SP4 `/O2 /G5 /GX /Ob2`,
   `src/RendOGL/patch_facets.cpp`, `0x20033190`). Four border indices
   and four adjustment flags as separate `int` locals match. Changing
