@@ -2,13 +2,13 @@
 #include "server_trace.h"
 #include "factories/server_objects.h"
 #include "console_variables.h"
+#include "waypoint_ranges.h"
 
 extern "C" {
 extern CEntity** g_ppServer_entities;
 extern NetworkCvar g_cvar_ai_trace_stats;
 extern NetworkCvar g_cvar_sv_gravity, g_cvar_pl_AirAccelerate, g_cvar_pl_maxairspeed;
 extern unsigned g_aFastSqrtMantissaTable[];
-double __cdecl fabs(double);
 double __cdecl sqrt(double);
 void* __cdecl memset(void*, int, unsigned);
 }
@@ -40,16 +40,6 @@ static inline void RecordWaypointTrace(int line) {
             "F:\\prejects\\shine2\\ShineDll\\Engine\\Server\\Game\\GameObjects\\Support_"
             "classes\\ReferenceMap.cpp",
             line);
-}
-
-static inline bool WithinXY(const float* a, const float* b, float limit) {
-    float x = a[0] - b[0];
-    if (fabs(x) > limit)
-        return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > limit)
-        return false;
-    return x * x + y * y <= limit * limit;
 }
 
 union NavigationLength {

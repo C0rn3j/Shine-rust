@@ -5,6 +5,7 @@
 #include "guard.h"
 #include "server_services.h"
 #include "server_trace.h"
+#include "bot_ranges.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern float g_vectorOrigin[3];
@@ -14,7 +15,6 @@ extern "C" {
 extern NetworkCvar g_cvar_ai_trace_stats, g_cvar_w_missile_speed, g_cvar_ai_write_bot_log;
 CEntity* SortItemEntitiesByDistance(float*);
 __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
-double __cdecl fabs(double);
 #pragma intrinsic(fabs)
 
 static inline void CopyPosition(float* dst, float* src) {
@@ -31,17 +31,6 @@ static inline bool ValidateAttachment(CIdealObject* obj) {
         obj->key = 0;
     }
     return false;
-}
-
-static inline bool WithinRadius(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (z*z + y*y + x*x > radius*radius) return false;
-    return true;
 }
 
 static inline float ApproxLength(float* vector) {
@@ -212,7 +201,7 @@ void AICallback_C_NearstItems(CIdealCircumstance* obj) {
             float random = g_aFastRandTable256[g_byFastRandIndex++];
             if (random < chance) continue;
         }
-        if (state->pointCount && WithinRadius(state->points[state->lastPoint], pos, 64)) continue;
+        if (state->pointCount && WithinRadiusZYX(state->points[state->lastPoint], pos, 64)) continue;
         obj->WriteDword(count, (unsigned)item);
         ++count;
         if (count >= 24) break;

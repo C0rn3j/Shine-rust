@@ -7,13 +7,13 @@
 #include "path_host.h"
 #include "console_variables.h"
 #include "waypoint_targets.h"
+#include "bot_ranges.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_ai_create_debug_markers;
 extern int g_nNum_server_entities;
 extern CEntity** g_ppServer_entities;
 extern unsigned g_aFastSqrtMantissaTable[];
-double __cdecl fabs(double);
 }
 extern CServer g_server;
 
@@ -116,15 +116,6 @@ void CIdealWorld::DebugDrawBotNavigationMarkers() {
     }
 }
 
-static inline bool InsideRadius(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    if (x * x + y * y > radius * radius) return false;
-    return true;
-}
-
 bool CIdealWorld::HasBotReachedPathDescriptor(CWaypointTargetDescriptor* target, float* origin, float* velocity) {
     bool reached = false;
     Vector3 previous, recent, ahead, point;
@@ -157,16 +148,16 @@ bool CIdealWorld::HasBotReachedPathDescriptor(CWaypointTargetDescriptor* target,
             }
             if (grounded) down = -up;
             if (dz < up && dz > down) {
-                if (InsideRadius(owner->origin, point, radius) ||
-                    InsideRadius(previous, point, radius * 0.99) ||
-                    InsideRadius(recent, point, radius * 0.99)) reached = true;
-                else if ((node->envFlags[target->subIndex] & 3) && InsideRadius(ahead, point, 32))
+                if (WithinRadiusXY(owner->origin, point, radius) ||
+                    WithinRadiusXY(previous, point, radius * 0.99) ||
+                    WithinRadiusXY(recent, point, radius * 0.99)) reached = true;
+                else if ((node->envFlags[target->subIndex] & 3) && WithinRadiusXY(ahead, point, 32))
                     reached = true;
             }
         } else {
             GetEnvironmentPoint(node, target->subIndex, point);
-            if (InsideRadius(owner->origin, point, 32) || InsideRadius(previous, point, 32) ||
-                InsideRadius(recent, point, 32)) reached = true;
+            if (WithinRadiusXY(owner->origin, point, 32) || WithinRadiusXY(previous, point, 32) ||
+                WithinRadiusXY(recent, point, 32)) reached = true;
             else reached = true; // The ladder case succeeds even outside all three radii.
         }
         break;
@@ -176,13 +167,13 @@ bool CIdealWorld::HasBotReachedPathDescriptor(CWaypointTargetDescriptor* target,
         if (grounded) down = -up;
         // This case compares against the negated lower bound.
         if (dz < up && dz > -down) {
-            if (InsideRadius(owner->origin, point, 32) || InsideRadius(previous, point, 32) ||
-                InsideRadius(recent, point, 32)) reached = true;
+            if (WithinRadiusXY(owner->origin, point, 32) || WithinRadiusXY(previous, point, 32) ||
+                WithinRadiusXY(recent, point, 32)) reached = true;
         }
         break;
     }
     case CHANGE_BY_POINT_AND_FLY:
-        if (InsideRadius(owner->origin, target->position, 40) && !(owner->flags & Grounded))
+        if (WithinRadiusXY(owner->origin, target->position, 40) && !(owner->flags & Grounded))
             reached = true;
         break;
     default: {

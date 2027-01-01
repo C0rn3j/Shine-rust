@@ -4,24 +4,12 @@
 #include "entity_client.h"
 #include "waypoint_triggers.h"
 #include "bot_vectors.h"
+#include "bot_ranges.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
 
 extern "C" {
-double __cdecl fabs(double);
-#pragma intrinsic(fabs)
-
-static inline bool WithinRadius(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (z*z + y*y + x*x > radius*radius) return false;
-    return true;
-}
 
 static inline float PointDistance(float* a, float* b) {
     float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
@@ -84,7 +72,7 @@ void AICallback_C_EnemyPredict(CIdealCircumstance* obj) {
         data->Dispatch(0);
         float predicted[3];
         CopyPosition(predicted, data->vectors[0]);
-        if (WithinRadius(predicted, state->points[0], 64)) return;
+        if (WithinRadiusZYX(predicted, state->points[0], 64)) return;
     }
 
     // Displacements from the three stored positions complement the last velocity.

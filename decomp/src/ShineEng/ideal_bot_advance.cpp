@@ -3,10 +3,10 @@
 #include "waypoint_types.h"
 #include "entity_client.h"
 #include "waypoint_triggers.h"
+#include "bot_ranges.h"
 
 extern "C" {
 extern unsigned g_aFastSqrtMantissaTable[];
-double __cdecl fabs(double);
 }
 
 static inline void Copy(float* out, const float* p) {
@@ -27,17 +27,6 @@ static inline float Speed(float* v) {
            ((((bits - 0x3f800000) >> 1) + 0x3f800000) & 0x7f800000);
     return *(float*)&bits;
 }
-static inline bool NearPoint(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (x*x + y*y + z*z > radius*radius) return false;
-    return true;
-}
-
 extern int g_nWaypoint_search_gen;
 extern CReferenceMap g_sBotWaypointGraph;
 extern "C" {
@@ -122,7 +111,8 @@ bool CIdealWorld::AdvanceBotWaypointIndex() {
         }
         if ((node->contents & WP_TELEPORT) && path.cursor < path.count - 1) {
             CWaypointNode* next = path.targets[path.cursor + 1].node;
-            if (next->poiType == BotMovement::TeleportDestination && NearPoint(next->origin, owner->origin, 128)) {
+            if (next->poiType == BotMovement::TeleportDestination &&
+                WithinRadiusXYZ(next->origin, owner->origin, 128)) {
                 predictedWaypoint = next;
                 ++path.cursor;
                 return true;
@@ -130,7 +120,8 @@ bool CIdealWorld::AdvanceBotWaypointIndex() {
         }
         if ((node->contents & WP_TELEPORT) && path.cursor < path.count - 2) {
             CWaypointNode* next = path.targets[path.cursor + 2].node;
-            if (next->poiType == BotMovement::TeleportDestination && NearPoint(next->origin, owner->origin, 128)) {
+            if (next->poiType == BotMovement::TeleportDestination &&
+                WithinRadiusXYZ(next->origin, owner->origin, 128)) {
                 predictedWaypoint = node;
                 path.cursor += 2;
                 return true;
@@ -251,7 +242,7 @@ searchDir:
                 center[0] = mover->maxs[0] + mover->mins[0]; center[1] = mover->maxs[1] + mover->mins[1]; center[2] = mover->maxs[2] + mover->mins[2];
                 Scale(center, 0.5f, center);
                 AddPoints(center, center, mover->origin);
-                if (NearPoint(owner->origin, center, radius) && owner->origin[2] > center[2]) {
+                if (WithinRadiusXYZ(owner->origin, center, radius) && owner->origin[2] > center[2]) {
                     velocity[0] = owner->velocity[0];
                     velocity[1] = owner->velocity[1];
                     velocity[2] = g_cvar_sv_gravity.numericValue * 0.05 + owner->velocity[2];

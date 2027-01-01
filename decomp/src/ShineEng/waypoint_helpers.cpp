@@ -4,13 +4,13 @@
 #include "guard.h"
 #include "waypoint_types.h"
 #include "waypoint_triggers.h"
+#include "waypoint_ranges.h"
 
 extern "C" {
 __declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);
 __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ...);
 __declspec(dllimport) int __cdecl atoi(const char*);
 __declspec(dllimport) double __cdecl atof(const char*);
-double __cdecl fabs(double);
 double __cdecl sqrt(double);
 extern unsigned g_dwWaypointDebugDumpFlags;
 extern int g_nClusterFixupDebugLine;
@@ -109,14 +109,6 @@ void CWaypointNode::AddSpecialWaypointBacklink(CWaypointNode* node) {
         dest[1] = src[1]; \
         dest[2] = src[2]; \
     }
-
-static inline bool WithinXY(const float* a, const float* b, float limit) {
-    float x = a[0] - b[0];
-    if (fabs(x) > limit) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > limit) return false;
-    return x * x + y * y <= limit * limit;
-}
 
 // The stage-one ABI uses an int for the optional sample-index pointer on Win32.
 bool CWaypointNode::CheckPointNearWaypointNode(const float* pos, int output) {
@@ -306,16 +298,6 @@ miss:
     return false;
 }
 
-static inline bool WithinDistance(const float* a, const float* b, float limit) {
-    float x = a[0] - b[0];
-    if (fabs(x) > limit) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > limit) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > limit) return false;
-    return x * x + y * y + z * z <= limit * limit;
-}
-
 int CWaypointNode::FindMatchingMoverFrame(float* angles, float* pos, bool exact) {
     if (frameCount) {
         for (int i = 0; i < frameCount; ++i) {
@@ -325,7 +307,7 @@ int CWaypointNode::FindMatchingMoverFrame(float* angles, float* pos, bool exact)
                     frames.data[i].origin[1] == pos[1] && frames.data[i].origin[2] == pos[2])
                     return i;
             } else if (fabs(frames.data[i].origin[2] - pos[2]) < 18 &&
-                       WithinDistance(frames.data[i].origin, pos, 48) &&
+                       Within3D(frames.data[i].origin, pos, 48) &&
                        fabs(frames.data[i].angles[0] - angles[0]) < 10 &&
                        fabs(frames.data[i].angles[1] - angles[1]) < 10 &&
                        fabs(frames.data[i].angles[2] - angles[2]) < 10) {
@@ -344,7 +326,7 @@ void CWaypointNode::PruneIsolatedLadderEnvironmentPoints(CReferenceMap*) {
         for (i = 0; i < envPointCount; ++i) {
             if (!keep[i]) continue;
             for (j = 0; j < envPointCount; ++j)
-                if (i != j && keep[j] && WithinDistance(envPoints[i], envPoints[j], 24)) goto found;
+                if (i != j && keep[j] && Within3D(envPoints[i], envPoints[j], 24)) goto found;
             keep[i] = 0;
         found:;
         }

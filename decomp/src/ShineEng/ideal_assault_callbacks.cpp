@@ -11,11 +11,11 @@
 #include "server_trace.h"
 #include "factories/server_objects.h"
 #include "waypoint_hazards.h"
+#include "bot_ranges.h"
 
 extern int g_nWaypoint_search_gen;
 
 extern "C" {
-double __cdecl fabs(double);
 double __cdecl sqrt(double);
 #pragma intrinsic(fabs, sqrt)
 extern int g_nAiCtfFlagStatusLine;
@@ -591,14 +591,7 @@ void AICallback_EE_MAN_Control_Think(CIdealObject* value) {
 }
 
 static inline bool WithinFlagRange(float* a, float* b) {
-    float x = a[0] - b[0];
-    if (fabs(x) > 800) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > 800) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > 800) return false;
-    if (z*z + y*y + x*x > 800*800) return false;
-    return true;
+    return WithinRadiusZYX(a, b, 800);
 }
 
 void AICallback_CTF_BaseDefender_Think(CIdealObject* obj) {
@@ -1510,16 +1503,6 @@ void AICallback_CTF_FlagReturn_GetTargetsFild(CIdealObjective* obj) {
     }
 }
 
-static inline bool WithinPointRange(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (z*z + y*y + x*x > radius*radius) return false;
-    return true;
-}
 static inline bool WithinOwnerRange(float* a, float* b, float radius) {
     float x = a[0] - b[0];
     if (fabs(x) > radius) return false;
@@ -1549,7 +1532,7 @@ void AICallback_DOM_POINTS_DEFENDER_Think(CIdealObjective* obj, void* event) {
     if (!item) {
         if (other) item = other;
     } else if (!other) other = item;
-    if (item->teamNumber == owner->teamNumber && WithinPointRange(owner->origin, item->origin, 200)) {
+    if (item->teamNumber == owner->teamNumber && WithinRadiusZYX(owner->origin, item->origin, 200)) {
         SwitchPoint(obj);
         return;
     }
@@ -1568,7 +1551,7 @@ void AICallback_DOM_POINTS_DEFENDER_Think(CIdealObjective* obj, void* event) {
         SwitchPoint(obj);
         return;
     }
-    if (!WithinPointRange(owner->origin, item->origin, 1000) && obj->world->mainObjective != obj) {
+    if (!WithinRadiusZYX(owner->origin, item->origin, 1000) && obj->world->mainObjective != obj) {
         obj->world->SetIdealMainObjective(obj);
         obj->SetStorageDword(3, (int)g_flServer_game_time);
     }
@@ -1828,7 +1811,7 @@ void AICallback_CTF_Carrier_Check(CIdealObjective* obj, int event, CIdealObject*
                     float extra = 0;
                     if (!GetEntityUsableWeaponsMask(owner)) extra = 100;
                     if (owner->health < 55) extra += (100 - owner->health) * 2;
-                    if (ownStatus == 1 && WithinPointRange(owner->origin, stand->origin, 400 + extra) &&
+                    if (ownStatus == 1 && WithinRadiusZYX(owner->origin, stand->origin, 400 + extra) &&
                         !_stricmp(obj->world->mainObjective->name, "OB_TakeItem")) return;
                     CHECK_ITEM_POINTS(stand, ItemPointDistance);
                     obj->SetStorageDword(0, (int)g_flServer_game_time);
@@ -1900,7 +1883,7 @@ void AICallback_CTF_R_Carrier(CIdealObject* obj) {
             op->score += 4000;
         if (status == 1 && ownStatus == 1 && owner->playerState->powerups[powerup]) {
             CEntity* stand = CTFFindUnflaggedOpposingTeamFlag(team);
-            if (item != stand && stand && WithinPointRange(item->origin, stand->origin, 1200)) {
+            if (item != stand && stand && WithinRadiusZYX(item->origin, stand->origin, 1200)) {
                 float distance = DistanceToFlag(item, stand);
                 if (distance > 900) distance = 900;
                 float score = (900 - distance) * 10;
@@ -3280,10 +3263,10 @@ void AICallback_DOM_FREE_WALKER_Think(CIdealObjective* obj, void* event, CIdealP
                     op->score = 500;
                     if (owned < count) op->score = 1500;
                     if (!op->target->teamNumber) op->score += 300;
-                    if (WithinPointRange(point->origin, owner->origin, 1024))
+                    if (WithinRadiusZYX(point->origin, owner->origin, 1024))
                         op->score += PointDistance(point->origin, owner->origin) * 2;
-                    if (WithinPointRange(point->origin, owner->origin, 512)) op->score += 1200;
-                    if (WithinPointRange(point->origin, owner->origin, 260)) op->score += 5800;
+                    if (WithinRadiusZYX(point->origin, owner->origin, 512)) op->score += 1200;
+                    if (WithinRadiusZYX(point->origin, owner->origin, 260)) op->score += 5800;
                     if (node->searchGeneration == g_nWaypoint_search_gen) {
                         op->score += (64 - node->hops) * 180;
                         float hops = node->hops;
@@ -3389,9 +3372,9 @@ void AICallback_DOM_ATTACK_ENEMY_POINTS_Think(CIdealObjective* obj, void* event,
                         op->score = node->triggers[0]->touchDebounceTime * -800;
                     if (owned < count) op->score += 1000;
                     if (!op->target->teamNumber) op->score += 500;
-                    if (WithinPointRange(point->origin, owner->origin, 1024))
+                    if (WithinRadiusZYX(point->origin, owner->origin, 1024))
                         op->score += PointDistance(point->origin, owner->origin) * 2;
-                    if (WithinPointRange(point->origin, owner->origin, 260)) op->score += 5800;
+                    if (WithinRadiusZYX(point->origin, owner->origin, 260)) op->score += 5800;
                     if (node->searchGeneration == g_nWaypoint_search_gen) {
                         op->score = (64 - node->hops) * 180;
                         if (data) {
@@ -3444,7 +3427,7 @@ void AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective* obj, void* event) {
         int count = 0;
         CEntity* points[64];
         for (CEntity* p = g_pDom_cpoint_list_head; p; p = p->targetObject) {
-            if (p->teamNumber != number && defended && WithinPointRange(defended->origin, p->origin, 500))
+            if (p->teamNumber != number && defended && WithinRadiusZYX(defended->origin, p->origin, 500))
                 points[count++] = p;
         }
         if (count > 0) {
@@ -3488,9 +3471,9 @@ void AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective* obj, void* event) {
                             op->score -= node->triggers[0]->touchDebounceTime * 100;
                         op->score += 1000;
                         if (!op->target->teamNumber) op->score += 500;
-                        if (WithinPointRange(point->origin, owner->origin, 1024))
+                        if (WithinRadiusZYX(point->origin, owner->origin, 1024))
                             op->score += PointDistance(point->origin, owner->origin) * 2;
-                        if (WithinPointRange(point->origin, owner->origin, 580)) op->score += 1500;
+                        if (WithinRadiusZYX(point->origin, owner->origin, 580)) op->score += 1500;
                         if (WithinOwnerRange(point->origin, owner->origin, 300)) op->score += 5800;
                         if (node->searchGeneration == g_nWaypoint_search_gen) {
                             op->score = (64 - node->hops) * 180;
@@ -3528,8 +3511,8 @@ void AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective* obj, void* event) {
         }
     } else if (defended) {
         if (!_stricmp(main->name, "DOM_OB_Check_Point") &&
-            WithinPointRange(((CEntity*)main->item)->origin, defended->origin, 500)) return;
-        if (obj != obj->world->mainObjective && !WithinPointRange(defended->origin, owner->origin, 300))
+            WithinRadiusZYX(((CEntity*)main->item)->origin, defended->origin, 500)) return;
+        if (obj != obj->world->mainObjective && !WithinRadiusZYX(defended->origin, owner->origin, 300))
             obj->world->SetIdealMainObjective(obj);
     }
 }
@@ -3617,7 +3600,7 @@ void AICallback_ASS_R_Main(CIdealObject* obj) {
         if (item == ownFlag) {
             if (item->spawnFlags & DROPPED_ITEM) {
                 op->score += 300;
-                if (WithinPointRange(item->origin, owner->origin, 512)) op->score += 450;
+                if (WithinRadiusZYX(item->origin, owner->origin, 512)) op->score += 450;
             } else op->score -= 2000;
         }
         if (item == opposing) {
@@ -3627,7 +3610,7 @@ void AICallback_ASS_R_Main(CIdealObject* obj) {
                 op->score += owner->health * owner->health;
                 op->score += player->stats[4] * owner->health;
             }
-            if (WithinPointRange(item->origin, owner->origin, 512)) op->score += 1250;
+            if (WithinRadiusZYX(item->origin, owner->origin, 512)) op->score += 1250;
             op->score += 200;
             if (GetClientActiveOverlayMode() == 1) op->score += 1200;
         }
@@ -3730,14 +3713,14 @@ void AICallback_CTF_R_Main(CIdealObject* obj) {
         if (item == ownFlag) {
             if (item->spawnFlags & DROPPED_ITEM) {
                 op->score += 300;
-                if (WithinPointRange(item->origin, owner->origin, 512)) op->score += 450;
-                if (WithinPointRange(item->origin, owner->origin, 300)) op->score += 1450;
+                if (WithinRadiusZYX(item->origin, owner->origin, 512)) op->score += 450;
+                if (WithinRadiusZYX(item->origin, owner->origin, 300)) op->score += 1450;
             } else op->score -= 2000;
         }
         if (item == opposing) {
             if (carrying) op->score -= 2100;
             else {
-                if (WithinPointRange(item->origin, owner->origin, 512)) op->score += 250;
+                if (WithinRadiusZYX(item->origin, owner->origin, 512)) op->score += 250;
                 op->score += 200;
                 if (GetCtfFlagCarryStatus(owner->teamNumber) == 1) op->score += 5200;
             }

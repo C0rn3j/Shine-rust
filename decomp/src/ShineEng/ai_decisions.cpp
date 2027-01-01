@@ -8,6 +8,7 @@
 #include "bot_movement.h"
 #include "waypoint_types.h"
 #include "waypoint_hazards.h"
+#include "waypoint_ranges.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -22,7 +23,6 @@ extern NetworkCvar g_cvar_w_shotgun_hspread, g_cvar_w_shotgun_vspread;
 bool HasEntityActiveWeaponAmmo(CEntity*);
 int __cdecl abs(int);
 unsigned __cdecl strlen(const char*);
-double __cdecl fabs(double);
 double __cdecl sqrt(double);
 CombatSelector BotSelectCombatWeapons_10075d60, BotSelectCombatWeapons_1007c870;
 float ScoreBotItemGoalVariantA(int, CEntity*, CIdealObject*, CEntity*);
@@ -36,16 +36,6 @@ float GetEnemyEstimatedEffectiveHealth(CIdealObject*);
 #define COPY3(a,b) (a)[0]=(b)[0]; (a)[1]=(b)[1]; (a)[2]=(b)[2]
 #define SUB3(d,a,b) (d)[0]=(a)[0]-(b)[0]; (d)[1]=(a)[1]-(b)[1]; (d)[2]=(a)[2]-(b)[2]
 #define DOT(a,b) ((a)[0]*(b)[0] + (a)[1]*(b)[1] + (a)[2]*(b)[2])
-
-static inline bool InRange(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    return x*x + y*y + z*z <= radius*radius;
-}
 
 static inline float DistanceSquared(float* a, float* b) {
     float v[3];
@@ -189,7 +179,7 @@ void AICallback_Mario_Fighting_Control_Think(CIdealObjective* obj, void* event) 
             else if (health <= 25) op->score += (30 - health) * 12;
             if (visible == 1 && health > 0) {
                 op->score += 100;
-                if (InRange(owner->origin, state->points[0], 400)) {
+                if (Within3D(owner->origin, state->points[0], 400)) {
                     float z = owner->origin[2] - state->points[0][2];
                     float y = owner->origin[1] - state->points[0][1];
                     float x = owner->origin[0] - state->points[0][0];
@@ -295,7 +285,7 @@ void AICallback_Mario_FindItem_Think(CIdealObjective* obj, void* event, CIdealPr
                         if (!states[j]) continue;
                         float position[3];
                         COPY3(position, states[j]->points[0]);
-                        if (!InRange(point, position, 1024)) continue;
+                        if (!Within3D(point, position, 1024)) continue;
                         float factor = 1;
                         if (owner->enemy == enemies[j]) factor = 2;
                         if ((CEntity*)states[j]->ReadDword(8) == owner) factor += 1;
@@ -309,7 +299,7 @@ void AICallback_Mario_FindItem_Think(CIdealObjective* obj, void* event, CIdealPr
                     risk *= strength * 0.01;
                     float weight = 1;
                     for (j = 0; j < state->pointCount; ++j)
-                        if (InRange(state->points[j], origin, 64)) { weight = 0; break; }
+                        if (Within3D(state->points[j], origin, 64)) { weight = 0; break; }
                     if (!weight) continue;
                     CIdealOperationEntry* op = self->world->CreateIdealOperationEntry(
                         event, take, obj, 2, (CEntity*)nearest->ReadDword(n), 0, 0, 0, 0);
@@ -602,7 +592,7 @@ void AICallback_Baster_Fighting_Control_Think(CIdealObjective* obj, void* event)
             else if (health <= 25) op->score += (30 - health) * 8;
             if (visible == 1 && health > 0) {
                 op->score += 100;
-                if (InRange(owner->origin, state->points[0], 400)) {
+                if (Within3D(owner->origin, state->points[0], 400)) {
                     float z = owner->origin[2] - state->points[0][2];
                     float y = owner->origin[1] - state->points[0][1];
                     float x = owner->origin[0] - state->points[0][0];
@@ -785,7 +775,7 @@ void AICallback_R_Baster_Fighting_Control(CIdealRule* rule) {
             if ((CEntity*)state->ReadDword(8) == owner) op->score += 150;
             float position[3];
             COPY3(position, state->points[0]);
-            if (InRange(position, owner->origin, 300))
+            if (Within3D(position, owner->origin, 300))
                 op->score += DistanceSquared(position, owner->origin) * (1.0f / 180);
         }
         if (op->prototype->subtype == 1)
@@ -1802,7 +1792,7 @@ void AICallback_R_Baster_BaseOrgCtrl(CIdealRule* rule) {
         op->score += 100 - ApproxLength(delta) * 0.03;
         if (state) {
             for (int i = 0; i < state->pointCount; ++i) {
-                if (InRange(state->points[i], rule->world->owner->origin, 64)) {
+                if (Within3D(state->points[i], rule->world->owner->origin, 64)) {
                     op->score -= 400;
                     break;
                 }

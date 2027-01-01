@@ -3,6 +3,7 @@
 #include "bot_movement.h"
 #include "waypoint_types.h"
 #include "waypoint_hazards.h"
+#include "bot_ranges.h"
 
 void __cdecl AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
@@ -12,9 +13,8 @@ extern float g_hudZero[3];
 __declspec(dllimport) int __cdecl rand();
 void __cdecl WriteIdealTraceLogFileFormatted(CIdealWorld*, const char*, ...);
 int __cdecl CountActiveBotWeaponFireActions(char*, CEntity*, CIdealObject*);
-double __cdecl fabs(double);
 double __cdecl sqrt(double);
-#pragma intrinsic(fabs, sqrt)
+#pragma intrinsic(sqrt)
 
 void AICallback_Polish1C_Check(CIdealObject* obj, void*, CIdealObject* result) {
     ((CIdealProcedure*)result)->result = 0;
@@ -524,14 +524,7 @@ void AICallback_R_TakeItem(CIdealObject* obj) {
 }
 
 static inline bool NearBadPosition(float* point, float* origin) {
-    float x = point[0] - origin[0];
-    if (fabs(x) > 64) return false;
-    float y = point[1] - origin[1];
-    if (fabs(y) > 64) return false;
-    float z = point[2] - origin[2];
-    if (fabs(z) > 64) return false;
-    if (z*z + y*y + x*x > 4096) return false;
-    return true;
+    return WithinRadiusZYX(point, origin, 64);
 }
 
 // VC6 keeps a separate result for this form of the table-based square root.

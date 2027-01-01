@@ -2,22 +2,11 @@
 #include "guard.h"
 #include "player_move.h"
 #include "bot_vectors.h"
+#include "bot_ranges.h"
 
 extern "C" {
 
-double __cdecl fabs(double);
 #pragma intrinsic(fabs)
-
-static inline bool WithinRadius(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (z*z + y*y + x*x > radius*radius) return false;
-    return true;
-}
 
 // Keeping the X square separate preserves VC6 x87 ordering at the first offset.
 static inline bool WithinEarlyRadius(float* a, float* b, float radius) {
@@ -353,9 +342,9 @@ void EvaluateRocketDeviationDistances(CIdealCircumstance* first, float* directio
             late[0] = position[0] + threeQuarterStepX;
             late[1] = position[1] + threeQuarterStepY;
             late[2] = position[2] + threeQuarterStepZ;
-            if (WithinRadius(position, bot, *path)) *path = PointDistance(position, bot);
-            if (WithinRadius(early, bot, *path)) *path = RocketDistance(early, bot);
-            if (WithinRadius(mid, bot, *path)) *path = RocketDistance(mid, bot);
+            if (WithinRadiusZYX(position, bot, *path)) *path = PointDistance(position, bot);
+            if (WithinRadiusZYX(early, bot, *path)) *path = RocketDistance(early, bot);
+            if (WithinRadiusZYX(mid, bot, *path)) *path = RocketDistance(mid, bot);
             if (IsPointWithinCubeAndSphere(late, bot, *path)) *path = RocketDistance(late, bot);
             if (fabs(expires - time) < 0.4) {
                 delta[0] = impact[0] - bot[0];
@@ -446,10 +435,10 @@ void EvaluateRocketDeviationDistancesWithGravity(CIdealCircumstance* first, floa
             late[0] = position[0] + velocity[0] * 0.075f;
             late[1] = position[1] + velocity[1] * 0.075f;
             late[2] = position[2] + velocity[2] * 0.075f;
-            if (WithinRadius(position, bot, *path)) *path = PointDistance(position, bot);
+            if (WithinRadiusZYX(position, bot, *path)) *path = PointDistance(position, bot);
             if (WithinEarlyRadius(early, bot, *path)) *path = PointDistance(early, bot);
-            if (WithinRadius(mid, bot, *path)) *path = RocketDistance(mid, bot);
-            if (WithinRadius(late, bot, *path)) *path = RocketDistance(late, bot);
+            if (WithinRadiusZYX(mid, bot, *path)) *path = RocketDistance(mid, bot);
+            if (WithinRadiusZYX(late, bot, *path)) *path = RocketDistance(late, bot);
             if (fabs(expires - time) < 0.4) {
                 delta[0] = impact[0] - bot[0];
                 delta[1] = impact[1] - bot[1];

@@ -5,6 +5,7 @@
 #include "guard.h"
 #include "console_variables.h"
 #include "waypoint_targets.h"
+#include "bot_ranges.h"
 
 extern "C" {
 extern float g_flServer_game_time;
@@ -15,7 +16,6 @@ extern NetworkCvar g_cvar_w_missile_damage, g_cvar_w_missile_size, g_cvar_w_miss
 extern NetworkCvar g_cvar_tct_buhhh_kick_factor, g_cvar_tct_self_radius_damage_factor;
 extern NetworkCvar g_cvar_ai_accuracy_correct;
 __declspec(dllimport) int __cdecl rand();
-double __cdecl fabs(double);
 double __cdecl sqrt(double);
 }
 #pragma intrinsic(fabs, sqrt)
@@ -128,17 +128,6 @@ static __forceinline float ViewScale(float square) {
 
 static __forceinline bool BelowSpeed(double limit, double velocity) {
     return limit > fabs(velocity);
-}
-
-static __forceinline bool Near(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (z*z + y*y + x*x > radius*radius) return false;
-    return true;
 }
 
 static __forceinline bool TooFast(const float* v, float limit) {
@@ -287,7 +276,7 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                         CWaypointNode* node;
                         if (motionFlags & Airborne) {
                             node = desc.node;
-                            if (Near(node->origin, owner->origin, 192.0f) &&
+                            if (WithinRadiusZYX(node->origin, owner->origin, 192.0f) &&
                                 BelowSpeed(g_cvar_pl_jump_speed.numericValue, owner->velocity[2]) &&
                                 !(node->envFlags[desc.subIndex] & 3))
                                 GetEnvironmentPoint(node, desc.subIndex, target);

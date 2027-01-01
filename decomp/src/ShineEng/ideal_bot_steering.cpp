@@ -7,12 +7,12 @@
 #include "player_move.h"
 #include "waypoint_targets.h"
 #include "waypoint_triggers.h"
+#include "bot_ranges.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_ai_trace_stats;
 extern int g_nBotAimDebugLine;
 extern unsigned g_aFastSqrtMantissaTable[];
-double __cdecl fabs(double);
 }
 void VectorToPitchYawAngles(const float*, float*);
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
@@ -162,15 +162,6 @@ static inline void Normalize(float* dir) {
     if (scale != 0) Scale(dir, scale, dir);
 }
 
-static inline bool NearXY(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    if (y*y + x*x > radius*radius) return false;
-    return true;
-}
-
 void CIdealWorld::UpdateBotAimAndMovementVectors() {
     try {
         if (path.stuck) return;
@@ -225,7 +216,7 @@ void CIdealWorld::UpdateBotAimAndMovementVectors() {
             trace = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(owner->origin, mins, maxs, end, owner, 0x2010103, 0);
         }
         bool clipped = false;
-        if (trace.fraction < 1 && NearXY(trace.endPosition, owner->origin, 10)) {
+        if (trace.fraction < 1 && WithinRadiusYX(trace.endPosition, owner->origin, 10)) {
             g_playerMoveLocals.ClipVelocityVector(velocity, trace.plane.normal, clip, 1.001f);
             normal[0] = trace.plane.normal[0];
             normal[1] = trace.plane.normal[1];
@@ -234,7 +225,8 @@ void CIdealWorld::UpdateBotAimAndMovementVectors() {
             clipped = true;
         }
         if (trace.startSolid) return;
-        if (trace.fraction != 1 && NearXY(trace.endPosition, owner->origin, 8) && !(owner->flags & PartialGround))
+        if (trace.fraction != 1 && WithinRadiusYX(trace.endPosition, owner->origin, 8) &&
+            !(owner->flags & PartialGround))
             return;
         end[0] = trace.endPosition[0];
         end[1] = trace.endPosition[1];
@@ -303,17 +295,6 @@ void CIdealWorld::UpdateBotAimAndMovementVectors() {
     }
 }
 
-static inline bool NearPoint(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (x*x + y*y + z*z > radius*radius) return false;
-    return true;
-}
-
 extern "C" {
 extern CEntity** g_ppServer_entities;
 extern NetworkCvar g_cvar_pl_maxairspeed;
@@ -372,7 +353,7 @@ int CIdealWorld::ComputeBotAvoidanceSteering(CEntity* obstacle, float* start, fl
             unsigned char flags = to->envFlags[i];
             if (!(flags & 4)) break;
             GetEnvironmentPoint(to, i, envPoint);
-            if (!NearPoint(envPoint, start, radius)) continue;
+            if (!WithinRadiusXYZ(envPoint, start, radius)) continue;
             if (!(owner->flags & PartialGround) || (flags & 3) || !(envPoint[2] - start[2] < 18))
                 continue;
             TRACE_NAV(0x2eac, start, envPoint);
@@ -397,7 +378,7 @@ int CIdealWorld::ComputeBotAvoidanceSteering(CEntity* obstacle, float* start, fl
         if (!water) goto replan;
     } else if (!water && !ladder) {
         offset[2] = to->origin[2] - start[2];
-        if (NearXY(to->origin, start, offset[2] - 18) && offset[2] > 32 &&
+        if (WithinRadiusYX(to->origin, start, offset[2] - 18) && offset[2] > 32 &&
             path.targets[path.cursor].type == CHANGE_BY_ENVPOINT) {
             path.InsertTargetDescriptorAt(path.cursor, from, 0, from->origin, (int)from->groundObject,
                                           CHANGE_BY_POINT, 0x38);

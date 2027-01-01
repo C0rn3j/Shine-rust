@@ -7,6 +7,8 @@
 #include "waypoint_targets.h"
 #include "waypoint_triggers.h"
 #include "bot_vectors.h"
+#include "bot_ranges.h"
+
 extern "C" {
 extern CEntity** g_ppServer_entities;
 }
@@ -15,19 +17,6 @@ void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
 extern "C" {
 __declspec(dllimport) int __cdecl rand();
-double __cdecl fabs(double);
-#pragma intrinsic(fabs)
-
-static inline bool WithinRadius(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (z*z + y*y + x*x > radius*radius) return false;
-    return true;
-}
 
 #define EE_UNGUARD(line) \
     catch (char* message) { throw message; } \
@@ -35,15 +24,6 @@ static inline bool WithinRadius(float* a, float* b, float radius) {
         g_pEngineHost->ReportContext("%s at line %i", functionName, line); \
         throw; \
     }
-
-static inline bool WithinHorizontalRadius(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    if (y*y + x*x > radius*radius) return false;
-    return true;
-}
 
 extern NetworkCvar g_cvar_sv_gravity;
 static inline void ScalePoint(float* point, float* dir, float distance) {
@@ -136,7 +116,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
             if (goal && goal->moveTo == MOVE_TO_TARGITEM && goal->item) {
                 goal->ValidateItem();
                 CEntity* item = (CEntity*)obj->world->mainObjective->item;
-                if (item && WithinRadius(bot->origin, item->origin, 256)) {
+                if (item && WithinRadiusZYX(bot->origin, item->origin, 256)) {
                     obj->nextThink = g_flServer_game_time + 0.2;
                     return;
                 }
@@ -224,7 +204,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 g_nAiOtherDeviationThinkLine = 0x6ac;
                 if ((CEntity*)state->ReadDword(8) == bot) {
                     value += targeted;
-                    if (WithinRadius(bot->origin, enemy->origin, distance)) value += nearby;
+                    if (WithinRadiusZYX(bot->origin, enemy->origin, distance)) value += nearby;
                     if (weapon == critical) value += armed;
                 }
                 if (weapon != 5 && weapon != 3) value *= 1.5;
@@ -259,15 +239,15 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
             weights[2] = obj->GetIndexedFloat(10) * jump;
             if (!obj->world->path.stuck && !obj->world->path.direct) {
                 if (obj->world->path.cursor > 0 &&
-                    WithinHorizontalRadius(obj->world->path.targets[obj->world->path.cursor - 1].node->origin,
+                    WithinRadiusYX(obj->world->path.targets[obj->world->path.cursor - 1].node->origin,
                                            bot->origin, 256))
                     weights[4] = obj->GetIndexedFloat(11) * jump;
                 if (obj->world->path.cursor < obj->world->path.count - 2 &&
-                    WithinHorizontalRadius(obj->world->path.targets[obj->world->path.cursor + 1].node->origin,
+                    WithinRadiusYX(obj->world->path.targets[obj->world->path.cursor + 1].node->origin,
                                            bot->origin, 256))
                     weights[5] = obj->GetIndexedFloat(12) * jump * gravity;
                 if (obj->world->path.cursor > 1 &&
-                    WithinHorizontalRadius(obj->world->path.targets[obj->world->path.cursor - 2].node->origin,
+                    WithinRadiusYX(obj->world->path.targets[obj->world->path.cursor - 2].node->origin,
                                            bot->origin, 256))
                     weights[6] = obj->GetIndexedFloat(13) * jump * gravity;
             }

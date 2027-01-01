@@ -5,23 +5,11 @@
 #include "guard.h"
 #include "waypoint_targets.h"
 #include "bot_vectors.h"
+#include "bot_ranges.h"
 
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
 extern "C" {
-double __cdecl fabs(double);
-#pragma intrinsic(fabs)
-
-static inline bool WithinRadius(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (z*z + y*y + x*x > radius*radius) return false;
-    return true;
-}
 
 extern NetworkCvar g_cvar_ai_write_bot_log;
 __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
@@ -497,7 +485,7 @@ void AICallback_RL_Deviation_EventEntry(CIdealObject* obj, void* data) {
                 PROTECT(state)
                 state->UpdateIdealObjectCachedScore();
                 float radius = state->lastValue == 0 ? 192.0f : 64.0f;
-                if (WithinRadius(event->center, state->points[3], radius))
+                if (WithinRadiusZYX(event->center, state->points[3], radius))
                     state->UnlinkAndDestroy();
                 if (state->deleted) {
                     if (previous) previous->chain = next;

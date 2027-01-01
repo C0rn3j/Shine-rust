@@ -4,6 +4,7 @@
 #include "entity_client.h"
 #include "server_waypoints.h"
 #include "ai_weapon_helpers.h"
+#include "bot_ranges.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -15,8 +16,6 @@ extern "C" {
 extern float g_flServer_game_time;
 extern unsigned g_aFastSqrtMantissaTable[];
 extern CEntity** g_ppServer_entities;
-double __cdecl fabs(double);
-#pragma intrinsic(fabs)
 float EvaluateBotItemPickupScore(int, CEntity*, CIdealObject*, CEntity*);
 float ScoreBotItemGoalVariantC(int, CEntity*, CIdealObject*, CEntity*);
 unsigned GetEntityUsableWeaponsMask(CEntity*);
@@ -42,17 +41,6 @@ static inline float DistanceSq(float* a, float* b) {
     float v[3];
     SUB(a, b, v);
     return DOT(v, v);
-}
-
-static inline bool Within(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (x * x + y * y + z * z > radius * radius) return false;
-    return true;
 }
 
 // VC6/x86: use the same binary32 mantissa lookup and exponent adjustment as the engine.
@@ -167,7 +155,7 @@ void AICallback_Lr300_FightingEvas_GetTargetsFild(Goal* goal) {
                 if (!threat || !threat->key) continue;
                 float point[3];
                 COPY(threat->points[0], point);
-                if (Within(origin, point, 1024)) {
+                if (WithinRadiusXYZ(origin, point, 1024)) {
                     float diff[3];
                     SUB(origin, point, diff);
                     float d = LengthOfDelta(diff);

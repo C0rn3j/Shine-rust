@@ -8,11 +8,11 @@
 #include "server_services.h"
 #include "waypoint_targets.h"
 #include "waypoint_triggers.h"
+#include "waypoint_ranges.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_sv_gravity, g_cvar_pl_maxspeed;
 __declspec(dllimport) int __cdecl rand();
-double __cdecl fabs(double);
 double __cdecl sqrt(double);
 int __cdecl abs(int);
 unsigned __cdecl strlen(const char*);
@@ -202,16 +202,6 @@ void AICallback_Landing_Check(CIdealObjective* obj, void*, CIdealObject* out) {
     if (!(obj->world->motionFlags & BotMovement::Airborne)) FAIL_CHECK("NOT_FLY");
     RequestPathFollowing(obj);
     obj->moveTo = MOVE_TO_RPOINT;
-}
-
-static inline bool NearPoint(float* a, float* b, double radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    return z*z + y*y + x*x <= (float)(radius*radius);
 }
 
 void AICallback_Walk_Check(CIdealObjective* obj, int, CIdealObject* out) {

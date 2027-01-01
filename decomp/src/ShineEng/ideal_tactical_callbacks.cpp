@@ -4,12 +4,12 @@
 #include "guard.h"
 #include "bot_movement.h"
 #include "bot_vectors.h"
+#include "bot_ranges.h"
 
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
 extern "C" {
 __declspec(dllimport) int __cdecl rand();
-double __cdecl fabs(double);
 double __cdecl sin(double);
 #pragma intrinsic(fabs, sin)
 
@@ -18,26 +18,6 @@ float EvalTrigWeightCurve(float);
 
 // Keep this expression at the call site for the original x87 evaluation order.
 #define RANDOM_FRACTION() ((rand() & 32767) * (1.0f / 32767))
-
-static inline bool WithinRadius(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (z*z + y*y + x*x > radius*radius) return false;
-    return true;
-}
-
-static inline bool WithinHorizontalRadius(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    if (y*y + x*x > radius*radius) return false;
-    return true;
-}
 
 // Slot60 takes the raw float arguments as 32-bit words.
 static const int delayBits = 0x3e4ccccd;   // 0.2f
@@ -104,12 +84,12 @@ void AICallback_EE_MAN_Process_EventEntry(CIdealObjective* obj, IdealEventRecord
         if (obj->GetStorageDword(0) != 1) obj->SetStorageDword(0, 0);
         break;
     case 2:
-        if (WithinRadius(bot->origin, pos, 160)) obj->SetStorageDword(0, 1);
+        if (WithinRadiusZYX(bot->origin, pos, 160)) obj->SetStorageDword(0, 1);
         break;
     case 3: obj->SetStorageDword(1, 0); break;
     case 4: obj->SetStorageDword(1, 1); break;
     case 5:
-        if (WithinRadius(bot->origin, pos, 80)) {
+        if (WithinRadiusZYX(bot->origin, pos, 80)) {
             float forward[3];
             AnglesToForwardRightUpVectors(bot->playerState->viewAngles, forward, 0, 0);
             forward[2] = 0;
@@ -316,7 +296,7 @@ void AICallback_EE_WOMAN_Process_EventEntry(CIdealObjective* obj, IdealEventReco
         }
         break;
     case 5:
-        if (WithinRadius(bot->origin, pos, 80)) {
+        if (WithinRadiusZYX(bot->origin, pos, 80)) {
             float forward[3];
             AnglesToForwardRightUpVectors(bot->playerState->viewAngles, forward, 0, 0);
             forward[2] = 0;
@@ -360,7 +340,7 @@ void AICallback_EE_WOMAN_DrinkingDeer_Check(CIdealObjective* obj, void*, CIdealP
     bot->aiDistanceLimit = 511;
     if (!play->parentGoal || !play->parentGoal->GetStorageDword(1)) return;
     CEntity* partner = (CEntity*)play->parentGoal->GetStorageDword(1);
-    if (!partner || !WithinRadius(bot->origin, partner->origin, 256)) return;
+    if (!partner || !WithinRadiusZYX(bot->origin, partner->origin, 256)) return;
     obj->world->controlFlags |= BotMovement::AimPoint;
     float aim[3];
     aim[0] = bot->origin[0] - (partner->origin[0] - bot->origin[0]) * 8;
@@ -443,7 +423,7 @@ void AICallback_EE_WOMAN_Monika_Check(CIdealObjective* obj, void*, CIdealProcedu
     bot->aiDistanceLimit = 511;
     if (!play->parentGoal || !play->parentGoal->GetStorageDword(1)) return;
     CEntity* partner = (CEntity*)play->parentGoal->GetStorageDword(1);
-    if (!partner || !WithinRadius(bot->origin, partner->origin, 256)) return;
+    if (!partner || !WithinRadiusZYX(bot->origin, partner->origin, 256)) return;
     obj->world->controlFlags |= BotMovement::AimPoint;
     float aim[3];
     float right[3];
@@ -518,7 +498,7 @@ void AICallback_EE_WOMAN_Skheta_Check(CIdealObjective* obj, void*, CIdealProcedu
     bot->aiDistanceLimit = 511;
     if (!play->parentGoal || !play->parentGoal->GetStorageDword(1)) return;
     CEntity* partner = (CEntity*)play->parentGoal->GetStorageDword(1);
-    if (!partner || !WithinRadius(bot->origin, partner->origin, 256)) return;
+    if (!partner || !WithinRadiusZYX(bot->origin, partner->origin, 256)) return;
     obj->world->controlFlags |= BotMovement::AimPoint;
     float aim[3];
     float right[3];
@@ -543,8 +523,8 @@ void AICallback_EE_WOMAN_Skheta_Check(CIdealObjective* obj, void*, CIdealProcedu
     obj->world->controlFlags |= BotMovement::AimPoint;
     obj->world->allowedButtons &= ~BotMovement::JumpButton;
     bot->playerState->stats[2] = 13;
-    if (WithinRadius(bot->origin, partner->origin, 55) &&
-        WithinHorizontalRadius(bot->origin, partner->origin, 20)) {
+    if (WithinRadiusZYX(bot->origin, partner->origin, 55) &&
+        WithinRadiusYX(bot->origin, partner->origin, 20)) {
         float height = (offset + 20) * 0.4;
         if (height < 4) height = 4;
         else if (height > 20) height = 20;
@@ -620,7 +600,7 @@ void AICallback_EE_WOMAN_BackSkheta_Check(CIdealObjective* obj, void*, CIdealPro
     bot->aiDistanceLimit = 511;
     if (!play->parentGoal || !play->parentGoal->GetStorageDword(1)) return;
     CEntity* partner = (CEntity*)play->parentGoal->GetStorageDword(1);
-    if (!partner || !WithinRadius(bot->origin, partner->origin, 256)) return;
+    if (!partner || !WithinRadiusZYX(bot->origin, partner->origin, 256)) return;
     obj->world->controlFlags |= BotMovement::AimPoint;
     float aim[3];
     float right[3];
@@ -640,8 +620,8 @@ void AICallback_EE_WOMAN_BackSkheta_Check(CIdealObjective* obj, void*, CIdealPro
     obj->world->controlFlags |= BotMovement::AimPoint;
     obj->world->allowedButtons &= ~BotMovement::JumpButton;
     bot->playerState->stats[2] = 13;
-    if (WithinRadius(bot->origin, partner->origin, 55) &&
-        WithinHorizontalRadius(bot->origin, partner->origin, 20)) {
+    if (WithinRadiusZYX(bot->origin, partner->origin, 55) &&
+        WithinRadiusYX(bot->origin, partner->origin, 20)) {
         float height = (offset + 18) * 0.2;
         if (height < 4) height = 4;
         else if (height > 20) height = 20;
@@ -714,7 +694,7 @@ void AICallback_GL_Deviation_EventEntry(CIdealObject* obj, void* data) {
                 PROTECT(state)
                 state->UpdateIdealObjectCachedScore();
                 float radius = state->lastValue == 0 ? 192.0f : 64.0f;
-                if (WithinRadius(event->center, state->points[3], radius))
+                if (WithinRadiusZYX(event->center, state->points[3], radius))
                     state->UnlinkAndDestroy();
                 if (state->deleted) {
                     if (previous) previous->chain = next;

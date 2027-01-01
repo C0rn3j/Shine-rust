@@ -8,9 +8,7 @@
 #include "bot_path.h"
 #include "server_services.h"
 #include "ai_weapon_helpers.h"
-
-extern "C" double __cdecl fabs(double);
-#pragma intrinsic(fabs)
+#include "waypoint_ranges.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -71,16 +69,6 @@ static inline void NormalizeFast(float* v) {
         if (rise > 256) rise = 256; \
         node->landingScore += rise * weight; \
     }
-
-static inline bool NearPoint(float* a, float* b, double radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    return z*z + y*y + x*x <= (float)(radius*radius);
-}
 
 extern "C" {
 

@@ -8,6 +8,7 @@
 #include "ideal_path_controls.h"
 #include "waypoint_triggers.h"
 #include "bot_vectors.h"
+#include "bot_ranges.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_w_grenade_delay, g_cvar_sv_gravity;
@@ -18,7 +19,6 @@ __declspec(dllimport) char* __cdecl strstr(const char*, const char*);
 __declspec(dllimport) int __cdecl rand();
 char* __cdecl strcpy(char*, const char*);
 unsigned __cdecl strlen(const char*);
-double __cdecl fabs(double);
 double __cdecl sqrt(double);
 double __cdecl cos(double);
 double __cdecl sin(double);
@@ -36,17 +36,6 @@ char* g_eeWomanObjectives[] = {
     "EE_OB_MAN_Control", "EE_OB_MAN_Process", "EE_OB_MAN_Go", 0
 };
 char* g_eeWomanModels[] = {"cat", "robo.smd", 0};
-
-static inline bool WithinRadius(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (z*z + y*y + x*x > radius*radius) return false;
-    return true;
-}
 
 // The procedure dispatcher reads result/text from its third argument.
 void AICallback_EE_MAN_Process_Check(CIdealObjective* obj, void*, CIdealProcedure* out) {
@@ -515,12 +504,12 @@ void AICallback_EE_WOMAN_Wait_Check(CIdealObjective* obj, void*, CIdealProcedure
     if (a) {
         CIdealObject* state = obj->GetCircumstance("C_EnemyState", a);
         if (state && state->key && a->currentWaypoint != bot->currentWaypoint &&
-            !WithinRadius(bot->origin, a->origin, 64)) ready = false;
+            !WithinRadiusZYX(bot->origin, a->origin, 64)) ready = false;
     }
     if (b) {
         CIdealObject* state = obj->GetCircumstance("C_EnemyState", b);
         if (state && state->key && b->currentWaypoint != bot->currentWaypoint &&
-            !WithinRadius(bot->origin, b->origin, 64)) otherReady = false;
+            !WithinRadiusZYX(bot->origin, b->origin, 64)) otherReady = false;
     }
     if (ready && otherReady) { out->result = 4; return; }
     out->result = 0;
@@ -831,7 +820,7 @@ int name(void*, CIdealObject* obj, CIdealCircumstance* projectile) { \
         if (projectile->ReadFloat(slot) - g_flServer_game_time >= 3) continue; \
         CWaypointNode* node = g_sServerCollisionWorld.waypointGraph.SearchIdealWaypointGraph( \
             point, owner->currentWaypoint, 0, 0, 0); \
-        if (node && WithinRadius(node->origin, point, 512) && \
+        if (node && WithinRadiusZYX(node->origin, point, 512) && \
             obj->world->AddIdealObjectUniqueEntry(node)) ++count; \
     } \
     return count; \

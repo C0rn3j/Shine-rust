@@ -5,6 +5,7 @@
 #include "static_arrays.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
+#include "waypoint_ranges.h"
 
 extern "C" {
 __declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);
@@ -12,7 +13,6 @@ __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ...);
 __declspec(dllimport) int __cdecl atoi(const char*);
 __declspec(dllimport) double __cdecl atof(const char*);
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
-double __cdecl fabs(double);
 extern unsigned g_dwWaypointDebugDumpFlags;
 extern int g_nWaypointFixupDebugLine;
 extern int g_nServer_max_clients, g_nNum_server_entities;
@@ -178,15 +178,6 @@ CWaypointNode::~CWaypointNode() {
     attachment.link.Unlink();
 }
 
-static inline bool Within3D(const float* pos, const float* point, float range) {
-    float x = pos[0] - point[0];
-    if (fabs(x) > range) return false;
-    float y = pos[1] - point[1];
-    if (fabs(y) > range) return false;
-    float z = pos[2] - point[2];
-    if (fabs(z) > range) return false;
-    return x * x + y * y + z * z <= range * range;
-}
 bool CWaypointNode::CheckPointNearWaypointCluster(float* pos, float range) {
     for (int i = 0; i < envPointCount; ++i) {
         if (Within3D(pos, envPoints[i], range)) return true;
@@ -1229,14 +1220,6 @@ int CWaypointNode::FindValidWorldWaypointOffset(float* pos) {
         direction = (direction + 1) & 3;
     }
     return -1;
-}
-
-static inline bool WithinXY(const float* a, const float* b, float limit) {
-    float x = a[0] - b[0];
-    if (fabs(x) > limit) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > limit) return false;
-    return x * x + y * y <= limit * limit;
 }
 
 // VC6 reuses the squared length's stack slot for the mantissa lookup.

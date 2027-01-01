@@ -8,6 +8,8 @@
 #include "server_services.h"
 #include "waypoint_targets.h"
 #include "bot_vectors.h"
+#include "bot_ranges.h"
+
 extern int g_nWaypoint_search_gen;
 extern "C" {
 extern CEntity** g_ppServer_entities;
@@ -18,7 +20,6 @@ float __cdecl CalculateFallDamageFromSpeed(float, int);
 extern "C" {
 extern NetworkCvar g_cvar_sv_gravity, g_cvar_ai_trace_stats;
 extern NetworkCvar g_cvar_pl_maxairspeed, g_cvar_pl_AirAccelerate;
-double __cdecl fabs(double);
 double __cdecl sqrt(double);
 }
 extern CReferenceMap g_sBotWaypointGraph;
@@ -31,18 +32,7 @@ static inline void Subtract(float* out, const float* a, const float* b) {
     out[2] = a[2] - b[2];
 }
 
-static inline bool WithinRadius(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (z*z + y*y + x*x > radius*radius) return false;
-    return true;
-}
-
-static inline bool WithinRadius(float* v, float radius) {
+static inline bool WithinDeltaRadius(float* v, float radius) {
     if (v[0] > radius || v[0] < -radius ||
         v[1] > radius || v[1] < -radius ||
         v[2] > radius || v[2] < -radius) return false;
@@ -82,7 +72,7 @@ bool CIdealWorld::IsBotAirborneOrFalling() {
         owner->origin, mins, maxs, end, owner, 0x2010103, 0);
     if (trace.startSolid || trace.allSolid) return false;
     if (trace.fraction == 1) return true;
-    if ((trace.fraction > 0.5 && WithinRadius(owner->velocity, g_vectorOrigin, gravity * 0.33 + 320.0)) ||
+    if ((trace.fraction > 0.5 && WithinRadiusZYX(owner->velocity, g_vectorOrigin, gravity * 0.33 + 320.0)) ||
         trace.plane.normal[2] > 0.75) return true;
     return false;
 }
@@ -460,26 +450,26 @@ bool CIdealWorld::ApplyBotArrivalBraking() {
         case MOVE_TO_RPOINT:
             if (mainObjective->waypoint) {
                 CopyPosition(target, ((CWaypointNode*)mainObjective->waypoint)->origin);
-                if (!WithinRadius(target, position, 50)) goto fail;
+                if (!WithinRadiusZYX(target, position, 50)) goto fail;
             }
             break;
         case MOVE_TO_CARRYING:
             if (mainObjective->carrying) {
                 CopyPosition(target, ((CEntity*)mainObjective->carrying)->origin);
-                if (!WithinRadius(target, position, 50)) goto fail;
+                if (!WithinRadiusZYX(target, position, 50)) goto fail;
             }
             break;
         case MOVE_TO_ENEMY:
             mainObjective->ValidateEnemy();
             if (mainObjective->enemy) {
                 CopyPosition(target, ((CEntity*)mainObjective->enemy)->origin);
-                if (!WithinRadius(target, position, 50)) goto fail;
+                if (!WithinRadiusZYX(target, position, 50)) goto fail;
             }
             break;
         case MOVE_TO_DEFENDED:
             if (mainObjective->defended) {
                 CopyPosition(target, ((CEntity*)mainObjective->defended)->origin);
-                if (!WithinRadius(target, position, 50)) goto fail;
+                if (!WithinRadiusZYX(target, position, 50)) goto fail;
             }
             break;
         case MOVE_TO_TARGITEM:
@@ -490,7 +480,7 @@ bool CIdealWorld::ApplyBotArrivalBraking() {
                 if (delta[2] < -30) delta[2] += 30;
                 else if (delta[2] > 30) delta[2] -= 30;
                 else delta[2] = 0;
-                if (!WithinRadius(delta, 16)) goto fail;
+                if (!WithinDeltaRadius(delta, 16)) goto fail;
             }
             break;
         default: goto fail;
@@ -538,11 +528,11 @@ bool CIdealWorld::CheckBotCanLandOnWaypoint(CWaypointNode* node) {
     else CopyPosition(target, node->origin);
     Subtract(delta, target, predicted);
     delta[2] -= 30;
-    if (!WithinRadius(delta, error)) return false;
+    if (!WithinDeltaRadius(delta, error)) return false;
     delta[0] = target[0] - owner->origin[0];
     delta[1] = target[1] - owner->origin[1];
     delta[2] = 0;
     travel = travel + node->radius + 32;
-    if (!WithinRadius(delta, travel)) return false;
+    if (!WithinDeltaRadius(delta, travel)) return false;
     return true;
 }

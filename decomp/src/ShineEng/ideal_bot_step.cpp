@@ -7,6 +7,7 @@
 #include "guard.h"
 #include "waypoint_targets.h"
 #include "waypoint_triggers.h"
+#include "bot_ranges.h"
 
 extern "C" {
 extern CEntity** g_ppServer_entities;
@@ -16,7 +17,6 @@ extern unsigned char g_byFastRandIndex;
 extern float g_aFastRandTable256[];
 extern unsigned g_aFastSqrtMantissaTable[];
 extern int g_nBotNav_debug_line;
-double __cdecl fabs(double);
 double __cdecl sqrt(double);
 }
 void RecordStringAndValueOccurrence(char*, int);
@@ -77,24 +77,6 @@ static inline void FastNormalize(float* v) {
     float& inv = *(float*)&bits;
     inv *= 1.5f - inv * (inv * half);
     if (inv != 0) { v[0] *= inv; v[1] *= inv; v[2] *= inv; }
-}
-static inline bool InsideXY(const float* a, const float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    if (x*x + y*y > radius*radius) return false;
-    return true;
-}
-static inline bool Inside(const float* a, const float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (x*x + y*y + z*z > radius*radius) return false;
-    return true;
 }
 static inline bool InsideAngles(const float* a, const float* b, float radius) {
     float x = a[0] - b[0];
@@ -315,7 +297,7 @@ stop:
                 CEntity* obstacle = 0;
                 NavigationObstacle mode = NoObstacle;
                 // Direct travel can reach this test without filling the local target.
-                if (!ladder && target[2] > owner->origin[2] + 18 && InsideXY(target, owner->origin, 24)) {
+                if (!ladder && target[2] > owner->origin[2] + 18 && WithinRadiusXY(target, owner->origin, 24)) {
                     Vector3 a, b;
                     a[0] = owner->origin[0]; a[1] = owner->origin[1]; a[2] = owner->origin[2];
                     b[0] = target[0]; b[1] = target[1]; b[2] = target[2];
@@ -381,7 +363,7 @@ stop:
                                         (tr.plane.normal[0] * ladderDir[0] + tr.plane.normal[1] * ladderDir[1] + tr.plane.normal[2] * ladderDir[2]) >= -0.9) &&
                             ((!path.direct && CURRENT.type != CHANGE_BY_POINT_AND_JUMP &&
                               CURRENT.type != CHANGE_BY_POINT_AND_ROCKETJUMP) ||
-                             !Inside(origin, tr.endPosition, 20))) {
+                             !WithinRadiusXYZ(origin, tr.endPosition, 20))) {
                             mode = BlockedTrace;
                             obstacle = (CEntity*)tr.hitObject;
                             blocked = true;
@@ -432,7 +414,7 @@ stop:
                             if (node) {
                                 Vector3 delta;
                                 Delta(delta, node->origin, origin);
-                                if (InsideXY(node->origin, origin, fabs(delta[2] - 18)) && delta[2] > 32 &&
+                                if (WithinRadiusXY(node->origin, origin, fabs(delta[2] - 18)) && delta[2] > 32 &&
                                     CURRENT.type == CHANGE_BY_ENVPOINT) {
                                     path.InsertTargetDescriptorAt(path.cursor, here, 0, here->origin,
                                                                   (int)here->groundObject, CHANGE_BY_POINT, 0x38);
@@ -485,7 +467,7 @@ stop:
                                 if (!(node->envFlags[i] & 4)) continue;
                                 Vector3 dest;
                                 GetEnvironmentPoint(node, i, dest);
-                                if (!Inside(dest, origin, radius)) continue;
+                                if (!WithinRadiusXYZ(dest, origin, radius)) continue;
                                 PROBE(0x12fd, origin, dest);
                                 if (tr.startSolid) PROBE(0x1301, owner->origin, dest);
                                 LINE(0x1303);
@@ -648,10 +630,10 @@ advance:
                     if (grounded) down = -up;
                     if (ladder) { down = -48; up = 48; }
                     float height;
-                    if (InsideXY(owner->origin, pos, radius)) height = pos[2];
-                    else if (InsideXY(previous, pos, radius * 0.6)) height = previous[2];
-                    else if (InsideXY(recent, pos, radius * 0.8)) height = recent[2];
-                    else if ((node->envFlags[CURRENT.subIndex] & 3) && InsideXY(soon, pos, radius * 0.8)) {
+                    if (WithinRadiusXY(owner->origin, pos, radius)) height = pos[2];
+                    else if (WithinRadiusXY(previous, pos, radius * 0.6)) height = previous[2];
+                    else if (WithinRadiusXY(recent, pos, radius * 0.8)) height = recent[2];
+                    else if ((node->envFlags[CURRENT.subIndex] & 3) && WithinRadiusXY(soon, pos, radius * 0.8)) {
                         float dz = soon[2] - owner->origin[2];
                         if (dz < up && dz > down) {
                             owner->currentWaypoint = node;
@@ -674,13 +656,13 @@ advance:
                     speed = 16;
                     if (CURRENT.flags & 0x20) speed = 10;
                     bool reached = false;
-                    if (InsideXY(owner->origin, pos, speed)) {
+                    if (WithinRadiusXY(owner->origin, pos, speed)) {
                         float dz = pos[2] - owner->origin[2];
                         if (dz < up && dz > down) reached = true;
-                    } else if (InsideXY(previous, pos, speed)) {
+                    } else if (WithinRadiusXY(previous, pos, speed)) {
                         float dz = previous[2] - owner->origin[2];
                         if (dz < up && dz > down) reached = true;
-                    } else if (InsideXY(recent, pos, 10)) {
+                    } else if (WithinRadiusXY(recent, pos, 10)) {
                         float dz = recent[2] - owner->origin[2];
                         if (dz < up && dz > down) reached = true;
                     }
@@ -694,7 +676,7 @@ advance:
                     break;
                 }
                 case CHANGE_BY_POINT_AND_FLY:
-                    if (InsideXY(owner->origin, CURRENT.position, 40) && !(owner->flags & Grounded)) {
+                    if (WithinRadiusXY(owner->origin, CURRENT.position, 40) && !(owner->flags & Grounded)) {
                         ++path.cursor;
                         Vector3 from, to, dir;
                         LINE(0x1464);
@@ -741,7 +723,7 @@ advance:
                         LINE(0x148c);
                         path.startWait = g_flServer_game_time;
                         CSMovedGeomModelObject* mover;
-                        if (Inside(dest->groundObject->origin, dest->frames.data[frame].origin, 18) &&
+                        if (WithinRadiusXYZ(dest->groundObject->origin, dest->frames.data[frame].origin, 18) &&
                             InsideAngles(dest->groundObject->angles, dest->frames.data[frame].angles, 10)) path.wait = 0;
                         else if ((mover = (CSMovedGeomModelObject*)dest->groundObject) != owner->groundEntity) {
                             if (mover->entityType == 0x4d && mover->moveState != 3 &&
@@ -769,8 +751,9 @@ advance:
                     path.wait = 1;
                     LINE(0x14b5);
                     path.startWait = g_flServer_game_time;
-                    if (Inside(source->groundObject->origin, source->frames.data[frame].origin, 18) &&
-                        Inside(source->groundObject->angles, source->frames.data[frame].angles, 10)) path.wait = 0;
+                    if (WithinRadiusXYZ(source->groundObject->origin, source->frames.data[frame].origin, 18) &&
+                        WithinRadiusXYZ(source->groundObject->angles, source->frames.data[frame].angles, 10))
+                        path.wait = 0;
                     if (owner->groundEntity != source->groundObject) {
                         owner->currentWaypoint = CURRENT.node;
                         LINE(0x14be);
@@ -787,8 +770,9 @@ advance:
                     GetTargetDescriptorPosition(pos, &CURRENT);
                     float dz = pos[2] - owner->origin[2];
                     if (dz < 18 && dz > -64 &&
-                        (InsideXY(owner->origin, pos, 32) || InsideXY(previous, pos, 32) ||
-                         InsideXY(recent, pos, 32) || InsideXY(ahead, pos, 32) || InsideXY(soon, pos, 32))) {
+                        (WithinRadiusXY(owner->origin, pos, 32) || WithinRadiusXY(previous, pos, 32) ||
+                         WithinRadiusXY(recent, pos, 32) || WithinRadiusXY(ahead, pos, 32) ||
+                         WithinRadiusXY(soon, pos, 32))) {
                         if (CURRENT.type == CHANGE_BY_POINT_AND_ROCKETJUMP) controlFlags |= RocketJump;
                         ++path.cursor;
                         if (owner->flags & Grounded) {
@@ -837,7 +821,8 @@ advance:
         } else {
             CWaypointNode* node = CURRENT.node;
             if (node->triggerCount && path.cursor < path.count - 1 && node->triggers[0] &&
-                node->triggers[0]->entityType == ENT_JUMP_PAD && Inside(owner->origin, node->origin, 250)) {
+                node->triggers[0]->entityType == ENT_JUMP_PAD &&
+                WithinRadiusXYZ(owner->origin, node->origin, 250)) {
                 Vector3 delta;
                 delta[0] = owner->velocity[0] - ((CSJumpPadTriggerObject*)node->triggers[0])->jumpVelocity[0];
                 delta[1] = owner->velocity[1] - ((CSJumpPadTriggerObject*)node->triggers[0])->jumpVelocity[1];

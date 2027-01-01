@@ -324,6 +324,13 @@ targets within 50 units of a point 18 units above the bot origin. For an
 item it discounts up to 30 units of vertical separation before testing a
 16-unit radius. With no main objective it goes straight to braking.
 
+The [bot radius checks](../decomp/src/ShineEng/bot_ranges.h) test each
+axis before summing squared distances. The arrival check (`0x100dcaa0`)
+sums Z, Y, X for waypoint and actor targets. The moving-platform origin
+check in `StepBotNavigationPath` (`0x100d2a20`) sums X, Y, Z. Both reject
+distances above the limit. [Waypoint searches](../decomp/src/ShineEng/waypoint_ranges.h)
+use a final `<=` test, including the XY check for waypoint links.
+
 [Waypoint environment points](../decomp/src/ShineEng/waypoint_targets.h)
 on moving objects use `origin - cargoOrigin + envPoints[index]` on each
 axis. Static nodes use the stored point directly. In the environment-point

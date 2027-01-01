@@ -4,9 +4,9 @@
 #include "entity_client.h"
 #include "server_trace.h"
 #include "waypoint_targets.h"
+#include "bot_ranges.h"
 
 extern "C" NetworkCvar g_cvar_ai_trace_stats;
-extern "C" double __cdecl fabs(double);
 void RecordStringAndValueOccurrence(char*, int);
 
 static inline void CountNavigationTrace(int line) {
@@ -29,26 +29,6 @@ static inline bool WithinDistance(float* v, float r) {
     if (v[0] > r || v[0] < -r || v[1] > r || v[1] < -r || v[2] > r || v[2] < -r)
         return false;
     if (v[0]*v[0] + v[1]*v[1] + v[2]*v[2] > r*r) return false;
-    return true;
-}
-
-static inline bool NearXY(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    if (x*x+y*y > radius*radius) return false;
-    return true;
-}
-
-static inline bool NearPoint(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (x*x + y*y + z*z > radius*radius) return false;
     return true;
 }
 
@@ -97,7 +77,7 @@ bool CIdealWorld::CheckBotNavigationObstacleAndTrace(float* start, int mode, cha
             int fromFlags = from->envFlags[j] & 3;
             if (fromFlags && flaggedFrom >= 0 && (toIndex >= 0 || toFlags)) continue;
             GetEnvironmentXY(from, j, source);
-            if (!NearXY(dest, source, 35.2f)) continue;
+            if (!WithinRadiusXY(dest, source, 35.2f)) continue;
             EnvironmentZ(from, j, source);
             delta[2] = dest[2] - source[2];
             if (!(delta[2] < 18 && delta[2] > -32) && !ladder) continue;
@@ -166,7 +146,7 @@ fallback:
     if (path.cursor > 0) {
         CWaypointTargetDescriptor* t = &path.targets[path.cursor - 1];
         if (t->type == CHANGE_BY_RPOINT || t->type == CHANGE_BY_ENVPOINT ||
-            (t->type == CHANGE_BY_POINT && !NearPoint(t->position, t->node->origin, 16))) {
+            (t->type == CHANGE_BY_POINT && !WithinRadiusXYZ(t->position, t->node->origin, 16))) {
             CWaypointNode*& node = t->node;
             if (path.count < 63) {
                 if (!node->groundObject) {

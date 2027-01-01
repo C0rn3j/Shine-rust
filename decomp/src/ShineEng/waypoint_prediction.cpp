@@ -2,10 +2,10 @@
 #include "factories/entity.h"
 #include "console_variables.h"
 #include "bot_vectors.h"
+#include "waypoint_ranges.h"
 
 extern "C" {
 extern CEntity** g_ppServer_entities;
-double __cdecl fabs(double);
 double __cdecl sqrt(double);
 extern CWaypointNode *g_pPrimaryWaypointCandidates, *g_pSecondaryWaypointCandidates;
 extern CWaypointNode* g_apWaypointHeightBuckets[];
@@ -35,16 +35,6 @@ union NavigationLength {
     float value;
     unsigned bits;
 };
-
-static inline bool WithinXY(const float* a, const float* b, float limit) {
-    float x = a[0] - b[0];
-    if (fabs(x) > limit)
-        return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > limit)
-        return false;
-    return x * x + y * y <= limit * limit;
-}
 
 static inline CWaypointNode* WaypointCell(CReferenceMap* map, float x, float y) {
     int col = (int)x;

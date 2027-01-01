@@ -5,13 +5,13 @@
 #include "static_arrays.h"
 #include "waypoint_types.h"
 #include "waypoint_triggers.h"
+#include "bot_ranges.h"
 
 extern "C" {
 extern int g_nNum_server_entities;
 extern CEntity** g_ppServer_entities;
 extern ShineIntrusiveLink g_itemList;
 void __cdecl EngineFreeIfNonNull(void*);
-double __cdecl fabs(double);
 void* __cdecl memcpy(void*, const void*, unsigned);
 }
 
@@ -30,18 +30,6 @@ static inline bool InWaypointBox(float* delta) {
     for (int j = 0; j < 3; ++j)
         if (fabs(delta[j]) > 288)
             return false;
-    return true;
-}
-static inline bool InWaypointRadius(float* a, float* b, float r) {
-    float x = a[0] - b[0];
-    if (fabs(x) > r)
-        return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > r)
-        return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > r || x * x + y * y + z * z > r * r)
-        return false;
     return true;
 }
 
@@ -76,7 +64,7 @@ void CReferenceMap::LinkSingleWaypointToNearbyEntities(int index) {
             continue;
         if (other->groundObject != nodes[index]->groundObject)
             continue;
-        if (!InWaypointRadius(other->origin, nodes[index]->origin, 406.08f))
+        if (!WithinRadiusXYZ(other->origin, nodes[index]->origin, 406.08f))
             continue;
         Vector3 delta;
         delta[0] = other->origin[0] - nodes[index]->origin[0];

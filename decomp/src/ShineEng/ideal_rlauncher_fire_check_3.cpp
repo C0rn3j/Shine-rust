@@ -7,17 +7,16 @@
 #include "console_variables.h"
 #include "ai_weapon_helpers.h"
 #include "server_trace.h"
+#include "bot_ranges.h"
 
 void RecordStringAndValueOccurrence(char*, int);
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 extern "C" {
 __declspec(dllimport) int __cdecl rand();
-double __cdecl fabs(double);
 extern NetworkCvar g_cvar_ai_trace_stats, g_cvar_w_missile_speed;
 extern NetworkCvar g_cvar_w_missile_size, g_cvar_w_missile_damage_radius;
 extern int g_nAiRLauncherFireCheck3Line;
 }
-#pragma intrinsic(fabs)
 
 #define RANDOM_UNIT ((rand() & 32767) * (1.0f / 32767))
 #define DOT(a, b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2])
@@ -82,17 +81,6 @@ static inline float FastSqrt(float square) {
     COPY_POINT(data->vectors[0], target); \
     target[2] += 32; \
     if (target[2] > bot->origin[2]) target[2] += 16
-
-static inline bool WithinSplash(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (x * x + y * y + z * z > radius * radius) return false;
-    return true;
-}
 
 #define SPLASH_AIM(n, height, drop) \
     if ((enemy->flags & Grounded) && bot->origin[2] >= height) { \
@@ -229,7 +217,7 @@ extern "C" void AICallback_RLAUNCHER_Fire_Check_3(CIdealObjective* obj, void*, v
             TRACE_SHOT(0x62e, beyond);
             if (CLEAR_SHOT) {
                 SPLASH_AIM(0x640, target[2], kRocketAimDrop);
-            } else if (WithinSplash(tr.endPosition, target, radius)) {
+            } else if (WithinRadiusXYZ(tr.endPosition, target, radius)) {
                 COPY_POINT(tr.endPosition, obj->world->aimTarget);
             } else {
                 // Retry halfway between the predicted and current positions.
@@ -249,7 +237,7 @@ extern "C" void AICallback_RLAUNCHER_Fire_Check_3(CIdealObjective* obj, void*, v
                 midpointTrace = TRACE_BOX(start, mins, maxs, beyond, bot);
                 if (midpointTrace.fraction == 1 || midpointTrace.hitObject == enemy) {
                     SPLASH_AIM(0x674, enemy->origin[2], 30.0f);
-                } else if (WithinSplash(midpointTrace.endPosition, target, radius)) {
+                } else if (WithinRadiusXYZ(midpointTrace.endPosition, target, radius)) {
                     COPY_POINT(midpointTrace.endPosition, obj->world->aimTarget);
                 } else {
                     COPY_POINT(enemy->origin, obj->world->aimTarget);

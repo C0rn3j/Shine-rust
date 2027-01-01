@@ -2,6 +2,7 @@
 #include "entity_client.h"
 #include "guard.h"
 #include "waypoint_hazards.h"
+#include "bot_ranges.h"
 
 #include "server_waypoints.h"
 #include "server_services.h"
@@ -27,7 +28,6 @@ bool HasEntityActiveWeaponAmmo(CEntity*);
 int GetEntityActiveWeaponIndex(CEntity*);
 unsigned __cdecl strlen(const char*);
 double __cdecl sqrt(double);
-double __cdecl fabs(double);
 #pragma intrinsic(strlen, sqrt, fabs)
 
 void BotSelectCombatWeapons_10082c40(Goal*, int*, int*, int*, int*, int*, int*);
@@ -67,17 +67,6 @@ static inline float RangeSq(float* a, float* b) {
     v[1] = a[1] - b[1];
     v[0] = a[0] - b[0];
     return DOT(v, v);
-}
-
-static inline bool Within(float* a, float* b, float radius) {
-    float x = a[0] - b[0];
-    if (fabs(x) > radius) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > radius) return false;
-    float z = a[2] - b[2];
-    if (fabs(z) > radius) return false;
-    if (x * x + y * y + z * z > radius * radius) return false;
-    return true;
 }
 
 // VC6/x86: use the same binary32 mantissa lookup and exponent adjustment as the engine.
@@ -278,7 +267,7 @@ void AICallback_Lr300_FindItem_Think(Goal* goal, void* event, CIdealProcedure* p
                         if (!enemy) continue;
                         float point[3];
                         COPY(enemy->points[0], point);
-                        if (!Within(pos, point, 1024)) continue;
+                        if (!WithinRadiusXYZ(pos, point, 1024)) continue;
                         float weight = 1;
                         if (bot->enemy == enemies[j]) weight = 2;
                         if ((CEntity*)enemy->ReadDword(8) == bot) weight += 1;
@@ -387,7 +376,7 @@ void AICallback_R_Mario_Fighting_Control(CIdealRule* rule) {
             if ((CEntity*)state->ReadDword(8) == bot) op->score += 250;
             float pos[3];
             COPY(state->points[0], pos);
-            if (Within(pos, bot->origin, 800)) op->score += DistanceSq(pos, bot->origin) * 0.00234375f;
+            if (WithinRadiusXYZ(pos, bot->origin, 800)) op->score += DistanceSq(pos, bot->origin) * 0.00234375f;
         }
         if (op->prototype->subtype == 1)
             op->score += (target->playerState->frags - bot->playerState->frags) * 20.0f;
@@ -459,7 +448,7 @@ void AICallback_R_Mario_BaseOrgCtrl(CIdealRule* rule) {
     op->score += 100.0 - Root(DOT(delta, delta)) * 0.03;
     if (item) {
         for (int i = 0; i < item->pointCount; ++i) {
-            if (Within(item->points[i], rule->world->owner->origin, 64)) {
+            if (WithinRadiusXYZ(item->points[i], rule->world->owner->origin, 64)) {
                 op->score -= 400;
                 return;
             }
@@ -499,7 +488,7 @@ void AICallback_R_Lr300_BaseOrgCtrl(CIdealRule* rule) {
     op->score += 100.0 - Root(DOT(delta, delta)) * 0.03;
     if (item) {
         for (int i = 0; i < item->pointCount; ++i) {
-            if (Within(item->points[i], rule->world->owner->origin, 64)) {
+            if (WithinRadiusXYZ(item->points[i], rule->world->owner->origin, 64)) {
                 op->score -= 400;
                 return;
             }
@@ -2209,7 +2198,7 @@ void AICallback_Lr300_Fighting_Control_Think(CIdealObject* obj, void* event) {
                 op->score += (30 - amount) * 8;
             if (visible == 1 && amount > 0) {
                 op->score += 100;
-                if (Within(bot->origin, state->points[0], 400)) {
+                if (WithinRadiusXYZ(bot->origin, state->points[0], 400)) {
                     float d = RangeSq(bot->origin, state->points[0]) / 400.0;
                     op->score += 400 - d;
                 }
@@ -2256,7 +2245,7 @@ void AICallback_Ron_Fighting_Control_Think(CIdealObject* obj, void* event) {
                 op->score += (30 - amount) * 18;
             if (visible == 1 && amount > 0) {
                 op->score += 100;
-                if (Within(bot->origin, state->points[0], 300)) {
+                if (WithinRadiusXYZ(bot->origin, state->points[0], 300)) {
                     float d = RangeSq(bot->origin, state->points[0]) / 300.0;
                     op->score += 400 - d;
                 }
@@ -2303,7 +2292,7 @@ void AICallback_Gregor_Fighting_Control_Think(CIdealObject* obj, void* event) {
                 op->score += (30 - amount) * 18;
             if (visible == 1 && amount > 0) {
                 op->score += 100;
-                if (Within(bot->origin, state->points[0], 300)) {
+                if (WithinRadiusXYZ(bot->origin, state->points[0], 300)) {
                     float d = RangeSq(bot->origin, state->points[0]) / 300.0;
                     op->score += 400 - d * 1.3;
                 }

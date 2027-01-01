@@ -683,14 +683,7 @@ CEntity* CReferenceMap::QueryAreaAttachedEntitiesChain(float* mins, float* maxs,
 
 // Earlier declarations change VC6's load order in RebuildWaypointReferenceMap.
 #include "waypoint_targets.h"
-
-static inline bool WithinXY(const float* a, const float* b, float limit) {
-    float x = a[0] - b[0];
-    if (fabs(x) > limit) return false;
-    float y = a[1] - b[1];
-    if (fabs(y) > limit) return false;
-    return x * x + y * y <= limit * limit;
-}
+#include "waypoint_ranges.h"
 
 bool CReferenceMap::CheckWaypointLinkTraversable(CWaypointNode* from, CWaypointNode* to, int cache,
                                                  int index) {
