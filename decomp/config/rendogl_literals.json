@@ -419,6 +419,11 @@
     "??_C@_08KGMB@CurFlare?$AA@": "0x200a12b4",
     "??_C@_09GCGM@SunFlares?$AA@": "0x200a12c0",
     "??_C@_0CB@GNOO@CEffector?3?3mfCompileHWShadeLayer@": "0x20095278",
+    "??_C@_0DA@BAND@Hardware?5section?5not?5allowed?5for@": "0x200a6f50",
+    "??_C@_08DILH@VProgram?$AA@": "0x200a6f3c",
+    "??_C@_0BA@NMKH@DeclareVProgram?$AA@": "0x200a6f2c",
+    "??_C@_0L@IOAA@ShadeLayer?$AA@": "0x200a6f20",
+    "??_C@_0P@LAFF@DeclarePShader?$AA@": "0x200a6f10",
     "??_C@_07KADE@PShader?$AA@": "0x200a6f48",
     "??_C@_05EPEB@Layer?$AA@": "0x200a12cc",
     "??_C@_06MMLB@Params?$AA@": "0x200a12d4",
@@ -1941,6 +1946,7 @@
     "??_C@_0CI@PAFC@?5?5?4?4?4ignoring?5GL_EXT_texture_cub@": "0x200a999c"
   },
   "overrides": {
+    "0x200592a6": "0x2009529c",
     "0x20001bfb": "0x2008f268",
     "0x2000107b": "0x2008f218",
     "0x20004926": "0x2008f680",

@@ -99,6 +99,13 @@ center four times the weight of a corner. These are static findings.
 
 ### NVIDIA shader scripts and recorded commands
 
+`ParseHardwareEffectorSection` (`0x20058f80`) rejects script bank zero.
+Otherwise it selects draw mode 6 and allocates a pass. `VProgram` selects
+an existing vertex program and `ShadeLayer` appends a pass entry. The
+declaration tokens `DeclareVProgram` and `DeclarePShader` parse a named
+program, delete it on parse failure, then discard the pass regardless of
+the result. The token loop continues with a null pass after a declaration.
+
 `ParseHardwareEffectorLayer` (`0x20058de0`) appends a zeroed 60-byte pass
 entry and enables depth writes (`0x100`) before reading tokens. `Layer`
 compiles into that entry; `PShader` looks up an existing shader and uploads

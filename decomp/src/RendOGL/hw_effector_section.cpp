@@ -8,9 +8,9 @@ extern "C" {
 OGLPixelShader* __cdecl FindOrCreatePixelShader(char* name, int existing_only);
 OGLVertexProgram* __cdecl FindOrCreateVertexProgram(char* name, int existing_only);
 extern OGLRenderer* g_pRenderer;
-}
+void __fastcall FreeRendererDynamicArray(void*);
 
-static OGLScriptKeyword g_hwSectionKeywords[] = {
+OGLScriptKeyword DAT_200a6ee8[] = {
     { 1, "VProgram" },
     { 2, "DeclareVProgram" },
     { 3, "ShadeLayer" },
@@ -18,21 +18,9 @@ static OGLScriptKeyword g_hwSectionKeywords[] = {
     { 0, 0 }
 };
 
-struct OGLHwLayerRaw {
-    uchar pad_00[0x0c];
-    void* alpha_gen_wave;
-    uchar pad_10[0x04];
-    void* rgb_gen_wave;
-    OGLTArray<OGLTextureLayer*> texture_layers;
-};
+}
 
-struct OGLHwRawArray {
-    void* data;
-    int count;
-    int capacity;
-    void FreeRendererDynamicArray();
-};
-
+// Local view of OGLHardwarePass with the inlined cleanup used by this parser.
 struct OGLHwPassInline {
     OGLTArray<OGLEffectorHardwarePassEntry> entries;
     OGLVertexProgramInterface* hardware_program;
@@ -45,30 +33,32 @@ struct OGLHwPassInline {
         for (int i = 0; i < entries.count; ++i) {
             OGLEffectorLayer& layer = entries[i];
             if (layer.alpha_gen_wave) {
-                delete (char*)layer.alpha_gen_wave;
+                delete layer.alpha_gen_wave;
                 layer.alpha_gen_wave = 0;
             }
             if (layer.rgb_gen_wave) {
-                delete (char*)layer.rgb_gen_wave;
+                delete layer.rgb_gen_wave;
                 layer.rgb_gen_wave = 0;
             }
             for (int j = 0; j < layer.texture_layers.count; ++j) {
                 if (layer.texture_layers[j])
                     layer.texture_layers[j]->DeleteTextureLayer(1);
             }
-            ((OGLHwRawArray*)&layer.texture_layers)->FreeRendererDynamicArray();
+            FreeRendererDynamicArray(&layer.texture_layers);
         }
-        ((OGLHwRawArray*)&entries)->FreeRendererDynamicArray();
+        entries.Free();
     }
 };
 
-struct OGLEffMgrHw : OGLEffectorManager {
-    int ParseHardwareEffectorLayer(OGLEffector* effect, char* line, OGLHwPassInline* pass);
-    OGLHwPassInline* ParseHardwareEffectorSection(OGLEffector* effect, char* line);
-};
+typedef char CheckPassLayout[sizeof(OGLHwPassInline) == sizeof(OGLHardwarePass) ? 1 : -1];
+
+static inline void ReleasePass(OGLHwPassInline*& pass) {
+    delete pass;
+    pass = 0;
+}
 
 // 0x20058f80: ParseHardwareEffectorSection
-OGLHwPassInline* OGLEffMgrHw::ParseHardwareEffectorSection(OGLEffector* effect, char* line) {
+OGLHardwarePass* OGLEffectorManager::ParseHardwareEffectorSection(OGLEffector* effect, char* line) {
     try {
         if (!g_nEffector_script_bank) {
             g_pEngine_import->methods->log(g_pEngine_import, 3,
@@ -80,14 +70,13 @@ OGLHwPassInline* OGLEffMgrHw::ParseHardwareEffectorSection(OGLEffector* effect, 
         char* name;
         char* value;
         int token;
-        while ((token = ParseScriptNamedToken(&line, g_hwSectionKeywords, &name, &value)) > 0) {
+        while ((token = ParseScriptNamedToken(&line, DAT_200a6ee8, &name, &value)) > 0) {
             switch (token) {
             case 2: {
                 OGLVertexProgram* vp = FindOrCreateVertexProgram(name, 0);
                 if (vp && !vp->ParseVertexProgramScript(value, effect))
                     delete vp;
-                delete pass;
-                pass = 0;
+                ReleasePass(pass);
                 break;
             }
             case 4: {
@@ -106,10 +95,10 @@ OGLHwPassInline* OGLEffMgrHw::ParseHardwareEffectorSection(OGLEffector* effect, 
                 break;
             }
             case 3:
-                ParseHardwareEffectorLayer(effect, value, pass);
+                ParseHardwareEffectorLayer(effect, value, (OGLHardwarePass*)pass);
                 break;
             }
         }
-        return pass;
+        return (OGLHardwarePass*)pass;
     } OGL_CATCH("CEffector::mfCompile")
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "56b03b09d86ec1f18b870ec6303464759a9a817f",
+  "revision": "d871d0dd77357011ac8be23b10410088941212e5",
   "targets": [
     {
       "name": "RendOGL",
@@ -15875,6 +15875,32 @@
               "raw_matched_bytes": 181,
               "masked_matched_bytes": 264,
               "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/hw_effector_section.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ParseHardwareEffectorSection",
+              "va": "0x20058f80",
+              "end_va": "0x200592d4",
+              "orig_bytes": 852,
+              "comp_bytes": 852,
+              "raw_matched_bytes": 714,
+              "masked_matched_bytes": 852,
+              "reloc_bytes": 164,
               "exact": true,
               "status": "match"
             }

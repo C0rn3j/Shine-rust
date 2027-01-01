@@ -107,6 +107,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **An inline delete helper can leave a nested cleanup out of line** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/hw_effector_section.cpp`, `0x20058f80`). `ReleasePass(pass)` and direct `delete pass; pass = 0;` both inline the pass destructor and its explicit `entries.Free()`. Only the helper path calls the array cleanup at `0x20013200` for the member destructor. Direct deletion at both sites gives 856 bytes, the helper at both gives 836, and the helper for `DeclareVProgram` alone matches all 852 including the switch table.
+
 - **Two reads of the same count can avoid a spill** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/hw_effector_layer.cpp`, `0x20058de0`). Initialize `index` and `old_count` separately from `pass->entries.count` before resizing. VC6 emits one load, computes the 60-byte entry offset for `memset`, then recomputes it for the entry pointer. Reusing `index` or initializing `old_count = index` keeps the offset live across `rep stos`, grows the stack reservation from `0x14` to `0x18`, and changes 299 bytes (412 vs 410).
 
 - **Vector assignment and pointer reuse can jointly trigger a spill** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/wip/smd_shadow_batch_wip.cpp`, `0x20019420`). With the model cached for both lookup and skinning, assigning the 12-byte `OGLVec3` as a unit spills the old index count to `[esp+0x10]` and produces 190 bytes. Three component assignments produce 179 bytes. Reading the model global again for the call gives 186 and 176 bytes respectively. The 186-byte variant matches the target length but misses its spill.
