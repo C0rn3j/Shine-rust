@@ -532,9 +532,11 @@ class TryMatchTests(unittest.TestCase):
         profile = auto_search.PROFILES["ideal_bot_aim_vectors"]
         base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
         spills = {axis.name: axis.choices[-1] for axis in profile.axes}
+        spills["vertical"] = "original"
+        prefix = dict(spills, vertical="vector", velocity_y="original")
         best = dict(profile.default_genome(), point="reuse")
         variants = [(label, profile.render_fn(base, genome))
-                    for label, genome in [("best", best), ("spills", spills)]]
+                    for label, genome in [("best", best), ("spills", spills), ("prefix", prefix)]]
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
         with tempfile.TemporaryDirectory(prefix="test-aim-vectors-") as td:
             results = try_match.eval_variants(
@@ -543,12 +545,15 @@ class TryMatchTests(unittest.TestCase):
             )
             self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
                               for r in results},
-                             {"best": (None, 0, 97, 11035), "spills": (None, 32, 125, 11221)})
+                             {"best": (None, 0, 97, 11035), "spills": (None, 32, 125, 11221),
+                              "prefix": (None, 24, 122, 11212)})
             for result in results:
                 funcs, _ = diff_func.parse_obj_functions(Path(result.obj_path))
                 code = diff_func.strip_nop_pad(funcs[result.symbol])
                 self.assertEqual(code[0x18:0x1e], bytes.fromhex("81 ec 24 01 00 00"))
-                if result.label == "spills":
+                if result.label == "prefix":
+                    self.assertEqual(result.first_diff, 0x9a)
+                if result.label in ("spills", "prefix"):
                     def double_stores(data):
                         return [i.text for i in try_match.disassemble_bytes(data, target.va)
                                 if i.text.startswith("fstp QWORD PTR [ebp")]

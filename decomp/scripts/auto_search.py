@@ -816,6 +816,10 @@ def _render_aim_vectors(src: str, g: dict[str, str]) -> str:
         start = src.index("Vector3 jump, end;")
         end = src.index("goto emitCommand;", start)
         src = src[:start] + re.sub(r"\bcorrection\b", "jump", src[start:end]) + src[end:]
+    if g["vertical"] == "vector":
+        vec = "jump" if g["jump"] == "local" else "correction"
+        src = must_replace(src, "float vertical = owner->velocity[2];", f"{vec}[2] = owner->velocity[2];")
+        src = must_replace(src, "vertical += jumpSpeed;", f"float vertical = {vec}[2] + jumpSpeed;")
     if g["velocity_y"] == "end":
         src = must_replace(src, "float vy = owner->velocity[1];", "end[1] = owner->velocity[1];")
         src = must_replace(src, "flight * vy", "flight * end[1]")
@@ -841,7 +845,7 @@ PROFILES: dict[str, TargetProfile] = {
         description="Aim vector reuse, rocket jump temporaries and direction inverse square root",
         axes=tuple(Axis(key, ("original", variant)) for key, variant in (
             ("index", "byte"), ("turn", "target"), ("point", "reuse"), ("jump", "local"),
-            ("velocity_y", "end"), ("direction", "bits"),
+            ("velocity_y", "end"), ("direction", "bits"), ("vertical", "vector"),
         )),
         render_fn=_render_aim_vectors,
     ),
