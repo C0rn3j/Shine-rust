@@ -232,6 +232,26 @@
           "end_va": "0x004308f5"
         },
         {
+          "name": "BuildBoundaryPortals",
+          "va": "0x00430900",
+          "end_va": "0x00430ab6"
+        },
+        {
+          "name": "CreateNodeSplitPortal",
+          "va": "0x00430b80",
+          "end_va": "0x00430d18"
+        },
+        {
+          "name": "PortalizeSubtree",
+          "va": "0x004310d0",
+          "end_va": "0x00431228"
+        },
+        {
+          "name": "BuildTreePortals",
+          "va": "0x00431230",
+          "end_va": "0x004313a3"
+        },
+        {
           "name": "FloodConnectedLeaves",
           "va": "0x004313b0",
           "end_va": "0x00431410"
@@ -303,6 +323,11 @@
           "name": "NumberBspClusters",
           "va": "0x0042c710",
           "end_va": "0x0042c7d9"
+        },
+        {
+          "name": "BuildBaseNodePortalWinding",
+          "va": "0x00430ac0",
+          "end_va": "0x00430b73"
         },
         {
           "name": "FreeSubtreePortals",

@@ -81,7 +81,10 @@ struct BspBuildPortal {
     BspBuildNode* nodes[2];
     BspBuildPortal* next[2];
     MapWinding* pWinding;
-    unsigned char aField30[8];
+#ifdef SHINEMAP_V51
+    int nHint;
+#endif
+    unsigned char reserved[8];
 };
 
 // AllocateBspTree: v50 0x0042bc30 (112 bytes), v51 0x0042d1f0 (132 bytes).
@@ -93,6 +96,19 @@ struct BspBuildTree {
 };
 
 extern "C" void* AllocateCompilerMemory(int size);
+extern "C" {
+extern MapPlane g_aMapPlanes[];
+extern float g_vecOrigin[3];
+MapWinding* CreateBasePlaneWinding(float* normal, float dist);
+void ClipWindingInPlace(MapWinding** winding, float* normal, float dist, float epsilon);
+MapWinding* BuildBaseNodePortalWinding(BspBuildNode* node);
+}
+
+static inline void ReverseNormal(float* out, float* normal) {
+    out[0] = g_vecOrigin[0] - normal[0];
+    out[1] = g_vecOrigin[1] - normal[1];
+    out[2] = g_vecOrigin[2] - normal[2];
+}
 
 static inline BspBuildTree* NewBspTree() {
     BspBuildTree* tree = (BspBuildTree*)AllocateCompilerMemory(sizeof(BspBuildTree));
@@ -103,8 +119,10 @@ static inline BspBuildTree* NewBspTree() {
 }
 
 #ifdef SHINEMAP_V51
+typedef char _check_BspBuildPortal_size[sizeof(BspBuildPortal) == 60 ? 1 : -1];
 typedef char _check_BspBuildTree_size[sizeof(BspBuildTree) == 132 ? 1 : -1];
 #else
+typedef char _check_BspBuildPortal_size[sizeof(BspBuildPortal) == 56 ? 1 : -1];
 typedef char _check_BspBuildTree_size[sizeof(BspBuildTree) == 112 ? 1 : -1];
 #endif
 

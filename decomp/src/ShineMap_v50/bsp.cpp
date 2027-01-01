@@ -13,6 +13,23 @@ extern int CanFloodThroughPortal(BspBuildPortal* portal);
 extern void PrintVerboseMessage(const char* format, ...);
 extern int g_nVisClusters, g_nVisPortals, g_nSolidFaces;
 
+// v50 0x00430ac0, v51 0x00432a50. Keep out of line in CreateNodeSplitPortal.
+MapWinding* BuildBaseNodePortalWinding(BspBuildNode* node) {
+    MapWinding* w = CreateBasePlaneWinding(g_aMapPlanes[node->nPlaneIndex].aNormal,
+                                           g_aMapPlanes[node->nPlaneIndex].flDistance);
+    for (BspBuildNode* parent = node->pParent; parent && w; node = parent, parent = parent->pParent) {
+        MapPlane* plane = &g_aMapPlanes[parent->nPlaneIndex];
+        if (parent->pFront == node) {
+            ClipWindingInPlace(&w, plane->aNormal, plane->flDistance, 0.001f);
+        } else {
+            float normal[3];
+            ReverseNormal(normal, plane->aNormal);
+            ClipWindingInPlace(&w, normal, -plane->flDistance, 0.001f);
+        }
+    }
+    return w;
+}
+
 static inline BspSplitFace* CollectFaces(MapBrush* brush, int clipped) {
     BspSplitFace* list = 0;
     for (; brush; brush = brush->pNext) {

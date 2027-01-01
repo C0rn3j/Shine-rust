@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "c2d6ccf859b2363e9d9a7844cd63d2d4a39bcb13",
+  "revision": "c0840e3312e3fd467761ff1790f6926d938cc681",
   "targets": [
     {
       "name": "RendOGL",
@@ -96538,6 +96538,54 @@
               "status": "match"
             },
             {
+              "name": "BuildBoundaryPortals",
+              "va": "0x00430900",
+              "end_va": "0x00430ab6",
+              "orig_bytes": 438,
+              "comp_bytes": 438,
+              "raw_matched_bytes": 392,
+              "masked_matched_bytes": 438,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CreateNodeSplitPortal",
+              "va": "0x00430b80",
+              "end_va": "0x00430d18",
+              "orig_bytes": 408,
+              "comp_bytes": 408,
+              "raw_matched_bytes": 337,
+              "masked_matched_bytes": 408,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PortalizeSubtree",
+              "va": "0x004310d0",
+              "end_va": "0x00431228",
+              "orig_bytes": 344,
+              "comp_bytes": 344,
+              "raw_matched_bytes": 314,
+              "masked_matched_bytes": 344,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildTreePortals",
+              "va": "0x00431230",
+              "end_va": "0x004313a3",
+              "orig_bytes": 371,
+              "comp_bytes": 371,
+              "raw_matched_bytes": 327,
+              "masked_matched_bytes": 371,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "FloodConnectedLeaves",
               "va": "0x004313b0",
               "end_va": "0x00431410",
@@ -96691,6 +96739,18 @@
               "raw_matched_bytes": 145,
               "masked_matched_bytes": 201,
               "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildBaseNodePortalWinding",
+              "va": "0x00430ac0",
+              "end_va": "0x00430b73",
+              "orig_bytes": 179,
+              "comp_bytes": 179,
+              "raw_matched_bytes": 150,
+              "masked_matched_bytes": 179,
+              "reloc_bytes": 32,
               "exact": true,
               "status": "match"
             },
@@ -97615,6 +97675,54 @@
               "status": "match"
             },
             {
+              "name": "BuildBoundaryPortals",
+              "va": "0x004328a0",
+              "end_va": "0x00432a4b",
+              "orig_bytes": 427,
+              "comp_bytes": 427,
+              "raw_matched_bytes": 385,
+              "masked_matched_bytes": 427,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CreateNodeSplitPortal",
+              "va": "0x00432b10",
+              "end_va": "0x00432ca3",
+              "orig_bytes": 403,
+              "comp_bytes": 403,
+              "raw_matched_bytes": 339,
+              "masked_matched_bytes": 403,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PortalizeSubtree",
+              "va": "0x00433100",
+              "end_va": "0x0043328b",
+              "orig_bytes": 395,
+              "comp_bytes": 395,
+              "raw_matched_bytes": 353,
+              "masked_matched_bytes": 395,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MakeTreePortals",
+              "va": "0x00433290",
+              "end_va": "0x004332c6",
+              "orig_bytes": 54,
+              "comp_bytes": 54,
+              "raw_matched_bytes": 31,
+              "masked_matched_bytes": 54,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "FloodConnectedLeaves",
               "va": "0x004332d0",
               "end_va": "0x00433330",
@@ -97768,6 +97876,18 @@
               "raw_matched_bytes": 50,
               "masked_matched_bytes": 102,
               "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildBaseNodePortalWinding",
+              "va": "0x00432a50",
+              "end_va": "0x00432b03",
+              "orig_bytes": 179,
+              "comp_bytes": 179,
+              "raw_matched_bytes": 152,
+              "masked_matched_bytes": 179,
+              "reloc_bytes": 32,
               "exact": true,
               "status": "match"
             },

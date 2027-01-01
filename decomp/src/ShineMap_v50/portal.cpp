@@ -16,6 +16,10 @@ extern int g_nBspAreas;
 extern int g_nOutsideLeaves;
 extern int g_nSolidLeaves;
 extern int g_nInsideLeaves;
+extern int g_nPeakPortals, g_nTinyPortals;
+extern void* memset(void*, int, unsigned);
+extern int CheckWindingTiny(MapWinding* winding);
+extern void SplitNodePortals(BspBuildNode* node);
 
 BspBuildTree* __cdecl AllocateBspTree() {
     return NewBspTree();
@@ -72,6 +76,174 @@ void __cdecl RemovePortalFromNode(BspBuildPortal* portal, BspBuildNode* node) {
         *link = portal->next[1];
         portal->nodes[1] = 0;
     }
+}
+
+static inline BspBuildPortal* NewPortal() {
+    if (g_nWorkerThreads == 1) g_nActivePortals++;
+    if (g_nActivePortals > g_nPeakPortals) g_nPeakPortals = g_nActivePortals;
+    BspBuildPortal* portal = (BspBuildPortal*)AllocateCompilerMemory(sizeof(BspBuildPortal));
+    // v51 clears the allocation in AllocateCompilerMemory (0x0046a220).
+#ifndef SHINEMAP_V51
+    memset(portal, 0, sizeof(BspBuildPortal));
+#endif
+    return portal;
+}
+
+static inline void LinkPortal(BspBuildPortal* portal, BspBuildNode* front, BspBuildNode* back) {
+    if (portal->nodes[0] || portal->nodes[1])
+        AbortCompiler("AddPortalToNode: allready included");
+    portal->nodes[0] = front;
+    portal->next[0] = front->pPortals;
+    front->pPortals = portal;
+    portal->nodes[1] = back;
+    portal->next[1] = back->pPortals;
+    back->pPortals = portal;
+}
+
+// v50 0x00430900, v51 0x004328a0
+void BuildBoundaryPortals(BspBuildTree* tree) {
+    BspBuildNode* root = tree->pRoot;
+    float bounds[2][3];
+    BspBuildPortal* portals[6];
+    MapPlane planes[6];
+    for (int i = 0; i < 3; i++) {
+        bounds[0][i] = tree->aMins[i] - 8;
+        bounds[1][i] = tree->aMaxs[i] + 8;
+        if (bounds[1][i] <= bounds[0][i]) AbortCompiler("Backwards tree volume\n");
+    }
+    BspBuildNode* outside = &tree->outside;
+    tree->outside.nPlaneIndex = -1;
+    tree->outside.pBrushes = 0;
+    tree->outside.pPortals = 0;
+    tree->outside.nField24 = 0;
+    for (i = 0; i < 3; i++) {
+        for (int j = 0; j < 2; j++) {
+            int n = j * 3 + i;
+            BspBuildPortal* portal = NewPortal();
+            portals[n] = portal;
+            MapPlane* plane = &planes[n];
+            memset(plane, 0, sizeof(MapPlane));
+            if (j) {
+                plane->aNormal[i] = -1;
+                plane->flDistance = -bounds[j][i];
+            } else {
+                plane->aNormal[i] = 1;
+                plane->flDistance = bounds[0][i];
+            }
+            portal->plane = *plane;
+            portal->pWinding = CreateBasePlaneWinding(plane->aNormal, plane->flDistance);
+            LinkPortal(portal, root, outside);
+        }
+    }
+    for (i = 0; i < 6; i++)
+        for (int j = 0; j < 6; j++)
+            if (j != i)
+                ClipWindingInPlace(&portals[i]->pWinding, planes[j].aNormal, planes[j].flDistance, 0.1f);
+}
+
+static inline void CopyNormal(float* out, float* normal) {
+    out[0] = normal[0];
+    out[1] = normal[1];
+    out[2] = normal[2];
+}
+
+// v50 0x00430b80, v51 0x00432b10
+void CreateNodeSplitPortal(BspBuildNode* node) {
+    float normal[3], dist;
+    MapWinding* w = BuildBaseNodePortalWinding(node);
+    int side;
+    for (BspBuildPortal* p = node->pPortals; p; p = p->next[side]) {
+        if (!w) return;
+        if (p->nodes[0] == node) {
+            side = 0;
+            CopyNormal(normal, p->plane.aNormal);
+            dist = p->plane.flDistance;
+        } else if (p->nodes[1] == node) {
+            side = 1;
+            ReverseNormal(normal, p->plane.aNormal);
+            dist = -p->plane.flDistance;
+        } else {
+            AbortCompiler("CutNodePortals_r: mislinked portal");
+        }
+        ClipWindingInPlace(&w, normal, dist, 0.1f);
+    }
+    if (!w) return;
+    if (CheckWindingTiny(w)) {
+        g_nTinyPortals++;
+        FreeWinding(w);
+        return;
+    }
+    BspBuildPortal* portal = NewPortal();
+    portal->plane = g_aMapPlanes[node->nPlaneIndex];
+    portal->pSplitNode = node;
+    portal->pWinding = w;
+#ifdef SHINEMAP_V51
+    portal->nHint = node->nHint;
+#endif
+    LinkPortal(portal, node->pFront, node->pBack);
+}
+
+static inline void AddPortalPoint(float* point, float* mins, float* maxs) {
+    for (int i = 0; i < 3; i++) {
+        float value = point[i];
+        if (value < mins[i]) mins[i] = value;
+        if (value > maxs[i]) maxs[i] = value;
+    }
+}
+
+static inline void ClearNodeBounds(float* mins, float* maxs) {
+    mins[0] = mins[1] = mins[2] = 99999;
+    maxs[0] = maxs[1] = maxs[2] = -99999;
+}
+
+// v50 0x004310d0, v51 0x00433100. Only v50 inlines the root visit.
+#ifndef SHINEMAP_V51
+__forceinline
+#endif
+void PortalizeSubtree(BspBuildNode* node) {
+    float* mins = node->aMins;
+    float* maxs = node->aMaxs;
+    ClearNodeBounds(mins, maxs);
+    int side;
+    for (BspBuildPortal* p = node->pPortals; p; p = p->next[side]) {
+        side = p->nodes[1] == node;
+        for (int i = 0; i < p->pWinding->numpoints; i++)
+            AddPortalPoint(p->pWinding->p[i], mins, maxs);
+    }
+    if (node->aMins[0] >= node->aMaxs[0]) {
+        PrintCompilerWarning("WARNING: node without a volume\n");
+#ifdef SHINEMAP_V51
+        PrintCompilerWarning("WARNING: node has %d tiny portals\n", node->nTinyPortalCount);
+        PrintCompilerWarning("WARNING: node reference point (%1.2f %1.2f %1.2f)\n\n",
+                             node->aFirstTinyPortalPoint[0], node->aFirstTinyPortalPoint[1],
+                             node->aFirstTinyPortalPoint[2]);
+#endif
+    }
+    for (int i = 0; i < 3; i++) {
+        if (node->aMins[i] < -32768 || node->aMaxs[i] > 32768) {
+            PrintCompilerWarning("WARNING: node with unbounded volume\n");
+            break;
+        }
+    }
+    if (node->nPlaneIndex == -1) return;
+    CreateNodeSplitPortal(node);
+    SplitNodePortals(node);
+    PortalizeSubtree(node->pFront);
+    PortalizeSubtree(node->pBack);
+}
+
+// v50 0x00431230, v51 0x00433290
+#ifdef SHINEMAP_V51
+void MakeTreePortals(BspBuildTree* tree) {
+#else
+void BuildTreePortals(BspBuildTree* tree) {
+#endif
+    PrintVerboseMessage("----- MakeTreePortals -----\n");
+    BuildBoundaryPortals(tree);
+    PortalizeSubtree(tree->pRoot);
+#ifdef SHINEMAP_V51
+    PrintVerboseMessage(" %6d tiny portals\n", g_nTinyPortals);
+#endif
 }
 
 // v50 0x004313b0, v51 0x004332d0
