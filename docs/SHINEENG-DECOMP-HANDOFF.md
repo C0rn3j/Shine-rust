@@ -262,6 +262,9 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
       4. `InvSqrtSq(direction)` (`float sq = Dot(v, v); return InvSqrt(sq);`) for `direction` normalization (matching `fstp [ebp-0x14]; fld [ebp-0x14]`), plus RJ 2D `correction`, `case 4` `position[2]` reload, `proj_only` ordering, `i > 1`, `& 1` bit tests, and `if (!TraceAndSlideBotStep(stepDir)) supported = false;`.
     - Tested via `wibo`/PCH: `msvc6.4` and `msvc6.5` x (`/O2 /G5 /GX`, `/EHc-`, `/Ob2`, `/Ox`, `/G6`) plus 22 top-declaration/`inline_depth` variants; none improved on `10,394 diffs` for the primary draft.
 
+    - **Structural experiments on the alternate** (SP4, same flags, unpadded): use `CopyEnt(target, owner->enemy)` for the enemy pursuit copy and move the first `Copy(offset, owner->velocity); offset[2] = 0;` just before the projection test, leaving the second copy intact. This gives `StrDiff=174`, `raw=11,750`, `+0 B`. Prepending `ideal_frame.cpp` through `RunIdealObjectThinkBucket` left these scores unchanged.
+    - For `StrDiff=163`, `raw=11,814`, `+16 B`, additionally stage `CopyNode` and a second `CopyEnt` helper in the order **load X, load Y, store X, load Z, store Y, store Z** using the same unsigned copies. Use the second entity helper only for `owner` (both sites), `mainObjective->enemy` and `mainObjective->defended` in the objective switch. This still allocates `0x11c` instead of `0x124` and branches to the wrong shared copy in the switch. Keep both exact-size drafts as controls. Static Ghidra reference: REA `ev_c789ba6f18d3329a7b24d6e9417a2a270befe8ce0e86e3ab7d7403dc9add9f5e`.
+
 ### 3.2.1 `auto_search.py` Saturation Assessment
 
 Use `python3 scripts/auto_search.py --list` from `decomp/` to see the active profiles. Revisit source structure before repeating a search that has plateaued.
