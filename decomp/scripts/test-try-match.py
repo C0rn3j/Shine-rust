@@ -561,6 +561,22 @@ class TryMatchTests(unittest.TestCase):
                     self.assertEqual(len(expected), 2)
                     self.assertEqual(double_stores(code), expected)
 
+    def test_aim_waypoint_profile(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_waypoint"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        prefix = {a.name: a.choices[-1] for a in profile.axes}
+        best = dict(profile.default_genome(), vertical="vector", node="branch", flags="local")
+        variants = [(label, profile.render_fn(base, g)) for label, g in [
+            ("best", best), ("prefix", prefix),
+            ("scaled", dict(prefix, node="original", flags="original"))]]
+        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+        results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+                                          compiler="msvc6.4", score_mode="struct")
+        self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
+                          for r in results},
+                         {"best": (None, 24, 89, 11306, 0x33), "prefix": (None, 36, 113, 10994, 0x9a),
+                          "scaled": (None, 28, 120, 11302, 0x9a)})
+
     def test_auto_search_struct_scoring_and_beam(self):
         a = {
             "genome": {"x": "1"},

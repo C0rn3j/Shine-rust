@@ -837,7 +837,43 @@ def _render_aim_vectors(src: str, g: dict[str, str]) -> str:
     return _scope_aim_offset(src, "view")
 
 
+def _render_aim_waypoint(src: str, g: dict[str, str]) -> str:
+    vectors = PROFILES["ideal_bot_aim_vectors"]
+    options = vectors.default_genome()
+    options.update(index=g["index"], jump=g["jump"], vertical=g["vertical"], point="reuse")
+    if g["turn"] != "original":
+        options.update(turn="target", direction="bits")
+    src = vectors.render_fn(src, options)
+    if g["turn"] == "scaled":
+        src = must_replace(src, "target[axis] *= ((rand()", "float scaled = target[axis] * (((rand()")
+        src = must_replace(src, "* gain + 1;\n                    target[axis] += ",
+                           "* gain + 1);\n                    target[axis] = scaled;\n"
+                           "                    target[axis] = scaled + ")
+    if g["node"] == "branch":
+        src = must_replace(src, "CWaypointNode* node = desc.node;", "CWaypointNode* node;")
+        for use in ("if (Near(node->origin", "GetEnvironmentPoint(node, index, target);"):
+            src = must_replace(src, use, "node = desc.node;\n                            " + use)
+    if g["flags"] == "local":
+        start = src.index("                    case 5:", src.index("switch (desc.type)"))
+        src = src[:start] + must_replace(src[start:], "if (owner->flags & 0x400) slow = true;",
+                                         "{\n                            unsigned state = owner->flags;\n"
+                                         "                            if (state & 0x400) slow = true;\n"
+                                         "                        }")
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_waypoint": TargetProfile(
+        key="ideal_bot_aim_waypoint",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Waypoint loads and the turn scalar live across the second rand call",
+        axes=(Axis("turn", ("original", "target", "scaled")),
+              Axis("index", ("original", "byte")), Axis("jump", ("original", "local")),
+              Axis("vertical", ("original", "vector")), Axis("node", ("original", "branch")),
+              Axis("flags", ("original", "local"))),
+        render_fn=_render_aim_waypoint,
+    ),
     "ideal_bot_aim_vectors": TargetProfile(
         key="ideal_bot_aim_vectors",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
