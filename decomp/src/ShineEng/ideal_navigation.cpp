@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "server_trace.h"
@@ -39,7 +40,7 @@ static inline float NormalizeTo(float* delta, float* dir) {
 
 bool CIdealWorld::UpdateBotIdealNavigationAndCombat(CIdealObjective* objective) {
     SHINE_GUARD("CIdeal_AI_World::mfBuildTrace") {
-        enum { Airborne = 8, OnLadder = 0x100000, OnGround = 0x200, Jump = 0x800, RocketJump = 0x100000 };
+        using namespace BotMovement;
         if (owner->health <= 0) {
             path.stuck = -1;
             return false;
@@ -58,29 +59,29 @@ bool CIdealWorld::UpdateBotIdealNavigationAndCombat(CIdealObjective* objective) 
         ++objective->buildCounter;
         ++objective->inaccessibleCounter;
         switch (objective->moveTo) {
-        case 0:
+        case MOVE_TO_NONE:
             path.stuck = -1;
             return false;
-        case 1: // Position
+        case MOVE_TO_TARG_POI:
             CopyPoint(positions[0], objective->point);
             targets[0] = g_sBotWaypointGraph.FindNearestWaypointInGrid(positions[0]);
             if (targets[0]) haveTarget = true;
             count = 1;
             break;
-        case 2: // Waypoint
+        case MOVE_TO_RPOINT:
             if (!objective->waypoint) break;
             targets[0] = (CWaypointNode*)objective->waypoint;
             haveTarget = true;
             CopyPoint(positions[0], targets[0]->origin);
             count = 1;
             break;
-        case 3:
+        case MOVE_TO_CARRYING:
             CopyPoint(positions[0], ((CEntity*)objective->carrying)->origin);
             targets[0] = g_sBotWaypointGraph.FindNearestWaypointInGrid(positions[0]);
             if (targets[0]) haveTarget = true;
             count = 1;
             break;
-        case 4:
+        case MOVE_TO_ENEMY:
             objective->ValidateEnemy();
             if (!objective->enemy) {
                 path.stuck = -1;
@@ -91,13 +92,13 @@ bool CIdealWorld::UpdateBotIdealNavigationAndCombat(CIdealObjective* objective) 
             if (targets[0]) haveTarget = true;
             count = 1;
             break;
-        case 5:
+        case MOVE_TO_DEFENDED:
             CopyPoint(positions[0], ((CEntity*)objective->defended)->origin);
             targets[0] = g_sBotWaypointGraph.FindNearestWaypointInGrid(positions[0]);
             if (targets[0]) haveTarget = true;
             count = 1;
             break;
-        case 6:
+        case MOVE_TO_TARGITEM:
             objective->ValidateItem();
             if (!objective->item) break;
             {
@@ -291,7 +292,7 @@ bool CIdealWorld::UpdateBotIdealNavigationAndCombat(CIdealObjective* objective) 
             (path.count > 8 &&
              owner->currentWaypoint->origin[2] < ((volatile CWaypointNode*)targets[0])->origin[2] - 32) ||
             owner->currentWaypoint->groundObject) {
-            if ((owner->flags & OnGround) && FindBotEscapePath(objective, targets, count, &alternative) &&
+            if ((owner->flags & Grounded) && FindBotEscapePath(objective, targets, count, &alternative) &&
                 alternative.count > 0 && (!path.count || path.stuck || path.count > alternative.count + 5)) {
                 path = alternative;
                 path.stuck = 0;
@@ -322,8 +323,8 @@ bool CIdealWorld::UpdateBotIdealNavigationAndCombat(CIdealObjective* objective) 
         path.wait = 0;
         if (path.count) {
             PrepareBotPathTransitions();
-            if (escape) actionButtons |= Jump;
-            else actionButtons &= ~Jump;
+            if (escape) actionButtons |= JumpButton;
+            else actionButtons &= ~JumpButton;
             path.stuck = 0;
             path.direct = 0;
             DebugDrawBotNavigationMarkers();

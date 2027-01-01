@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "console_variables.h"
@@ -16,19 +17,11 @@ double __cdecl fabs(double);
 double __cdecl sqrt(double);
 }
 #pragma intrinsic(fabs, sqrt)
-void GetTargetDescriptorPosition(float*, CWaypointTargetDescriptor*);
 void VectorToPitchYawAngles(const float*, float*);
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 int g_nBotControlsDebugLine;
 
-enum {
-    Grounded = 0x200, OnLadder = 0x100000, Ladder = 7,
-    Airborne = 8, AirLatch = 16,
-    MoveEnemy = 128, MoveObjective = 256, FollowPath = 512,
-    Descending = 1024, FaceLadder = 2048, AimEnemy = 16384, AimPoint = 32768, LookAhead = 65536,
-    ForwardButton = 4, BackButton = 8, LeftButton = 64, RightButton = 128,
-    SpeedButton = 512, JumpButton = 2048, AttackButton = 4096, UpButton = 8192, DownButton = 16384
-};
+using namespace BotMovement;
 
 // The original evaluates each vector component in assignment order.
 #define Copy(out, v) do { (out)[0] = (v)[0]; (out)[1] = (v)[1]; (out)[2] = (v)[2]; } while (0)
@@ -249,39 +242,39 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                     g_nBotControlsDebugLine = 2514;
                     if (mainObjective) {
                         switch (mainObjective->moveTo) {
-                        case 0:
+                        case MOVE_TO_NONE:
                             CopyEnt(target, owner);
                             break;
-                        case 1:
+                        case MOVE_TO_TARG_POI:
                             g_nBotControlsDebugLine = 2523;
                             CopyObjPt(target, mainObjective);
                             break;
-                        case 2:
+                        case MOVE_TO_RPOINT:
                             if (mainObjective->waypoint) {
                                 g_nBotControlsDebugLine = 2530;
                                 CopyNode(target, (CWaypointNode*)mainObjective->waypoint);
                             }
                             break;
-                        case 3:
+                        case MOVE_TO_CARRYING:
                             if (mainObjective->carrying) {
                                 g_nBotControlsDebugLine = 2537;
                                 CopyEnt(target, (CEntity*)mainObjective->carrying);
                             }
                             break;
-                        case 4:
+                        case MOVE_TO_ENEMY:
                             g_nBotControlsDebugLine = 2544;
                             mainObjective->ValidateEnemy();
                             g_nBotControlsDebugLine = 2545;
                             if (mainObjective->enemy)
                                 CopyEnt(target, (CEntity*)mainObjective->enemy);
                             break;
-                        case 5:
+                        case MOVE_TO_DEFENDED:
                             if (mainObjective->defended) {
                                 g_nBotControlsDebugLine = 2553;
                                 CopyEnt(target, (CEntity*)mainObjective->defended);
                             }
                             break;
-                        case 6:
+                        case MOVE_TO_TARGITEM:
                             g_nBotControlsDebugLine = 2560;
                             mainObjective->ValidateItem();
                             if (mainObjective->item) {
@@ -296,8 +289,8 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                 } else if (path.count > 0) {
                     CWaypointTargetDescriptor& desc = path.targets[path.cursor];
                     switch (desc.type) {
-                    case 0:
-                    case 1: {
+                    case CHANGE_BY_RPOINT:
+                    case CHANGE_BY_ENVPOINT: {
                         CWaypointNode* node;
                         if (motionFlags & Airborne) {
                             node = desc.node;
@@ -313,7 +306,7 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                             if (node->envFlags[index] & 3) slow = true;
                         }
                         target[2] -= 30;
-                        if (owner->flags & 0x400) slow = true;
+                        if (owner->flags & PartialGround) slow = true;
                         if (path.cursor > 0) {
                             bool ground = false;
                             if (owner->flags & Grounded) ground = true;
@@ -333,19 +326,17 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                         }
                         break;
                     }
-                    case 2:
-                        if (owner->flags & 0x400) slow = true;
+                    case CHANGE_BY_POINT:
+                        if (owner->flags & PartialGround) slow = true;
                         // fall through
-                    case 4:
+                    case CHANGE_BY_POINT_AND_FLY:
                         target[0] = desc.position[0];
                         target[1] = desc.position[1];
                         target[2] = path.targets[path.cursor].position[2];
                         break;
-                    case 5:
-                    case 6:
-                        {
-                            if (owner->flags & 0x400) slow = true;
-                        }
+                    case CHANGE_BY_MGM_LINK:
+                    case CHANGE_BY_MGM_FRAME:
+                        if (owner->flags & PartialGround) slow = true;
                         // fall through
                     default:
                         GetEnvironmentPoint(desc.node, desc.subIndex, target);
@@ -479,8 +470,11 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
             bool face = false;
             turnLimit = GetIndexedClampedDigitFromAIString(4) + 2.0f;
             turnLimit = turnLimit * turnLimit * 0.5 + 8.0;
-            if ((((controlFlags >> 1 & 0x200000) | (controlFlags & 0x200000)) >> 1) | (controlFlags & 0x100000)) {
-                actionButtons &= ~0x8000;
+            // VC6: folding the two previous requests into the current bit
+            // emits the release shifts. Testing a combined mask loses them.
+            if (((((controlFlags >> 1) & PreviousRocketJump) | (controlFlags & PreviousRocketJump)) >> 1) |
+                (controlFlags & RocketJump)) {
+                actionButtons &= ~Weapon0Button;
                 Vector3 jump;
                 Vector3 startPoint;
                 Vector3 launch;
@@ -584,7 +578,8 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                         GetTargetDescriptorPosition(view, &path.targets[path.cursor]);
                         if (path.targets[path.cursor].node->hasWater &&
                             path.targets[path.cursor].node->poiType != Ladder &&
-                            path.targets[path.cursor].type != 1 && path.targets[path.cursor].type != 2)
+                            path.targets[path.cursor].type != CHANGE_BY_ENVPOINT &&
+                            path.targets[path.cursor].type != CHANGE_BY_POINT)
                             AdjustWater(view, path.targets[path.cursor].node, this);
                         Sub(view, view, owner->origin);
                     }
@@ -652,7 +647,7 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                 if (~(controlFlags >> 23) & controlFlags & 1) {
                     if (nextHeadAngleTime < g_flServer_game_time) {
                         headAngles[0] = (rand() - 16383.0f) * headRotation[0] * (1.0f / 32767);
-                        // Both samples write pitch in the original.
+                        // Original bug: the yaw sample overwrites pitch. Both rand() calls matter.
                         headAngles[0] = (rand() - 16383.0f) * headRotation[1] * (1.0f / 32767);
                         nextHeadAngleTime = g_flServer_game_time + headAnglePause;
                     }
@@ -702,8 +697,7 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
             Vector3 enemyDir;
             Sub(enemyDir, owner->enemy->origin, owner->origin);
             FastNormalize(enemyDir);
-            // The comparison loads field1408 as a single-precision value.
-            if (Dot(enemyDir, aim) > *(float*)&field1408) computed |= AttackButton;
+            if (Dot(enemyDir, aim) > attackDotThreshold) computed |= AttackButton;
         }
         if (Dot(wish, wish) > 100) {
             bool ladder = false;
@@ -802,7 +796,8 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
             if (!ladder && (owner->flags & Grounded) && !(motionFlags & Airborne) &&
                 !(actionButtons & JumpButton) && !path.stuck && !path.direct && path.count > 0) {
                 unsigned char type = path.targets[path.cursor].type;
-                if (type != 4 && type != 7 && type != 9) probe = true;
+                if (type != CHANGE_BY_POINT_AND_FLY && type != CHANGE_BY_POINT_AND_JUMP &&
+                    type != CHANGE_BY_POINT_AND_ROCKETJUMP) probe = true;
             }
             float best = -1;
             int choice = -1;
@@ -942,6 +937,7 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
         }
     emitCommand:
         g_nBotControlsDebugLine = 3677;
+        // Forced actions bypass the mask on calculated movement and attacks.
         computed = (computed & allowedButtons) | actionButtons;
         g_nBotControlsDebugLine = 3678;
         input.UpdateBotCommandButtonStates(computed, owner->playerState, owner);

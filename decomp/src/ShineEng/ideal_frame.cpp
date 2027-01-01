@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "class_metadata.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -641,10 +642,12 @@ void CIdealWorld::ResetBotNavigationTargets() {
 }
 
 void CIdealWorld::ResetBotNavigationFlags() {
+    using namespace BotMovement;
     field13ec = 0;
-    controlFlags &= 0xff700001;
-    controlFlags = (controlFlags & ~0x400000) | ((controlFlags & 0x200000) << 1);
-    controlFlags = (controlFlags & ~0x300000) | ((controlFlags & 0x100000) << 1);
+    // Advance the rocket-jump history before clearing this frame's request.
+    controlFlags &= 0xff000001 | RocketJump | PreviousRocketJump | RocketJumpTwoFramesAgo;
+    controlFlags = (controlFlags & ~RocketJumpTwoFramesAgo) | ((controlFlags & PreviousRocketJump) << 1);
+    controlFlags = (controlFlags & ~(RocketJump | PreviousRocketJump)) | ((controlFlags & RocketJump) << 1);
 }
 
 bool CIdealWorld::MatchesBotSkillRanges(char* ranges) {

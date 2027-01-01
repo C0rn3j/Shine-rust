@@ -1,10 +1,12 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "entity_client.h"
+
 extern "C" {
 extern unsigned g_aFastSqrtMantissaTable[];
 double __cdecl fabs(double);
 }
-void GetTargetDescriptorPosition(float*, CWaypointTargetDescriptor*);
+
 static inline void Copy(float* out, const float* p) {
     out[0] = p[0]; out[1] = p[1]; out[2] = p[2];
 }
@@ -135,7 +137,7 @@ bool CIdealWorld::AdvanceBotWaypointIndex() {
         int i = path.count - 1;
         if (i >= 0) {
             do {
-                if (path.targets[i].type != 4 && path.targets[i].type != 8) {
+                if (path.targets[i].type != CHANGE_BY_POINT_AND_FLY && path.targets[i].type != CHANGE_BY_GETTING_UP) {
                     if (HasBotReachedPathDescriptor(&path.targets[i], owner->origin, owner->velocity)) return true;
                 } else {
                     if (path.targets[i].node == predictedWaypoint) goto hitExact;
@@ -153,7 +155,7 @@ bool CIdealWorld::AdvanceBotWaypointIndex() {
             // Keep the exhaustion test: an unconditional jump changes VC6's loop layout.
             if (i < 0) goto searchDir;
 hitExact:
-            if (path.targets[i].type == 4) {
+            if (path.targets[i].type == CHANGE_BY_POINT_AND_FLY) {
                 Vector3 point, velocity;
                 GetTargetDescriptorPosition(point, &path.targets[i + 1]);
                 float height = owner->origin[2] - point[2];
@@ -218,13 +220,13 @@ searchDir:
                     }
                     if (best) {
                         int type = path.targets[path.cursor].type;
-                        if (type != 0 && type != 1 && type != 2) {
+                        if (type != CHANGE_BY_RPOINT && type != CHANGE_BY_ENVPOINT && type != CHANGE_BY_POINT) {
                             path.stuck = -1;
                             return false;
                         }
                         path.cursor = (short)bestIndex;
                         path.targets[path.cursor - 1].node = owner->currentWaypoint;
-                        path.targets[path.cursor].type = 0;
+                        path.targets[path.cursor].type = CHANGE_BY_RPOINT;
                         return true;
                     }
                 }
@@ -264,8 +266,8 @@ searchDir:
         }
         if (!CheckBotCanLandOnWaypoint(path.targets[path.cursor].node)) {
             bool gettingUp = false;
-            if (path.targets[path.cursor].type == 8) gettingUp = true;
-            if (path.targets[path.cursor - 1].type == 8 || gettingUp) return true;
+            if (path.targets[path.cursor].type == CHANGE_BY_GETTING_UP) gettingUp = true;
+            if (path.targets[path.cursor - 1].type == CHANGE_BY_GETTING_UP || gettingUp) return true;
             if (path.cursor > 0 && CheckBotCanLandOnWaypoint(path.targets[path.cursor - 1].node)) {
                 --path.cursor;
                 return true;
@@ -314,14 +316,15 @@ searchDir:
                     if (!LatestNeighbor(hit, primary, bestIndex)) goto fail2;
                     {
                         unsigned char type = path.targets[path.cursor].type;
-                        if (type != 0 && type != 1 && type != 2) {path.stuck=-1;return false;}
-                        {
-                            path.cursor = (short)bestIndex;
-                            path.targets[path.cursor - 1].node = owner->currentWaypoint;
-                            path.targets[path.cursor - 1].type = 0;
-                            path.targets[path.cursor].type = 0;
-                            return true;
+                        if (type != CHANGE_BY_RPOINT && type != CHANGE_BY_ENVPOINT && type != CHANGE_BY_POINT) {
+                            path.stuck = -1;
+                            return false;
                         }
+                        path.cursor = (short)bestIndex;
+                        path.targets[path.cursor - 1].node = owner->currentWaypoint;
+                        path.targets[path.cursor - 1].type = CHANGE_BY_RPOINT;
+                        path.targets[path.cursor].type = CHANGE_BY_RPOINT;
+                        return true;
                     }
                 }
             }

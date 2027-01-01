@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "server_trace.h"
@@ -10,13 +11,14 @@ extern int g_nBotAimDebugLine;
 extern unsigned g_aFastSqrtMantissaTable[];
 double __cdecl fabs(double);
 }
-void GetTargetDescriptorPosition(float*, CWaypointTargetDescriptor*);
 void VectorToPitchYawAngles(const float*, float*);
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 void RecordStringAndValueOccurrence(char*, int);
 
 extern int g_nWaypoint_search_gen;
 extern CReferenceMap g_sBotWaypointGraph;
+
+using namespace BotMovement;
 
 static inline void StampPathNodes(CNavPathState& path) {
     ++g_nWaypoint_search_gen;
@@ -43,7 +45,7 @@ bool CIdealWorld::FindNearestBotRecoveryWaypoint() {
         ground = 0;
     StampPathNodes(path);
     char ladder = 0;
-    if (owner->flags & 0x100000) ladder = 1;
+    if (owner->flags & OnLadder) ladder = 1;
     owner->currentWaypoint = g_sBotWaypointGraph.SearchIdealWaypointGraph(
         probe, owner->currentWaypoint, ground, &owner->waypointEnvironment, ladder);
     if (!owner->currentWaypoint) {
@@ -94,13 +96,14 @@ bool CIdealWorld::FindNearestBotRecoveryWaypoint() {
             return false;
         }
         path.cursor = best->hops;
-        if (path.targets[path.cursor].type != 0 && path.targets[path.cursor].type != 1 &&
-            path.targets[path.cursor].type != 2) {
+        if (path.targets[path.cursor].type != CHANGE_BY_RPOINT &&
+            path.targets[path.cursor].type != CHANGE_BY_ENVPOINT &&
+            path.targets[path.cursor].type != CHANGE_BY_POINT) {
             path.stuck = -1;
             return false;
         }
         path.targets[path.cursor - 1].node = owner->currentWaypoint;
-        path.targets[path.cursor - 1].type = 0;
+        path.targets[path.cursor - 1].type = CHANGE_BY_RPOINT;
     }
     return true;
 }
@@ -170,22 +173,23 @@ void CIdealWorld::UpdateBotAimAndMovementVectors() {
         if (path.stuck) return;
         if (!path.direct) {
             int type = path.targets[path.cursor].type;
-            if (type == 4 || type == 7 || type == 9 || type == 8) return;
+            if (type == CHANGE_BY_POINT_AND_FLY || type == CHANGE_BY_POINT_AND_JUMP ||
+                type == CHANGE_BY_POINT_AND_ROCKETJUMP || type == CHANGE_BY_GETTING_UP) return;
             CWaypointNode* node = owner->currentWaypoint;
-            if (node && (node->poiType == 7 || (node->contents & 1) ||
+            if (node && (node->poiType == Ladder || (node->contents & 1) ||
                          path.GetActiveLadderOrJumpDir(0, 0))) return;
         }
-        if (!(owner->flags & 0x200) || owner->inWater) return;
+        if (!(owner->flags & Grounded) || owner->inWater) return;
         Vector3 mins, maxs, start, end, clip, velocity, bottom;
         Vector3 normal, down, direction, angles, forward, right, up;
         ServerTraceResult trace;
         mins[0] = -15.5f; mins[1] = -15.5f; mins[2] = 0.5f;
         maxs[0] = 15.5f; maxs[1] = 15.5f; maxs[2] = 63.5f;
-        if ((owner->flags & 0x400) && !owner->inWater && (owner->flags & 0x200)) {
+        if ((owner->flags & PartialGround) && !owner->inWater && (owner->flags & Grounded)) {
             float speed = Speed(owner->velocity);
             if (speed > 90) Scale(owner->velocity, 90 / speed, owner->velocity);
         }
-        if (!(owner->flags & 0x200) || (owner->flags & 0x100000) || owner->inWater) return;
+        if (!(owner->flags & Grounded) || (owner->flags & OnLadder) || owner->inWater) return;
         velocity[0] = owner->velocity[0];
         velocity[1] = owner->velocity[1];
         velocity[2] = owner->velocity[2];
@@ -227,7 +231,8 @@ void CIdealWorld::UpdateBotAimAndMovementVectors() {
             clipped = true;
         }
         if (trace.startSolid) return;
-        if (trace.fraction != 1 && NearXY(trace.endPosition, owner->origin, 8) && !(owner->flags & 0x400)) return;
+        if (trace.fraction != 1 && NearXY(trace.endPosition, owner->origin, 8) && !(owner->flags & PartialGround))
+            return;
         end[0] = trace.endPosition[0];
         end[1] = trace.endPosition[1];
         end[2] = trace.endPosition[2];
@@ -358,9 +363,9 @@ int CIdealWorld::ComputeBotAvoidanceSteering(CEntity* obstacle, float* start, fl
     ServerTraceResult trace;
     mins[0] = -15.5f; mins[1] = -15.5f; mins[2] = 0.5f;
     maxs[0] = 15.5f; maxs[1] = 15.5f; maxs[2] = 63.5f;
-    if (owner->flags & 0x200) grounded = true;
+    if (owner->flags & Grounded) grounded = true;
     bool ladder = false;
-    if (owner->flags & 0x100000) ladder = true;
+    if (owner->flags & OnLadder) ladder = true;
     bool water = false;
     if (owner->inWater) water = true;
     if (obstacle != g_ppServer_entities[0]) {
@@ -377,7 +382,7 @@ int CIdealWorld::ComputeBotAvoidanceSteering(CEntity* obstacle, float* start, fl
             if (!(flags & 4)) break;
             GetEnvironmentPoint(to, i, envPoint);
             if (!NearPoint(envPoint, start, radius)) continue;
-            if (!(owner->flags & 0x400) || (flags & 3) || !(envPoint[2] - start[2] < 18))
+            if (!(owner->flags & PartialGround) || (flags & 3) || !(envPoint[2] - start[2] < 18))
                 continue;
             TRACE_NAV(0x2eac, start, envPoint);
             if (trace.startSolid) {
@@ -386,7 +391,7 @@ int CIdealWorld::ComputeBotAvoidanceSteering(CEntity* obstacle, float* start, fl
             if (trace.fraction == 1) {
                 while (path.targets[path.cursor].node != to)
                     if (!path.RemoveTargetDescriptorAt(path.cursor)) break;
-                path.targets[path.cursor].type = 1;
+                path.targets[path.cursor].type = CHANGE_BY_ENVPOINT;
                 path.targets[path.cursor].subIndex = (unsigned char)i;
                 path.targets[path.cursor].flags &= ~1;
                 path.targets[path.cursor].flags |= 8;
@@ -401,7 +406,8 @@ int CIdealWorld::ComputeBotAvoidanceSteering(CEntity* obstacle, float* start, fl
         if (!water) goto replan;
     } else if (!water && !ladder) {
         offset[2] = to->origin[2] - start[2];
-        if (NearXY(to->origin, start, offset[2] - 18) && offset[2] > 32 && path.targets[path.cursor].type == 1) {
+        if (NearXY(to->origin, start, offset[2] - 18) && offset[2] > 32 &&
+            path.targets[path.cursor].type == CHANGE_BY_ENVPOINT) {
             path.InsertTargetDescriptorAt(path.cursor, from, 0, from->origin, (int)from->groundObject, 2, 0x38);
             path.targets[path.cursor].position[2] -= 30;
             return 1;
@@ -424,7 +430,7 @@ int CIdealWorld::ComputeBotAvoidanceSteering(CEntity* obstacle, float* start, fl
                 if (!trace.startSolid && trace.fraction == 1) {
                     TRACE_NAV(0x2ef2, b, end);
                     if (!trace.startSolid && trace.fraction == 1) {
-                        actionButtons |= 0x800;
+                        actionButtons |= JumpButton;
                         return 1;
                     }
                 }

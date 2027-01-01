@@ -131,6 +131,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Unused declarations in shared headers can change instruction order.**
+  With SP4 `/O2 /G5 /GX`, inserting an unused seven-value enum before a
+  class declaration swapped two loads in an otherwise unchanged function.
+  A separate `/EHc-` test changed eight instruction bytes after adding
+  just a function prototype to a transitive include. Removing each
+  declaration restored the match. Limit new includes to their users and
+  recheck all dependent units, even when layouts and inline bodies agree.
+
 - **Paired induction variables in reverse copies** (SP4 `/O2 /G5 /GX /Ob2`,
   `src/RendOGL/wip/curve_mesh_wip.cpp`, `0x2004d330`). In the final
   transpose, decrementing the reverse index before incrementing the

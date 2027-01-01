@@ -114,7 +114,8 @@ struct CIdealWorld : CShineObject {
     float maxSpeed;
     unsigned actionButtons, allowedButtons;
     float headAnglePause, nextHeadAngleTime;
-    unsigned controlFlags, field1408;
+    unsigned controlFlags;
+    float attackDotThreshold;
     ShineIntrusiveLink buckets[11];
     ShineIntrusiveLink templates[11];
     CIdealObjective* mainObjective;

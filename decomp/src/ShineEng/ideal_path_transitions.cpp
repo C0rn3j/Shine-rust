@@ -1,5 +1,6 @@
 #include "ideal_classes.h"
 #include "bot_path.h"
+#include "bot_movement.h"
 #include "startup.h"
 #include "entity_client.h"
 #include "path_host.h"
@@ -21,10 +22,8 @@ struct PathDebugMarker : CEntity {
 };
 typedef char CheckPathDebugMarker[sizeof(PathDebugMarker) == 0x474 ? 1 : -1];
 
-enum {
-    DebugMarkerType = 0x5a, RouteSegment = 3, RoutePoint = 4, LadderSegment = 5,
-    EnvironmentTarget = 1, PointTarget = 2, FlyingTarget = 4, LadderPoi = 7
-};
+using namespace BotMovement;
+enum { DebugMarkerType = 0x5a, RouteSegment = 3, RoutePoint = 4, LadderSegment = 5 };
 
 static inline void CopyPoint(float* out, const float* p) {
     out[0] = p[0];
@@ -112,7 +111,7 @@ void CIdealWorld::DebugDrawBotNavigationMarkers() {
             int segments = (int)(PathLength(delta) / 48);
             if (segments > 20) segments = 20;
             bool ladder = false;
-            if (t->node->poiType == LadderPoi || t[1].node->poiType == LadderPoi) ladder = true;
+            if (t->node->poiType == Ladder || t[1].node->poiType == Ladder) ladder = true;
             for (int j = 0; j < segments; ++j) {
                 if (ladder)
                     marker = (PathDebugMarker*)g_server.ServerAllocateIndexedObjectByType(DebugMarkerType, LadderSegment, 0);
@@ -149,16 +148,16 @@ bool CIdealWorld::HasBotReachedPathDescriptor(CWaypointTargetDescriptor* target,
     CWaypointNode* node = target->node;
     if (node && node->maxZOffset - node->minZOffset > 1) up = 20;
     float radius = 32;
-    if (owner->flags & 0x400) radius = 20;
+    if (owner->flags & PartialGround) radius = 20;
     bool grounded = false;
-    if (owner->flags & 0x200) grounded = true;
-    if (target->type <= EnvironmentTarget && !(owner->flags & 0x200) && (owner->flags & 0x100000) &&
-        node->poiType != LadderPoi && owner->currentWaypoint->poiType == LadderPoi &&
+    if (owner->flags & Grounded) grounded = true;
+    if (target->type <= CHANGE_BY_ENVPOINT && !(owner->flags & Grounded) && (owner->flags & OnLadder) &&
+        node->poiType != Ladder && owner->currentWaypoint->poiType == Ladder &&
         node->origin[2] > owner->currentWaypoint->origin[2] && owner->origin[2] < node->origin[2])
         return false;
     switch (target->type) {
-    case EnvironmentTarget:
-        if (node->poiType != LadderPoi) {
+    case CHANGE_BY_ENVPOINT:
+        if (node->poiType != Ladder) {
             GetEnvironmentPoint(node, target->subIndex, point);
             float dz = point[2] - 30 - owner->origin[2];
             if (node->hasWater) {
@@ -181,7 +180,7 @@ bool CIdealWorld::HasBotReachedPathDescriptor(CWaypointTargetDescriptor* target,
             else reached = true; // The ladder case succeeds even outside all three radii.
         }
         break;
-    case PointTarget: {
+    case CHANGE_BY_POINT: {
         CopyPoint(point, target->position);
         float dz = point[2] - owner->origin[2];
         if (grounded) down = -up;
@@ -192,8 +191,8 @@ bool CIdealWorld::HasBotReachedPathDescriptor(CWaypointTargetDescriptor* target,
         }
         break;
     }
-    case FlyingTarget:
-        if (InsideRadius(owner->origin, target->position, 40) && !(owner->flags & 0x200))
+    case CHANGE_BY_POINT_AND_FLY:
+        if (InsideRadius(owner->origin, target->position, 40) && !(owner->flags & Grounded))
             reached = true;
         break;
     default: {

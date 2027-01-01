@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "factories/server_objects.h"
 #include "server_trace.h"
 #include "console_variables.h"
@@ -15,18 +16,13 @@ extern int g_nBotNav_debug_line;
 double __cdecl fabs(double);
 double __cdecl sqrt(double);
 }
-void GetTargetDescriptorPosition(float*, CWaypointTargetDescriptor*);
 void RecordStringAndValueOccurrence(char*, int);
 void VectorToPitchYawAngles(const float*, float*);
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
 enum NavigationObstacle { NoObstacle, BlockedTrace, NearDrop, MidpointDrop, LadderBlock, JumpClearance };
 
-enum {
-    Route = 0, Environment = 1, Point = 2, Fly = 4, MoverLink = 5, MoverFrame = 6,
-    Jump = 7, GettingUp = 8, RocketJump = 9, Ladder = 7,
-    Grounded = 0x200, OnLadder = 0x100000, Airborne = 8, JumpButton = 0x800
-};
+using namespace BotMovement;
 
 static inline void Copy(float* out, const float* p) {
     out[0] = p[0]; out[1] = p[1]; out[2] = p[2];
@@ -195,10 +191,11 @@ int CIdealWorld::StepBotNavigationPath() {
                         ladderDir[2] = owner->currentWaypoint->ladderDir[2];
                     }
                     ladder = true;
-                    controlFlags |= 0x800;
+                    controlFlags |= FaceLadder;
                     if (owner->currentWaypoint->poiType != Ladder && target[2] < owner->origin[2])
-                        controlFlags |= 0x400;
-                } else if (CURRENT.type != Jump && CURRENT.type != RocketJump && CURRENT.type != GettingUp) {
+                        controlFlags |= Descending;
+                } else if (CURRENT.type != CHANGE_BY_POINT_AND_JUMP &&
+                           CURRENT.type != CHANGE_BY_POINT_AND_ROCKETJUMP && CURRENT.type != CHANGE_BY_GETTING_UP) {
                     Vector3 dir, start, end;
                     dir[0] = target[0] - origin[0]; dir[1] = target[1] - origin[1]; dir[2] = target[2] - origin[2];
                     dir[2] = 0;
@@ -209,14 +206,14 @@ int CIdealWorld::StepBotNavigationPath() {
                     end[2] -= 86;
                     PROBE(0x115f, start, end);
                     if (!tr.startSolid && tr.fraction == 1) {
-                        if (CURRENT.type != Fly) {
+                        if (CURRENT.type != CHANGE_BY_POINT_AND_FLY) {
                             CWaypointNode* node = CURRENT.node;
                             if (!node) goto stuck;
                             if (CURRENT.flags & 1) {
                                 CURRENT.position[0] = node->origin[0];
                                 CURRENT.position[1] = node->origin[1];
                                 CURRENT.position[2] = node->origin[2];
-                            } else if (CURRENT.type == Route) {
+                            } else if (CURRENT.type == CHANGE_BY_RPOINT) {
                                 float nearest = 1000000;
                                 int best = 0;
                                 for (int i = 0; i < node->envPointCount; ++i) {
@@ -280,7 +277,7 @@ int CIdealWorld::StepBotNavigationPath() {
                 GetTargetDescriptorPosition(target, &CURRENT);
             } else {
                 LINE(0x11aa);
-                if (path.GetActiveLadderOrJumpDir(ladderDir, grounded || swimming)) controlFlags |= 0x800;
+                if (path.GetActiveLadderOrJumpDir(ladderDir, grounded || swimming)) controlFlags |= FaceLadder;
             }
         } else {
             LINE(0x11b0);
@@ -340,8 +337,9 @@ stop:
                     }
                 }
                 target[2] += 18;
-                if (!path.direct && CURRENT.type != Fly && CURRENT.type != GettingUp &&
-                    (!path.cursor || PREVIOUS.type != Jump) && (!path.cursor || PREVIOUS.type != RocketJump)) {
+                if (!path.direct && CURRENT.type != CHANGE_BY_POINT_AND_FLY && CURRENT.type != CHANGE_BY_GETTING_UP &&
+                    (!path.cursor || PREVIOUS.type != CHANGE_BY_POINT_AND_JUMP) &&
+                    (!path.cursor || PREVIOUS.type != CHANGE_BY_POINT_AND_ROCKETJUMP)) {
                     PROBE(0x11f5, origin, target);
                     if (tr.startSolid) {
                         PROBE(0x11f9, owner->origin, origin);
@@ -362,22 +360,24 @@ stop:
                     if (tr.fraction != 1) {
                         if (!path.direct && CURRENT.node && CURRENT.node->groundObject) {
                             int type = CURRENT.type;
-                            if (type == Route && tr.hitObject != CURRENT.node->groundObject) {
-                            CWaypointNode* old = owner->currentWaypoint;
-                            owner->currentWaypoint = CURRENT.node;
-                            if (CheckBotStandingOnValidWaypoint()) {
+                            if (type == CHANGE_BY_RPOINT && tr.hitObject != CURRENT.node->groundObject) {
+                                CWaypointNode* old = owner->currentWaypoint;
+                                owner->currentWaypoint = CURRENT.node;
+                                if (CheckBotStandingOnValidWaypoint()) {
+                                    owner->currentWaypoint = old;
+                                    goto advance;
+                                }
                                 owner->currentWaypoint = old;
-                                goto advance;
                             }
-                            owner->currentWaypoint = old;
-                        }
                         }
                         LINE(0x1225);
                         bool ignore = false;
-                        if (!path.direct && CURRENT.type != Jump && CURRENT.type != RocketJump &&
-                            ladder && (owner->flags & Grounded)) {
+                        if (!path.direct && CURRENT.type != CHANGE_BY_POINT_AND_JUMP &&
+                            CURRENT.type != CHANGE_BY_POINT_AND_ROCKETJUMP && ladder && (owner->flags & Grounded)) {
                             Vector3 dir;
-                            dir[0] = target[0] - owner->origin[0]; dir[1] = target[1] - owner->origin[1]; dir[2] = target[2] - owner->origin[2];
+                            dir[0] = target[0] - owner->origin[0];
+                            dir[1] = target[1] - owner->origin[1];
+                            dir[2] = target[2] - owner->origin[2];
                             if (dir[2] - 23 < 0) {
                                 dir[2] = 0;
                                 FastNormalizeHorizontal(dir);
@@ -387,7 +387,8 @@ stop:
                         }
                         if (!ignore && (grounded || swimming || !ladder || !(tr.contents & 0x20000000) ||
                                         (tr.plane.normal[0] * ladderDir[0] + tr.plane.normal[1] * ladderDir[1] + tr.plane.normal[2] * ladderDir[2]) >= -0.9) &&
-                            ((!path.direct && CURRENT.type != Jump && CURRENT.type != RocketJump) ||
+                            ((!path.direct && CURRENT.type != CHANGE_BY_POINT_AND_JUMP &&
+                              CURRENT.type != CHANGE_BY_POINT_AND_ROCKETJUMP) ||
                              !Inside(origin, tr.endPosition, 20))) {
                             mode = BlockedTrace;
                             obstacle = (CEntity*)tr.hitObject;
@@ -405,7 +406,7 @@ stop:
                             dir[0] = target[0] - origin[0]; dir[1] = target[1] - origin[1]; dir[2] = target[2] - origin[2];
                             float length = Normalize(dir);
                             float distance = 32;
-                            if (owner->flags & 0x400) distance = 16;
+                            if (owner->flags & PartialGround) distance = 16;
                             Offset(start, origin, dir, distance);
                             end[0] = start[0]; end[1] = start[1]; end[2] = start[2]; end[2] -= 54;
                             PROBE(0x1263, start, end);
@@ -434,40 +435,43 @@ stop:
                         break;
                     case NearDrop:
                         switch (CURRENT.type) {
-                        case Route: goto advance;
-                        case Environment:
+                        case CHANGE_BY_RPOINT: goto advance;
+                        case CHANGE_BY_ENVPOINT:
                             if (node) {
                                 Vector3 delta;
                                 Delta(delta, node->origin, origin);
                                 if (InsideXY(node->origin, origin, fabs(delta[2] - 18)) && delta[2] > 32 &&
-                                    CURRENT.type == Environment) {
+                                    CURRENT.type == CHANGE_BY_ENVPOINT) {
                                     path.InsertTargetDescriptorAt(path.cursor, here, 0, here->origin,
-                                                                  (int)here->groundObject, Point, 0x38);
+                                                                  (int)here->groundObject, CHANGE_BY_POINT, 0x38);
                                     CURRENT.position[2] -= 30;
                                     break;
                                 }
                             }
                             // Fall through to the next-point visibility test.
-                        case Point:
+                        case CHANGE_BY_POINT:
                             if (path.cursor < path.count - 1 && NEXT.node) {
                                 Vector3 dest;
                                 LINE(0x12bb);
-                                if (NEXT.type == Environment || NEXT.type == Route) {
+                                if (NEXT.type == CHANGE_BY_ENVPOINT || NEXT.type == CHANGE_BY_RPOINT) {
                                     EnvironmentPoint(dest, NEXT.node, NEXT.subIndex);
                                     dest[2] -= 12;
                                 } else {
                                     LINE(0x12c2);
-                                    if (NEXT.type != Point) { path.stuck = -1; return 0; }
+                                    if (NEXT.type != CHANGE_BY_POINT) {
+                                        path.stuck = -1;
+                                        return 0;
+                                    }
                                     dest[0] = NEXT.position[0]; dest[1] = NEXT.position[1]; dest[2] = NEXT.position[2]; dest[2] += 18;
                                 }
                                 PROBE(0x12cb, origin, dest);
                                 if (tr.startSolid) PROBE(0x12cf, owner->origin, dest);
                                 if (tr.fraction != 1) { path.stuck = -1; return 0; }
                                 LINE(0x12d3);
-                                CURRENT.type = Route;
+                                CURRENT.type = CHANGE_BY_RPOINT;
                             } else {
                                 LINE(0x12d7);
-                                CURRENT.type = Route;
+                                CURRENT.type = CHANGE_BY_RPOINT;
                             }
                             break;
                         }
@@ -496,7 +500,7 @@ stop:
                                 if (tr.fraction == 1) {
                                 while (CURRENT.node != node && path.RemoveTargetDescriptorAt(path.cursor)) {}
                                 LINE(0x1309);
-                                CURRENT.type = Environment;
+                                CURRENT.type = CHANGE_BY_ENVPOINT;
                                 CURRENT.subIndex = i;
                                 CURRENT.flags &= ~1;
                                 while (NEXT.node == node && path.RemoveTargetDescriptorAt(path.cursor + 1)) {}
@@ -618,7 +622,7 @@ advance:
                 } else {
                     down = -64; up = 18;
                 }
-                if (owner->flags & 0x400) radius = 11;
+                if (owner->flags & PartialGround) radius = 11;
                 CWaypointNode* node = CURRENT.node;
                 switch (CURRENT.type) {
                 default: {
@@ -631,12 +635,12 @@ advance:
                     if (CheckBotStandingOnValidWaypoint()) ++path.cursor;
                     else {
                         owner->currentWaypoint = old;
-                        if (CURRENT.type == GettingUp) actionButtons |= JumpButton;
+                        if (CURRENT.type == CHANGE_BY_GETTING_UP) actionButtons |= JumpButton;
                     }
                     break;
                 }
-                case Environment:
-                case GettingUp: {
+                case CHANGE_BY_ENVPOINT:
+                case CHANGE_BY_GETTING_UP: {
                     if (path.cursor > 0 && !(owner->flags & Grounded) && (owner->flags & OnLadder) &&
                         node->poiType != Ladder && PREVIOUS.node->poiType == Ladder &&
                         node->origin[2] > PREVIOUS.node->origin[2] && owner->origin[2] < node->origin[2]) break;
@@ -647,7 +651,7 @@ advance:
                         else pos[2] = node->waterLevel;
                     }
                     pos[2] -= 30;
-                    if (path.cursor < path.count - 1 && NEXT.type == Environment &&
+                    if (path.cursor < path.count - 1 && NEXT.type == CHANGE_BY_ENVPOINT &&
                         node->origin[2] < NEXT.node->origin[2]) up = 15;
                     if (grounded) down = -up;
                     if (ladder) { down = -48; up = 48; }
@@ -670,7 +674,7 @@ advance:
                     }
                     break;
                 }
-                case Point: {
+                case CHANGE_BY_POINT: {
                     LINE(0x142e);
                     pos[0] = CURRENT.position[0]; pos[1] = CURRENT.position[1]; pos[2] = CURRENT.position[2];
                     if (grounded) down = -18;
@@ -697,7 +701,7 @@ advance:
                     }
                     break;
                 }
-                case Fly:
+                case CHANGE_BY_POINT_AND_FLY:
                     if (InsideXY(owner->origin, CURRENT.position, 40) && !(owner->flags & Grounded)) {
                         ++path.cursor;
                         Vector3 from, to, dir;
@@ -728,7 +732,7 @@ advance:
                         Scale(owner->velocity, speed);
                     }
                     break;
-                case MoverLink:
+                case CHANGE_BY_MGM_LINK:
                     if (path.cursor > 0) {
                         LINE(0x147a);
                         int link = -1;
@@ -756,7 +760,7 @@ advance:
                         } else ++path.cursor;
                     }
                     break;
-                case MoverFrame: {
+                case CHANGE_BY_MGM_FRAME: {
                     LINE(0x14a3);
                     int frame = -1;
                     CWaypointNode* destination = CURRENT.node;
@@ -783,17 +787,17 @@ advance:
                     }
                     break;
                 }
-                case RocketJump:
+                case CHANGE_BY_POINT_AND_ROCKETJUMP:
                     if (!CheckBotCanRocketJump()) { path.stuck = -1; return 0; }
                     // Fall through to normal jump positioning.
-                case Jump: {
+                case CHANGE_BY_POINT_AND_JUMP: {
                     LINE(0x14cd);
                     GetTargetDescriptorPosition(pos, &CURRENT);
                     float dz = pos[2] - owner->origin[2];
                     if (dz < 18 && dz > -64 &&
                         (InsideXY(owner->origin, pos, 32) || InsideXY(previous, pos, 32) ||
                          InsideXY(recent, pos, 32) || InsideXY(ahead, pos, 32) || InsideXY(soon, pos, 32))) {
-                        if (CURRENT.type == RocketJump) controlFlags |= 0x100000;
+                        if (CURRENT.type == CHANGE_BY_POINT_AND_ROCKETJUMP) controlFlags |= RocketJump;
                         ++path.cursor;
                         if (owner->flags & Grounded) {
                             Vector3 from, to, dir;
@@ -832,18 +836,20 @@ advance:
             }
             if (advanced && firstPass) {
                 int nextType = CURRENT.type;
-                if (nextType == Route || nextType == Point || nextType == Environment) {
+                if (nextType == CHANGE_BY_RPOINT || nextType == CHANGE_BY_POINT || nextType == CHANGE_BY_ENVPOINT) {
                 firstPass = false;
                 goto retry;
                 }
             }
-            if (path.cursor > 0 && PREVIOUS.type == GettingUp) actionButtons |= JumpButton;
+            if (path.cursor > 0 && PREVIOUS.type == CHANGE_BY_GETTING_UP) actionButtons |= JumpButton;
         } else {
             CWaypointNode* node = CURRENT.node;
             if (node->triggerCount && path.cursor < path.count - 1 && node->triggers[0] &&
                 node->triggers[0]->entityType == 0x46 && Inside(owner->origin, node->origin, 250)) {
                 Vector3 delta;
-                delta[0] = owner->velocity[0] - ((CSJumpPadTriggerObject*)node->triggers[0])->jumpVelocity[0]; delta[1] = owner->velocity[1] - ((CSJumpPadTriggerObject*)node->triggers[0])->jumpVelocity[1]; delta[2] = owner->velocity[2] - ((CSJumpPadTriggerObject*)node->triggers[0])->jumpVelocity[2];
+                delta[0] = owner->velocity[0] - ((CSJumpPadTriggerObject*)node->triggers[0])->jumpVelocity[0];
+                delta[1] = owner->velocity[1] - ((CSJumpPadTriggerObject*)node->triggers[0])->jumpVelocity[1];
+                delta[2] = owner->velocity[2] - ((CSJumpPadTriggerObject*)node->triggers[0])->jumpVelocity[2];
                 float distance = Length(delta);
                 float limit = g_cvar_pl_maxspeed.numericValue * 0.3 + g_cvar_sv_gravity.numericValue * 0.1;
                 if (distance < limit)

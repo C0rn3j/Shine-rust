@@ -1,14 +1,8 @@
 #include "bot_path.h"
+#include "bot_movement.h"
 #include "factories/entity.h"
 
 extern "C" __declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);
-
-enum ChangeType {
-    CHANGE_BY_RPOINT, CHANGE_BY_ENVPOINT, CHANGE_BY_POINT, CHANGE_BY_GROUNDOBJ,
-    CHANGE_BY_POINT_AND_FLY, CHANGE_BY_MGM_LINK, CHANGE_BY_MGM_FRAME,
-    CHANGE_BY_POINT_AND_JUMP, CHANGE_BY_GETTING_UP, CHANGE_BY_POINT_AND_ROCKETJUMP,
-    CHANGE_BY_REBUILD_TRACE
-};
 
 static inline void CopyPoint(float* dest, const float* src) {
     dest[0] = src[0];
