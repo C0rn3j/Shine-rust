@@ -120,6 +120,17 @@ The independent link reproduces **1,843,200/1,843,200 bytes** and
 All 5,712 configured functions match. See the [ShineEng handoff](../docs/SHINEENG-DECOMP-HANDOFF.md)
 for the inferred data extents and compiler evidence.
 
+Run the full check from `decomp/` after a source edit:
+
+```sh
+python3 scripts/check_parity.py --target ShineEng
+```
+
+This rebuilds changed units, compares all functions, verifies operands and
+links the whole DLL in memory. It stops on the first failed stage. Add `--force`
+to recompile every unit, or set `DECOMP_BUILD_DIR` for an isolated build.
+The individual commands below also show how to save a verified DLL.
+
 [`verify_shineeng.py`](scripts/verify_shineeng.py) uses the COFF reader and
 byte comparison in `verify_rendogl.py` with the [engine address map](config/shineeng_addresses.json).
 It resolves each object's local VC6 helper symbols separately, checks pooled
