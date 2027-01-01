@@ -678,6 +678,8 @@ class TryMatchTests(unittest.TestCase):
         variants = [("default", profile.render_fn(base, profile.default_genome()))]
         variants.extend((key, profile.render_fn(base, dict(profile.default_genome(), vertical="cast", compare=key)))
                         for key in ("range", "needed"))
+        products = auto_search.PROFILES["ideal_bot_aim_products"]
+        variants.append(("products", products.render_fn(base, products.default_genome())))
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
         release = try_match.load_target_bytes(target)
         with tempfile.TemporaryDirectory(prefix="test-aim-limits-") as td:
@@ -686,11 +688,15 @@ class TryMatchTests(unittest.TestCase):
             self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
                               for r in results},
                              {"default": (None, 0, 14, 8985, 0x39), "range": (None, 0, 14, 9366, 0x39),
-                              "needed": (None, -8, 14, 9356, 0x39)})
+                              "needed": (None, -8, 14, 9356, 0x39), "products": (None, 0, 6, 8947, 0x39)})
             for r in results:
                 code = diff_func.parse_obj_functions(Path(r.obj_path))[0][r.symbol]
                 self.assertEqual(int.from_bytes(code[0x1a:0x1e], "little"), 0x124)
-                shift = {"default": 8, "range": 6, "needed": 0}[r.label]
+                shift = {"default": 8, "range": 6, "needed": 0, "products": 6}[r.label]
+                if r.label == "products":
+                    for start, end, delta in ((0x2c0b, 0x2c0f, 0x18), (0x2c13, 0x2c19, 0x18),
+                                              (0x2c36, 0x2c3c, 0x15), (0x2c3d, 0x2c40, 0x15)):
+                        self.assertEqual(code[start+delta:end+delta], release[start:end])
                 if r.label != "default":
                     self.assertEqual(code[0x126f+shift:0x1275+shift], release[0x126d:0x1273])
                 # Exclude absolute CVar and constant addresses and stack displacements.

@@ -1164,7 +1164,29 @@ def _render_aim_limits(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_products(src: str, g: dict[str, str]) -> str:
+    limits = PROFILES["ideal_bot_aim_limits"]
+    src = limits.render_fn(src, dict(limits.default_genome(), layout=g["layout"], vertical=g["vertical"],
+                                     compare=g["compare"]))
+    terms = [f"direction[{i}] * right[{i}]" for i in g["order"]]
+    if g["sum"] == "pair":
+        lines = ["desired[3] = " + " + ".join(terms[:2]), "desired[3] += " + terms[2]]
+    else:
+        lines = ["desired[3] = " + terms[0]] + ["desired[3] += " + term for term in terms[1:]]
+    return must_replace(src, "desired[3] = Dot(direction, right);", ";\n            ".join(lines) + ";")
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_products": TargetProfile(
+        key="ideal_bot_aim_products",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Stage the right-vector direction dot product before the velocity scores",
+        axes=(Axis("layout", ("previous", "current")), Axis("vertical", ("cast", "original", "double")),
+              Axis("compare", ("range", "needed")), Axis("sum", ("pair", "individual")),
+              Axis("order", ("210", "120", "012", "102", "021", "201"))),
+        render_fn=_render_aim_products,
+    ),
     "ideal_bot_aim_limits": TargetProfile(
         key="ideal_bot_aim_limits",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
