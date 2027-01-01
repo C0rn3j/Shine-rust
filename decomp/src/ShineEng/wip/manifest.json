@@ -68,6 +68,17 @@
       "notes": "4977/4977 B. Only the jump at +0x69e differs: +0x982 instead of +0x80e. Keep the two X updates separate during frame packing and /EHc- for the fall-damage store."
     },
     {
+      "source": "ideal_bot_ledge_drop_outer_wip.cpp",
+      "name": "CIdealWorld::FindBotLedgeDropPath",
+      "va": "0x100daad0",
+      "end_va": "0x100dbe41",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHc-"],
+      "symbol": "?FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
+      "primary": false,
+      "baseline_diffs": 2,
+      "notes": "4977/4977 B. Correct +0x69e -> +0x80e. Only +0x547 goes to +0x7fe instead of +0x972. Keep the explicit third-direction continue and both outer-case splits."
+    },
+    {
       "source": "ideal_bot_ledge_drop_shared_store_wip.cpp",
       "name": "CIdealWorld::FindBotLedgeDropPath",
       "va": "0x100daad0",
