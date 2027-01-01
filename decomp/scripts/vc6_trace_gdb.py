@@ -325,7 +325,7 @@ def local_operand(p, depth=0):
     kind = read(p + 8, 1)
     if kind == 1:
         sym = read(p + 24)
-        return ["reg" if read(sym + 4, 1) == 1 else "temp", read(sym + 28)]
+        return [{1: "reg", 2: "range"}.get(read(sym + 4, 1), "temp"), read(sym + 28)]
     if kind in (5, 6):
         return ["mem", read(p + 36), read(p + 16, 1) & 15,
                 *[local_operand(q, depth+1) if (q := read(p + off)) else None for off in (40, 44)]]
@@ -342,17 +342,89 @@ def local_operands(p):
     return result
 
 
+def register_stream(fn):
+    ptr = read(read(read(fn + 8)) + 28)
+    ids.clear()
+    while ptr:
+        if ptr in ids:
+            raise ValueError("cycle in register allocation stream")
+        ids[ptr] = len(ids)
+        ptr = read(ptr)
+
+
+def register_rows():
+    return [[i, read(t + 16, 2), read(t + 4), local_operands(read(t + 24)), local_operands(read(t + 28))]
+            for t, i in ids.items() if read(t + 9, 1) & 1]
+
+
+def register_function(fn):
+    name = read(read(fn) + 24)
+    return gdb.Value(name).cast(gdb.lookup_type("char").pointer()).string(errors="replace") if name else None
+
+
+def signed(value):
+    return value if value < 2**31 else value - 2**32
+
+
+def color_range(lr):
+    prefs = []
+    p = read(lr + 52)
+    while p:
+        prefs.append([read(read(p + 4) + 28), signed(read(p + 8))])
+        p = read(p)
+    allowed = read(lr + 32)
+    return dict(ident=read(lr + 28), weight=signed(read(lr + 60)), refs=read(lr + 36),
+                allowed=list(bit_indices(allowed)) if allowed else [], prefs=prefs)
+
+
+def color_neighbour(ident):
+    lr = read(0x1079d88c + 4*(ident & 1023))
+    while lr and read(lr + 28) != ident:
+        lr = read(lr + 44)
+    if not lr:
+        raise ValueError(f"unknown live range {ident}")
+    return color_range(lr)
+
+
+def color_hook(pc):
+    global color_pass, pending
+    if pc == 0x10765bd2:
+        fn = reg("ecx")
+        register_stream(fn)
+        color_pass = None
+        if len(ids) >= minimum:
+            color_pass = dict(function=register_function(fn), choices=[])
+    elif color_pass is None:
+        return
+    elif pc == 0x1071afe6:
+        lr, cls = reg("ecx"), reg("edx")
+        order = []
+        base = read(0x107a0a0c + 4*cls)
+        for i in range(9):
+            number = read(base + 4*i)
+            if not number:
+                break
+            order.append(number)
+        pending = dict(**color_range(lr), cls=cls, order=order,
+                       neighbours=[color_neighbour(i) for i in bit_indices(read(reg("esp")))])
+    elif pc == 0x10723551:
+        if not pending or pending["ident"] != read(reg("ebx") + 28):
+            raise ValueError("unexpected live range in global chooser")
+        costs = [read(0x1079d868 + 4*i) for i in range(9)]
+        pending.update(chosen=reg("edi"), costs=list(map(signed, costs)))
+        color_pass["choices"].append(pending)
+        pending = None
+    elif pc == 0x1071ae3e:
+        register_stream(reg("ecx"))
+        emit("colors", **color_pass, tuples=len(ids), before_rewrite=register_rows())
+        color_pass = None
+
+
 def local_hook(pc):
     global local_pass, pending
     if pc == 0x10723b79:
         fn = reg("ebp")
-        ptr = read(read(read(fn + 8)) + 28)
-        ids.clear()
-        while ptr:
-            if ptr in ids:
-                raise ValueError("cycle in local allocation stream")
-            ids[ptr] = len(ids)
-            ptr = read(ptr)
+        register_stream(fn)
         if len(ids) < minimum:
             return
         order = []
@@ -361,12 +433,9 @@ def local_hook(pc):
             if not number:
                 break
             order.append(number)
-        name = read(read(fn) + 24)
-        local_pass = dict(function=gdb.Value(name).cast(gdb.lookup_type("char").pointer()).string(errors="replace"),
+        local_pass = dict(function=register_function(fn),
                           tuples=len(ids), order=order, speed=bool(read(0x107ac0b4)), choices=[])
-        local_pass["input"] = [[i, read(t + 16, 2), read(t + 4), local_operands(read(t + 24)),
-                                local_operands(read(t + 28))]
-                               for t, i in ids.items() if read(t + 9, 1) & 1]
+        local_pass["input"] = register_rows()
         for i in range(1, 9):
             conflicts[i] = set(bit_indices(read(0x1079d6c8 + 4*i)))
         hooks[2].enabled = hooks[3].enabled = True
@@ -407,6 +476,9 @@ class Hook(gdb.Breakpoint):
 
     def stop(self):
         global ids, watcher, current, head, end, captured
+        if colors:
+            color_hook(self.pc)
+            return False
         if local:
             local_hook(self.pc)
             return False
@@ -546,6 +618,8 @@ reuse = os.environ.get("C2_REUSE") == "1"
 frame = os.environ.get("C2_FRAME") == "1"
 frame_refs = os.environ.get("C2_FRAME_REFS") == "1"
 local = os.environ.get("C2_LOCAL") == "1"
+colors = os.environ.get("C2_COLORS") == "1"
+color_pass = None
 local_pass = pending = None
 conflicts = {}
 initial_ids = {}
@@ -562,7 +636,9 @@ early_points = {0x10765b30: "before_lowering", 0x10765bd2: "before_global_color"
 global_points = {0x107659c4: "before_trees", 0x10765a0e: "before_globopt",
                  0x10765a1c: "after_globopt", 0x10765b30: "before_lowering",
                  0x10765ab5: "before_redundant", 0x10765ac3: "after_redundant"}
-if local:
+if colors:
+    points = [0x10765bd2, 0x1071afe6, 0x10723551, 0x1071ae3e]
+elif local:
     points = [0x10723b79, 0x10723b82, 0x1072eb52, 0x1072ee00]
 elif frame:
     points = [0x1074450c, 0x107445f7]

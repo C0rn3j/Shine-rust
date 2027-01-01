@@ -12,6 +12,18 @@ def jump(n, target=99):
 
 
 class RegisterTests(unittest.TestCase):
+    def test_global_costs_and_tie_order(self):
+        row = dict(ident=12, order=[2, 1, 3], allowed=[1, 2], prefs=[[1, 3]], chosen=2,
+                   neighbours=[dict(weight=8, allowed=[1], prefs=[[1, 3], [2, 7]]),
+                               dict(weight=8, allowed=[2], prefs=[]),
+                               dict(weight=0, allowed=[1], prefs=[[1, 10]])],
+                   costs=[0, 800, 800, 0, 0, 0, 0, 0, 0])
+        trace.check_colors(dict(choices=[row]))
+        with self.assertRaisesRegex(ValueError, "choice differs"):
+            trace.check_colors(dict(choices=[dict(row, chosen=1)]))
+        with self.assertRaisesRegex(ValueError, "costs differ"):
+            trace.check_colors(dict(choices=[dict(row, prefs=[])]))
+
     def test_scratch_rotation(self):
         def choice(start, end, reg, caller, busy=(), conflicts=(), preferred=0):
             return dict(ordinal=1, cursor=start, next_cursor=end, chosen=reg, caller=caller,

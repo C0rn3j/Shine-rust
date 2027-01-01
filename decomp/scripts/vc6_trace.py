@@ -191,8 +191,30 @@ def check_local(event):
         row["reason"] = reason
 
 
+def check_colors(event):
+    """Rebuild SP4's costs. Break signed cost ties by the register class's scan order."""
+    for row in event["choices"]:
+        costs = [0] * 9
+        for neighbour in row["neighbours"]:
+            if neighbour["weight"] <= 0:
+                continue
+            for reg, count in neighbour["prefs"]:
+                if reg in neighbour["allowed"]:
+                    costs[reg] += count
+            if len(neighbour["allowed"]) == 1:
+                costs[neighbour["allowed"][0]] += 100 * neighbour["weight"]
+        for reg, count in row["prefs"]:
+            costs[reg] -= count
+        costs = [(cost + 2**31) % 2**32 - 2**31 for cost in costs]
+        if costs != row["costs"]:
+            raise ValueError(f'global costs differ for {row["ident"]}: {costs} vs {row["costs"]}')
+        legal = [i for i in row["order"] if i in row["allowed"]]
+        if not legal or min(legal, key=costs.__getitem__) != row["chosen"]:
+            raise ValueError(f"global register choice differs: {row}")
+
+
 def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=False, allocation=False,
-          globopt=False, reuse=False, frame=False, frame_refs=False, local=False):
+          globopt=False, reuse=False, frame=False, frame_refs=False, local=False, colors=False):
     def win(p):
         return "Z:" + str(p.resolve()).replace("/", "\\")
 
@@ -207,7 +229,8 @@ def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=Fal
                                    C2_MODEL=str(model), C2_PHASES=str(int(phases)), C2_EARLY=str(int(early)),
                                    C2_ALLOCATION=str(int(allocation)), C2_GLOBOPT=str(int(globopt)),
                                    C2_REUSE=str(int(reuse)), C2_FRAME=str(int(frame or frame_refs)),
-                                   C2_FRAME_REFS=str(int(frame_refs)), C2_LOCAL=str(int(local))))
+                                   C2_FRAME_REFS=str(int(frame_refs)), C2_LOCAL=str(int(local)),
+                                   C2_COLORS=str(int(colors))))
     events = [json.loads(line[3:]) for line in proc.stdout.splitlines() if line.startswith("C2 ")]
     if (proc.returncode or not obj.exists() or "Python Exception" in proc.stdout
             or "Traceback" in proc.stdout or not events):
@@ -233,6 +256,7 @@ def main():
     modes.add_argument("--early", action="store_true", help="trace control flow across lowering and register allocation")
     modes.add_argument("--allocation", action="store_true", help="track inserted jumps through register allocation")
     modes.add_argument("--local", action="store_true", help="record and replay local scratch register choices")
+    modes.add_argument("--colors", action="store_true", help="trace global register costs and live range operands")
     modes.add_argument("--frame", action="store_true", help="capture packed stack objects, interference and slot membership")
     modes.add_argument("--frame-refs", action="store_true", help="also record direct frame operand order for vc6_frame.py")
     modes.add_argument("--globopt", action="store_true", help="capture branches and FP literals around global optimization")
@@ -268,7 +292,7 @@ def main():
             obj = Path(tmp) / f"traced{n}.obj"
             events = trace(src, obj, [*includes, ROOT / "include", ROOT / "src" / args.target],
                            args.min_tuples, args.watch, args.model_label, args.phases, args.early, args.allocation,
-                           args.globopt, args.reuse, args.frame, args.frame_refs, args.local)
+                           args.globopt, args.reuse, args.frame, args.frame_refs, args.local, args.colors)
             def body(path):
                 return tm.diff_func.parse_obj_functions(Path(path))[0][result.symbol]
             if body(obj) != body(result.obj_path):
@@ -278,7 +302,11 @@ def main():
                 for e in events:
                     check_local(e)
             log.write_text("".join(json.dumps(e) + "\n" for e in events))
-            if args.local:
+            if args.colors:
+                for e in events:
+                    check_colors(e)
+                summary = f'{sum(len(e["choices"]) for e in events)} global register choices verified'
+            elif args.local:
                 choices = [c for e in events for c in e["choices"]]
                 pressure = sum(c["reason"] == "pressure" for c in choices)
                 summary = f"{len(choices)-pressure} local register choices verified, {pressure} pressure cases"
