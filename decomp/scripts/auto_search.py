@@ -973,8 +973,22 @@ def _render_aim_rocket(src: str, g: dict[str, str]) -> str:
         src = profile.render_fn(src, profile.default_genome())
     else:
         profile = PROFILES["ideal_bot_aim_neighbors"]
-        options = dict(profile.default_genome(), offset=g["layout"], velocity="both")
+        staged = g["layout"] == "staged"
+        options = dict(profile.default_genome(), offset="previous" if staged else g["layout"], velocity="both")
         src = profile.render_fn(src, options)
+        if staged:
+            src = must_replace(src, "int index = desc.subIndex;", "unsigned char index = desc.subIndex;")
+            src = must_replace(src, """offset[0] = owner->velocity[0];
+                                offset[1] = owner->velocity[1];
+                                bool speeding = false;
+                                if (TooFastFlat(offset, maximum)) speeding = true;""", """{
+                                    float x = owner->velocity[0], y = owner->velocity[1];
+                                    offset[0] = x;
+                                    offset[1] = y;
+                                }
+                                offset[2] = 0;
+                                bool speeding = false;
+                                if (TooFast(offset, maximum)) speeding = true;""")
     if g["vertical"] == "double":
         src = must_replace(src, "float vertical =", "double vertical =")
     if g["impact"] == "double":
@@ -1003,7 +1017,7 @@ PROFILES: dict[str, TargetProfile] = {
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
         pch_stop="console_variables.h",
         description="Rocket jump x87 tuning loads and vertical speed precision",
-        axes=(Axis("layout", ("current", "previous", "before", "following", "descriptor")),
+        axes=(Axis("layout", ("current", "previous", "before", "following", "descriptor", "staged")),
               *(Axis(key, ("double", "original")) for key in ("vertical", "impact", "limit", "flight"))),
         render_fn=_render_aim_rocket,
     ),

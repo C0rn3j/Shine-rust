@@ -636,13 +636,15 @@ class TryMatchTests(unittest.TestCase):
         best = profile.default_genome()
         prefix = dict(best, layout="descriptor", vertical="original")
         variants = [(label, profile.render_fn(base, g)) for label, g in [("best", best), ("prefix", prefix)]]
+        variants.append(("staged", profile.render_fn(base, dict(best, layout="staged"))))
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
         with tempfile.TemporaryDirectory(prefix="test-aim-rocket-") as td:
             results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
                                               compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
             self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
                               for r in results},
-                             {"best": (None, 28, 60, 11510, 0x33), "prefix": (None, 44, 101, 11336, 0xb1)})
+                             {"best": (None, 28, 60, 11510, 0x33), "prefix": (None, 44, 101, 11336, 0xb1),
+                              "staged": (None, 0, 67, 11178, 0x39)})
             for r in results:
                 # Masked comparisons alone cannot detect swapped CVar operands.
                 symbols = subprocess.check_output(["objdump", "-r", r.obj_path], text=True)
