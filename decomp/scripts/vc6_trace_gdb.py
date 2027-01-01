@@ -296,7 +296,9 @@ class Hook(gdb.Breakpoint):
                 ids = {}
                 return False
             current = None
-            emit("function", tuples=len(ids))
+            # SP4 sets these after the jump sweeps for each function.
+            emit("function", tuples=len(ids), esp_params=read(0x107ac384),
+                 esp_locals=read(0x107ac388))
             if reuse:
                 emit("sweep")
                 return False

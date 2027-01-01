@@ -47,6 +47,17 @@ From `../../MSVC6-decomp/c2/driver/compile_functions.c:260-330`:
 
 Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`.
 
+**SP4 translation-unit order:** At the late jump sweep, `tuple_encoded_length`
+uses the encoder's current ESP adjustment flags for parameters and locals
+(`0x107ac384`, `0x107ac388`). C2 sets them for the current function **after**
+the sweep (`0x10765d80`, `0x10765f69`). A preceding function that omits its
+frame pointer can therefore leave both flags set during size estimation.
+In a traced `/O2 /G5 /GX /EHc-` comparison, the same stack moves cost 3 bytes
+each in isolation and 4 after that predecessor (ESP addressing adds a SIB).
+The 20-byte cross-jump scan stopped after seven versus five moves, changing
+which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
+--phases` before assuming an isolated function has the original size estimates.
+
 ---
 
 ## CFG Layout, Cross-Jumping, Tail Sinking & Epilogue Cloning
