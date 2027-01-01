@@ -209,7 +209,6 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
                 GetEnvironmentPoint(ledge, slot, point);
                 float alignment, length;
                 int side = flags & 0xc0;
-                // Sharing this comparison across +X and -Y lets VC6 merge their far paths.
                 if (!side) { TRY_DROP_D(1, 0, -0.1, goto comparePoint); }
 #ifdef LEDGE_SHARE_POINT_STORE
                 // Only the store is shared. Each direction tests its own threshold.
@@ -221,14 +220,20 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
                 else if (side == 0x80) {
                     TRY_DROP_D(0, 1, -0.1, if (alignment > best) { goto savePoint; });
                 }
-#else
-                else if (side == 0x40) { TRY_DROP_D(-1, 0, 0.2, KEEP_BETTER_POINT()); }
-                else if (side == 0x80) { TRY_DROP_D(0, 1, -0.1, KEEP_BETTER_POINT()); }
-#endif
                 else if (side == 0xc0) { TRY_DROP_D(0, -1, -0.1, goto comparePoint); }
                 continue;
 comparePoint:
                 KEEP_BETTER_POINT();
+#else
+                else if (side == 0x40) { TRY_DROP_D(-1, 0, 0.2, goto comparePoint); }
+                else if (side == 0x80) { TRY_DROP_D(0, 1, -0.1, KEEP_BETTER_POINT()); }
+                else if (side == 0xc0) { TRY_DROP_D(0, -1, -0.1, KEEP_BETTER_POINT()); }
+                continue;
+comparePoint:
+                // Keep both X updates until VC6 packs the frame; it merges them later.
+                if (!side) { KEEP_BETTER_POINT(); continue; }
+                else { KEEP_BETTER_POINT(); continue; }
+#endif
             }
             if (best < 0 && haveNear) {
                 CopyPoint(chosen, nearPoint);
