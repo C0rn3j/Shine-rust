@@ -125,6 +125,32 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
    hacks), and remove a profile from `PROFILES` when its WIP entry is matched
    and removed from `manifest.json`.
 
+   For a bounded VC6 SP4 `/O2 /G5 /GX /EHc-` cross-jump experiment, use
+   [`scripts/vc6_experiment.py`](scripts/vc6_experiment.py) with GDB and wibo:
+
+   ```sh
+   python3 scripts/vc6_experiment.py run src/ShineEng/wip/ideal_bot_ledge_drop_wip.cpp \
+     --ledge --va 0x100daad0 --branch 0x69e --min-tuples 1000 --label 905 --out build/ledge-test
+   python3 scripts/vc6_experiment.py compare build/ledge-test/0.jsonl build/ledge-test/1.jsonl --limit 3
+   ```
+
+   `run` accepts source paths or `auto_search.py` templates (omit `--ledge`
+   for generic templates). Case 0 uses the first file's default choices. Use
+   a new output directory. `--max-cases` bounds expansion (default 256).
+   The runner deduplicates source text, retries failed batches individually,
+   groups identical bodies by code bytes and relocation targets, and traces
+   the baseline plus `--top` distinct alternatives (default 3). Fewer masked
+   differences take priority; `--branch` favors the original local jump at
+   that fixed offset among remaining candidates. `ranking.json` records errors,
+   duplicates, ranks, outcomes and full decision changes. Improved sources are
+   saved even outside the shortlist. Verify masked matches independently.
+
+   `compare` accepts ordinary `vc6_trace.py` merge logs too. It compares
+   function ordinal, label, candidate tuple and occurrence; changes in tuple
+   numbering can appear as additions/removals. `--label` filters the report,
+   `--limit` caps printed changes per alternative. Use [the SP4 tracing notes](MSVC6-BEHAVIOR.md)
+   for tuple replay and watchpoints.
+
    For functions dominated by stack-slot or register-allocation cascades, use
    structural scoring/diffing and the `/FAcs` stack-slot comparator:
 
