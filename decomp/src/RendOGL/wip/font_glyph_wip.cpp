@@ -25,10 +25,9 @@ int OGLFontGlyphRenderer::DrawScaledFontGlyph(int ch, int x, int y, uint color, 
     OGLStartupFont::Metric* m = &font->metrics[idx];
     Rect20 src, dst;
     dst.y = y;
-    dst.x = x;
-    src.w = m->width;
+    dst.w = src.w = m->width;
     src.h = m->height;
-    dst.w = src.w;
+    dst.x = x;
     dst.h = src.h;
     if (sx != 1.0f) {
         dst.w = (int)(src.w * sx);
@@ -37,9 +36,11 @@ int OGLFontGlyphRenderer::DrawScaledFontGlyph(int ch, int x, int y, uint color, 
         dst.h = (int)(src.h * sy);
     }
     src.y = m->y;
-    src.x = m->x;
-    g_pRenderer->QueuePartialEffectQuad(font->material, (OGLRectXYWH*)&dst, (OGLRectXYWH*)&src,
-                                               (float*)color, font->texel_scale_x, font->texel_scale_y);
+    int u = m->x;
+    OGLEffector* material = font->material;
+    src.x = u;
+    g_pRenderer->QueuePartialEffectQuad(material, (OGLRectXYWH*)&dst, (OGLRectXYWH*)&src,
+                                        (float*)color, font->texel_scale_x, font->texel_scale_y);
     if (sx != 1.0f) {
         return (int)(m->width * sx);
     }

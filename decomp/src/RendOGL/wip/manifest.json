@@ -34,8 +34,8 @@
       ],
       "symbol": "?DrawScaledFontGlyph@OGLFontGlyphRenderer@@QAEHHHHIMM@Z",
       "primary": true,
-      "baseline_diffs": 61,
-      "notes": "264/264B (76.9%); Rect20 (sizeof==20) matches sub esp,0x28 and every stack slot offset; remaining diffs are assignment/register scheduling tweaks; tried 192 Rect20 orderings and msvc6.0/6.4/6.5 + /Ob1|/Ob2|/GB"
+      "baseline_diffs": 46,
+      "notes": "264/264B (82.6%); Rect20 matches the 0x28 frame. Chaining the width assignments and staging the source coordinate and material recover more of the setup. Register allocation and virtual-call scheduling still differ."
     },
     {
       "source": "inv_cmap_wip.cpp",
@@ -164,7 +164,7 @@
       "source": "window_mode_wip.cpp",
       "name": "OGLRenderer::SetWindowsDisplayModeAndCreateWindow",
       "va": "0x2007a720",
-      "end_va": "0x2007adcd",
+      "end_va": "0x2007ae08",
       "flags": [
         "/nologo",
         "/c",
@@ -174,8 +174,8 @@
       ],
       "symbol": "?SetWindowsDisplayModeAndCreateWindow@OGLWindowModeRenderer@@QAEHHII@Z",
       "primary": true,
-      "baseline_diffs": 1271,
-      "notes": "1222/1709B (-487B, 25.6%); Q2 VID_CreateWindow / Q3 GLW_SetMode + PrintCDSError (CRender3DOpenGL::mfCreateWindow); LogCDSError helper needs inlining/duplication in both switch blocks; includes dual OGL_CATCH handlers."
+      "baseline_diffs": 532,
+      "notes": "1768/1768B (69.9%, 97.8% structural); includes alignment and two seven-entry jump tables at 0x2007add0 and 0x2007adec. Inline LogCDSError, 148-byte DEVMODEA and fullscreen retry loop recover the layout. First structural difference +0x1cf; ChangeDisplaySettingsA still called via memory instead of EBX."
     },
     {
       "source": "q3_renderer_wip.cpp",

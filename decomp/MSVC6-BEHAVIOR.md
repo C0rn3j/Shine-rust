@@ -131,6 +131,13 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Inlining a switch at two call sites** (SP4 `/O2 /G5 /GX`,
+  `src/RendOGL/wip/window_mode_wip.cpp`, `0x2007a720`). Marking the
+  local `LogCDSError` helper `inline` produces two dispatches with separate
+  seven-entry jump tables after the handlers. Explicit duplication and
+  `__forceinline` gave the same score. Include the alignment and both
+  tables when comparing the COFF contribution.
+
 - **Grouping three products on x87** (SP4 `/O2 /G5`,
   `src/RendOGL/math_util.cpp`, `InvertMatrix4x4` at `0x20002230`).
   For the last two affine translation components, `A + (B + C)` makes
