@@ -200,10 +200,10 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
             }
             bool haveNear = false;
             best = -2;
-            for (i = 0; i < ledge->envPointCount; ++i) {
-                unsigned char flags = ledge->envFlags[i];
+            for (int slot = 0; slot < ledge->envPointCount; ++slot) {
+                unsigned char flags = ledge->envFlags[slot];
                 if ((flags & 3) != 3) continue;
-                GetEnvironmentPoint(ledge, i, point);
+                GetEnvironmentPoint(ledge, slot, point);
                 float alignment, length;
                 int side = flags & 0xc0;
                 if (!side) { TRY_DROP_D(1, 0, -0.1); }
@@ -378,4 +378,4 @@ retryLanding:
         return true;
     } SHINE_UNGUARD
 }
-#undef TRY_DROP
+#undef TRY_DROP_D

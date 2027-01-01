@@ -63,7 +63,7 @@
       ],
       "symbol": "?FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
       "primary": true,
-      "baseline_diffs": 3077,
+      "baseline_diffs": 3076,
       "notes": "Zero volatile; 5004/4977 B (+27 B), StrDiff=37 (98.38%, 3 hunks in TRY_DROP_D + 1 fst at +0e0a), first=+0x230 (0 regalloc/stack-slot diffs)."
     },
     {
