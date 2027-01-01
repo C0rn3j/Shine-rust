@@ -20,24 +20,6 @@
       "notes": "405/405B (99.0%); single esi vs edx reg-alloc hunk at +0x0f..+0x14"
     },
     {
-      "source": "patch_planes_wip.cpp",
-      "name": "FindOrAddPatchPlaneFromTriangle",
-      "va": "0x200345f0",
-      "end_va": "0x20034877",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "_FindOrAddPatchPlaneFromTriangle@12",
-      "primary": true,
-      "baseline_diffs": 8,
-      "notes": "647/647B (98.8%); 2 swapped fld/fmul pairs on v0[1]*p->normal[1] and v2[1]*p->normal[1]"
-    },
-    {
       "source": "effector_dtor_wip.cpp",
       "name": "DestructEffector",
       "va": "0x20036090",
@@ -694,24 +676,6 @@
       "primary": true,
       "baseline_diffs": 569,
       "notes": "544/752B (-208B, 24.3%); OGLPolyBlendElem (case 5) and OGLAnimPolyBlendElem (case 6) need inline constructors (+0x18/+0x1c=8.0f, +0x20=1, +0x24=g_aEffector_orient_bases)."
-    },
-    {
-      "source": "terrain_trace_wip.cpp",
-      "name": "OGLTerrainSector::TraceTerrainSectorPlanesCached",
-      "va": "0x20027920",
-      "end_va": "0x20027bd6",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "?TraceTerrainSectorPlanesCached@OGLTerrainSector@@QAEHPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@@Z",
-      "primary": true,
-      "baseline_diffs": 2,
-      "notes": "694/694B (+0B, 99.7%); exact sub esp,0x401c and reusing outer p pointer cleared hunks at +0x212/+0x233; single 2-byte fld/fmul operand swap left at +0x6b (p->normal[2] * start[2] in loop 1 d1); tried a*b vs b*a, parens, Dot3 inline helper, split temporaries."
     },
     {
       "source": "font_load_wip.cpp",

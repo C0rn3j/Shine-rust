@@ -1,5 +1,6 @@
 {
   "symbols": {
+    "??_C@_0BB@EHIA@MAX_PATCH_PLANES?$AA@": "0x200a09bc",
     "??_C@_06IDPA@delete?$AA@": "0x2008f21c",
     "__real@8@3ffe8000000000000000": "0x2008f228",
     "__real@8@3fff8000000000000000": "0x2008f230",
@@ -1475,6 +1476,7 @@
     "??_C@_0DL@IDGP@Missing?5Reg?5parameter?5for?5Params@": "0x200acc4c",
     "??_C@_02JBML@?$CFc?$AA@": "0x200ace00",
     "??_C@_0BA@EEBM@program?5error?3?6?$AA@": "0x200ace04",
+    "??_C@_0BC@LGDB@Not?5enough?5memory?$AA@": "0x200ace38",
     "??_C@_07LPPG@?5?5?5?5?$CFs?6?$AA@": "0x200ad57c",
     "??_C@_0DM@OIHC@Found?5token?5?8?$CFs?8?5which?5was?5not?5o@": "0x200ad584",
     "??_C@_02PHBM@on?$AA@": "0x200ad5c0",
@@ -1573,6 +1575,8 @@
     "??_C@_0BJ@EPIC@Unknown?5DDS?5image?5format?$AA@": "0x200ae5ac",
     "??_C@_0BI@PGNH@Unknown?5DDS?5file?5header?$AA@": "0x200ae5c8",
     "??_C@_0P@FCPP@Not?5a?5DDS?5file?$AA@": "0x200ae5e0",
+    "??_C@_04NIMO@0?499?$AA@": "0x200ae6ac",
+    "??_C@_0P@NFKI@Not?5a?5PNG?5file?$AA@": "0x200ae6b4",
     "??_C@_0L@BGJF@Read?5Error?$AA@": "0x200ae6c4",
     "??_C@_0P@CAII@not?5a?5PCX?5file?$AA@": "0x200ae564",
     "__real@8@3ffda2f9836e4e441800": "0x2008fc50",

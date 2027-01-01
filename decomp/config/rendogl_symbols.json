@@ -12678,6 +12678,45 @@
           "end_va": "0x20030538"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/terrain_trace.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "OGLTerrainSector::TraceTerrainSectorPlanesCached",
+          "symbol": "?TraceTerrainSectorPlanesCached@OGLTerrainSector@@QAEHPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@@Z",
+          "va": "0x20027920",
+          "end_va": "0x20027bd6"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/png.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        {
+          "name": "OGLPngImage::ConstructPngImageFromMemory",
+          "symbol": "??0OGLPngImage@@QAE@PAEH@Z",
+          "va": "0x2008a8d0",
+          "end_va": "0x2008abe6"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/patch_planes.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "FindOrAddPatchPlaneFromTriangle",
+          "symbol": "_FindOrAddPatchPlaneFromTriangle@12",
+          "va": "0x200345f0",
+          "end_va": "0x20034877"
+        }
+      ]
     }
   ]
 }

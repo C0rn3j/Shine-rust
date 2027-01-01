@@ -13,11 +13,11 @@ int OGLTerrainSector::TraceTerrainSectorPlanesCached(
     int pcount = mesh->planes.count;
 
     for (int i = 0; i < pcount; ++i, ++p) {
-        float offset = p->normal[1] * tw->offsets[p->sign_mask][1]
-                     + p->normal[0] * tw->offsets[p->sign_mask][0]
-                     + p->normal[2] * tw->offsets[p->sign_mask][2];
-        float d1 = p->normal[1] * start[1] + (p->normal[0] * start[0] + p->normal[2] * start[2]) - p->distance + offset;
-        float d2 = end[1] * p->normal[1] + end[0] * p->normal[0] + end[2] * p->normal[2] - p->distance + offset;
+        float offset = p->normal[2] * tw->offsets[p->sign_mask][2]
+                     + (p->normal[0] * tw->offsets[p->sign_mask][0]
+                      + p->normal[1] * tw->offsets[p->sign_mask][1]);
+        float d1 = start[0] * p->normal[0] + start[1] * p->normal[1] + start[2] * p->normal[2] - p->distance + offset;
+        float d2 = end[0] * p->normal[0] + end[1] * p->normal[1] + end[2] * p->normal[2] - p->distance + offset;
         if (d1 <= 0.0f) {
             sides[i] = 0;
         } else {

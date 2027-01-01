@@ -281,6 +281,20 @@ class VerifyTests(unittest.TestCase):
             verify_startup(["a"], slots, image)
 
     @patch.dict(HANDLERS, {0x1000: (0x1012, 0x101A)})
+    def test_setjmp_funcinfo_must_match_handler_section(self):
+        self.symbols.update({5: ("$Lhandler", 3, 0), 6: ("$Tinfo", 4, 0)})
+        self.relocs[1:] = [(5, 6, 6), (9, 5, 6)]
+        self.sections[3] = (bytes(8), [(0, 6, 6)])
+        self.sections[4] = (b"info", [])
+        self.image = self.image[:5] + struct.pack("<II", 0x101A, 0x1013) + self.image[13:]
+        self.image += struct.pack("<II", 0x101A, 0) + b"info"
+        self.assertEqual(self.compare(), (14, 3))
+        self.symbols[7] = ("$Tother", 5, 0)
+        self.relocs[1] = (5, 7, 6)
+        with self.assertRaisesRegex(ValueError, "unresolved"):
+            self.compare()
+
+    @patch.dict(HANDLERS, {0x1000: (0x1012, 0x101A)})
     def test_handler_offset_and_unwind_targets(self):
         self.symbols.update({
             5: ("$Lhandler", 3, 4),

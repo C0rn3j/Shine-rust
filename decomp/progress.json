@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "b399080044c2bc935c0be140afe417e1fae536f1",
+  "revision": "1769c00600f8c4da6f7c2e44db31d5acd177f0bd",
   "targets": [
     {
       "name": "RendOGL",
@@ -22135,6 +22135,83 @@
               "raw_matched_bytes": 289,
               "masked_matched_bytes": 440,
               "reloc_bytes": 156,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_trace.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTerrainSector::TraceTerrainSectorPlanesCached",
+              "va": "0x20027920",
+              "end_va": "0x20027bd6",
+              "orig_bytes": 694,
+              "comp_bytes": 694,
+              "raw_matched_bytes": 671,
+              "masked_matched_bytes": 694,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/png.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLPngImage::ConstructPngImageFromMemory",
+              "va": "0x2008a8d0",
+              "end_va": "0x2008abe6",
+              "orig_bytes": 790,
+              "comp_bytes": 790,
+              "raw_matched_bytes": 674,
+              "masked_matched_bytes": 790,
+              "reloc_bytes": 184,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/patch_planes.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "FindOrAddPatchPlaneFromTriangle",
+              "va": "0x200345f0",
+              "end_va": "0x20034877",
+              "orig_bytes": 647,
+              "comp_bytes": 647,
+              "raw_matched_bytes": 551,
+              "masked_matched_bytes": 647,
+              "reloc_bytes": 96,
               "exact": true,
               "status": "match"
             }

@@ -128,6 +128,7 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 - **x87** (`c2/x87/x87_fold_fxch_into_load_order.c`, `x87_block_fxch_scheduling.c`, `x87_arith_peephole.c`):
   - Inline `Min`/`Max` float comparison emits `fld 1.0f; fcomp st(1); fnstsw ax; test ah, 1; je` (verified in `mfOpen` `0x2007b0d0` Unreal 224v `ScaleByteBrighten` table initialization).
   - Double-precision vs float-precision literals and operand evaluation order directly control x87 stack order and spills.
+  - **Projection temporaries** (SP4 `/O2 /G5 /GX /Ob2`): binding a dot product to `const float&` can change the `fld`/`fmul` operand order both for that expression and for a later projection in the loop. Compare an inline expression, a named `const float`, and a `const float&` separately. The reference reproduces both projections in `src/RendOGL/patch_planes.cpp` (`0x200345f0`).
 
 ---
 
@@ -154,6 +155,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Exception Handling & CRT Initializers
 
+- **`_setjmp` in a constructor** (SP4 `/O2 /G5 /GX`): VC6 recognizes `extern "C" int __cdecl _setjmp(int*)` and emits `__setjmp3` with the buffer, `3`, `___CxxLongjmpUnwind@4`, the current EH state and the function's `FuncInfo`. Both call sites in `src/RendOGL/png.cpp` (`0x2008a8d0`) reference the same `$T` record as the EH thunk. The function body thus has direct relocations to the EH data as well as to the handler.
+- **Testing a pointer return** with the same flags in `png.cpp`: testing the result of the second `png_create_info_struct` call directly emits `test eax,eax`. Assigning it to a named pointer and testing that pointer emits `cmp eax,edi` with EDI already zero, even though the pointer has no later use.
 - **Dual catch handlers** (`OGL_CATCH` in `include/ogl_runtime.h`, `src/ShineEng/guard.h`): VC6 emits two catch handlers (throw `char*` by value, then catch-all logging frame name and bare rethrow), a `.text$x` thunk jumping to `___CxxFrameHandler`, and a `FuncInfo` table (`magic = 0x19930520`).
 - **`/GX` vs `/GX /EHc-` vs `/EHsc-`**: alters EH state transitions and register/stack spills substantially.
   - Example: `/EHsc-` separates a TIFF raster spill from the saved `this` pointer in `image_formats.cpp`.

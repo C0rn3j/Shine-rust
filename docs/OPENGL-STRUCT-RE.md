@@ -1232,6 +1232,13 @@ uncompressed path copies four bytes per pixel even for the RGB24 case.
 `ReadTargaPixel` (`0x20088e70`) resets alpha to 255 before testing for a
 repeated RLE pixel. The PNG callback (`0x2008ac20`) advances its input
 pointer and subtracts the number of bytes read from the count at `+0x30`.
+`ConstructPngImageFromMemory` (`0x2008a8d0`) requests libpng version `0.99`,
+expands palette and transparency data, applies display gamma 2.2 when
+`gAMA` is present and requests a zero filler byte for input without an
+alpha channel. The constructor checks a second info allocation but never
+passes it to `png_read_end` or `png_destroy_read_struct`. A row size other
+than `4 * width` goes to status 2 without freeing the row pointer array.
+The second `setjmp` error path does free that array.
 These are static findings; no image files were decoded for this comparison.
 
 The separate compressed texture path (`0x20059a10`) synthesizes a DDS

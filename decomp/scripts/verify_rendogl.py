@@ -539,6 +539,7 @@ HANDLERS = {
     0x20089380: (0x2008D5C0, 0x2009A818),
     0x20089A40: (0x2008D5E0, 0x2009A840),
     0x20089B10: (0x2008D600, 0x2009A868),
+    0x2008A8D0: (0x2008D640, 0x2009A8B8),
 }
 
 
@@ -658,6 +659,27 @@ def addresses(config):
         "__imp__TIFFReadRGBAImage": 0x2008F204,
         "__TIFFfree": 0x2008B9E6,
         "_TIFFClose": 0x2008B9E0,
+        "__setjmp3": 0x2008B990,
+        "___CxxLongjmpUnwind@4": 0x2008B996,
+        "_png_read_end": 0x2008BA10,
+        "_png_read_image": 0x2008BA16,
+        "_png_destroy_read_struct": 0x2008BA1C,
+        "_png_get_rowbytes": 0x2008BA22,
+        "_png_read_update_info": 0x2008BA28,
+        "_png_set_packing": 0x2008BA2E,
+        "_png_set_filler": 0x2008BA34,
+        "_png_set_gamma": 0x2008BA3A,
+        "_png_get_gAMA": 0x2008BA40,
+        "_png_set_gray_to_rgb": 0x2008BA46,
+        "_png_get_valid": 0x2008BA4C,
+        "_png_set_expand": 0x2008BA52,
+        "_png_set_strip_16": 0x2008BA58,
+        "_png_get_IHDR": 0x2008BA5E,
+        "_png_read_info": 0x2008BA64,
+        "_png_set_read_fn": 0x2008BA6A,
+        "_png_create_info_struct": 0x2008BA70,
+        "_png_create_read_struct": 0x2008BA76,
+        "_png_check_sig": 0x2008BA7C,
         "_png_error": 0x2008BA82,
         "_ijlInit@4": 0x2008BA0A,
         "_ijlRead@8": 0x2008BA04,
@@ -1270,7 +1292,7 @@ def verify_handler(obj, known, image, base, va, section, thunk, sites=None):
             raise ValueError(f"{va:#x}: EH mismatch at {start:#x}")
         if sites is not None:
             check_section_sites(sites, start, len(data), records, symbols)
-    return thunk_va
+    return locations
 
 
 def verify(fn, obj, known, image, base, sites=None):
@@ -1286,6 +1308,15 @@ def verify(fn, obj, known, image, base, sites=None):
     if len(code) < len(expected) or code[len(expected):].strip(b"\x90"):
         raise ValueError(f"{name}: unexpected size, {len(code)} including alignment vs {len(expected)}")
     linked = bytearray(code[:len(expected)])
+    # VC6 can pass the handler's FuncInfo directly to _setjmp3. Resolve
+    # only the COMDAT identified and checked through the function's thunk.
+    eh_locations = {}
+    if va in HANDLERS:
+        thunks = {symbols[i][1] for _, i, k in records
+                  if k == 6 and symbols[i][0].startswith("$L") and symbols[i][1] != section}
+        if len(thunks) != 1:
+            raise ValueError(f"{name}: missing or ambiguous EH thunk")
+        eh_locations = verify_handler(obj, known, image, base, va, section, thunks.pop(), sites)
     for pos, index, kind in records:
         sym, sec, value = symbols[index]
         if kind not in (6, 20) or pos < 0 or pos + 4 > len(linked):
@@ -1307,8 +1338,8 @@ def verify(fn, obj, known, image, base, sites=None):
             offset = target - base
             if not literal or offset < 0 or image[offset:offset + len(literal)] != literal:
                 raise ValueError(f"{name}+{pos:#x}: literal mismatch at {target:#x}: {literal!r}")
-        elif sym.startswith("$L") and va in HANDLERS and kind == 6:
-            target = verify_handler(obj, known, image, base, va, section, sec, sites) + value
+        elif sym.startswith(("$L", "$T")) and sec in eh_locations and kind == 6:
+            target = eh_locations[sec] + value
         elif re.fullmatch(r"_DAT_20[0-9a-fA-F]{6}", sym):
             target = int(sym[5:], 16)
         elif sym in known:

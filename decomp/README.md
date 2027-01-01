@@ -160,9 +160,9 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **1,452 / 1,545** tracked functions matched | **260,528 / 329,528** bytes in matched functions (79.1%) | **295,699 / 329,528** masked bytes (89.7%).
+**RendOGL:** **1,455 / 1,548** tracked functions matched | **262,659 / 331,659** bytes in matched functions (79.2%) | **297,830 / 331,659** masked bytes (89.8%).
 
-The independent partial link reproduces **455,782 / 868,352** file bytes and **18,253 / 29,708** HIGHLOW sites. There are 416 unassigned ranges.
+The independent partial link reproduces **458,064 / 868,352** file bytes and **18,294 / 29,708** HIGHLOW sites. There are 416 unassigned ranges.
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
@@ -281,11 +281,11 @@ Complete contiguous OpenGL/WGL call-logging unit (`0x20060a80..0x2006bf01`):
 - 4 enum-name helpers: `GetGlCapabilityName` (`0x20061cd0`, 419 B), `FormatGlListModeName` (`0x200637c0`, 80 B), `FormatGlPixelTypeName` (`0x20063a40`, 133 B), `FormatGlFenceConditionName` (`0x20066910`, 67 B).
 - `SetOpenGLCallLoggingEnabled` (`0x20067f10`, 16,369 B) — saves, hooks, and restores all 500 OpenGL/WGL dispatch pointers.
 
-### Image loading (`image.cpp`, `image_formats.cpp`, `jpeg.cpp`, `pcx.cpp`, `targa.cpp`)
+### Image loading (`image.cpp`, `image_formats.cpp`, `jpeg.cpp`, `pcx.cpp`, `png.cpp`, `targa.cpp`)
 
 The base class, format probe and derived destructors match at their original addresses. The verifier checks the nine single-slot vtables at `0x20095780` using the COFF weak aliases for the deleting destructors. The probe requires C++ linkage under `/GX` to emit the eight unwind actions. The separate array allocation and release routines at `0x20004a90` and `0x200048c0` serve both the image loaders and the quantizer.
 
-The TIFF, DDS and JPEG constructors, BMP probe, PNG read callback and four Targa helpers match. `/EHsc-` keeps the TIFF raster spill separate from the constructor's saved `this` pointer. The PCX constructor differs in the order of two register reloads; the Targa constructor still differs in its loops and register allocation. The BMP pixel decoder and the GIF and PNG constructors still need reconstruction.
+The TIFF, DDS, JPEG and PNG constructors, BMP probe, PNG read callback and four Targa helpers match. `/EHsc-` keeps the TIFF raster spill separate from the constructor's saved `this` pointer. The PNG constructor's two `_setjmp` calls reference the same exception data as its unwind handler.
 
 `dds.cpp` matches the shared reader, allocation, surface-size helpers and DXT palette builders. `dds_texture.cpp` matches the shared cursor; its texture conversion differs in one addressing byte. The mip-level and surface decoders remain external. `proc_trig.cpp` matches table acquisition and quadrant lookup, including the switch table. Interpolation still differs in the scheduling of its stack allocation.
 

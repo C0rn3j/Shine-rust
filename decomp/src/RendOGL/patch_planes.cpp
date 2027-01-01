@@ -1,15 +1,10 @@
 #include "ogl_runtime.h"
+#include "ogl_surface_elements.h"
 
-struct OGLPatchPlane {
-    float normal[3];
-    float distance;
-    uint sign_mask;
-    int normal_table_index;
-};
-typedef char CheckPatchPlaneSize[sizeof(OGLPatchPlane) == 24 ? 1 : -1];
+typedef char CheckPatchPlaneSize[sizeof(OGLTerrainCollisionPlane) == 24 ? 1 : -1];
 
 extern "C" {
-extern OGLPatchPlane g_aPatch_planes[2048];
+extern OGLTerrainCollisionPlane g_aPatch_planes[2048];
 extern int DAT_2044c778;
 int __cdecl FindBestNormalTableIndex(float*);
 double __cdecl sqrt(double);
@@ -36,16 +31,18 @@ int __stdcall FindOrAddPatchPlaneFromTriangle(float* v0, float* v1, float* v2) {
         float dist = normal[0] * v0[0] + normal[1] * v0[1] + normal[2] * v0[2];
         int i;
         for (i = 0; i < DAT_2044c778; ++i) {
-            OGLPatchPlane* p = &g_aPatch_planes[i];
+            const OGLTerrainCollisionPlane* p = &g_aPatch_planes[i];
             if (normal[2] * p->normal[2] + normal[0] * p->normal[0] + normal[1] * p->normal[1] < 0.0f)
                 continue;
-            float d = (p->normal[0] * v0[0] + p->normal[2] * v0[2]) + v0[1] * p->normal[1] - p->distance;
+            // Binding one projection by reference preserves VC6's x87 operand order for v0 and v2.
+            const float& dot0 = (p->normal[0] * v0[0] + p->normal[2] * v0[2]) + p->normal[1] * v0[1];
+            float d = dot0 - p->distance;
             if (d < -0.1 || d > 0.1)
                 continue;
             d = (p->normal[1] * v1[1] + p->normal[2] * v1[2]) + p->normal[0] * v1[0] - p->distance;
             if (d < -0.1 || d > 0.1)
                 continue;
-            d = (p->normal[2] * v2[2] + p->normal[0] * v2[0]) + v2[1] * p->normal[1] - p->distance;
+            d = (p->normal[2] * v2[2] + p->normal[0] * v2[0]) + p->normal[1] * v2[1] - p->distance;
             if (d < -0.1 || d > 0.1)
                 continue;
             return i;
