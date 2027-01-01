@@ -82,3 +82,30 @@ int BuildBrushWindings(MapBrush* brush) {
     }
     return ComputeBrushBounds(brush);
 }
+
+extern void SplitBrushByPlane(MapBrush* brush, int plane, MapBrush** front, MapBrush** back);
+
+int FilterBrushIntoTreeRecursive(MapBrush* brush, BspBuildNode* node) {
+    if (!brush)
+        return 0;
+    if (node->nPlaneIndex == -1) {
+        brush->pNext = node->pBrushes;
+        node->pBrushes = brush;
+        if (!brush->nDetail) {
+            if (brush->nSolid) {
+                node->nAreaportal = 0;
+                node->nOpaque = 1;
+            } else if ((brush->dwContents & 0x8000) && !node->nOpaque) {
+                node->nAreaportal = 1;
+            }
+        }
+        return 1;
+    }
+
+    MapBrush *front, *back;
+    SplitBrushByPlane(brush, node->nPlaneIndex, &front, &back);
+    FreeMapBrush(brush);
+    int count = FilterBrushIntoTreeRecursive(front, node->pFront);
+    count += FilterBrushIntoTreeRecursive(back, node->pBack);
+    return count;
+}

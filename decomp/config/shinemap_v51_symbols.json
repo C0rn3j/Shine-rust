@@ -66,6 +66,11 @@
           "name": "BuildBrushWindings",
           "va": "0x004014c0",
           "end_va": "0x004015b4"
+        },
+        {
+          "name": "FilterBrushIntoTreeRecursive",
+          "va": "0x00401f80",
+          "end_va": "0x0040206c"
         }
       ]
     },

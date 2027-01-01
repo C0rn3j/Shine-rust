@@ -158,7 +158,12 @@ its opposite and sides with either flag at `+0x24` or `+0x28` set.
 `AllocateBspTree` (`0042bc30` / `0042d1f0`) embeds the outside node between
 the root pointer and the bounds. The node grows from 84 to 104 bytes in
 v51, moving the tree bounds and increasing the allocation from 112 to 132
-bytes. `FloodBspAreas` (`00431780` / `004336a0`) takes the tree and starts
+bytes. In v51 `SplitNodePortals` (`00432cb0`) counts discarded tiny
+windings on both endpoints and saves the first rejected winding's first
+point. `FilterBrushIntoTreeRecursive` (`00401ef0` / `00401f80`) links all
+brush fragments into leaves. Detail fragments leave opacity and areaportal
+state alone; solid structural fragments clear the areaportal flag and set
+opacity. `FloodBspAreas` (`00431780` / `004336a0`) takes the tree and starts
 at its root. `FloodAreaNodeRecursive` (`00431640` / `00433560`) stops at
 areaportals, recording up to two distinct area numbers on the original
 brush. A third distinct area triggers a warning. Ordinary leaves must

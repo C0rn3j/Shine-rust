@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "1af5b84437600231d5a109c1ed1b1892f6cb87f8",
+  "revision": "84644da76d04f4deb7e396c9fe0c60c06373279a",
   "targets": [
     {
       "name": "RendOGL",
@@ -95845,6 +95845,18 @@
               "reloc_bytes": 28,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "FilterBrushIntoTreeRecursive",
+              "va": "0x00401ef0",
+              "end_va": "0x00401fd9",
+              "orig_bytes": 233,
+              "comp_bytes": 233,
+              "raw_matched_bytes": 206,
+              "masked_matched_bytes": 233,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -96337,6 +96349,18 @@
               "raw_matched_bytes": 222,
               "masked_matched_bytes": 244,
               "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FilterBrushIntoTreeRecursive",
+              "va": "0x00401f80",
+              "end_va": "0x0040206c",
+              "orig_bytes": 236,
+              "comp_bytes": 236,
+              "raw_matched_bytes": 209,
+              "masked_matched_bytes": 236,
+              "reloc_bytes": 32,
               "exact": true,
               "status": "match"
             }
