@@ -22650,6 +22650,84 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/RendOGL/patch_edge.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "FindPatchGridEdgePlane",
+              "va": "0x20034880",
+              "end_va": "0x20034c20",
+              "orig_bytes": 928,
+              "comp_bytes": 928,
+              "raw_matched_bytes": 745,
+              "masked_matched_bytes": 928,
+              "reloc_bytes": 184,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/curve_grid_create.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CreateCurveRenderElementFromGrid",
+              "va": "0x2004d0d0",
+              "end_va": "0x2004d329",
+              "orig_bytes": 601,
+              "comp_bytes": 601,
+              "raw_matched_bytes": 544,
+              "masked_matched_bytes": 601,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/wave_deform.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "DeformVerticesAlongNormalsWave",
+              "va": "0x200432f0",
+              "end_va": "0x200437fc",
+              "orig_bytes": 1292,
+              "comp_bytes": 1292,
+              "raw_matched_bytes": 1014,
+              "masked_matched_bytes": 1292,
+              "reloc_bytes": 288,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },

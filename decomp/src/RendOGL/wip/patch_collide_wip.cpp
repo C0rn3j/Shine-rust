@@ -37,7 +37,6 @@ extern OGLPatchCollisionFacet g_aPatch_facets[1024];
 extern float g_aVec3_zero[3];
 extern OGLPlane g_sPatchBestContactPlane;
 
-int __stdcall FindOrAddPatchPlaneFromTriangle(float* v0, float* v1, float* v2);
 int __stdcall ClipTraceIntervalAgainstPlane(float* plane, float* start, float* end,
                                             float* enterFrac, float* leaveFrac, int* getOut);
 void* __cdecl memset(void*, int, uint);
@@ -48,34 +47,33 @@ double __cdecl fabs(double);
 #pragma intrinsic(sqrt, fabs)
 }
 
-static inline void* PatchAllocZero(uint size) {
+static inline void* AllocatePatchCopy(uint size) {
     if (!size) return 0;
-    void* p = g_ppMemory_allocator->allocate(size, "malloc");
+    return g_ppMemory_allocator->allocate(size, "malloc");
+}
+static inline void* PatchAllocZero(uint size) {
+    void* p = !size ? 0 : g_ppMemory_allocator->allocate(size, "malloc");
     memset(p, 0, size);
     return p;
 }
 
-static inline OGLPatchCollisionMesh* AllocPatchMesh() {
-    OGLPatchCollisionMesh* m = (OGLPatchCollisionMesh*)g_ppMemory_allocator->allocate(sizeof(OGLPatchCollisionMesh), "malloc");
-    if (!m) return 0;
-    m->planes = 0;
-    m->facets = 0;
-    return m;
-}
+struct PatchMesh : OGLPatchCollisionMesh {
+    PatchMesh() { planes = 0; facets = 0; }
+};
 
 struct CCurvWorld {
-    void* vtable;
-    int c_active_windings;
-    int c_peak_windings;
-    int c_winding_allocs;
     int c_winding_points;
+    int c_active_windings;
+    int c_winding_allocs;
+    int c_peak_windings;
+    int patch_blocks;
     int has_mismatch;
     float mismatch_quad[12];
 
     OGLWinding* AllocWinding(int points) {
         c_winding_allocs++;
+        c_winding_points += points + 4;
         c_active_windings++;
-        c_winding_points += points;
         if (c_active_windings > c_peak_windings)
             c_peak_windings = c_active_windings;
         return (OGLWinding*)PatchAllocZero(points * 12 + 0x34);
@@ -91,6 +89,11 @@ struct CCurvWorld {
         if (w) g_ppMemory_allocator->free_allocation(w);
     }
 
+    int FindOrAddPatchPlaneFromTriangle(float*, float*, float*);
+    void BuildPatchCollisionFacets(OGLPatchGrid*, OGLPatchCollisionMesh*);
+    int FindPatchGridEdgePlane(OGLPatchGrid*, int [129][129][2], int, int, int);
+    void ComputeWindingBounds(OGLWinding*, float*, float*);
+    int ComparePatchPlanesWithFlip(float*, float*, int*);
     int ValidatePatchFacetWinding(OGLPatchCollisionFacet* facet);
     OGLWinding* CreateBaseWindingForPlane(float* normal, float dist);
     void ClipWindingAgainstPlane(OGLWinding** inout, float* normal, float dist, float epsilon);
@@ -98,7 +101,7 @@ struct CCurvWorld {
                                         int gridPlanes[129][129][2], int i, int j, int which);
     int AddPlaneToFacet(OGLPatchCollisionFacet* facet, float* plane);
     void AddPatchFacetBevelPlanes(OGLPatchCollisionFacet* facet);
-    int edge_count_pad;
+
 };
 
 // 0x20035850: BaseWindingForPlane (Q3 cm_polylib.c)
@@ -154,12 +157,12 @@ OGLWinding* CCurvWorld::CreateBaseWindingForPlane(float* normal, float dist) {
         vright[1] = vup[2] * normal[0] - vup[0] * normal[2];
         vright[2] = vup[0] * normal[1] - vup[1] * normal[0];
 
-        vup[0] *= 65535.0f;
-        vup[1] *= 65535.0f;
-        vup[2] *= 65535.0f;
-        vright[0] *= 65535.0f;
-        vright[1] *= 65535.0f;
-        vright[2] *= 65535.0f;
+        vup[0] *= 32768.0f;
+        vup[1] *= 32768.0f;
+        vup[2] *= 32768.0f;
+        vright[0] *= 32768.0f;
+        vright[1] *= 32768.0f;
+        vright[2] *= 32768.0f;
 
         OGLWinding* w = AllocWinding(4);
         w->point_count = 4;
@@ -183,7 +186,10 @@ OGLWinding* CCurvWorld::CreateBaseWindingForPlane(float* normal, float dist) {
         OGLWinding* in = *inout;
         float dists[68];
         int sides[68];
-        int counts[3] = {0, 0, 0};
+        int counts[3];
+        counts[2] = 0;
+        counts[1] = 0;
+        counts[0] = 0;
         int i;
 
         for (i = 0; i < in->point_count; i++) {
@@ -375,7 +381,8 @@ OGLWinding* CCurvWorld::CreateBaseWindingForPlane(float* normal, float dist) {
         float mins[3], maxs[3];
         float vec[3], vec2[3];
 
-        OGLPatchPlaneTable* p = &g_aPatch_planes[facet->surface_plane_index];
+        OGLPatchPlaneTable base = g_aPatch_planes[facet->surface_plane_index];
+        OGLPatchPlaneTable* p = &base;
         plane[0] = p->normal[0];
         plane[1] = p->normal[1];
         plane[2] = p->normal[2];
@@ -384,7 +391,8 @@ OGLWinding* CCurvWorld::CreateBaseWindingForPlane(float* normal, float dist) {
         for (j = 0; j < facet->border_count && w; j++) {
             if (facet->border_planes[j] == facet->surface_plane_index)
                 continue;
-            OGLPatchPlaneTable* bp = &g_aPatch_planes[facet->border_planes[j]];
+            OGLPatchPlaneTable border = g_aPatch_planes[facet->border_planes[j]];
+            OGLPatchPlaneTable* bp = &border;
             plane[0] = bp->normal[0];
             plane[1] = bp->normal[1];
             plane[2] = bp->normal[2];
@@ -487,9 +495,15 @@ OGLWinding* CCurvWorld::CreateBaseWindingForPlane(float* normal, float dist) {
                         if (facet->border_planes[order] == idx)
                             g_pEngine_import->methods->log(g_pEngine_import, 3, "bevel plane already used\n");
                     }
-                    w2 = AllocWinding(w->point_count);
+                    c_winding_allocs++;
+                    c_winding_points += w->point_count;
+                    c_active_windings++;
+                    if (c_active_windings > c_peak_windings)
+                        c_peak_windings = c_active_windings;
+                    w2 = (OGLWinding*)AllocatePatchCopy(w->point_count * 12 + 0x34);
                     memcpy(w2, w, w->point_count * 12 + 0x34);
-                    OGLPatchPlaneTable* bp = &g_aPatch_planes[idx];
+                    OGLPatchPlaneTable copy = g_aPatch_planes[idx];
+                    OGLPatchPlaneTable* bp = &copy;
                     newplane[0] = bp->normal[0];
                     newplane[1] = bp->normal[1];
                     newplane[2] = bp->normal[2];
@@ -516,70 +530,10 @@ OGLWinding* CCurvWorld::CreateBaseWindingForPlane(float* normal, float dist) {
         facet->border_count++;
     }
 
-static inline int GridPlaneIdx(OGLPatchGrid* grid, int gridPlanes[129][129][2], int i, int j, int tri) {
-    int p = gridPlanes[i][j][tri];
-    if (p != -1) return p;
-    p = gridPlanes[i][j][!tri];
-    if (p != -1) return p;
-    g_pEngine_import->methods->fatal(g_pEngine_import, "CCurvWorld::mfGridPlane unresolved");
-    return -1;
-}
-
-extern "C" {
-// 0x20034880: CM_EdgePlaneNum (Q3 cm_patch.c)
-int __stdcall FindPatchGridEdgePlane(OGLPatchGrid* grid, int gridPlanes[129][129][2], int i, int j, int k) {
-    float* p1;
-    float* p2;
-    float up[3];
-    int p;
-
-    switch (k) {
-    case 0:
-        p1 = grid->points[i][j];
-        p2 = grid->points[i + 1][j];
-        p = GridPlaneIdx(grid, gridPlanes, i, j, 0);
-        break;
-    case 1:
-        p1 = grid->points[i + 1][j];
-        p2 = grid->points[i + 1][j + 1];
-        p = GridPlaneIdx(grid, gridPlanes, i, j, 0);
-        break;
-    case 2:
-        p1 = grid->points[i][j + 1];
-        p2 = grid->points[i + 1][j + 1];
-        p = GridPlaneIdx(grid, gridPlanes, i, j, 1);
-        break;
-    case 3:
-        p1 = grid->points[i][j];
-        p2 = grid->points[i][j + 1];
-        p = GridPlaneIdx(grid, gridPlanes, i, j, 1);
-        break;
-    case 4:
-        p1 = grid->points[i + 1][j + 1];
-        p2 = grid->points[i][j];
-        p = GridPlaneIdx(grid, gridPlanes, i, j, 0);
-        break;
-    case 5:
-        p1 = grid->points[i][j];
-        p2 = grid->points[i + 1][j + 1];
-        p = GridPlaneIdx(grid, gridPlanes, i, j, 0);
-        break;
-    default:
-        g_pEngine_import->methods->fatal(g_pEngine_import, "CCurvWorld::mfEdgePlaneNum: bad type");
-        return -1;
-    }
-
-    up[0] = p1[0] + g_aPatch_planes[p].normal[0] * 4096.0f;
-    up[1] = p1[1] + g_aPatch_planes[p].normal[1] * 4096.0f;
-    up[2] = p1[2] + g_aPatch_planes[p].normal[2] * 4096.0f;
-    return FindOrAddPatchPlaneFromTriangle(p1, p2, up);
-}
-
 // 0x20033190: CM_PatchCollideFromGrid (Q3 cm_patch.c)
-void __stdcall BuildPatchCollisionFacets(OGLPatchGrid* grid, OGLPatchCollisionMesh* pf) {
+void CCurvWorld::BuildPatchCollisionFacets(OGLPatchGrid* grid, OGLPatchCollisionMesh* pf) {
     int i, j;
     int gridPlanes[129][129][2];
-    CCurvWorld cw;
 
     DAT_2044c778 = 0;
     DAT_2049c794 = 0;
@@ -588,10 +542,9 @@ void __stdcall BuildPatchCollisionFacets(OGLPatchGrid* grid, OGLPatchCollisionMe
         for (j = 0; j < grid->height - 1; j++) {
             float* p1 = grid->points[i][j];
             float* p2 = grid->points[i + 1][j];
-            float* p3 = grid->points[i + 1][j + 1];
             float* p4 = grid->points[i][j + 1];
-            gridPlanes[i][j][0] = FindOrAddPatchPlaneFromTriangle(p1, p2, p3);
-            gridPlanes[i][j][1] = FindOrAddPatchPlaneFromTriangle(p3, p4, p1);
+            gridPlanes[i][j][0] = FindOrAddPatchPlaneFromTriangle(p1, p2, grid->points[i + 1][j + 1]);
+            gridPlanes[i][j][1] = FindOrAddPatchPlaneFromTriangle(grid->points[i + 1][j + 1], p4, p1);
         }
     }
 
@@ -615,15 +568,16 @@ void __stdcall BuildPatchCollisionFacets(OGLPatchGrid* grid, OGLPatchCollisionMe
                 borders[2] = FindPatchGridEdgePlane(grid, gridPlanes, i, j, 2);
 
             borders[3] = -1;
-            if (i > 0) borders[3] = gridPlanes[i - 1][j][1];
-            else if (grid->wrap_width) borders[3] = gridPlanes[grid->width - 2][j][1];
+            if (i > 0) borders[3] = gridPlanes[i - 1][j][0];
+            else if (grid->wrap_width) borders[3] = gridPlanes[grid->width - 2][j][0];
             noAdjust[3] = (borders[3] == gridPlanes[i][j][1]);
             if (borders[3] == -1 || noAdjust[3])
                 borders[3] = FindPatchGridEdgePlane(grid, gridPlanes, i, j, 3);
 
+            // At the wrap boundary the DLL reads this cell's second triangle.
             borders[1] = -1;
-            if (i < grid->width - 2) borders[1] = gridPlanes[i + 1][j][0];
-            else if (grid->wrap_width) borders[1] = gridPlanes[0][j][0];
+            if (i < grid->width - 2) borders[1] = gridPlanes[i + 1][j][1];
+            else if (grid->wrap_width) borders[1] = gridPlanes[i][j][1];
             noAdjust[1] = (borders[1] == gridPlanes[i][j][0]);
             if (borders[1] == -1 || noAdjust[1])
                 borders[1] = FindPatchGridEdgePlane(grid, gridPlanes, i, j, 1);
@@ -645,9 +599,9 @@ void __stdcall BuildPatchCollisionFacets(OGLPatchGrid* grid, OGLPatchCollisionMe
                 facet->border_flags[2] = noAdjust[2];
                 facet->border_flags[3] = noAdjust[3];
                 facet->border_count = 4;
-                cw.SetPatchFacetBorderOrientation(facet, grid, gridPlanes, i, j, -1);
-                if (cw.ValidatePatchFacetWinding(facet)) {
-                    cw.AddPatchFacetBevelPlanes(facet);
+                SetPatchFacetBorderOrientation(facet, grid, gridPlanes, i, j, -1);
+                if (ValidatePatchFacetWinding(facet)) {
+                    AddPatchFacetBevelPlanes(facet);
                     DAT_2049c794++;
                 }
             } else {
@@ -663,9 +617,9 @@ void __stdcall BuildPatchCollisionFacets(OGLPatchGrid* grid, OGLPatchCollisionMe
                     if (facet->border_planes[2] == -1)
                         facet->border_planes[2] = FindPatchGridEdgePlane(grid, gridPlanes, i, j, 4);
                 }
-                cw.SetPatchFacetBorderOrientation(facet, grid, gridPlanes, i, j, 0);
-                if (cw.ValidatePatchFacetWinding(facet)) {
-                    cw.AddPatchFacetBevelPlanes(facet);
+                SetPatchFacetBorderOrientation(facet, grid, gridPlanes, i, j, 0);
+                if (ValidatePatchFacetWinding(facet)) {
+                    AddPatchFacetBevelPlanes(facet);
                     DAT_2049c794++;
                 }
 
@@ -685,9 +639,9 @@ void __stdcall BuildPatchCollisionFacets(OGLPatchGrid* grid, OGLPatchCollisionMe
                     if (facet->border_planes[2] == -1)
                         facet->border_planes[2] = FindPatchGridEdgePlane(grid, gridPlanes, i, j, 5);
                 }
-                cw.SetPatchFacetBorderOrientation(facet, grid, gridPlanes, i, j, 1);
-                if (cw.ValidatePatchFacetWinding(facet)) {
-                    cw.AddPatchFacetBevelPlanes(facet);
+                SetPatchFacetBorderOrientation(facet, grid, gridPlanes, i, j, 1);
+                if (ValidatePatchFacetWinding(facet)) {
+                    AddPatchFacetBevelPlanes(facet);
                     DAT_2049c794++;
                 }
             }
@@ -696,12 +650,13 @@ void __stdcall BuildPatchCollisionFacets(OGLPatchGrid* grid, OGLPatchCollisionMe
 
     pf->plane_count = DAT_2044c778;
     pf->facet_count = DAT_2049c794;
-    pf->facets = (OGLPatchCollisionFacet*)g_ppMemory_allocator->allocate(DAT_2049c794 * sizeof(OGLPatchCollisionFacet), "malloc");
+    pf->facets = new OGLPatchCollisionFacet[DAT_2049c794];
     memcpy(pf->facets, g_aPatch_facets, DAT_2049c794 * sizeof(OGLPatchCollisionFacet));
-    pf->planes = (OGLTerrainCollisionPlane*)g_ppMemory_allocator->allocate(DAT_2044c778 * sizeof(OGLTerrainCollisionPlane), "malloc");
+    pf->planes = new OGLTerrainCollisionPlane[DAT_2044c778];
     memcpy(pf->planes, g_aPatch_planes, DAT_2044c778 * sizeof(OGLTerrainCollisionPlane));
 }
 
+extern "C" {
 // 0x20034fb0: CM_TraceThroughPatchCollide (Q3 cm_patch.c cached path)
 void __stdcall TracePatchFacetsCached(PatchTraceWork* tw, float* start, float* end,
                                       PatchTrace* trace, OGLPatchCollisionMesh* pc) {
@@ -836,6 +791,9 @@ int __stdcall TestBoxAgainstPatchCollision(PatchTraceWork* tw, float* origin,
 }
 
 struct OGLPatchCollideOwner : CCurvWorld {
+    void SubdividePatchCollisionGridRows(OGLPatchGrid*);
+    void RemoveCoincidentPatchGridRows(OGLPatchGrid*);
+    void TransposePatchCollisionGrid(OGLPatchGrid*);
     OGLPatchCollisionMesh* BuildPatchCollisionMesh(int width, int height, float* points);
 };
 
@@ -843,15 +801,16 @@ struct OGLPatchCollideOwner : CCurvWorld {
 OGLPatchCollisionMesh* OGLPatchCollideOwner::BuildPatchCollisionMesh(int width, int height, float* points) {
         try {
             if (width <= 2 || height <= 2 || !points)
-                g_pEngine_import->methods->fatal(g_pEngine_import, "BuildPatchCollisionMesh: bad params");
+                g_pEngine_import->methods->fatal(g_pEngine_import, "CCurvWorld::mfCreatePatchFacets: bad parameters (%i %i)\n", width, height);
             if (!(width & 1) || !(height & 1))
-                g_pEngine_import->methods->fatal(g_pEngine_import, "BuildPatchCollisionMesh: even size");
+                g_pEngine_import->methods->fatal(g_pEngine_import, "CCurvWorld::mfCreatePatchFacets: even sizes are invalid for beziers meshes (%i %i)\n", width, height);
             if (width > 129 || height > 129)
-                g_pEngine_import->methods->fatal(g_pEngine_import, "BuildPatchCollisionMesh: too big");
+                g_pEngine_import->methods->fatal(g_pEngine_import, "CCurvWorld::mfCreatePatchFacets: source is > MAX_PGRID_SIZE\n", width, height);
 
             OGLPatchGrid grid;
             grid.width = width;
             grid.height = height;
+            grid.wrap_width = 0;
             grid.wrap_height = 0;
             for (int i = 0; i < width; i++) {
                 for (int j = 0; j < height; j++) {
@@ -867,7 +826,7 @@ OGLPatchCollisionMesh* OGLPatchCollideOwner::BuildPatchCollisionMesh(int width, 
                 int k;
                 for (k = 0; k < 3; k++) {
                     float d = grid.points[0][j][k] - grid.points[width - 1][j][k];
-                    if (d < -0.1f || d > 0.1f) break;
+                    if (d < -0.1 || d > 0.1) break;
                 }
                 if (k != 3) break;
             }
@@ -877,20 +836,21 @@ OGLPatchCollisionMesh* OGLPatchCollideOwner::BuildPatchCollisionMesh(int width, 
             RemoveCoincidentPatchGridRows(&grid);
             TransposePatchCollisionGrid(&grid);
 
-            for (j = 0; j < grid.height; j++) {
+            // The second pass retains the input dimensions and repeats the X test.
+            for (j = 0; j < height; j++) {
                 int k;
                 for (k = 0; k < 3; k++) {
-                    float d = grid.points[0][j][k] - grid.points[grid.width - 1][j][k];
-                    if (d < -0.1f || d > 0.1f) break;
+                    float d = grid.points[0][j][0] - grid.points[width - 1][j][0];
+                    if (d < -0.1 || d > 0.1) break;
                 }
                 if (k != 3) break;
             }
-            grid.wrap_width = (j == grid.height);
+            grid.wrap_width = (j == height);
 
             SubdividePatchCollisionGridRows(&grid);
             RemoveCoincidentPatchGridRows(&grid);
 
-            OGLPatchCollisionMesh* pf = AllocPatchMesh();
+            OGLPatchCollisionMesh* pf = new PatchMesh;
             pf->mins[0] = pf->mins[1] = pf->mins[2] = 99999.0f;
             pf->maxs[0] = pf->maxs[1] = pf->maxs[2] = -99999.0f;
             for (int i2 = 0; i2 < grid.width; i2++) {
@@ -902,7 +862,7 @@ OGLPatchCollisionMesh* OGLPatchCollideOwner::BuildPatchCollisionMesh(int width, 
                     }
                 }
             }
-            edge_count_pad += (grid.height - 1) * (grid.width - 1);
+            patch_blocks += (grid.height - 1) * (grid.width - 1);
             BuildPatchCollisionFacets(&grid, pf);
             pf->mins[0] -= 1.0f;
             pf->mins[1] -= 1.0f;
@@ -911,7 +871,7 @@ OGLPatchCollisionMesh* OGLPatchCollideOwner::BuildPatchCollisionMesh(int width, 
             pf->maxs[1] += 1.0f;
             pf->maxs[2] += 1.0f;
             return pf;
-        } OGL_CATCH("CCurvWorld::mfGeneratePatchCollide")
+        } OGL_CATCH("CCurvWorld::mfCreatePatchFacets")
     }
 
 struct OGLPatchTraceOwner : OGLPatchCollisionMesh {

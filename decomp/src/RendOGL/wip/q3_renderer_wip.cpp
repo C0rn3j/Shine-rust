@@ -3,6 +3,7 @@
 #include "ogl_cvars.h"
 #include "ogl_shader_eval.h"
 #include "ogl_bsp.h"
+#include "ogl_fast_math.h"
 
 struct OGLPortalOrient {
     float origin[3];
@@ -21,25 +22,9 @@ struct OGLPortalSurfaceGroup {
     OGLPortalSurfaceEntry* entries[128];
 };
 
-struct OGLEffectorHeader {
-    const char* name;
-    uchar pad_04[0x0c];
-    uint flags;
-};
-
 extern "C" {
 extern float g_aWave_sin_table[1024];
-extern float g_aWave_square_table[1024];
-extern float g_aWave_triangle_table[1024];
-extern float g_flRender_frame_delta;
 extern float g_flRender_scene_time;
-extern float g_flFloat_to_int_bias;
-extern float* g_pBatch_vertex_buffer;
-extern float* g_pBatch_vertex_buffer_base;
-extern int g_batch_vertex_stride;
-extern int g_render_batch_vertex_count;
-extern OGLEffectorHeader* g_pCurrent_batch_effector;
-
 extern OGLSceneRenderEntry* g_pCurrent_render_entity;
 extern float g_flSampled_ambient_r, g_flSampled_ambient_g, g_flSampled_ambient_b;
 extern float g_flSampled_direct_r, g_flSampled_direct_g, g_flSampled_direct_b;
@@ -56,90 +41,6 @@ void __cdecl TransformPointBetweenFrames(float* in, OGLPortalOrient* src, OGLPor
 double __cdecl sqrt(double);
 double __cdecl floor(double);
 #pragma intrinsic(sqrt)
-
-// 0x200432f0: RB_CalcDeformVertexes (Q3 tr_shade_calc.c)
-void __cdecl DeformVerticesAlongNormalsWave(OGLVertexWaveDeform* deform) {
-    float scale;
-    int i;
-    float* xyz;
-    float* normal;
-    int kind = deform->wave.kind;
-
-    if (deform->wave.frequency == 0.0f) {
-        if (kind != OGL_WAVE_SIN && kind != OGL_WAVE_SQUARE && kind != OGL_WAVE_TRIANGLE) {
-            g_pEngine_import->methods->fatal(g_pEngine_import,
-                "ERROR: fWaveDeform_C called with invalid wavefunc %d in Effector '%s'\n",
-                kind, g_pCurrent_batch_effector->name);
-        }
-        int idx = (int)((g_flRender_frame_delta * deform->wave.frequency + deform->wave.phase) * 1024.0f);
-        scale = (g_aWave_sin_table[idx & 0x3ff] + deform->wave.base) *
-                (deform->wave.amplitude * g_cvar_r_WaveScale.numeric_value);
-        xyz = g_pBatch_vertex_buffer;
-        normal = g_pBatch_vertex_buffer_base;
-        if (!(g_pCurrent_batch_effector->flags & EF_NO_DEFORM_EDGES)) {
-            for (i = 0; i < g_render_batch_vertex_count; i++) {
-                xyz[0] += scale * normal[0];
-                xyz[1] += scale * normal[1];
-                xyz[2] += scale * normal[2];
-                xyz = (float*)((uchar*)xyz + g_batch_vertex_stride);
-                normal += 4;
-            }
-        } else {
-            for (i = 0; i < g_render_batch_vertex_count; i++) {
-                if (normal[3] == 0.0f) {
-                    xyz[0] += scale * normal[0];
-                    xyz[1] += scale * normal[1];
-                    xyz[2] += scale * normal[2];
-                }
-                xyz = (float*)((uchar*)xyz + g_batch_vertex_stride);
-                normal += 4;
-            }
-        }
-        return;
-    }
-
-    float* table;
-    if (kind == OGL_WAVE_SIN) {
-        table = g_aWave_sin_table;
-    } else if (kind == OGL_WAVE_SQUARE) {
-        table = g_aWave_square_table;
-    } else if (kind == OGL_WAVE_TRIANGLE) {
-        table = g_aWave_triangle_table;
-    } else {
-        g_pEngine_import->methods->fatal(g_pEngine_import,
-            "ERROR: fWaveDeform_C called with invalid wavefunc %d in Effector '%s'\n",
-            kind, g_pCurrent_batch_effector->name);
-        return;
-    }
-
-    xyz = g_pBatch_vertex_buffer;
-    normal = g_pBatch_vertex_buffer_base;
-    if (!(g_pCurrent_batch_effector->flags & EF_NO_DEFORM_EDGES)) {
-        for (i = 0; i < g_render_batch_vertex_count; i++) {
-            float off = (xyz[0] + xyz[1] + xyz[2]) * deform->spatial_scale;
-            int idx = (int)((g_flRender_frame_delta * deform->wave.frequency + off + deform->wave.phase) * 1024.0f);
-            scale = deform->wave.base + table[idx & 0x3ff] * deform->wave.amplitude * g_cvar_r_WaveScale.numeric_value;
-            xyz[0] += scale * normal[0];
-            xyz[1] += scale * normal[1];
-            xyz[2] += scale * normal[2];
-            xyz = (float*)((uchar*)xyz + g_batch_vertex_stride);
-            normal += 4;
-        }
-    } else {
-        for (i = 0; i < g_render_batch_vertex_count; i++) {
-            if (normal[3] == 0.0f) {
-                float off = (xyz[0] + xyz[1] + xyz[2]) * deform->spatial_scale;
-                int idx = (int)((g_flRender_frame_delta * deform->wave.frequency + off + deform->wave.phase) * 1024.0f);
-                scale = deform->wave.base + table[idx & 0x3ff] * deform->wave.amplitude * g_cvar_r_WaveScale.numeric_value;
-                xyz[0] += scale * normal[0];
-                xyz[1] += scale * normal[1];
-                xyz[2] += scale * normal[2];
-            }
-            xyz = (float*)((uchar*)xyz + g_batch_vertex_stride);
-            normal += 4;
-        }
-    }
-}
 }
 
 struct OGLQ3RendererHelpers : OGLRenderer {

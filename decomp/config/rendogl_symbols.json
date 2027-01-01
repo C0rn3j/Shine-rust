@@ -12938,9 +12938,47 @@
       "functions": [
         {
           "name": "FindOrAddPatchPlaneFromTriangle",
-          "symbol": "_FindOrAddPatchPlaneFromTriangle@12",
+          "symbol": "?FindOrAddPatchPlaneFromTriangle@CCurvWorld@@QAEHPAM00@Z",
           "va": "0x200345f0",
           "end_va": "0x20034877"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/patch_edge.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "FindPatchGridEdgePlane",
+          "symbol": "?FindPatchGridEdgePlane@CCurvWorld@@QAEHPAUOGLPatchGrid@@QAY1IB@1HHHH@Z",
+          "va": "0x20034880",
+          "end_va": "0x20034c20"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/curve_grid_create.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "CreateCurveRenderElementFromGrid",
+          "symbol": "_CreateCurveRenderElementFromGrid@16",
+          "va": "0x2004d0d0",
+          "end_va": "0x2004d329"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/wave_deform.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "DeformVerticesAlongNormalsWave",
+          "va": "0x200432f0",
+          "end_va": "0x200437fc"
         }
       ]
     }

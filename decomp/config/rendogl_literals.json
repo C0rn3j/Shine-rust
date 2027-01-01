@@ -1,5 +1,9 @@
 {
   "symbols": {
+    "??_C@_0BC@JFHK@CTess?3?3mfCreateRE?$AA@": "0x20090940",
+    "??_C@_0CF@GPJL@CCurvWorld?3?3mfGridPlane?5unresolv@": "0x200a0a28",
+    "??_C@_0CF@DMBK@CCurvWorld?3?3mfEdgePlaneNum?3?5bad?5@": "0x200a0a00",
+    "??_C@_0EJ@HLLD@ERROR?3?5fWaveDeform_C?5called?5with@": "0x200a41d0",
     "??_C@_0M@BHMG@Font_medium?$AA@": "0x200a4258",
     "??_C@_0L@GFD@Font_large?$AA@": "0x200a424c",
     "??_C@_09GNI@Font_Menu?$AA@": "0x200a4240",

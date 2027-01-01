@@ -1,5 +1,5 @@
 #include "ogl_runtime.h"
-#include "ogl_surface_elements.h"
+#include "ogl_curv_world.h"
 
 typedef char CheckPatchPlaneSize[sizeof(OGLTerrainCollisionPlane) == 24 ? 1 : -1];
 
@@ -9,9 +9,10 @@ extern int DAT_2044c778;
 int __cdecl FindBestNormalTableIndex(float*);
 double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
+}
 
 // 0x200345f0: FindOrAddPatchPlaneFromTriangle
-int __stdcall FindOrAddPatchPlaneFromTriangle(float* v0, float* v1, float* v2) {
+int CCurvWorld::FindOrAddPatchPlaneFromTriangle(float* v0, float* v1, float* v2) {
     float d1[3], d2[3], normal[3];
     d1[0] = v1[0] - v0[0];
     d1[1] = v1[1] - v0[1];
@@ -64,5 +65,4 @@ int __stdcall FindOrAddPatchPlaneFromTriangle(float* v0, float* v1, float* v2) {
         return DAT_2044c778 - 1;
     }
     return -1;
-}
 }

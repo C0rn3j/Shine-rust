@@ -121,8 +121,8 @@
       ],
       "symbol": "?CreateBaseWindingForPlane@CCurvWorld@@QAEPAUOGLWinding@@PAMM@Z",
       "primary": true,
-      "baseline_diffs": 593,
-      "notes": "731/741B (-10B, 20.0%); Q3 cm_polylib.c BaseWindingForPlane (CCurvWorld::mfBaseWindingForPlane); initial WIP extraction."
+      "baseline_diffs": 584,
+      "notes": "729/741B (-12B); corrected winding counters and 32768 scale. First x87 difference at +0x1f."
     },
     {
       "source": "patch_collide_wip.cpp",
@@ -139,26 +139,8 @@
       ],
       "symbol": "?ClipWindingAgainstPlane@CCurvWorld@@QAEXPAPAUOGLWinding@@PAMMM@Z",
       "primary": false,
-      "baseline_diffs": 573,
-      "notes": "913/916B (-3B, 37.4%); Q3 cm_polylib.c ChopWindingInPlace (CCurvWorld::mfClipWinding); initial WIP extraction."
-    },
-    {
-      "source": "patch_collide_wip.cpp",
-      "name": "FindPatchGridEdgePlane",
-      "va": "0x20034880",
-      "end_va": "0x20034c06",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "_FindPatchGridEdgePlane@20",
-      "primary": false,
-      "baseline_diffs": 808,
-      "notes": "580/902B (-322B, 10.4%); Q3 cm_patch.c CM_EdgePlaneNum (CCurvWorld::mfEdgePlaneNum); GridPlaneIdx should be inlined/duplicated per switch case."
+      "baseline_diffs": 4,
+      "notes": "916/916B (99.6%); remaining EAX/EDX swap in allocation size and allocator dispatch at +0x16c. Separate descending counts stores, extra four winding points, zero-size arm first."
     },
     {
       "source": "patch_collide_wip.cpp",
@@ -193,8 +175,8 @@
       ],
       "symbol": "?AddPatchFacetBevelPlanes@CCurvWorld@@QAEXPAUOGLPatchCollisionFacet@@@Z",
       "primary": false,
-      "baseline_diffs": 2110,
-      "notes": "1939/2372B (-433B, 11.0%); Q3 cm_patch.c CM_AddFacetBevels (CCurvWorld::mfAddFacetBevels); AddPlaneToFacet helper needs inlining."
+      "baseline_diffs": 2107,
+      "notes": "2008/2372B (-364B); member calls, full plane copies and separate winding copy allocation. Forcing both AddPlaneToFacet calls inline overshoots."
     },
     {
       "source": "patch_collide_wip.cpp",
@@ -209,10 +191,10 @@
         "/GX",
         "/Ob2"
       ],
-      "symbol": "_BuildPatchCollisionFacets@8",
+      "symbol": "?BuildPatchCollisionFacets@CCurvWorld@@QAEXPAUOGLPatchGrid@@PAUOGLPatchCollisionMesh@@@Z",
       "primary": false,
-      "baseline_diffs": 1176,
-      "notes": "1491/1445B (+46B, 21.1%); Q3 cm_patch.c CM_PatchCollideFromGrid; initial WIP extraction."
+      "baseline_diffs": 991,
+      "notes": "1441/1445B (-4B, 99.1% stack-normalized); member calls, corrected neighboring triangles and new[] allocations. Stack slots differ; EDI reload moved from inner loop head to latch."
     },
     {
       "source": "patch_collide_wip.cpp",
@@ -229,8 +211,8 @@
       ],
       "symbol": "?BuildPatchCollisionMesh@OGLPatchCollideOwner@@QAEPAUOGLPatchCollisionMesh@@HHPAM@Z",
       "primary": false,
-      "baseline_diffs": 691,
-      "notes": "884/898B (-14B, 23.1%); Q3 cm_patch.c CM_GeneratePatchCollide (CCurvWorld::mfGeneratePatchCollide); includes dual OGL_CATCH handlers."
+      "baseline_diffs": 10,
+      "notes": "898/898B (98.9%); mfCreatePatchFacets uses original dimensions and only X after transpose. Remaining height reloads at +0x173 and +0x209. Reconcile grid helper member symbols on promotion."
     },
     {
       "source": "patch_collide_wip.cpp",
@@ -306,24 +288,6 @@
     },
     {
       "source": "curve_mesh_wip.cpp",
-      "name": "CreateCurveRenderElementFromGrid",
-      "va": "0x2004d0d0",
-      "end_va": "0x2004d329",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "_CreateCurveRenderElementFromGrid@16",
-      "primary": false,
-      "baseline_diffs": 531,
-      "notes": "570/601B (-31B, 11.6%); Q3 tr_curve.c R_CreateSurfaceGridMesh; includes dual OGL_CATCH handlers; initial WIP extraction."
-    },
-    {
-      "source": "curve_mesh_wip.cpp",
       "name": "SubdivideCurvePatchToRenderElement",
       "va": "0x2004d330",
       "end_va": "0x2004db0e",
@@ -359,24 +323,6 @@
     },
     {
       "source": "q3_renderer_wip.cpp",
-      "name": "DeformVerticesAlongNormalsWave",
-      "va": "0x200432f0",
-      "end_va": "0x200437fc",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "_DeformVerticesAlongNormalsWave",
-      "primary": true,
-      "baseline_diffs": 1104,
-      "notes": "712/1292B (-580B, 14.6%); Q3 tr_shade_calc.c RB_CalcDeformVertexes; table pointer factored instead of duplicated sin/square/triangle loops; initial WIP extraction."
-    },
-    {
-      "source": "q3_renderer_wip.cpp",
       "name": "OGLRenderer::SampleWorldAndDynamicLightingAtPoint",
       "va": "0x20049420",
       "end_va": "0x20049c2c",
@@ -389,7 +335,7 @@
         "/Ob2"
       ],
       "symbol": "?SampleWorldAndDynamicLightingAtPoint@OGLQ3RendererHelpers@@QAEXPAM@Z",
-      "primary": false,
+      "primary": true,
       "baseline_diffs": 1426,
       "notes": "2039/2060B (-21B, 30.8%); Q3 tr_light.c R_SetupEntityLightingGrid; initial WIP extraction."
     },

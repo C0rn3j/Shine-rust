@@ -1,28 +1,9 @@
-#include "ogl_patch.h"
-#include "ogl_surface_elements.h"
+#include "ogl_curv_world.h"
 
 extern "C" {
 extern OGLTerrainCollisionPlane g_aPatch_planes[];
 extern float g_aVec3_zero[3];
 }
-
-struct CCurvWorld {
-    void* vtable;
-    int active_windings;
-    OGLWinding* CreateBaseWindingForPlane(float* normal, float dist);
-    void ClipWindingAgainstPlane(OGLWinding** winding, float* normal, float dist, float epsilon);
-    void ComputeWindingBounds(OGLWinding* w, float* mins, float* maxs);
-    int ValidatePatchFacetWinding(OGLPatchCollisionFacet* facet);
-    void FreeWinding(OGLWinding* w) {
-        if (w->point_count == -0x21522153) {
-            g_pEngine_import->methods->log(g_pEngine_import, 3, "mfFreeWinding: freed a freed winding\n");
-            return;
-        }
-        w->point_count = -0x21522153;
-        active_windings--;
-        if (w) g_ppMemory_allocator->free_allocation(w);
-    }
-};
 
 // 0x20034460: CCurvWorld::ValidatePatchFacetWinding
 int CCurvWorld::ValidatePatchFacetWinding(OGLPatchCollisionFacet* facet) {
