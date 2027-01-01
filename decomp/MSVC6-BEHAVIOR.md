@@ -107,6 +107,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **A preserved ECX can identify a member call** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/smd_shadow_batch.cpp`, `0x20019420`). The caller reads `[ecx+0x18]` and leaves ECX intact through a two-argument call. Both `__thiscall` and a static `__stdcall` callee can end in `ret 8`. Declaring the latter freed ECX and changed the caller from 186 to 179 bytes (111 differences). With the member call restored, replacing the inline vertex-count getter with a direct read changed only three bytes, starting at the reload after the call (`+0x6c`).
+
 - **Loop update placement can affect the preceding loop** (SP4 `/O2 /G5`, `src/RendOGL/palette_red.cpp`, `0x2008af80`). Moving `--i` and `first = 0` from opposite ends of the reverse loop body into its `for` header changed the 449-byte function to 443 bytes, with 253 masked differences beginning at `+0x9`. Moving only the forward updates into its header kept the size and changed 25 bytes. Initializing `first` before the distance and pointer setup instead of immediately before the forward scan changed 20 bytes.
 
 - **Vector macros versus inline functions** (VC6 RTM and SP4, `/O2 /G5 /Ob2`):

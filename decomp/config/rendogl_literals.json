@@ -1,5 +1,12 @@
 {
   "symbols": {
+    "??_C@_0M@BHMG@Font_medium?$AA@": "0x200a4258",
+    "??_C@_0L@GFD@Font_large?$AA@": "0x200a424c",
+    "??_C@_09GNI@Font_Menu?$AA@": "0x200a4240",
+    "??_C@_0O@OHMI@Font_BoldMenu?$AA@": "0x200a4230",
+    "??_C@_04BPHE@?4ofs?$AA@": "0x200a428c",
+    "??_C@_0CF@FMIG@Font?5?8?$CFs?8?5has?5too?5many?5symbols?5?$CI@": "0x200a4264",
+    "__real@4@40078000000000000000": "0x20090848",
     "??_C@_0BM@MFFO@?6Initializing?5Effectors?4?4?4?6?$AA@": "0x200ac32c",
     "??_C@_0BN@JNOP@OpenGL?5driver?5is?5opening?4?4?4?6?$AA@": "0x200ac30c",
     "??_C@_08DEEE@16?309?301?$AA@": "0x200ac300",

@@ -301,6 +301,12 @@ and loads fonts. This is static ordering, not a demonstrated native startup.
 
 #### Startup fonts and default textures
 
+`LoadRendererFontsAndGlyphMetrics` (`0x20044f90`) runs during GL startup
+and again when `ClearRendererResources` receives flag 1. It reads a signed
+count and eight-byte glyph records from `.ofs` files. Counts above 255
+are rejected. The first glyph supplies line height. Missing texture
+dimensions fall back to a 256×256 atlas when no texture is found.
+
 The renderer contains font slots beginning at +0x38 with a 0x858-byte
 stride. The bounded name-table traversal permits eight entries, while the
 shipped table contains `Font_medium`, `Font_large`, `Font_Menu` and
@@ -815,6 +821,12 @@ this adjustment still needs visual verification.
 For player mesh preview, `LoadSmdBonesRecord144` (`0x20015150`) takes each
 bone's vertex start/count from disk +0xdc/+0xde and its effector count/start
 from +0x13c/+0x140. Ghidra records these in `SmdDiskBone144Partial`.
+`BuildSmdSurfaceShadowBatch` (`0x20019420`) selects a bone using the signed
+short at element +0x18. It copies the bone center to `0x205427c8`, the
+center read by `DeformVerticesFromCenter`, and calls the skinning routine
+unless bone flag `0x20` or `r_MotModelNoDeform` suppresses it. Bone fields
++0x24c and +0x230 supply the vertex and index count increments respectively.
+
 `BuildSmdModelFromSections` transforms each bone's local vertex range with
 its hierarchy matrix; the Rust preview applies the approximate static matrices
 and renders the resulting mesh. It does **not** implement

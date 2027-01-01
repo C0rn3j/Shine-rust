@@ -61,6 +61,7 @@ struct OGLByteArray : OGLByteStorage {
 };
 
 struct OGLRendererBase {
+    int LoadRendererFontsAndGlyphMetrics();
     void QueueTriangleFanFromVertices(int, int, OGLFanInputVertex2D*);
 #define OGL_BASE(ret, name, args) virtual ret name args;
 #define OGL_GL(ret, name, args) virtual ret name args = 0;

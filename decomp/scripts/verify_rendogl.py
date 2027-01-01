@@ -755,6 +755,8 @@ def addresses(config):
         "?RenderSortedSurfaceRange@OGLRenderer@@QAEXHH@Z": 0x200747D0,
         "_g_glFogDensity": 0x204BDEE8,
         "_g_model_counters": 0x2017EAD8,
+        "_g_vDeform_center": 0x205427C8,
+        "?BuildSmdSkinnedBoneVertices@OGLSmdShadowElement@@QAEPAXPAUOGLSmdModel@@PAUOGLSmdBone@@@Z": 0x200194F0,
         "_g_client_polygon_counters": 0x202146A0,
         "_g_particle_counters": 0x203C0718,
         "?ComputeSpritePositionAndColor@OGLPolyBlendSelf@@QAEHPAXPAM1@Z": 0x2002F6D0,
@@ -898,7 +900,6 @@ def addresses(config):
         "_g_nFreeRes_2054288c": 0x2054288C,
         "_g_pFreeRes_20542888": 0x20542888,
         "?ReleaseTextureRegistryResourcesM@OGLRendererCR@@QAEXXZ": 0x2007C2D0,
-        "?CleanupRendererObjects_20044f90@OGLRendererCR@@QAEXXZ": 0x20044F90,
         "_g_nSpecial_non_gl_mode": 0x205428A0,
         "_ScaleByteNormal": 0x2054A934,
         "_ScaleByteBrighten": 0x205428B4,
@@ -995,6 +996,7 @@ def addresses(config):
         "__imp__DestroyWindow@4": 0x2008F148,
         "__imp__UnregisterClassA@8": 0x2008F160,
         "_g_textureFilters": 0x200AC868,
+        "_s_fontNames": 0x200A421C,
         "?UpdateLightmapTextureStyles@CLightOGL@@UAEHPAUOGLTextureInfo@@@Z": 0x2005FBE0,
         "__imp__timeGetTime@0": 0x2008F190,
         "__imp__srand": 0x2008F108,
@@ -1637,6 +1639,11 @@ def main():
                     data_size += verify_vtable(obj, f"??_7{cls}@@6B@", slots_count, local, image, base, weak)
         if stem == "renderer_cvars":
             data_size += verify_cvars(obj, local, image, base)
+        if stem == "font_load":
+            # Four literal pointers followed by a null sentinel.
+            va = local["_s_fontNames"]
+            table = {"name": "_s_fontNames", "va": hex(va), "end_va": hex(va + 20)}
+            data_size += verify(table, obj, local, image, base, sites)[0]
         if stem == "texture_state":
             data_size += verify_texture_filters(obj, local, image, base)
         if stem == "factory":

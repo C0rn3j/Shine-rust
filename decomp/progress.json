@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "69539d458308563052c4c9dc4f227f027e1682bf",
+  "revision": "1632ed26e462d22cbb9723cdf226b473ea5d4985",
   "targets": [
     {
       "name": "RendOGL",
@@ -7567,6 +7567,32 @@
               "raw_matched_bytes": 445,
               "masked_matched_bytes": 587,
               "reloc_bytes": 144,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_shadow_batch.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "BuildSmdSurfaceShadowBatch",
+              "va": "0x20019420",
+              "end_va": "0x200194da",
+              "orig_bytes": 186,
+              "comp_bytes": 186,
+              "raw_matched_bytes": 117,
+              "masked_matched_bytes": 186,
+              "reloc_bytes": 72,
               "exact": true,
               "status": "match"
             }
@@ -15238,6 +15264,31 @@
               "raw_matched_bytes": 1148,
               "masked_matched_bytes": 1424,
               "reloc_bytes": 292,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/font_load.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "LoadRendererFontsAndGlyphMetrics",
+              "va": "0x20044f90",
+              "end_va": "0x2004524a",
+              "orig_bytes": 698,
+              "comp_bytes": 698,
+              "raw_matched_bytes": 630,
+              "masked_matched_bytes": 698,
+              "reloc_bytes": 68,
               "exact": true,
               "status": "match"
             }

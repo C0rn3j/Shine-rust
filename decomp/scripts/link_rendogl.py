@@ -71,6 +71,8 @@ def data_items(stem, defined, local):
         yield symbol, local[symbol], size
     for va, count in verify.SCRIPT_DATA.get(stem, ()):
         yield f"_DAT_{va:08x}", va, 4 if count is None else (count + 1) * 8
+    if stem == "font_load":
+        yield "_s_fontNames", local["_s_fontNames"], 20
     if stem == "texture_state":
         yield "_g_textureFilters", local["_g_textureFilters"], 72
     if stem == "renderer_cvars":

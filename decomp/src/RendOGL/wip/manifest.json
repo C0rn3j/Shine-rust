@@ -430,24 +430,6 @@
       "notes": "693/890B (-197B, 10.3%); Q3 tr_main.c R_MirrorViewBySurface; initial WIP extraction."
     },
     {
-      "source": "smd_shadow_batch_wip.cpp",
-      "name": "BuildSmdSurfaceShadowBatch",
-      "va": "0x20019420",
-      "end_va": "0x200194da",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "@BuildSmdSurfaceShadowBatch@4",
-      "primary": true,
-      "baseline_diffs": 93,
-      "notes": "190/186B (+4B); cached model + OGLVec3 copy matches first 26 bytes, edi model and old_inds spill. Extra center LEA, flag byte load and swapped count reloads remain. Tried Count(), inline helpers, memcpy, statement permutations. Reloading model, saving old_inds first and moving the stats increment after bone lookup gives 87 diffs at 186B but loses the spill and drops structural agreement from 87.3% to 69.8%."
-    },
-    {
       "source": "stencil_quads_wip.cpp",
       "name": "DrawStencilShadowSilhouetteQuads",
       "va": "0x200760e0",
@@ -482,23 +464,6 @@
       "primary": true,
       "baseline_diffs": 257,
       "notes": "604/592B (+12B, 57.5%); reload tex->head after applying render state. Tried index reuse, loop restructuring and draw-helper inlining."
-    },
-    {
-      "source": "font_load_wip.cpp",
-      "name": "LoadRendererFontsAndGlyphMetrics",
-      "va": "0x20044f90",
-      "end_va": "0x2004524a",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX"
-      ],
-      "symbol": "?LoadRendererFontsAndGlyphMetrics@OGLFontLoaderOwner@@QAE_NXZ",
-      "primary": true,
-      "baseline_diffs": 261,
-      "notes": "698/698B (62.6%, 94% structural); inline FindFontTexture and separate dimension defaults. Register allocation, stack slots and texture loop still differ. Tried tcount, no-goto break, /Ob2, fp/li/ti scope and table storage."
     },
     {
       "source": "spark_line_wip.cpp",

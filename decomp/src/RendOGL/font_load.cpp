@@ -4,13 +4,14 @@
 
 extern "C" {
 extern char* g_szSystem_resource_path;
-void __cdecl AppendExtensionIfMissing(char* path, const char* suffix);
 __declspec(dllimport) struct _iobuf* __cdecl fopen(const char*, const char*);
 __declspec(dllimport) int __cdecl fclose(struct _iobuf*);
 __declspec(dllimport) uint __cdecl fread(void*, uint, uint, struct _iobuf*);
 char* __cdecl strcpy(char*, const char*);
 #pragma intrinsic(strcpy)
 }
+
+void AppendExtensionIfMissing(char* path, const char* suffix);
 
 static const char* s_fontNames[] = {
     "Font_medium",
@@ -22,31 +23,29 @@ static const char* s_fontNames[] = {
 
 static inline OGLTextureInfo* FindFontTexture(OGLEffector* ef) {
     int li, ti = -1;
-    int lcount = ef->layers.count;
-    for (li = 0; li < lcount; ++li) {
+    uint special = ef->render_flags & 0x40;
+    for (li = 0; li < ef->layers.count; ++li) {
         OGLEffectorLayer& layer = ef->layers[li];
-        for (ti = 0; ti < layer.texture_layers.count; ++ti) {
-            OGLTextureLayer* map = layer.texture_layers[ti];
-            if (ef->render_flags & 0x40) {
-                if (map->texgen[3]) goto found;
-            } else if (map->current_texture || (map->animation && !map->texgen[2])) {
-                goto found;
+        int tcount = layer.texture_layers.count;
+        for (ti = 0; ti < tcount; ++ti) {
+            if (special) {
+                if (layer.texture_layers[ti]->texgen[3]) goto found;
+            } else {
+                if (layer.texture_layers[ti]->current_texture) goto found;
+                if (layer.texture_layers[ti]->animation && !layer.texture_layers[ti]->texgen[2]) goto found;
             }
         }
     }
 found:
-    if (li == lcount || ti == ef->layers[li].texture_layers.count) return 0;
+    if (li == ef->layers.count || ti == ef->layers[li].texture_layers.count) return 0;
     OGLTextureLayer* map = ef->layers[li].texture_layers[ti];
+    if (!map->current_texture && !map->animation) return 0;
     if (map->current_texture) return map->current_texture;
-    if (map->animation && !map->current_texture) return map->animation->first_texture;
-    return 0;
+    return map->animation->first_texture;
 }
 
-struct OGLFontLoaderOwner : OGLRendererBase {
-    bool LoadRendererFontsAndGlyphMetrics();
-};
-
-bool OGLFontLoaderOwner::LoadRendererFontsAndGlyphMetrics() {
+// 0x20044f90
+int OGLRendererBase::LoadRendererFontsAndGlyphMetrics() {
     int loaded = 0;
     int count = 0;
     for (int i = 0; i < 8; ++i) {

@@ -44,7 +44,6 @@ typedef void (__stdcall *GlGetIntegerv)(uint, int*);
 struct OGLOpenDrvRenderer : OGLRenderer {
     int SetConfiguredVideoModeWithFallback();
     void ReloadTextureRegistryAfterContextReset();
-    int LoadRendererFontsAndGlyphMetrics();
     int InitializeWindowsOpenGLRenderer(const char* title);
 };
 

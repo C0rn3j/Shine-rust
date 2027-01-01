@@ -3791,6 +3791,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/smd_shadow_batch.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "BuildSmdSurfaceShadowBatch",
+          "symbol": "?BuildSmdSurfaceShadowBatch@OGLSmdShadowElement@@QAEXXZ",
+          "va": "0x20019420",
+          "end_va": "0x200194da"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/smd_util.cpp",
       "compiler": "msvc6.4",
       "flags": [
@@ -8295,6 +8308,19 @@
           "symbol": "?ParseEffectorTextureCoordinateModifiers@OGLEffectorManager@@QAEXPAUOGLEffector@@PAUOGLEffectorLayer@@PADPAUOGLTextureLayer@@@Z",
           "va": "0x2003c4b0",
           "end_va": "0x2003ca40"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/font_load.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        {
+          "name": "LoadRendererFontsAndGlyphMetrics",
+          "symbol": "?LoadRendererFontsAndGlyphMetrics@OGLRendererBase@@QAEHXZ",
+          "va": "0x20044f90",
+          "end_va": "0x2004524a"
         }
       ]
     },

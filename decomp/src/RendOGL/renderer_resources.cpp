@@ -98,7 +98,6 @@ extern "C" void __cdecl ReleaseTextureRegistryResources() {
 
 struct OGLRendererCR : OGLRenderer {
     void ReleaseTextureRegistryResourcesM();
-    void CleanupRendererObjects_20044f90();
 };
 
 // 0x2007c460: OGLRenderer::ClearRendererResources
@@ -122,7 +121,7 @@ void OGLRenderer::ClearRendererResources(uint flags) {
         }
         ((OGLRendererCR*)this)->ReleaseTextureRegistryResourcesM();
         if (flags & 2) ReloadRegisteredTexturesAndEffectors();
-        if (flags & 1) ((OGLRendererCR*)this)->CleanupRendererObjects_20044f90();
+        if (flags & 1) LoadRendererFontsAndGlyphMetrics();
         *g_pFreeRes_20542888 = 0;
         ClearResourceFileCache();
     } OGL_CATCH("CRender3DOpenGL::mfFreeResources")
