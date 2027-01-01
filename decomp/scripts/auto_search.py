@@ -1391,7 +1391,56 @@ def _render_aim_waypoint_scopes(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_probe_vectors(src: str, g: dict[str, str]) -> str:
+    scopes = PROFILES["ideal_bot_aim_waypoint_scopes"]
+    src = scopes.render_fn(src, dict(scopes.default_genome(), previous="local"))
+    src = must_replace(src, "    float value = *(float*)&bits;\n    return value;", "    return *(float*)&bits;")
+    start = src.index("static __forceinline float DirectionInvSqrt(")
+    src = src[:start] + must_replace(src[start:], """    float half = y * 0.5f;
+    unsigned bits = 0x5f3759df - (*(unsigned*)&y >> 1);
+    float scale = *(float*)&bits;""", """    unsigned bits = 0x5f3759df - (*(unsigned*)&y >> 1);
+    float scale = *(float*)&bits;
+    float half = y * 0.5f;""")
+    src = must_replace(src, "Scale(landing, travel, projection);\n                                    Sub(side, correction, landing);",
+                       """Vector3 projected;
+                                    Scale(projected, travel, projection);
+                                    Sub(side, correction, projected);""")
+    if g["gap"] == "reuse":
+        start = src.index("float maximum = g_cvar_pl_maxairspeed")
+        stop = src.index("if (across > 10)", start)
+        body = must_replace(src[start:stop], "float gap =", "gap =")
+        src = src[:start] + re.sub(r"\b(maximum|gap)\b", "limit", body) + src[stop:]
+    src = must_replace(src, "                Vector3 end;\n", "")
+    src = must_replace(src, "GetTargetDescriptorPosition(startPoint,", "Vector3 end;\n                    GetTargetDescriptorPosition(startPoint,")
+    src = must_replace(src, "float vx = owner->velocity[0];", "Vector3 motion;\n                float vx = owner->velocity[0];")
+    src = must_replace(src, "float vy = owner->velocity[1];", "motion[1] = owner->velocity[1];")
+    src = must_replace(src, "flight * vy", "flight * motion[1]")
+    src = must_replace(src, "Vector3 stepDir, reverseStep;", "Vector3 reverseStep;")
+    src = must_replace(src, "GetTargetDescriptorPosition(stepDir,", "Vector3 stepDir;\n                GetTargetDescriptorPosition(stepDir,")
+    for index in ("i", "j"):
+        call = f"Negate(stepDir, samples[{index}]);"
+        src = must_replace(src, call, "Vector3 stepDir;\n                                " + call)
+    anchor = "static __forceinline void Scale("
+    src = must_replace(src, anchor, """static __forceinline void AddVectors(float* out, const float* a, const float* b) {
+    Add(out, a, b);
+}
+""" + anchor)
+    for args in ("jump, jump, owner->origin", "view, incoming, outgoing", "view, view, headAngles"):
+        src = must_replace(src, f"Add({args});", f"AddVectors({args});")
+    if g["basis"] == "inline":
+        src = must_replace(src, "Add(forwardRight,", "AddVectors(forwardRight,")
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_probe_vectors": TargetProfile(
+        key="ideal_bot_aim_probe_vectors",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Use local probe vectors and compute the direction half after the reciprocal seed",
+        axes=(Axis("gap", ("reuse", "local")), Axis("basis", ("inline", "macro"))),
+        render_fn=_render_aim_probe_vectors,
+    ),
     "ideal_bot_aim_waypoint_scopes": TargetProfile(
         key="ideal_bot_aim_waypoint_scopes",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

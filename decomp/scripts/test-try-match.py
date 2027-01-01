@@ -845,6 +845,25 @@ class TryMatchTests(unittest.TestCase):
                     self.assertEqual([x.operands for x in body if x.offset in (0x1b90, 0x1ba5, 0x1bea, 0x1c39)],
                                      ["ecx,[ebp-0x68]", "edx,[ebp-0xbc]", "ecx,[ebp-0x94]", "eax,[ebp-0x80]"])
 
+    def test_aim_probe_vectors(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_probe_vectors"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        variants = [(gap, profile.render_fn(base, dict(profile.default_genome(), gap=gap)))
+                    for gap in ("reuse", "local")]
+        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+        with tempfile.TemporaryDirectory(prefix="test-aim-probes-") as td:
+            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
+            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
+                              for r in results},
+                             {"reuse": (None, 0, 7, 34, 0x533), "local": (None, 0, 7, 96, 0x2db)})
+            for r in results:
+                code = diff_func.parse_obj_functions(Path(r.obj_path))[0][r.symbol]
+                body = try_match.disassemble_bytes(code, target.va)
+                self.assertEqual([x.operands for x in body if x.offset in (0x1348, 0x2a4d, 0x2a5e, 0x2ab2, 0x2ac3)],
+                                 ["DWORD PTR [ebp-0xb4],ecx", "DWORD PTR [ebp-0x14]", "DWORD PTR [ebp-0x38],edx",
+                                  "DWORD PTR [ebp-0x14]", "DWORD PTR [ebp-0x38],eax"])
+
     def test_aim_rocket_profile(self):
         profile = auto_search.PROFILES["ideal_bot_aim_rocket"]
         base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
