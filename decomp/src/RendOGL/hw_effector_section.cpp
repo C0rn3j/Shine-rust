@@ -100,5 +100,10 @@ OGLHardwarePass* OGLEffectorManager::ParseHardwareEffectorSection(OGLEffector* e
             }
         }
         return (OGLHardwarePass*)pass;
-    } OGL_CATCH("CEffector::mfCompile")
+    }
+#ifdef RENDD3D8
+    OGL_CATCH("CEffector::mfCompileHW")
+#else
+    OGL_CATCH("CEffector::mfCompile")
+#endif
 }

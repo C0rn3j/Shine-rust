@@ -98397,6 +98397,31 @@
           ]
         },
         {
+          "source": "src/RendD3D8/renderer_cvars.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "VisitRendererConfigurationWithEngineCallbacks",
+              "va": "0x200675c0",
+              "end_va": "0x20067652",
+              "orig_bytes": 146,
+              "comp_bytes": 146,
+              "raw_matched_bytes": 96,
+              "masked_matched_bytes": 146,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/RendD3D8/renderer_core.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -100007,6 +100032,32 @@
               "raw_matched_bytes": 515,
               "masked_matched_bytes": 748,
               "reloc_bytes": 248,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendD3D8/hw_effector_section.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ParseHardwareEffectorSection",
+              "va": "0x2004d770",
+              "end_va": "0x2004dac4",
+              "orig_bytes": 852,
+              "comp_bytes": 852,
+              "raw_matched_bytes": 715,
+              "masked_matched_bytes": 852,
+              "reloc_bytes": 164,
               "exact": true,
               "status": "match"
             }

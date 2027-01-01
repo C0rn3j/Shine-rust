@@ -17,8 +17,10 @@ Matching instructions can hide different string operands. D3D8 `0x200675c0`
 references `CRender3DD3D::mfUnRegisterVariables` where RendOGL's
 `VisitRendererConfigurationWithEngineCallbacks` uses `CRender3DOpenGL::mfUnRegisterVariables`.
 Likewise, D3D8 `0x2004d770` uses `CEffector::mfCompileHW` where RendOGL's
-`ParseHardwareEffectorSection` uses `CEffector::mfCompile`. Both are excluded
-from the shared function list.
+`ParseHardwareEffectorSection` uses `CEffector::mfCompile`. Both D3D8 matches
+preserve the original exception labels. The parser shares the four-keyword
+table and cleanup logic; the unregister wrapper calls `RegisterD3D8Cvars`
+(`0x200673d0`) with the engine's unregister callback installed.
 
 ## 1. Bump Mapping (EMBM vs DOT3)
 See [BUMP_MAPPING.md](BUMP_MAPPING.md) for full details:

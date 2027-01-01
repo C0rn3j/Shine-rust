@@ -1327,6 +1327,25 @@
       ]
     },
     {
+      "source": "src/RendD3D8/renderer_cvars.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "VisitRendererConfigurationWithEngineCallbacks",
+          "symbol": "?VisitRendererConfigurationWithEngineCallbacks@D3D8Renderer@@QAEXXZ",
+          "va": "0x200675c0",
+          "end_va": "0x20067652"
+        }
+      ]
+    },
+    {
       "source": "src/RendD3D8/renderer_core.cpp",
       "compiler": "msvc6.4",
       "flags": [
@@ -2357,6 +2376,26 @@
           "symbol": "?ParseSkyLightningSettings@OGLEffectorManager@@QAEXPAUOGLEffector@@PAD@Z",
           "va": "0x2003a720",
           "end_va": "0x2003aa0c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/hw_effector_section.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ParseHardwareEffectorSection",
+          "symbol": "?ParseHardwareEffectorSection@OGLEffectorManager@@QAEPAUOGLHardwarePass@@PAUOGLEffector@@PAD@Z",
+          "va": "0x2004d770",
+          "end_va": "0x2004dac4"
         }
       ]
     },
