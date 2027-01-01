@@ -7425,6 +7425,12 @@
           "symbol": "@AllocateNvidiaRenderBuffers@4",
           "va": "0x2006f230",
           "end_va": "0x2006f58f"
+        },
+        {
+          "name": "OGLRenderer::InitializeRenderBuffersAndLookupTables",
+          "symbol": "?InitializeRenderBuffersAndLookupTables@OGLRenderer@@UAEXXZ",
+          "va": "0x2006f5f0",
+          "end_va": "0x2006f979"
         }
       ]
     },

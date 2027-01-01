@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "8d9bd2e255fa56b2a5fcb208b5bc43b5f1b21756",
+  "revision": "5da63bf6199e1b7ab12c12890812d8bcf9af8140",
   "targets": [
     {
       "name": "RendOGL",
@@ -13842,6 +13842,18 @@
               "raw_matched_bytes": 623,
               "masked_matched_bytes": 863,
               "reloc_bytes": 240,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::InitializeRenderBuffersAndLookupTables",
+              "va": "0x2006f5f0",
+              "end_va": "0x2006f979",
+              "orig_bytes": 905,
+              "comp_bytes": 905,
+              "raw_matched_bytes": 619,
+              "masked_matched_bytes": 905,
+              "reloc_bytes": 288,
               "exact": true,
               "status": "match"
             }

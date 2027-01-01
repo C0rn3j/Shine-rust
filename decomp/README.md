@@ -200,6 +200,8 @@ The verifier resolves the 26 `.CRT$XCU` pointers in `crt_order` and compares the
 
 ### Renderer state, lightmaps and NVIDIA scripts
 
+`nvidia_buffers.cpp` covers the NVIDIA allocation path and the system-memory fallback at `0x2006f5f0`. The fallback advances an unaligned cursor and aligns each published array to 32 bytes. Both paths initialize seven 1,024-entry wave tables, two random tables, the square-root fog table and 35 shader dispatch slots. Sine and cosine include both endpoints (`i / 1023`); the sawtooth uses `i / 1024`.
+
 `renderer_draw.cpp`, `texture_state.cpp`, `pbuffer.cpp`, `lightmap.cpp`, `light_styles.cpp` and `material_lookup.cpp` match at their original addresses. The verifier checks the six filter records, including their name pointers, and the 3×3 mipmap shift table. The model-loading flag conversion, video pixel upload and both RGBA mipmap loops still differ. The lightmap style update itself remains external.
 
 `nv_commands.cpp` reproduces script selection, redirection of 12 active GL slots, command recording and replay. `nv_texture.cpp` and `nv_stages.cpp` reproduce the instruction and stage arrays, validation, padding and dispatch, including three switch tables. `nv_lexer.cpp` shares scanner operations between both languages. Its two refill routines still differ; NVIDIA tokenization and parsing remain external. The verifier checks 12,558 bytes of scanner tables.
