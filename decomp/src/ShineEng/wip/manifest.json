@@ -68,6 +68,17 @@
       "notes": "5008/4977 B (+31), 8 extra instructions at +0x69e. Sharing the +X/-Y best-point comparison fixes the +0x547 branches but moves chosen, attempt/j and outward. Keep /EHc- for the fall-damage store."
     },
     {
+      "source": "ideal_bot_ledge_drop_shared_store_wip.cpp",
+      "name": "CIdealWorld::FindBotLedgeDropPath",
+      "va": "0x100daad0",
+      "end_va": "0x100dbe41",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHc-"],
+      "symbol": "?FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
+      "primary": false,
+      "baseline_diffs": 419,
+      "notes": "4977/4977 B, original direction order. Sharing the middle cases' store moves the comparison sequence and changes stack offsets."
+    },
+    {
       "source": "ideal_bot_ledge_drop_exact_size_wip.cpp",
       "name": "CIdealWorld::FindBotLedgeDropPath",
       "va": "0x100daad0",

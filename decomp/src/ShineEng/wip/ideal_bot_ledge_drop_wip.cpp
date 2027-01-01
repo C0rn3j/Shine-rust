@@ -101,7 +101,7 @@ static inline float Dot3(const float* a, const float* b) {
     if (alignment > best) { best = alignment; CopyPoint(chosen, point); }
 
 #define TRY_DROP_D(dx, dy, threshold, update) \
-    float dir[3] = { dx, dy, 0 }; \
+    float dir[3]; dir[0] = dx; dir[1] = dy; dir[2] = 0; \
     point[0] += dx * 40; point[1] += dy * 40; \
     toGoal[2] = 0; \
     toGoal[0] = points[0][0] - point[0]; \
@@ -114,13 +114,13 @@ static inline float Dot3(const float* a, const float* b) {
         outward[2] = 0; \
         length = Normalize3Len(outward); \
         if (length < 64) { \
-            float d = Dot3(outward, dir); alignment *= d; \
+            { float d = Dot3(outward, dir); alignment *= d; } \
             if (alignment >= -0.1) { \
                 CopyPoint(nearPoint, point); \
                 haveNear = true; \
             } \
         } else { \
-            float d = Dot3(outward, dir); alignment *= d; \
+            { float d = Dot3(outward, dir); alignment *= d; } \
             if (alignment >= threshold) { \
                 if (alignment > 0.75) { \
                     CopyPoint(chosen, point); \
@@ -211,8 +211,20 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
                 int side = flags & 0xc0;
                 // Sharing this comparison across +X and -Y lets VC6 merge their far paths.
                 if (!side) { TRY_DROP_D(1, 0, -0.1, goto comparePoint); }
+#ifdef LEDGE_SHARE_POINT_STORE
+                // Only the store is shared. Each direction tests its own threshold.
+                else if (side == 0x40) {
+                    TRY_DROP_D(-1, 0, 0.2, if (alignment > best) {
+                        savePoint: best = alignment; CopyPoint(chosen, point);
+                    });
+                }
+                else if (side == 0x80) {
+                    TRY_DROP_D(0, 1, -0.1, if (alignment > best) { goto savePoint; });
+                }
+#else
                 else if (side == 0x40) { TRY_DROP_D(-1, 0, 0.2, KEEP_BETTER_POINT()); }
                 else if (side == 0x80) { TRY_DROP_D(0, 1, -0.1, KEEP_BETTER_POINT()); }
+#endif
                 else if (side == 0xc0) { TRY_DROP_D(0, -1, -0.1, goto comparePoint); }
                 continue;
 comparePoint:
