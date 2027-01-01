@@ -279,6 +279,8 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 
     - **Button writes and cursor:** `ideal_bot_aim_controls` starts from the 111-difference missile point. All 32 compiled. Writing the four button assignments directly at the rocket turn fixes the store order at `+0x1518/+0x1538`. Reading `path.cursor` in the non-direct branch before testing `path.count` fixes the load at `+0x1b3d`. With the cached waypoint node and byte sub-index this gives `StrDiff=103`, `+4 B`, `raw=11,297`. Moving the flags just before the view copy (all last choices) gives **13,724 B, `StrDiff=104`, `raw=11,056`**. Both have frame `0x124`; the exact-size control still spills doubles at `-0x38/-0xd4`.
 
+    - **Vector lifetimes:** `python3 scripts/auto_search.py ideal_bot_aim_vectors --end-va 0x100d1b1c --mode exhaustive --score-mode struct --runner wibo` compiled 64/64. With only `point=reuse`, the output is **13,724 B, `StrDiff=97`, `raw=11,035`, first `+0x33`, frame `0x124`**. The grounded index is `int`; `correction` also holds the candidate velocity, incoming segment and missile point. The current waypoint and reverse step have separate buffers. All last choices give `+32 B`, `StrDiff=125`, `raw=11,221` but match the frame and both release QWORD store displacements (`-0x3c/-0xe0`). In that control the frequent `-0x4c` and `-0x50` scalar slots largely trade places, `-0x5c` maps mostly to `-0x58`, and the landing vector starts at `-0xb4` instead of `-0xb8`. Compare aligned operands before using raw byte counts to judge allocation.
+
 ### 3.2.1 `auto_search.py` Saturation Assessment
 
 Use `python3 scripts/auto_search.py --list` from `decomp/` to see the active profiles. Revisit source structure before repeating a search that has plateaued.

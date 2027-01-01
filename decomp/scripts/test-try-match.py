@@ -528,6 +528,34 @@ class TryMatchTests(unittest.TestCase):
                          {"base": (None, -32, 111, 11359), "size": (None, 0, 104, 11056),
                           "best": (None, 4, 103, 11297)})
 
+    def test_aim_vector_profile(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_vectors"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        spills = {axis.name: axis.choices[-1] for axis in profile.axes}
+        best = dict(profile.default_genome(), point="reuse")
+        variants = [(label, profile.render_fn(base, genome))
+                    for label, genome in [("best", best), ("spills", spills)]]
+        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+        with tempfile.TemporaryDirectory(prefix="test-aim-vectors-") as td:
+            results = try_match.eval_variants(
+                variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+                compiler="msvc6.4", score_mode="struct", work_dir=Path(td),
+            )
+            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
+                              for r in results},
+                             {"best": (None, 0, 97, 11035), "spills": (None, 32, 125, 11221)})
+            for result in results:
+                funcs, _ = diff_func.parse_obj_functions(Path(result.obj_path))
+                code = diff_func.strip_nop_pad(funcs[result.symbol])
+                self.assertEqual(code[0x18:0x1e], bytes.fromhex("81 ec 24 01 00 00"))
+                if result.label == "spills":
+                    def double_stores(data):
+                        return [i.text for i in try_match.disassemble_bytes(data, target.va)
+                                if i.text.startswith("fstp QWORD PTR [ebp")]
+                    expected = double_stores(try_match.load_target_bytes(target))
+                    self.assertEqual(len(expected), 2)
+                    self.assertEqual(double_stores(code), expected)
+
     def test_auto_search_struct_scoring_and_beam(self):
         a = {
             "genome": {"x": "1"},

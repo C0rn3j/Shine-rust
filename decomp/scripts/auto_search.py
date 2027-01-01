@@ -694,7 +694,11 @@ def _render_aim_frame(src: str, g: dict[str, str]) -> str:
         src = src[:start] + direction + src[start:]
         for arg in ("sq", "square"):
             src = must_replace(src, f"InvSqrt({arg});", f"DirectionInvSqrt({arg});")
-    if g["scope"] == "view":
+    return _scope_aim_offset(src, g["scope"])
+
+
+def _scope_aim_offset(src: str, scope: str) -> str:
+    if scope == "view":
         src = must_replace(src, "        Vector3 offset;\n", "")
         src = must_replace(src, "bool keepView = false, face = false;", "keepView = false;\n        bool face = false;")
         src = must_replace(src, "float turnLimit =", "turnLimit =")
@@ -783,7 +787,64 @@ def _render_aim_controls(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_vectors(src: str, g: dict[str, str]) -> str:
+    controls = PROFILES["ideal_bot_aim_controls"]
+    src = controls.render_fn(src, dict(pitch="direct", cursor="before_count", index=g["index"],
+                                       node="cached", flags="original"))
+    # The candidate velocity and incoming segment are dead before the next
+    # correction is computed. Keep a distinct buffer for reverse step probes.
+    src = must_replace(src, "                        Vector3 cand;\n", "")
+    src = must_replace(src, "Vector3 outgoing, incoming;", "Vector3 outgoing;")
+    src = re.sub(r"\b(cand|incoming)\b", "correction", src)
+    src = must_replace(src, "Vector3 stepDir;", "Vector3 stepDir, reverseStep;")
+    start = src.index("Vector3 stepDir, reverseStep;")
+    src = src[:start] + re.sub(r"\bcorrection\b", "reverseStep", src[start:])
+    src = must_replace(src, "Vector3 previous, before;", "Vector3 current, previous, before;")
+    start = src.index("Vector3 current, previous, before;")
+    end = src.index("if (view[2] > 0.3)", start)
+    src = src[:start] + re.sub(r"\bcorrection\b", "current", src[start:end]) + src[end:]
+    if g["turn"] == "target":
+        src = must_replace(src, "            Vector3 turn;\n", "")
+        src = re.sub(r"\bturn\b", "target", src)
+    if g["point"] == "reuse":
+        start = src.index("            Vector3 point;\n")
+        end = src.index("Normalize(view);", start)
+        flight = must_replace(src[start:end], "            Vector3 point;\n", "")
+        src = src[:start] + re.sub(r"\bpoint\b", "correction", flight) + src[end:]
+    if g["jump"] == "local":
+        src = must_replace(src, "Vector3 end;", "Vector3 jump, end;")
+        start = src.index("Vector3 jump, end;")
+        end = src.index("goto emitCommand;", start)
+        src = src[:start] + re.sub(r"\bcorrection\b", "jump", src[start:end]) + src[end:]
+    if g["velocity_y"] == "end":
+        src = must_replace(src, "float vy = owner->velocity[1];", "end[1] = owner->velocity[1];")
+        src = must_replace(src, "flight * vy", "flight * end[1]")
+    if g["direction"] == "bits":
+        start = src.index("static __forceinline float DirectionInvSqrt(")
+        end = src.index("static __forceinline float InvSqrtSq(", start)
+        src = src[:start] + """static __forceinline float DirectionInvSqrt(float value) {
+    float y = value;
+    float half = y * 0.5f;
+    unsigned bits = 0x5f3759df - (*(unsigned*)&y >> 1);
+    float scale = *(float*)&bits;
+    return scale * (1.5f - half * scale * scale);
+}
+""" + src[end:]
+    return _scope_aim_offset(src, "view")
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_vectors": TargetProfile(
+        key="ideal_bot_aim_vectors",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Aim vector reuse, rocket jump temporaries and direction inverse square root",
+        axes=tuple(Axis(key, ("original", variant)) for key, variant in (
+            ("index", "byte"), ("turn", "target"), ("point", "reuse"), ("jump", "local"),
+            ("velocity_y", "end"), ("direction", "bits"),
+        )),
+        render_fn=_render_aim_vectors,
+    ),
     "ideal_bot_aim_controls": TargetProfile(
         key="ideal_bot_aim_controls",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
