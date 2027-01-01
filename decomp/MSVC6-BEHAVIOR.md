@@ -107,6 +107,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Reusing row offsets across loops** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/terrain_smooth.cpp`, `0x200244f0`). Declaring `r0`, `r1`, `r2` once before the loops matches both 3×3 passes. Giving each pass separate row locals changes only the SIB at +0x14f: the reverse pass emits `lea ebx,[eax+esi]` instead of `[esi+eax]`. Swapping the source operands of `r2 + x` alone had no effect. Keep the column addition in the subscripts; including it in the row initializers changes register allocation throughout the function.
+
 - **Pointer temporaries can delay argument setup** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/mesh_normals.cpp`, `0x20072510`). Repeating `mesh->normals[i * 4 + component]` lets VC6 form and push the endpoint address before the first x87 multiply. Factoring out `float* n = mesh->normals + i * 4` delays the address calculation from +0x8d to +0xb0, after the third normal load. Both forms use a single normal base load and produce 226 bytes.
 
 - **Pointer/count declaration order can affect later indexed loads** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/terrain_test.cpp`, `0x20028680`). Initializing the plane pointer before the count matches. Moving just the count first swaps the base and index in five scale-one SIB bytes starting at +0x35c in the final plane copy. Independently, using `point[2]` directly in the first dot product instead of a local `float point_z` swaps `fld` and `fmul` memory operands (+0x13e and +0x141). Both variants keep the 1,029-byte size.

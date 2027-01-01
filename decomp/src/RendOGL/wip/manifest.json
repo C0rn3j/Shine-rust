@@ -74,24 +74,6 @@
       "notes": "264/264B (76.9%); Rect20 (sizeof==20) matches sub esp,0x28 and every stack slot offset; remaining diffs are assignment/register scheduling tweaks; tried 192 Rect20 orderings and msvc6.0/6.4/6.5 + /Ob1|/Ob2|/GB"
     },
     {
-      "source": "terrain_smooth_wip.cpp",
-      "name": "LoadAndSmoothTerrainMaps",
-      "va": "0x200244f0",
-      "end_va": "0x200246c9",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "?LoadAndSmoothTerrainMaps@OGLTerrainSmooth@@QAEXXZ",
-      "primary": true,
-      "baseline_diffs": 256,
-      "notes": "472/473B (45.9%); void return + OGL_CATCH(CRETerrain::mfLoadMaps) + border zeroing + forward/reverse 3x3 box smooth; remaining diffs are edi/esi reg-alloc swap and r0/r2 induction ordering"
-    },
-    {
       "source": "water_phong_lut_wip.cpp",
       "name": "BuildWaterPhongLookupTable",
       "va": "0x20005b60",

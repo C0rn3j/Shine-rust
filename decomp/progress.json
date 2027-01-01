@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "74582e6576a008415c3d3ef319d62bc2e06cffea",
+  "revision": "e738523c75205fd7547129e8050492e1b4dd8b5e",
   "targets": [
     {
       "name": "RendOGL",
@@ -22007,6 +22007,32 @@
               "raw_matched_bytes": 556,
               "masked_matched_bytes": 703,
               "reloc_bytes": 148,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_smooth.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "LoadAndSmoothTerrainMaps",
+              "va": "0x200244f0",
+              "end_va": "0x200246c9",
+              "orig_bytes": 473,
+              "comp_bytes": 473,
+              "raw_matched_bytes": 431,
+              "masked_matched_bytes": 473,
+              "reloc_bytes": 56,
               "exact": true,
               "status": "match"
             }

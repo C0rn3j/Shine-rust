@@ -12582,6 +12582,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/terrain_smooth.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "LoadAndSmoothTerrainMaps",
+          "symbol": "?LoadAndSmoothTerrainMaps@OGLTerrain@@QAEHXZ",
+          "va": "0x200244f0",
+          "end_va": "0x200246c9"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/terrain_matmap.cpp",
       "compiler": "msvc6.4",
       "flags": [

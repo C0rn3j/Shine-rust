@@ -1132,6 +1132,15 @@ crossed leaf quads. Visual parity remains unverified.
 
 ### Terrain and flare
 
+`LoadAndSmoothTerrainMaps` (`0x200244f0`) returns zero if either map loader
+fails. It clears the height-map border and averages each interior 3×3
+neighborhood in place, first in ascending row and column order, then in
+descending order. Each pass reads earlier writes. On success the reverse
+loop exits with a negative row counter in EAX and the epilogue preserves
+it. The caller treats this as success. The VC6 reconstruction deliberately
+keeps that fallthrough (warning C4715); portable code should return success
+explicitly.
+
 The original `AlphaGen VertDecay` stage dispatch at `0x2004a8bd` calls
 the callback table entry initialized from `0x200ab3a4` (`0x200430e0`).
 Static x86 analysis shows the callback finding the maximum batch vertex

@@ -1731,6 +1731,8 @@
     "??_C@_09KIKO@MoveGlass?$AA@": "0x2009d0a8",
     "??_C@_09MNME@Frequency?$AA@": "0x2009d09c",
     "??_C@_09HCGO@Amplitude?$AA@": "0x2009d090",
+    "__real@8@3ffbe38e38e38e38e000": "0x2008ff68",
+    "??_C@_0BH@EMGP@CRETerrain?3?3mfLoadMaps?$AA@": "0x2008fe84",
     "??_C@_0BL@BIHO@CRETerrain?3?3mfLoadTextures?$AA@": "0x2008fe9c",
     "__real@4@3ff78080808080808000": "0x2008f6a8",
     "??_C@_0BJ@MFAM@CRModelMotion?3?3mfOcclude?$AA@": "0x2008fbc4",
