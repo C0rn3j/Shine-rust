@@ -693,6 +693,8 @@ def addresses(config):
         "_g_model_counters": 0x2017EAD8,
         "_g_client_polygon_counters": 0x202146A0,
         "_g_particle_counters": 0x203C0718,
+        "?ComputeSpritePositionAndColor@OGLPolyBlendSelf@@QAEHPAXPAM1@Z": 0x2002F6D0,
+        "?EmitSpriteQuadVertices@OGLPolyBlendSelf@@QAEXPAXPAMI1@Z": 0x2002F950,
         "_DAT_20214668": 0x20214668,
         "_DAT_203c06e0": 0x203C06E0,
         "_DAT_203c0748": 0x203C0748,

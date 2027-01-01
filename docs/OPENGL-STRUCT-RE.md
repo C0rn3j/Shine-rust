@@ -1165,6 +1165,14 @@ sprite and zero after adding the scene entity and render key. These are
 static observations; the VC6 build matches emission and the two depth
 helpers, while the queue's floating-point instructions still differ.
 
+`PrepareBlendedPolygonRenderElement` (`0x20030380`, `CREPolyBlend` vtable
+offset `+4`) requires a current draw entity. It counts the element before
+`ComputeSpritePositionAndColor` can reject it. Each orientation emits four
+vertices and six indices. Reaching either buffer limit exactly also flushes
+the batch, which restarts with the current effector and fog volume. The
+statistics use final minus entry batch counts, so a flush can produce a
+negative contribution.
+
 `OGLTerrainSectorPartial` has display-list names at +0x68 and +0x6c, not
 pointers: `DeleteTerrainSectorDisplayLists` at `0x20078280` deletes and clears
 both. The earlier smaller `OGLTerrainSectorDisplayListsPartial` is an

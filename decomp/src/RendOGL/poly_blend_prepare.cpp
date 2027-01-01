@@ -11,10 +11,15 @@ extern int g_render_buffer_vertex_limit;
 extern int g_render_buffer_triangle_limit;
 extern OGLEffector* g_pCurrent_batch_effector;
 extern int g_nCurrent_batch_fog_volume_index;
-extern int DAT_203c0734;
-extern int DAT_203c0740;
-extern int DAT_203c0744;
+extern int g_nPoly_blend_rendered_count;
+extern int g_nPoly_blend_verts_rendered_count;
+extern int g_nPoly_blend_indices_rendered_count;
 void __cdecl BeginEffectorRenderBuffersWithLightmap(OGLEffector*, int);
+}
+
+// Inlining this first read preserves the index-first reloads around the loop.
+static inline int BatchVertexCount() {
+    return g_render_batch_vertex_count;
 }
 
 struct OGLPolyBlendSelf {
@@ -31,9 +36,9 @@ struct OGLPolyBlendSelf {
 void OGLPolyBlendSelf::PrepareBlendedPolygonRenderElement() {
     void* entity = g_pCurrent_draw_entity;
     if (!entity) return;
+    int prev_verts = BatchVertexCount();
     int prev_indices = g_render_batch_index_count;
-    int prev_verts = g_render_batch_vertex_count;
-    ++DAT_203c0734;
+    ++g_nPoly_blend_rendered_count;
     float pos[3];
     float color[4];
     if (!ComputeSpritePositionAndColor(entity, pos, color)) return;
@@ -64,6 +69,6 @@ void OGLPolyBlendSelf::PrepareBlendedPolygonRenderElement() {
         g_render_batch_vertex_count += 4;
         g_render_batch_index_count += 6;
     }
-    DAT_203c0740 += g_render_batch_vertex_count - prev_verts;
-    DAT_203c0744 += g_render_batch_index_count - prev_indices;
+    g_nPoly_blend_verts_rendered_count += g_render_batch_vertex_count - prev_verts;
+    g_nPoly_blend_indices_rendered_count += g_render_batch_index_count - prev_indices;
 }

@@ -124,6 +124,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Inlining, Intrinsics & C++ Idioms
 
+- **An inlined getter can change later reload order** (VC6 SP4 `/O2 /G5 /GX /Ob2`): In `src/RendOGL/poly_blend_prepare.cpp` (`0x20030380`), reading the vertex count through `BatchVertexCount()` and then reading the index count directly produces the same initial loads and stack stores as two direct reads. At both the loop entry (`+0xa7`) and the zero-iteration path (`+0x17e`), the getter version reloads indices into EAX before vertices into ECX. Two direct reads reverse those instructions while keeping the register assignments. Check COFF targets when diagnosing apparent stack swaps: reversing the initial reads also reverses their relocations, which a masked diff hides.
+
 - **Inliner budgets** (`c2/inline/`, `MSVC6-tooling/crates/msvc6-il/src/inline.rs`):
   - `FREE_CB = 40`, `RUNNING_CAP = 35000`, `root_budget = clamp(2 * cb, 1000, 35000)`.
   - `#pragma inline_depth(...)` controls per-callsite cutoffs (verified in `AllocTextureProcedureByType` `0x20002b80`).

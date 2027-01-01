@@ -2,24 +2,6 @@
   "target": "RendOGL",
   "entries": [
     {
-      "source": "poly_blend_prepare_wip.cpp",
-      "name": "PrepareBlendedPolygonRenderElement",
-      "va": "0x20030380",
-      "end_va": "0x20030538",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "?PrepareBlendedPolygonRenderElement@OGLPolyBlendSelf@@QAEXXZ",
-      "primary": true,
-      "baseline_diffs": 2,
-      "notes": "440/440B (99.5%); 2-byte stack-slot swap on prev_verts/prev_indices ([esp+0xc] vs [esp+0x10])"
-    },
-    {
       "source": "terrain_nodes_wip.cpp",
       "name": "OGLTerrain::BuildTerrainSpatialNodesRecursive",
       "va": "0x20025920",
