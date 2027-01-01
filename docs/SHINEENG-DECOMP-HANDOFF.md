@@ -316,6 +316,8 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 
     - **Forward normalization at `+0x21d1`:** `vc6_trace.py SOURCE --x87 --va 0x100ce580 --min-tuples 1000 --out DIR` verifies 213 direct local products in the horizontal-speed default. For the first multiply C2 ranks forward X (`0x1bf60`) above the reciprocal (`0x14b22`); Y (`0x1bfa0`) also ranks higher. An earlier draft reproducing the release has X `0x1abe0` < reciprocal `0x1f481` < Y `0x1f820`. Both traces give the reciprocal weight 1 and both components -7. The input to x87 allocation already differs. Look for symbol ordering changes that place the reciprocal between X and Y.
 
+    - **Ladder mask and final velocity dot product:** `python3 scripts/auto_search.py ideal_bot_aim_climbing --end-va 0x100d1b1c --mode exhaustive --score-mode struct --runner wibo` compiled 48/48. Default **`StrDiff=34`, +4 B, raw=10,967**; `vertical=original` gives **`StrDiff=35`, +8 B, raw=9,445**. Both keep `0x124` and the two airborne copy schedules. The 20 bytes `[+0x29fa,+0x2a0e)` match at `+0x2a1f` and `+0x2a21` respectively. The redundant `climbing || ladder` is an inferred source form: short-circuiting the descending flag with the dot comparison preserves both flag reads. Removing the inner comparison loses the mask. Explicitly flattening the two basis vectors before `FastNormalize` recovers the last velocity dot product's x87 order. The earlier direction dot product, `probe` store, normalizations and stack allocation remain open.
+
 ### 3.2.1 `auto_search.py` Saturation Assessment
 
 Use `python3 scripts/auto_search.py --list` from `decomp/` to see the active profiles. Revisit source structure before repeating a search that has plateaued.

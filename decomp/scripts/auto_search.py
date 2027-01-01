@@ -1087,7 +1087,31 @@ def _render_aim_horizontal_speed(src: str, g: dict[str, str]) -> str:
     return src[:start] + body + src[end:]
 
 
+def _render_aim_climbing(src: str, g: dict[str, str]) -> str:
+    speed = PROFILES["ideal_bot_aim_horizontal_speed"]
+    src = speed.render_fn(src, dict(speed.default_genome(), layout=g["layout"], vertical=g["vertical"],
+                                    buffer=g["buffer"]))
+    if g["basis"] == "explicit":
+        for v in ("forward", "right"):
+            src = src.replace(f"FastNormalizeXY({v});", f"{v}[2] = 0;\n        FastNormalize({v});")
+    # The release retains both flag reads, even though neither changes the direction decision.
+    return src.replace("if (ladder && Dot(ladderDir, wish) > -0.05) {", """bool climbing = ladder &&
+                ((owner->flags & OnLadder) ||
+                 ((controlFlags & Descending) && Dot(ladderDir, wish) > -0.05));
+            if ((climbing || ladder) && Dot(ladderDir, wish) > -0.05) {""")
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_climbing": TargetProfile(
+        key="ideal_bot_aim_climbing",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Short-circuit ladder flags and horizontal basis normalization",
+        axes=(Axis("layout", ("current", "previous", "before", "following")),
+              Axis("vertical", ("double", "original")), Axis("buffer", ("xy", "vector", "offset")),
+              Axis("basis", ("explicit", "helper"))),
+        render_fn=_render_aim_climbing,
+    ),
     "ideal_bot_aim_horizontal_speed": TargetProfile(
         key="ideal_bot_aim_horizontal_speed",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

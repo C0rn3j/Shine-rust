@@ -635,6 +635,9 @@ class TryMatchTests(unittest.TestCase):
         base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
         variants = [(v, profile.render_fn(base, dict(profile.default_genome(), vertical=v)))
                     for v in ("double", "original")]
+        climbing = auto_search.PROFILES["ideal_bot_aim_climbing"]
+        variants.extend(("climb-" + v, climbing.render_fn(base, dict(climbing.default_genome(), vertical=v)))
+                        for v in ("double", "original"))
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
         release = try_match.load_target_bytes(target)
         with tempfile.TemporaryDirectory(prefix="test-aim-speed-") as td:
@@ -642,7 +645,8 @@ class TryMatchTests(unittest.TestCase):
                                               compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
             self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
                               for r in results},
-                             {"double": (None, -16, 40, 10957, 0x39), "original": (None, -12, 41, 9446, 0x39)})
+                             {"double": (None, -16, 40, 10957, 0x39), "original": (None, -12, 41, 9446, 0x39),
+                              "climb-double": (None, 4, 34, 10967, 0x39), "climb-original": (None, 8, 35, 9445, 0x39)})
             for r in results:
                 funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
                 code = funcs[r.symbol]
@@ -651,6 +655,13 @@ class TryMatchTests(unittest.TestCase):
                 for pos in (0xc78, 0xd3e):
                     for begin, end in ((0, 8), (12, 14)):
                         self.assertEqual(code[pos-2+begin:pos-2+end], release[pos+begin:pos+end])
+                if r.label.startswith("climb-"):
+                    shift = 0 if r.label == "climb-double" else 2
+                    self.assertEqual(code[0x2a1f+shift:0x2a33+shift], release[0x29fa:0x2a0e])
+                    # The last velocity dot product has different stack homes.
+                    for pos in (0x2c82, 0x2c8a, 0x2c92, 0x2c9a):
+                        start = pos + 0x19 + shift
+                        self.assertEqual(code[start:start+4], release[pos:pos+4])
 
     def test_aim_rocket_profile(self):
         profile = auto_search.PROFILES["ideal_bot_aim_rocket"]
