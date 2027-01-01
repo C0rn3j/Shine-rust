@@ -896,7 +896,29 @@ def _render_aim_air_speed(src: str, g: dict[str, str]) -> str:
     return src[:start] + body + src[end:]
 
 
+def _render_aim_ladder_buffer(src: str, g: dict[str, str]) -> str:
+    air = PROFILES["ideal_bot_aim_air_speed"]
+    src = air.render_fn(src, dict(air.default_genome(), **g))
+    # The waypoint is dead by the time the view delta is computed.
+    start = src.index("            Vector3 turn;\n")
+    end = src.index("            // The path target", start)
+    turn = src[start:end].removeprefix("            Vector3 turn;\n")
+    ladder = src[src.index("\n", end) + 1:]
+    return (src[:start] + re.sub(r"\bturn\b", "target", turn)
+            + "            Vector3 ladderDir;\n" + re.sub(r"\btarget\b", "ladderDir", ladder))
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_ladder_buffer": TargetProfile(
+        key="ideal_bot_aim_ladder_buffer",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Reuse the waypoint for turning and keep ladder direction separate",
+        axes=(Axis("velocity", ("local", "xy", "both", "original")), Axis("index", ("original", "byte")),
+              Axis("jump", ("original", "local")), Axis("vertical", ("vector", "original")),
+              Axis("flags", ("local", "original")), Axis("order", ("original", "before_view"))),
+        render_fn=_render_aim_ladder_buffer,
+    ),
     "ideal_bot_aim_air_speed": TargetProfile(
         key="ideal_bot_aim_air_speed",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

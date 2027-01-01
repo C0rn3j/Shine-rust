@@ -290,6 +290,9 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 
     - **New exact-size baseline:** expanding `ideal_bot_aim_air_speed` to 128/128 compiled retains the 78-difference result. Select the last choice of each axis (`velocity=both index=byte jump=local vertical=vector flags=original order=before_view`) for **13,724 B, `StrDiff=89`, raw=9,532, first `+0x37`, frame `0x124`**. Both speed checks use explicit horizontal components and compare zero with both limits. QWORD stores are at `-0x34/-0xe0`; the first should be `-0x3c`. The search ranks the longer 78-difference result first, so render this genome explicitly for frame tracing.
 
+    - **Separate ladder direction:** `python3 scripts/auto_search.py ideal_bot_aim_ladder_buffer --end-va 0x100d1b1c --mode exhaustive --score-mode struct --runner wibo` compiled 128/128. Reuse `target` for the turn and declare `ladderDir` after normalizing `wish`. Default **`StrDiff=72`, +12 B, raw=11,308**, frame `0x130`. `velocity=xy` gives **`StrDiff=75`, +20 B, raw=11,417**, release frame `0x124`. Neither matches the release homes of all three vectors. In the 89-difference exact-size baseline, `_turn` shares `-0x4c` with `_correction/_jump/_reverseStep`, and `_target` is at `-0x40`.
+    - **Historical ladder test:** the December 2000 DLL at file offset `0xc795e` tests `+0x48 & 0x100000`, branches over the `+0x1504 & 0x40` calculation and proceeds to the dot product. December 2001 at `0xd0f0a` and release at `0xd0f7a` use `+0x1404 & 0x400`. The second mask's result is unused in all three. Empty branches and dead scalar assignments disappear under SP4; assigning `ladder=true` again introduces an extra conditional branch.
+
 ### 3.2.1 `auto_search.py` Saturation Assessment
 
 Use `python3 scripts/auto_search.py --list` from `decomp/` to see the active profiles. Revisit source structure before repeating a search that has plateaued.
