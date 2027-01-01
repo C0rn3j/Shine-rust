@@ -22,6 +22,7 @@ Completed historical session handoffs are archived under `handoff-completed/`.
 - [Browser prototype (`ShineWeb`)](WEB-PORT.md)
 - [Headless gameplay simulation checklist](HEADLESS-SIMULATION.md)
 - [MSVC6 compiler behavior & matching reference](../decomp/MSVC6-BEHAVIOR.md)
+- [ShineEng.dll byte-identical rebuild and verification](SHINEENG-DECOMP-HANDOFF.md)
 - [Research history (chronological archive)](RESEARCH-HISTORY.md)
 
 ## File Formats & Map Tools

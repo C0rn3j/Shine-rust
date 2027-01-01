@@ -56893,7 +56893,7 @@
         {
           "symbol": "?g_shockDirections@@3PAY02MA",
           "va": "0x1016e15c",
-          "size": 600
+          "size": 636
         },
         {
           "symbol": "??_C@_0EF@HJJ@F?3?2prejects?2shine2?2ShineDll?2engi@",
@@ -90329,7 +90329,7 @@
         {
           "symbol": "?g_effectRing@@3PAY01MA",
           "va": "0x1016e3d8",
-          "size": 112
+          "size": 128
         },
         {
           "symbol": "__real@4@40068000000000000000",

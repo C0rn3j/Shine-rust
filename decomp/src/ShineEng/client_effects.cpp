@@ -790,7 +790,9 @@ void ClientEffects::ClientSpawnRandomCurvedSpriteAndMark(float* start, float* en
     }
 }
 
-float g_shockDirections[][3] = {
+// Inferred storage extent: the radial UV table follows at +0x27c in five
+// builds. Only the first 50 vectors are initialized and used by the burst.
+float g_shockDirections[53][3] = {
     {0,0,1}, {0,0,-1}, {0,1,0}, {0,-1,0}, {1,0,0}, {-1,0,0},
     {1,1,1}, {-1,-1,-1}, {-1,1,1}, {1,-1,1}, {1,1,-1}, {-1,-1,1}, {-1,1,-1}, {1,-1,-1},
     {1,1,0}, {1,0,1}, {0,1,1}, {-1,1,0}, {1,-1,0}, {-1,0,1},

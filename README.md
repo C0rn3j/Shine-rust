@@ -90,7 +90,7 @@ The modified `Shine.exe`
 
 ## C++ decomp
 
-1:1 C++ decomp of the original game - currently WIP and including ShineEng.dll, RendOGL.dll, RendD3D8.dll, and ShineMap.exe (v50 and v51) (TODO maybe include the VR tracker for fun or figure out the light gun)
+The [ShineEng.dll rebuild](decomp/README.md#shineeng-verification) matches the original byte for byte. Matching C++ decompilation is ongoing for RendOGL.dll, RendD3D8.dll and ShineMap.exe (v50 and v51).
 
 RendD3D.dll is ignored as it is DX7 which was superseded by DX8 in later versions.
 

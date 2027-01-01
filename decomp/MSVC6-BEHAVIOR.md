@@ -489,6 +489,15 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Literals, COMDATs & Linker Layout
 
+- **Empty COFF sections can raise group alignment.** With VC6 LINK 6.00.8447,
+  `/merge:.CRT=.data /dll /noentry /nodefaultlib /opt:noref` and an 8-byte
+  aligned first `.data` object, a test ending `.CRT$XIZ` at section offset
+  `0x718` placed `.data` at `0x718`. Forcing `__allmul` and `__chkstk` from
+  the VC98 SP6 `msvcrt.lib` moved it to `0x720`. Both helpers have empty
+  `.data` sections with `IMAGE_SCN_ALIGN_16BYTES`. A separate MASM `PARA`
+  contribution named `.data` had the same effect; naming it `.data$Z`
+  left the initial `.data` group at `0x718`. Check the group name and
+  alignment field even when `SizeOfRawData` is zero.
 - **String literal emission order**: VC6 emits `.data` string literals in **post-`block_mover` final code order**, not lexical C++ source order — so `.data` order fingerprints the final basic-block layout.
 - **Empty string COMDAT**: `""` (`??_C@_00A@?$AA@`) is emitted as a zero-initialized `.bss` COMDAT placed in the virtual tail of `.data` with no file bytes (`0x2021469c` in `RendOGL.dll`, verified in `OGLRenderer::LogWindowsPixelFormat` `0x2007a0f0`).
 - **Padding / alignment**: pooled strings and static guard names are 4-byte aligned with zeros; `.text$x` handlers are 16-byte aligned with `INT3` (`0xCC`), stopping at the virtual end of `.text`.

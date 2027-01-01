@@ -295,6 +295,29 @@ class ReferenceTests(unittest.TestCase):
         self.assertFalse(image.assigned[0x168718])
         self.assertEqual(compare(image, self.original), 57762)
 
+    def test_merged_crt_data_alignment(self):
+        library = DECOMP_ROOT / "tools/shineeng-crt/msvcrt.lib"
+        if not library.is_file():
+            self.skipTest("VC98 SP6 runtime archive unavailable")
+        archive = library.read_bytes()
+        image = Image()
+        end = link_crt_sentinels(image, self.known, archive)
+        first = pe.BASE + 0x168720
+        self.assertEqual(end, first - 8)
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            link_shineeng.align_crt_data(image, end, first, archive, ())
+        image.place(image.offset(first, 24), bytes(24))
+        image.sites.add(first + 16)
+        for start, symbols in [(first + 16, ()), (first, (end + 4,))]:
+            with self.assertRaisesRegex(ValueError, "boundary"):
+                link_shineeng.align_crt_data(image, end, start, archive, symbols)
+        self.assertFalse(any(image.assigned[0x168718:0x168720]))
+        link_shineeng.align_crt_data(image, end, first, archive, self.known.values())
+        self.assertTrue(all(image.assigned[0x168718:0x168720]))
+        self.assertEqual(image.content[0x168718:0x168720], bytes(8))
+        with self.assertRaisesRegex(ValueError, "overlapping"):
+            link_shineeng.align_crt_data(image, end, first, archive, ())
+
     def test_unassigned_zero_does_not_count(self):
         image = Image()
         image.place(0, b"MZ")

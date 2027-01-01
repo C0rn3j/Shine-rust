@@ -38,8 +38,9 @@ struct FanDisplay : EffectDisplay {
     virtual void QueueFan(int, int, EffectVertex*) = 0; // 0x108
 };
 
-// Walk the ring in order, starting at its top. Vertex 15 closes the fan.
-float g_effectRing[][2] = {
+// Inferred 16-pair storage through the next string. Only the 14 rim
+// vertices have coordinates here; vertex 0 is the center and 15 closes the fan.
+float g_effectRing[16][2] = {
     {0,1}, {.43388f,.901f}, {.78183f,.6235f}, {.97493f,.2225f},
     {.97493f,-.2225f}, {.78183f,-.6235f}, {.43388f,-.901f}, {0,-1},
     {-.43388f,-.901f}, {-.78183f,-.6235f}, {-.97493f,-.2225f},

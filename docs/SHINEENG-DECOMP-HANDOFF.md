@@ -9,8 +9,9 @@
   - C/C++: `prod=0x000b build=8799` (`count=285`) -> `decomp/tools/msvc6.4` (VC6 SP4 `CL.EXE 12.00.8804`)
   - MASM: `prod=0x000c build=7291` (`count=9`) -> `decomp/tools/msvc6.4/Bin/ml.exe` (MASM 6.15)
   - Other Rich entries: `prod=0x000b build=8797` (3), `prod=0x000e build=7299` (3), `prod=0x000a build=8797` (4), `prod=0x0004 build=8797` (2), `prod=0x001c build=8830` (2), `prod=0x0004 build=8168` (4), `prod=0x0013 build=8034` (17), `prod=0x0005 build=8447` (1), `prod=0x000a build=8799` (1), `prod=0x0006 build=1735` (1), `prod=0x0004 build=8447` (8)
-- **Verified metrics:** 352 translation units, 5,712/5,712 configured functions and 1,335,264/1,335,264 function bytes after 66,106 fixups. `verify_shineeng.py` checks 13,336 unwind code bytes, 264,698 data bytes, five exports, all 450 CRT initializers and 57,727 of 57,762 HIGHLOW sites. The independent linker covers all 57,762 sites.
-- The partial link assigns 1,843,140 of 1,843,200 bytes. Only the three `.data` ranges in §3.3 remain. The ShineEng WIP manifest is empty.
+- **Clean rebuild:** 352 translation units, 5,712/5,712 configured functions and 1,335,264/1,335,264 function bytes after 66,106 fixups. `verify_shineeng.py` checks 13,336 unwind code bytes, 264,750 data bytes, five exports, all 450 CRT initializers and 57,727 of 57,762 HIGHLOW sites.
+- **Whole-file match:** `link_shineeng.py` reproduces 1,843,200/1,843,200 bytes, all 57,762 HIGHLOW sites and the SHA-256 above. No gaps remain. `cmp` also verified the output of a fresh build against the reference. The ShineEng WIP manifest is empty.
+- The clean build retains two documented VC6 warnings: C4700 for the uninitialized mark flags in `client_effects.cpp` and C4715 in `CheckBotJumpArcClearance`. Changing either code path can change the release instructions.
 
 ## 2. Hard Scope Boundaries & Environment Rules
 
@@ -239,22 +240,19 @@ Summarized in `decomp/AGENTS.md` alongside the new `auto_search.py` generic temp
 - **`../../MSVC6-tooling` (low overall value for `/O2` `ShineEng`):**
   - `frameorder.rs` and `probes/c2-od-frame-*` model `/Od` name-hash ordering, **not** `/O2` `pack_stack_slots`.
   - Header context can affect scheduling. Test a minimal set of required headers again after a structural change, even if a previous draft appeared insensitive to declaration order.
-  - `bssplan.rs`, `dataseat.rs`, `tuorder.rs`, and `link-*` probes target `.bss`/LINK/IAT ordering (relevant to `link_rendogl.py`), not `ShineEng`'s remaining 9 WIP functions (0 orphan `.rdata` gaps, 0 `.bss` ordering blockers).
+  - `bssplan.rs`, `dataseat.rs`, `tuorder.rs`, and `link-*` probes target `.bss`/LINK/IAT ordering.
   - **Useful exceptions:** `probes/*.expect` for quick verified VC6 rules, and `CL /Bk` IL decoding (`msvc6-il` / `msvc6t il dump|funcs|ids`) + `crates/msvc6-il/src/inline.rs` (`FREE_CB=40`, `RUNNING_CAP=35000`, `root_budget = clamp(2*cb, 1000, 35000)`) for inliner budget questions (`GameRulesUpdateMatchStateAndLimits`, `StepBotNavigationPath`, `UpdateBotMovementAndAimControls`).
 
 ### 3.3 Initialized data
 
-- **3 zero-only `.data` holes (60 B, verified 100% zero in `Bin/ShineEng.dll`; do NOT add artificial padding):**
-  - `0x168718..0x168720` (8 B): before `g_discoverySendScheduledCallback` (`0x10168720`) in `network_schedule.cpp` (0 code refs).
-  - `0x16e3b4..0x16e3d8` (36 B): between `g_shockDirections[50]` (ends `0x1016e3b4`) in `client_effects.cpp` and `g_effectRing` (`0x1016e3d8`); loop at `0x100183fb` compares `ebp` to `0x1016e3bc` (`&g_shockDirections[50][2]`).
-  - `0x16e448..0x16e458` (16 B): between `g_effectRing[14]` (ends `0x1016e448`) in `client_radial_effects.cpp` and `"F:\\prejects\\shine2\\..."` (`0x1016e458`); loops at `0x1001866a` and `0x10018a74` compare to `0x1016e44c` (`&g_effectRing[14][1]`).
-The relocation directory is complete.
+- **CRT boundary:** `.CRT$XIZ` ends at `0x10168718`. VC6 LINK aligns the following `.data` group to 16 because the `__chkstk` and `__allmul` members each contribute an empty 16-byte-aligned `.data` section. A controlled link with 450 initializer entries moved the callback from offset `0x718` to `0x720` when the two library members were included. The independent linker checks the archive sections, both boundaries, intervening symbols and the first callback relocation before assigning alignment.
+- **Effect tables:** The July and December 2000, March 2001 CZ, November 2001 release and December 2001 builds all have the same 50 direction triples followed by the same 14 UV pairs at `+0x27c`. The next source path string starts `0x80` bytes after the UV table. In the release these three starts are `0x1016e15c`, `0x1016e3d8` and `0x1016e458`. The reconstruction therefore uses storage for 53 triples and 16 pairs, with VC6 zero-initializing the unused elements. The loop limits at `0x100183fb`, `0x1001866a` and `0x10018a74` still consume 50 and 14. These capacities are inferred; the binary cannot uniquely identify the source declarations for the unused storage.
 
 ### 3.4 Sibling Binaries & Earlier `ShineEng.dll` Builds on Disk
 
 Checked all other binaries in `/home/c0rn3j/_MOUNT_AI/HTT/` for PDBs, debug directories (`dbg_sz`), C++ exports, Rich headers, and matching function markers:
 
-- **Not useful for the remaining 12 functions (all `dbg_sz=0`, 0 C++ exports, no PDBs):**
+- **Other binaries checked for symbols (`dbg_sz=0`, 0 C++ exports, no PDBs):**
   - `../Bin/interrack.dll` (65 KB): Borland-compiled InterSense head tracker DLL (`TrackerInit`/`TrackerRead`, `@__lockDebuggerData$qv`) — unrelated to Shine engine code.
   - `../Bin/ShineEd.exe`, `../Bin/srad/ShineRadiant/ShineRadiant.exe`, `../Bin/srad/ShineRadiant/ShineMap.exe`: no debug info/PDBs, no C++ exports, none of the 12 server/bot/collision functions (`ShineRadiant`/`ShineMap` only share renderer/effector pieces like `TArray.h` and `Material.cpp`).
   - `../Bin/Shine.exe` / `../htttest/Bin/Shine.exe`: tiny 28 KB launchers (3 C exports).
@@ -286,12 +284,13 @@ When a function reaches 0 diffs with `try_match.py`:
    python3 scripts/diff_func.py --target ShineEng --write-progress --only-diffs
    git diff --stat progress.json   # confirm only ShineEng changed
    python3 scripts/verify_shineeng.py
-   python3 scripts/link_shineeng.py --partial --gaps /tmp/link-next.json
+   python3 scripts/link_shineeng.py
    python3 scripts/try_match.py --wip --check-regression
    ```
 5. Commit **only** ShineEng files (never `git add -A`, never touch `RendOGL` or unrelated files).
-6. Once all gaps are closed, run the independent linker **without** `--partial` and require whole-file byte-for-byte equality and matching SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`:
+6. To keep the verified DLL, run from `decomp/` with a fresh output path:
    ```bash
-   python3 decomp/scripts/link_shineeng.py --output /tmp/ShineEng.rebuilt.dll
-   sha256sum /tmp/ShineEng.rebuilt.dll ../Bin/ShineEng.dll
+   python3 scripts/link_shineeng.py --output build/ShineEng/ShineEng.dll
+   cmp build/ShineEng/ShineEng.dll ../../Bin/ShineEng.dll
+   sha256sum build/ShineEng/ShineEng.dll ../../Bin/ShineEng.dll
    ```

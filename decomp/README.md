@@ -115,6 +115,11 @@ Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--wri
 
 ### ShineEng verification
 
+The independent link reproduces **1,843,200/1,843,200 bytes** and
+**57,762/57,762 HIGHLOW sites**, including the complete relocation directory.
+All 5,712 configured functions match. See the [ShineEng handoff](../docs/SHINEENG-DECOMP-HANDOFF.md)
+for the inferred data extents and compiler evidence.
+
 [`verify_shineeng.py`](scripts/verify_shineeng.py) uses the COFF reader and
 byte comparison in `verify_rendogl.py` with the [engine address map](config/shineeng_addresses.json).
 It resolves each object's local VC6 helper symbols separately, checks pooled
@@ -146,17 +151,21 @@ complete code sections. They contribute to file coverage separately from
 the C++ function count. Partial links can run without the library.
 
 ```sh
-python3 scripts/link_shineeng.py --partial --gaps build/ShineEng/gaps.json
+python3 scripts/build.py --target ShineEng
+python3 scripts/diff_func.py --target ShineEng --only-diffs
+python3 scripts/verify_shineeng.py
+python3 scripts/link_shineeng.py --output build/ShineEng/ShineEng.dll
 python3 scripts/test-link-shineeng.py
 ```
 
-Use a fresh path for `--gaps`. Ranges are half-open **file offsets**.
+For a development link, use `--partial --gaps <new-file>` in place of `--output`.
+Ranges are half-open **file offsets**.
 Unassigned bytes remain gaps even when the reference byte happens to be
 zero. File coverage includes section alignment and reserved space. The
 relocation directory remains unassigned until enough sites are available
 to construct it. Without `--partial` the tool fails on any gap.
 `--output build/ShineEng/ShineEng.dll` requires a complete byte-for-byte
-match and refuses to overwrite a file. The current link is incomplete.
+match and refuses to overwrite a file. Omit `--output` to repeat verification.
 
 The [registration units](src/ShineEng/registration/) use `/GX` for the
 exception-aware CRT array iterators. VC6 numbers its `_$E` helpers locally;

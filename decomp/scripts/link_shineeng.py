@@ -241,6 +241,28 @@ def align_crt_code(image, start, end, alignment):
     image.place(start, b"\xcc" * (end - start))
 
 
+def align_crt_data(image, crt_end, first_data, archive, known_addresses):
+    """Align the .data group following the merged .CRT$XI contributions."""
+    # Even the zero-length .data sections in the MASM helpers participate
+    # in LINK's group alignment. The callback's own alignment is only 8.
+    helpers = shineeng_crt.members(archive, ("__chkstk", "__allmul"))
+    for member in helpers.values():
+        sections, symbols = read_coff(member)
+        sec, = [s for name, s, pos in symbols.values() if name == ".data" and s > 0 and not pos]
+        flags, = struct.unpack_from("<I", member.data, 20 + 40 * (sec - 1) + 36)
+        if sections[sec] != (b"", []) or flags & 0x00f00040 != 0x00500040:
+            raise ValueError(f"{member}: expected empty 16-byte aligned .data")
+    if pe.align(crt_end, 16) != first_data or any(crt_end <= v < first_data for v in known_addresses):
+        raise ValueError("Unexpected CRT/data boundary")
+    start = image.offset(crt_end - 4, 4) + 4
+    end = image.offset(first_data, 24)
+    if (not all(image.assigned[start - 4:start]) or any(image.assigned[start:end])
+            or not all(image.assigned[end:end + 24]) or first_data + 16 not in image.sites):
+        raise ValueError("Missing or overlapping CRT/data contributions")
+    if end > start:
+        image.place(start, bytes(end - start))
+
+
 def link_crt_sentinels(image, known, archive):
     """VC98 cinitexe.obj merges .CRT into .data in suffix order."""
     if hashlib.sha256(archive).hexdigest() != shineeng_crt.LIB_SHA256:
@@ -264,6 +286,7 @@ def link_crt_sentinels(image, known, archive):
             raise ValueError(f"Bad CRT sentinel {name}")
         image.section(obj, {}, sec, address, known, {})
         address += 4
+    return address
 
 
 def link(config, layout, root=DECOMP_ROOT, crt_library=None):
@@ -306,7 +329,11 @@ def link(config, layout, root=DECOMP_ROOT, crt_library=None):
     align_crt_code(image, filter_end - pe.BASE, known["__purecall"] - pe.BASE, 2)
     if crt_library is not None:
         shineeng_crt.link_helpers(image, known, crt_library)
-        link_crt_sentinels(image, known, crt_library.read_bytes())
+        archive = crt_library.read_bytes()
+        crt_end = link_crt_sentinels(image, known, archive)
+        first_data, = (int(item["va"], 16) for unit in config["units"] for item in unit.get("data", [])
+                       if item["symbol"] == "_g_discoverySendScheduledCallback" and item["size"] == 24)
+        align_crt_data(image, crt_end, first_data, archive, known.values())
         align_crt_code(image, known["__CxxThrowException@8"] - pe.BASE + 6,
                        known["__chkstk"] - pe.BASE, 16)
     else:
