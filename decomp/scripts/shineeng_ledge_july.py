@@ -2,15 +2,55 @@
 """Rebuild the July ledge direction loop in the release function's calling context."""
 import argparse
 import hashlib
+import struct
 import tempfile
 from pathlib import Path
 
 from shineeng_ledge_trial import FLAGS, PRIMARY, ROOT, trial_source
 import try_match as tm
+from verify_rendogl import read_coff
 
 JULY = ROOT.parent.parent / "htttest/Bin/ShineEng.dll"
 JULY_HASH = "8e0263f0e88fe145de8beef52f8858ff4d1de55854b5390fae681ab911c3ff11"
 ENTRY = 0x100a0090
+FIXTURE = Path(__file__).parent / "fixtures/shineeng_ledge_july.cpp"
+LITERALS = {
+    0x10102008: ("f", 64), 0x10102010: ("f", -1), 0x10102050: ("d", 0.75),
+    0x101020b0: ("f", 0), 0x101020b4: ("f", 1), 0x10102210: ("d", 0.2),
+    0x10102238: ("f", 40),
+}
+
+
+def verify_loop(result, image):
+    """Resolve only COFF DIR32 references to independently verified FP literals."""
+    literals = {}
+    for va, (fmt, value) in LITERALS.items():
+        raw = struct.pack("<" + fmt, value)
+        if not image.startswith(raw, va - 0x10000000):
+            raise ValueError(f"unexpected July literal at {va:#x}")
+        literals[raw] = va
+    sections, names = read_coff(Path(result.obj_path))
+    (section, offset), = [(s, off) for name, s, off in names.values()
+                          if name == result.symbol and s > 0]
+    obj, relocs = sections[section]
+    _, dispatch_offset, _ = dispatch(obj[offset:])
+    start = offset + dispatch_offset - (0x48b - 0x3ec)
+    size = 0x8d1 - 0x3ec
+    code = bytearray(obj[start:start+size])
+    count = 0
+    for pos, index, kind in relocs:
+        if start <= pos < start + size:
+            name, sec, add = names[index]
+            if kind != 6 or not name.startswith("__real@") or sec <= 0 or add:
+                raise ValueError(f"unexpected loop relocation: {name}")
+            if obj[pos:pos+4] != bytes(4):
+                raise ValueError(f"unexpected addend at {pos:#x}")
+            struct.pack_into("<I", code, pos-start, literals[sections[sec][0]])
+            count += 1
+    original = ENTRY - 0x10000000 + 0x3ec
+    if count != 37 or code != image[original:original+size]:
+        raise ValueError(f"July loop mismatch ({count} relocations)")
+    print(f"July +0x3ec..+0x8d1: {size} exact bytes after {count} literal relocations")
 
 
 def sources():
@@ -107,7 +147,7 @@ def main():
     data = image[offset:offset+0xd64]
     _, _, reference = loop(*dispatch(data))
     report("July DLL", data, reference)
-    variants = dict(sources())
+    variants = {"July_fixture": FIXTURE.read_text(), **dict(sources())}
     spec = tm.resolve_target("ShineEng", va=0x100daad0)
     with tempfile.TemporaryDirectory() as tmp:
         results = tm.eval_variants(list(variants.items()), spec, compiler=args.compiler,
@@ -115,6 +155,8 @@ def main():
         for result in sorted(results, key=lambda r: list(variants).index(r.label)):
             if result.error:
                 raise RuntimeError(result.error)
+            if result.label == "July_fixture":
+                verify_loop(result, image)
             obj = tm.diff_func.parse_obj_functions(Path(result.obj_path))[0][result.symbol]
             report(result.label, obj, reference)
 
