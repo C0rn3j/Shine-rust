@@ -250,6 +250,102 @@
           "name": "FillOutsideNodesRecursive",
           "va": "0x00433710",
           "end_va": "0x0043376a"
+        },
+        {
+          "name": "FillOutsideTree",
+          "va": "0x00433770",
+          "end_va": "0x00433829"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/bsp.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CollectStructuralDrawFaces",
+          "va": "0x0042d730",
+          "end_va": "0x0042d7ec"
+        },
+        {
+          "name": "CollectStructuralFaces",
+          "va": "0x0042d7f0",
+          "end_va": "0x0042d8ac"
+        },
+        {
+          "name": "AllocInlineSurfaceNode",
+          "va": "0x0042d8b0",
+          "end_va": "0x0042d8cc"
+        },
+        {
+          "name": "NumberBspClustersRecursive",
+          "va": "0x0042dcd0",
+          "end_va": "0x0042dd7c"
+        },
+        {
+          "name": "MakeVisClusters",
+          "va": "0x0042dd80",
+          "end_va": "0x0042dde6"
+        },
+        {
+          "name": "FreeSubtreePortals",
+          "va": "0x00438840",
+          "end_va": "0x004388a8"
+        },
+        {
+          "name": "FreeSubtreeNodes",
+          "va": "0x004388b0",
+          "end_va": "0x004388f6"
+        },
+        {
+          "name": "FreeBspTree",
+          "va": "0x00438900",
+          "end_va": "0x004389af"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/matrix.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "SetMatrix4x4Identity",
+          "va": "0x004542a0",
+          "end_va": "0x004542c2"
+        },
+        {
+          "name": "TranslateMatrix4x4",
+          "va": "0x004542d0",
+          "end_va": "0x00454331"
+        },
+        {
+          "name": "RotateMatrix4x4X",
+          "va": "0x00454340",
+          "end_va": "0x004543ad"
+        },
+        {
+          "name": "RotateMatrix4x4Y",
+          "va": "0x004543b0",
+          "end_va": "0x0045441f"
+        },
+        {
+          "name": "RotateMatrix4x4Z",
+          "va": "0x00454420",
+          "end_va": "0x0045448d"
         }
       ]
     }

@@ -23,7 +23,8 @@ struct BspBuildNode {
     BspBuildNode* pParent;
     float aMins[3];
     float aMaxs[3];
-    unsigned char aField20[8];
+    MapBrush* pVolume;
+    int nField24;
     BspBuildNode* pFront;
     BspBuildNode* pBack;
 #ifdef SHINEMAP_V51

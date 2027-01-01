@@ -160,4 +160,15 @@ void __cdecl FillOutsideNodesRecursive(BspBuildNode* node) {
     }
 }
 
+void FillOutsideTree(BspBuildNode* headNode) {
+    g_nOutsideLeaves = 0;
+    g_nInsideLeaves = 0;
+    g_nSolidLeaves = 0;
+    PrintVerboseMessage("----- FillOutside -----\n");
+    FillOutsideNodesRecursive(headNode);
+    PrintVerboseMessage("%5i solid leafs\n", g_nSolidLeaves);
+    PrintVerboseMessage("%5i leafs filled\n", g_nOutsideLeaves);
+    PrintVerboseMessage("%5i inside leafs\n", g_nInsideLeaves);
+}
+
 }

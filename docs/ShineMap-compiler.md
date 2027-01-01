@@ -854,6 +854,15 @@ up to area portal brushes, and inserts detail brushes without changing
 cluster assignments. An area portal touching more than two areas is an
 error here; the original warns.
 
+The matched [face collectors](../decomp/src/ShineMap_v50/bsp.cpp) use
+original windings (side +8) on the first pass and visible windings (+12)
+on the second. In v50, `0042c120` assigns priority 100000 for surface flag
+`0x20` or 1000 for `0x100`; `0042c1d0` skips priorities. In v51 both
+`0042d730` and `0042d7f0` assign priority 1000 and hint 1 for `0x20`,
+otherwise hint 2 for `0x100`. The 24-byte v51 split face stores the hint,
+checked flag and winding at +12, +16 and +20. Split selection (`0042d220`)
+propagates the chosen hint to the node via `016befc8`.
+
 The `PRT1` text contains cluster and portal counts followed by one polygon
 per connection between open leaves. A single convex room can legitimately
 have one cluster and zero portals. The file is input for VIS. Explicit flags, entity-zero geometry and

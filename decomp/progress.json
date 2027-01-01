@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "27abde5066a452804213253ecf47f57a25c36fc3",
+  "revision": "d5cba019abdd184eb06008d5f17b66a409e350bf",
   "targets": [
     {
       "name": "RendOGL",
@@ -96281,6 +96281,200 @@
               "reloc_bytes": 28,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "FillOutsideTree",
+              "va": "0x00431850",
+              "end_va": "0x00431903",
+              "orig_bytes": 179,
+              "comp_bytes": 179,
+              "raw_matched_bytes": 107,
+              "masked_matched_bytes": 179,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/bsp.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CollectStructuralFaces",
+              "va": "0x0042c120",
+              "end_va": "0x0042c1ce",
+              "orig_bytes": 174,
+              "comp_bytes": 174,
+              "raw_matched_bytes": 168,
+              "masked_matched_bytes": 174,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CollectClippedFaces",
+              "va": "0x0042c1d0",
+              "end_va": "0x0042c255",
+              "orig_bytes": 133,
+              "comp_bytes": 133,
+              "raw_matched_bytes": 127,
+              "masked_matched_bytes": 133,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocateBspNode",
+              "va": "0x0042c260",
+              "end_va": "0x0042c27c",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NumberBspClustersRecursive",
+              "va": "0x0042c680",
+              "end_va": "0x0042c703",
+              "orig_bytes": 131,
+              "comp_bytes": 131,
+              "raw_matched_bytes": 109,
+              "masked_matched_bytes": 131,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NumberBspClusters",
+              "va": "0x0042c710",
+              "end_va": "0x0042c7d9",
+              "orig_bytes": 201,
+              "comp_bytes": 201,
+              "raw_matched_bytes": 145,
+              "masked_matched_bytes": 201,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeSubtreePortals",
+              "va": "0x00434cd0",
+              "end_va": "0x00434d38",
+              "orig_bytes": 104,
+              "comp_bytes": 104,
+              "raw_matched_bytes": 88,
+              "masked_matched_bytes": 104,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeSubtreeNodes",
+              "va": "0x00434d40",
+              "end_va": "0x00434d86",
+              "orig_bytes": 70,
+              "comp_bytes": 70,
+              "raw_matched_bytes": 51,
+              "masked_matched_bytes": 70,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeBspTree",
+              "va": "0x00434d90",
+              "end_va": "0x00434e3f",
+              "orig_bytes": 175,
+              "comp_bytes": 175,
+              "raw_matched_bytes": 137,
+              "masked_matched_bytes": 175,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/matrix.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "SetMatrix4x4Identity",
+              "va": "0x004494b0",
+              "end_va": "0x004494d2",
+              "orig_bytes": 34,
+              "comp_bytes": 34,
+              "raw_matched_bytes": 34,
+              "masked_matched_bytes": 34,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TranslateMatrix4x4",
+              "va": "0x004494e0",
+              "end_va": "0x00449541",
+              "orig_bytes": 97,
+              "comp_bytes": 97,
+              "raw_matched_bytes": 95,
+              "masked_matched_bytes": 97,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RotateMatrix4x4X",
+              "va": "0x00449550",
+              "end_va": "0x004495bd",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 101,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RotateMatrix4x4Y",
+              "va": "0x004495c0",
+              "end_va": "0x0044962f",
+              "orig_bytes": 111,
+              "comp_bytes": 111,
+              "raw_matched_bytes": 103,
+              "masked_matched_bytes": 111,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RotateMatrix4x4Z",
+              "va": "0x00449630",
+              "end_va": "0x0044969d",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 101,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
             }
           ]
         }
@@ -96809,6 +97003,200 @@
               "raw_matched_bytes": 68,
               "masked_matched_bytes": 90,
               "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FillOutsideTree",
+              "va": "0x00433770",
+              "end_va": "0x00433829",
+              "orig_bytes": 185,
+              "comp_bytes": 185,
+              "raw_matched_bytes": 123,
+              "masked_matched_bytes": 185,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/bsp.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CollectStructuralDrawFaces",
+              "va": "0x0042d730",
+              "end_va": "0x0042d7ec",
+              "orig_bytes": 188,
+              "comp_bytes": 188,
+              "raw_matched_bytes": 182,
+              "masked_matched_bytes": 188,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CollectStructuralFaces",
+              "va": "0x0042d7f0",
+              "end_va": "0x0042d8ac",
+              "orig_bytes": 188,
+              "comp_bytes": 188,
+              "raw_matched_bytes": 182,
+              "masked_matched_bytes": 188,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocInlineSurfaceNode",
+              "va": "0x0042d8b0",
+              "end_va": "0x0042d8cc",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NumberBspClustersRecursive",
+              "va": "0x0042dcd0",
+              "end_va": "0x0042dd7c",
+              "orig_bytes": 172,
+              "comp_bytes": 172,
+              "raw_matched_bytes": 132,
+              "masked_matched_bytes": 172,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MakeVisClusters",
+              "va": "0x0042dd80",
+              "end_va": "0x0042dde6",
+              "orig_bytes": 102,
+              "comp_bytes": 102,
+              "raw_matched_bytes": 50,
+              "masked_matched_bytes": 102,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeSubtreePortals",
+              "va": "0x00438840",
+              "end_va": "0x004388a8",
+              "orig_bytes": 104,
+              "comp_bytes": 104,
+              "raw_matched_bytes": 88,
+              "masked_matched_bytes": 104,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeSubtreeNodes",
+              "va": "0x004388b0",
+              "end_va": "0x004388f6",
+              "orig_bytes": 70,
+              "comp_bytes": 70,
+              "raw_matched_bytes": 51,
+              "masked_matched_bytes": 70,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeBspTree",
+              "va": "0x00438900",
+              "end_va": "0x004389af",
+              "orig_bytes": 175,
+              "comp_bytes": 175,
+              "raw_matched_bytes": 137,
+              "masked_matched_bytes": 175,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/matrix.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "SetMatrix4x4Identity",
+              "va": "0x004542a0",
+              "end_va": "0x004542c2",
+              "orig_bytes": 34,
+              "comp_bytes": 34,
+              "raw_matched_bytes": 34,
+              "masked_matched_bytes": 34,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TranslateMatrix4x4",
+              "va": "0x004542d0",
+              "end_va": "0x00454331",
+              "orig_bytes": 97,
+              "comp_bytes": 97,
+              "raw_matched_bytes": 94,
+              "masked_matched_bytes": 97,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RotateMatrix4x4X",
+              "va": "0x00454340",
+              "end_va": "0x004543ad",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 100,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RotateMatrix4x4Y",
+              "va": "0x004543b0",
+              "end_va": "0x0045441f",
+              "orig_bytes": 111,
+              "comp_bytes": 111,
+              "raw_matched_bytes": 102,
+              "masked_matched_bytes": 111,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RotateMatrix4x4Z",
+              "va": "0x00454420",
+              "end_va": "0x0045448d",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 100,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 12,
               "exact": true,
               "status": "match"
             }
