@@ -6144,7 +6144,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10150aaf,CrtArrayDestructorIterator,crt-helper,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150b17,CrtArrayDestructorUnwind,crt-helper,False,unknown,context,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150b2f,CrtArrayDestructorLoop,crt-helper,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10150b6b,CheckArrayUnwindException,unclassified,False,unknown,high,no-references|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10150b6b,CheckArrayUnwindException,crt-helper,False,unknown,high,no-references|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150b8d,FilterArrayUnwindException,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150ba4,MSVCRT.DLL::_purecall,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10150baa,MSVCRT.DLL::_CIpow,crt-import,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

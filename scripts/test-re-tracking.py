@@ -15,6 +15,7 @@ class TrackingTests(unittest.TestCase):
         self.assertEqual(role("Unwind@10001000"), "unwind")
         self.assertEqual(role("Catch@10002000"), "unclassified")
         self.assertEqual(role("CrtStackProbe"), "stack-probe")
+        self.assertEqual(role("CheckArrayUnwindException"), "crt-helper")
         self.assertEqual(role("ExitCallback_10001000"), "unclassified")
         self.assertEqual(priority({"fallthrough"}, "unwind", []), "high")
         self.assertEqual(priority({"register-or-stack", "no-references"}, "catch", []), "high")

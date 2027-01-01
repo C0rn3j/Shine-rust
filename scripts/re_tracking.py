@@ -32,6 +32,8 @@ def category(f):
         return "stack-probe"
     if re.fullmatch(r"__(?:all|aull)(?:mul|div|rem|shr|shl|dvrm)", name):
         return "arithmetic-helper"
+    if name == "CheckArrayUnwindException":
+        return "crt-helper"
     if re.match(r"^(?:Crt|Msvc)(?:Array|ConstructArray|DestructArray|Dll|AtExit|RegisterOnExit)", name):
         return "crt-helper"
     if re.fullmatch(r"RegisterExitCallback_[0-9a-fA-F]{8}", name):

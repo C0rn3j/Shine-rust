@@ -184,6 +184,24 @@ class ProgressPageTests(unittest.TestCase):
             self.assertEqual(summary["totals"]["exact_code_bytes"], 71)
             self.assertNotIn("code_sizes", target["inventory_totals"])
 
+            # A matching early-return prologue alone cannot cover the body.
+            funcs = sample["targets"][0]["units"][0]["functions"]
+            funcs[:] = [
+                make_fn("ServerSpawnTemporaryEvent", "0x1005ab20", 18),
+                make_fn("ServerSpawnTemporaryEventWithParameter", "0x1005abf0", 209),
+                make_fn("CheckArrayUnwindException", "0x10150b6b", 10),
+            ]
+            sample["targets"][0]["units"].pop()
+            decomp_json.write_text(json.dumps(sample), encoding="utf-8")
+            target = page.load_decomp_progress(decomp_json)["targets"][0]
+            self.assertEqual((target["exact_code_funcs"], target["exact_code_bytes"]), (1, 209))
+            funcs[0] = make_fn("ServerSpawnTemporaryEvent", "0x1005ab20", 199)
+            decomp_json.write_text(json.dumps(sample), encoding="utf-8")
+            target = page.load_decomp_progress(decomp_json)["targets"][0]
+            self.assertEqual((target["exact_code_funcs"], target["exact_code_bytes"]), (2, 408))
+            _, sizes = page._code_inventory_details("ShineEng")
+            self.assertTrue({0x1005AB32, 0x1005AC02, 0x10150B6B}.isdisjoint(sizes))
+
     def test_decomp_progress_validation_and_render(self):
         inv = page.code_inventory("RendOGL")
         sample = {

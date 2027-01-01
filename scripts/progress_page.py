@@ -249,6 +249,16 @@ These counts cover the engine, renderer, map compilers and editor and cannot mea
     return "\n".join(parts)
 
 
+# ServerSpawnTemporaryEvent[WithParameter] branches past an early return
+# into a second Ghidra body sharing the first body's 12-byte stack frame.
+# Only join reviewed splits: containment alone can also mean a nested helper.
+# (entry, continuation, exclusive end)
+CODE_SPLITS = {
+    "ShineEng": ((0x1005AB20, 0x1005AB32, 0x1005ABE7),
+                 (0x1005ABF0, 0x1005AC02, 0x1005ACC1)),
+}
+
+
 def _code_inventory_details(dll, directory=PROGRESS):
     def read(suffix):
         with (directory / f"{dll}{suffix}.csv").open(encoding="utf-8", newline="") as stream:
@@ -260,8 +270,6 @@ def _code_inventory_details(dll, directory=PROGRESS):
         raise ValueError(f"{dll}: refresh mismatched function-quality and review inventories")
     categories = {r["address"]: r["category"] for r in reviews}
     all_bytes = 0
-    code_funcs = 0
-    code_bytes = 0
     code_sizes = {}
     for row in quality:
         size = int(row["body_size"])
@@ -269,14 +277,18 @@ def _code_inventory_details(dll, directory=PROGRESS):
             raise ValueError(f"{dll}: negative body_size for {row['address']}")
         all_bytes += size
         if categories[row["address"]] == "unclassified":
-            code_funcs += 1
-            code_bytes += size
             code_sizes[int(row["address"], 16)] = size
+    for entry, continuation, end in CODE_SPLITS.get(dll, ()):
+        if continuation not in code_sizes:
+            continue  # Ghidra may already have merged the bodies.
+        if code_sizes.get(entry) != continuation - entry or code_sizes[continuation] != end - continuation:
+            raise ValueError(f"{dll}: review changed split function at {entry:#x}")
+        code_sizes[entry] += code_sizes.pop(continuation)
     summary = {
         "all_functions": len(quality),
         "all_bytes": all_bytes,
-        "code_functions": code_funcs,
-        "code_bytes": code_bytes,
+        "code_functions": len(code_sizes),
+        "code_bytes": sum(code_sizes.values()),
     }
     return summary, code_sizes
 
@@ -336,6 +348,7 @@ def load_decomp_progress(path, progress_dir=PROGRESS):
             raise ValueError(f"Invalid sha256 for target {target.get('name')!r}")
         inv_name = target.get("inventory") or target["name"]
         inv, code_sizes = _code_inventory_details(inv_name, progress_dir)
+        split_sizes = {entry: end - entry for entry, _, end in CODE_SPLITS.get(inv_name, ())}
         units = []
         t_tracked_funcs = 0
         t_exact_funcs = 0
@@ -369,7 +382,7 @@ def load_decomp_progress(path, progress_dir=PROGRESS):
                 if exact:
                     u_exact_funcs += 1
                     u_exact_bytes += orig_bytes
-                    if va in code_sizes:
+                    if va in code_sizes and orig_bytes >= split_sizes.get(va, 0):
                         matched_code_vas.add(va)
                 funcs.append({
                     **fn,
@@ -558,6 +571,8 @@ th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;a
         "<code>unwind</code>, <code>exit-registration</code>, <code>thunk</code>, "
         "<code>exception-handler</code>, <code>crt-*</code>, <code>stack-probe</code>, "
         "<code>arithmetic-helper</code>, and functions absent from the inventory). "
+        "The two ShineEng temporary event functions each combine a prologue and a continuation "
+        "listed separately by Ghidra. Each requires a match covering both parts. "
         "<code>Tracked funcs</code> and <code>Tracked bytes</code> include all functions tracked in the "
         "decomp (such as reconstructed CRT helpers and thunks needed for 1:1 DLL matching). "
         f"Full inventory counts: {inv_notes}.</p>"
