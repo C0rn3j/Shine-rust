@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "5da63bf6199e1b7ab12c12890812d8bcf9af8140",
+  "revision": "d56a4d42a40fe5a7efc7db70312d7a89a0f233d8",
   "targets": [
     {
       "name": "RendOGL",
@@ -105930,6 +105930,18 @@
           ],
           "functions": [
             {
+              "name": "ClipPortalWinding",
+              "va": "0x00435660",
+              "end_va": "0x00435a28",
+              "orig_bytes": 968,
+              "comp_bytes": 968,
+              "raw_matched_bytes": 938,
+              "masked_matched_bytes": 968,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "ComputePortalFlow",
               "va": "0x004360c0",
               "end_va": "0x00436212",
@@ -107903,6 +107915,18 @@
           ],
           "functions": [
             {
+              "name": "ClipPortalWinding",
+              "va": "0x004391e0",
+              "end_va": "0x00439594",
+              "orig_bytes": 948,
+              "comp_bytes": 948,
+              "raw_matched_bytes": 918,
+              "masked_matched_bytes": 948,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "ComputePortalFlow",
               "va": "0x00439e00",
               "end_va": "0x00439f6d",
@@ -107947,6 +107971,30 @@
               "raw_matched_bytes": 179,
               "masked_matched_bytes": 194,
               "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClipVisWindingInPlace",
+              "va": "0x0043a7f0",
+              "end_va": "0x0043aa37",
+              "orig_bytes": 583,
+              "comp_bytes": 583,
+              "raw_matched_bytes": 577,
+              "masked_matched_bytes": 583,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CreatePassages",
+              "va": "0x0043ad60",
+              "end_va": "0x0043b08e",
+              "orig_bytes": 814,
+              "comp_bytes": 814,
+              "raw_matched_bytes": 758,
+              "masked_matched_bytes": 814,
+              "reloc_bytes": 60,
               "exact": true,
               "status": "match"
             },

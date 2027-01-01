@@ -1,11 +1,17 @@
 #include "../ShineMap/visibility.h"
 
+#ifdef SHINEMAP_V51
+enum { MAX_FLOW_POINTS = 32 };
+#else
+enum { MAX_FLOW_POINTS = 12 };
+#endif
+
 struct VisWinding {
 #ifndef SHINEMAP_V51
     int field00;
 #endif
     int count;
-    float points[1][3]; // variable-length tail
+    float points[MAX_FLOW_POINTS][3]; // fixed in flow frames, variable length on the heap
 };
 
 struct VisPlane {
@@ -14,6 +20,7 @@ struct VisPlane {
 
 struct VisPassage {
     VisPassage* next;
+    unsigned char canSee[1];
 };
 
 struct VisPortal {
@@ -126,15 +133,13 @@ struct VisFlowFrame {
     VisPortal* portal;
     VisWinding* source;
     VisWinding* pass;
-#ifdef SHINEMAP_V51
-    unsigned char scratch[0x14ac - 0x1014];
+    VisWinding scratch[3];
+    int available[3];
     VisPlane plane;
+#ifdef SHINEMAP_V51
     int depth;
     VisPlane separators[2][128];
     int separatorCount[2];
-#else
-    unsigned char scratch[0x11e8 - 0x1014];
-    VisPlane plane;
 #endif
 };
 typedef char CheckVisFlowFrameSize[sizeof(VisFlowFrame) ==
@@ -152,6 +157,104 @@ struct VisFlowState {
 };
 
 extern void RecursePortalFlow(int, VisFlowState*, VisFlowFrame*);
+
+static inline VisWinding* AllocStackWinding(VisFlowFrame* frame) {
+    for (int i = 0; i < 3; i++) {
+        if (frame->available[i]) {
+            frame->available[i] = 0;
+            return &frame->scratch[i];
+        }
+    }
+    AbortCompiler("AllocStackWinding: failed");
+    return 0;
+}
+
+static inline void FreeStackWinding(VisWinding* w, VisFlowFrame* frame) {
+    int i = w - frame->scratch;
+    if (i < 0 || i > 2) return;
+    if (frame->available[i])
+#ifdef SHINEMAP_V51
+        AbortCompiler("FreeStackWinding: allready free");
+#else
+        AbortCompiler("FreeStackWinding: allready sfree");
+#endif
+    frame->available[i] = 1;
+}
+
+static __forceinline void AppendVisPoint(VisWinding* w, float* p) {
+    w->points[w->count][0] = p[0];
+    w->points[w->count][1] = p[1];
+    w->points[w->count][2] = p[2];
+    w->count++;
+}
+
+// The flow variant owns scratch slots; the passage variant borrows its output.
+static __forceinline VisWinding* ClipVisPoints(int useStack, VisWinding* w, VisFlowFrame* frame,
+                                              VisWinding* out, VisPlane* plane) {
+    enum { FRONT, BACK, ON };
+    float distances[128], mid[3];
+    int sides[128], counts[3];
+    counts[0] = counts[1] = counts[2] = 0;
+    for (int i = 0; i < w->count; i++) {
+        float* normal = plane->normal;
+#ifdef SHINEMAP_V51
+        float* p = w->points[i];
+        float d = distances[i] = p[0]*normal[0] + p[1]*normal[1] + p[2]*normal[2] - plane->distance;
+#else
+        // Keep the first product grouped for VC6 RTM's x87 load order.
+        float d = distances[i] = (w->points[i][0]*normal[0]) + w->points[i][1]*normal[1]
+                               + w->points[i][2]*normal[2] - plane->distance;
+#endif
+        if (d > 0.1) sides[i] = FRONT;
+        else if (d < -0.1) sides[i] = BACK;
+        else sides[i] = ON;
+        counts[sides[i]]++;
+    }
+    if (!counts[BACK]) return w;
+    if (!counts[FRONT]) {
+        if (useStack) FreeStackWinding(w, frame);
+        return 0;
+    }
+    distances[i] = distances[0];
+    sides[i] = sides[0];
+    if (useStack) out = AllocStackWinding(frame);
+    out->count = 0;
+    for (int point = 0; point < w->count; point++) {
+        if (out->count == MAX_FLOW_POINTS) {
+            if (useStack) FreeStackWinding(out, frame);
+            return w;
+        }
+        float* a = w->points[point];
+        if (sides[point] == ON) {
+            AppendVisPoint(out, a);
+            continue;
+        }
+        if (sides[point] == FRONT) AppendVisPoint(out, a);
+        if (sides[point+1] == ON || sides[point+1] == sides[point]) continue;
+        if (out->count == MAX_FLOW_POINTS) {
+            if (useStack) FreeStackWinding(out, frame);
+            return w;
+        }
+        float* b = w->points[(point+1) % w->count];
+        float fraction = distances[point] / (distances[point] - distances[point+1]);
+        for (int j = 0; j < 3; j++) {
+            if (plane->normal[j] == 1) mid[j] = plane->distance;
+            else if (plane->normal[j] == -1) mid[j] = -plane->distance;
+            else mid[j] = a[j] + fraction * (b[j] - a[j]);
+        }
+        AppendVisPoint(out, mid);
+    }
+    if (useStack) FreeStackWinding(w, frame);
+    return out;
+}
+
+VisWinding* ClipPortalWinding(VisWinding* w, VisFlowFrame* frame, VisPlane* plane) {
+    return ClipVisPoints(1, w, frame, 0, plane);
+}
+
+#ifdef SHINEMAP_V51
+VisWinding* ClipVisWindingInPlace(VisWinding*, VisWinding*, VisPlane*);
+#endif
 
 static inline int CountFlowBits(const unsigned char* data, int bitCount) {
     int count = 0;
@@ -215,7 +318,7 @@ void ReportPassageMemory() {
         for (int j = 0; j < cluster->count; j++) {
             if (cluster->portals[j]->removed) continue;
             count++;
-            bytes += g_nPortalRowBytes + 8;
+            bytes += g_nPortalRowBytes + (int)sizeof(VisPassage);
         }
     }
     PrintCompilerMessage("%7i Average number of passages per leaf\n", count / g_nPortalCount);
@@ -240,6 +343,67 @@ __forceinline void FloodPortalCandidates(VisPortal* source, int clusterIndex) {
 
 extern void* AllocateCompilerMemory(int);
 extern int g_nTotalMightSee;
+
+#ifdef SHINEMAP_V51
+extern int FindPortalSeparators(VisWinding*, VisWinding*, int, VisPlane*, int);
+
+// The original calls the passage clipper out of line at 0x0043afbb.
+#pragma inline_depth(0)
+void CreatePassages(int sortedIndex) {
+    VisPlane planes[256];
+    VisWinding winding, clipped;
+    VisPortal* source = g_sortedPortals[sortedIndex];
+    if (source->removed) {
+        source->status = 2;
+        return;
+    }
+    VisCluster* cluster = &g_pVisibilityClusters[source->destination];
+    VisPassage* last = 0;
+    for (int i = 0; i < cluster->count; i++) {
+        VisPortal* exitPortal = cluster->portals[i];
+        if (exitPortal->removed) continue;
+        VisPassage* passage = (VisPassage*)AllocateCompilerMemory(sizeof(VisPassage) + g_nPortalRowBytes);
+        int count = FindPortalSeparators(source->winding, exitPortal->winding, 0, planes, 256);
+        count += FindPortalSeparators(exitPortal->winding, source->winding, 1, planes + count, 256 - count);
+        passage->next = 0;
+        if (last) last->next = passage;
+        else source->passages = passage;
+        last = passage;
+        for (int j = 0; j < g_nPortalCount * 2; j++) {
+            if (g_pDirectedPortals[j].removed) continue;
+            if (!(exitPortal->reachable[j >> 3] & (1 << (j & 7)))) continue;
+            if (!(source->reachable[j >> 3] & (1 << (j & 7)))) continue;
+            for (int k = 0; k < count; k++) {
+                VisPlane* plane = &planes[k];
+                float* c = g_pDirectedPortals[j].center;
+                float d = (c[2]*plane->normal[2]) + c[0]*plane->normal[0] + c[1]*plane->normal[1];
+                d -= plane->distance;
+                if (d < 0.1 - g_pDirectedPortals[j].radius) break;
+                for (int n = 0; n < g_pDirectedPortals[j].winding->count; n++) {
+                    float* p = g_pDirectedPortals[j].winding->points[n];
+                    d = (p[2]*plane->normal[2]) + p[0]*plane->normal[0] + p[1]*plane->normal[1] - plane->distance;
+                    if (d > 0.1) break;
+                }
+                if (n >= g_pDirectedPortals[j].winding->count) break;
+            }
+            if (k < count) continue;
+            memcpy(&winding, g_pDirectedPortals[j].winding, 4 + g_pDirectedPortals[j].winding->count * 12);
+            for (k = 0; k < count; k++) {
+                VisWinding* result = ClipVisWindingInPlace(&winding, &clipped, &planes[k]);
+                if (result == &clipped) memcpy(&winding, &clipped, 4 + clipped.count * 12);
+                if (!result) break;
+            }
+            if (k < count) continue;
+            passage->canSee[j >> 3] |= 1 << (j & 7);
+        }
+    }
+}
+
+#pragma inline_depth()
+VisWinding* ClipVisWindingInPlace(VisWinding* w, VisWinding* out, VisPlane* plane) {
+    return ClipVisPoints(0, w, 0, out, plane);
+}
+#endif
 
 // v50 0x004362d0, v51 0x0043a030 (BasePortalVis job in CompileVisibility).
 void ComputeBasePortalVisibility(int index) {

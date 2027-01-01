@@ -1479,6 +1479,14 @@ It retains the intersection fraction at higher precision until storing
 the new coordinates (`004391e0`, `0043a7f0`). Passage construction takes
 the first valid separator per edge; recursive clipping considers all
 valid pass vertices (`00439915`).
+
+`CreatePassages` calls `0043a7f0` at `0043afbb`. Despite its inventory
+name `ClipVisWindingInPlace`, this helper writes a separate output winding.
+The caller copies that output back only when the helper returns its address.
+A null result rejects the candidate; returning the input preserves it.
+The direct flow clippers instead draw from three winding slots starting
+at frame offset `0x1014`, with strides of `0x98` (v50) and `0x184` (v51).
+Their three availability flags start at `0x11dc` and `0x14a0`, respectively.
 If the first candidate is rejected partway through, subsequent siblings
 reuse only the planes collected before rejection. Continuing the list
 would hide clusters visible in the original output.

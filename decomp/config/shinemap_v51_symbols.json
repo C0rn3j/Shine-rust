@@ -924,6 +924,11 @@
       ],
       "functions": [
         {
+          "name": "ClipPortalWinding",
+          "va": "0x004391e0",
+          "end_va": "0x00439594"
+        },
+        {
           "name": "ComputePortalFlow",
           "va": "0x00439e00",
           "end_va": "0x00439f6d"
@@ -942,6 +947,16 @@
           "name": "PassagePortalFlow",
           "va": "0x0043a720",
           "end_va": "0x0043a7e2"
+        },
+        {
+          "name": "ClipVisWindingInPlace",
+          "va": "0x0043a7f0",
+          "end_va": "0x0043aa37"
+        },
+        {
+          "name": "CreatePassages",
+          "va": "0x0043ad60",
+          "end_va": "0x0043b08e"
         },
         {
           "name": "ReportPassageMemory",

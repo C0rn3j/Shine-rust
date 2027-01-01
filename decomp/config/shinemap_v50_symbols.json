@@ -899,6 +899,11 @@
       ],
       "functions": [
         {
+          "name": "ClipPortalWinding",
+          "va": "0x00435660",
+          "end_va": "0x00435a28"
+        },
+        {
           "name": "ComputePortalFlow",
           "va": "0x004360c0",
           "end_va": "0x00436212"
