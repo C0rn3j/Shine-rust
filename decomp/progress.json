@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "35d621a91d0e32b1d169c41df697c96d5859f4ac",
+  "revision": "7e6105136a168e4b8d92313cfef890225eb79ec2",
   "targets": [
     {
       "name": "RendOGL",
@@ -97476,6 +97476,30 @@
               "status": "match"
             },
             {
+              "name": "CreatePatchDrawSurface",
+              "va": "0x00428860",
+              "end_va": "0x004289e3",
+              "orig_bytes": 387,
+              "comp_bytes": 387,
+              "raw_matched_bytes": 362,
+              "masked_matched_bytes": 387,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FloodPatchGroupRecursive",
+              "va": "0x004289f0",
+              "end_va": "0x00428a3d",
+              "orig_bytes": 77,
+              "comp_bytes": 77,
+              "raw_matched_bytes": 73,
+              "masked_matched_bytes": 77,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "LerpBakeVertex",
               "va": "0x00428e30",
               "end_va": "0x00428eeb",
@@ -97484,6 +97508,176 @@
               "raw_matched_bytes": 173,
               "masked_matched_bytes": 187,
               "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/surface.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "AllocateMapDrawSurface",
+              "va": "0x004296b0",
+              "end_va": "0x004296e7",
+              "orig_bytes": 55,
+              "comp_bytes": 55,
+              "raw_matched_bytes": 34,
+              "masked_matched_bytes": 55,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClipSideWindingIntoTreeRecursive",
+              "va": "0x00429a00",
+              "end_va": "0x00429ada",
+              "orig_bytes": 218,
+              "comp_bytes": 218,
+              "raw_matched_bytes": 179,
+              "masked_matched_bytes": 218,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClipBrushSidesIntoTree",
+              "va": "0x00429ae0",
+              "end_va": "0x00429bc2",
+              "orig_bytes": 226,
+              "comp_bytes": 226,
+              "raw_matched_bytes": 199,
+              "masked_matched_bytes": 226,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExtractDrawSurfaceWinding",
+              "va": "0x00429bd0",
+              "end_va": "0x00429c25",
+              "orig_bytes": 85,
+              "comp_bytes": 85,
+              "raw_matched_bytes": 82,
+              "masked_matched_bytes": 85,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AddSurfacePointToLeaves",
+              "va": "0x00429e80",
+              "end_va": "0x00429f50",
+              "orig_bytes": 208,
+              "comp_bytes": 208,
+              "raw_matched_bytes": 171,
+              "masked_matched_bytes": 208,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AddSurfaceWindingToLeaves",
+              "va": "0x0042a100",
+              "end_va": "0x0042a1eb",
+              "orig_bytes": 235,
+              "comp_bytes": 235,
+              "raw_matched_bytes": 199,
+              "masked_matched_bytes": 235,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/emit.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "EmitTriangleMeshSurface",
+              "va": "0x00429c30",
+              "end_va": "0x00429ddd",
+              "orig_bytes": 429,
+              "comp_bytes": 429,
+              "raw_matched_bytes": 347,
+              "masked_matched_bytes": 429,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitEffectSurface",
+              "va": "0x00429de0",
+              "end_va": "0x00429e7a",
+              "orig_bytes": 154,
+              "comp_bytes": 154,
+              "raw_matched_bytes": 132,
+              "masked_matched_bytes": 154,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitPatchSurface",
+              "va": "0x00429f50",
+              "end_va": "0x0042a0fd",
+              "orig_bytes": 429,
+              "comp_bytes": 429,
+              "raw_matched_bytes": 347,
+              "masked_matched_bytes": 429,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitFaceSurface",
+              "va": "0x0042a1f0",
+              "end_va": "0x0042a357",
+              "orig_bytes": 359,
+              "comp_bytes": 359,
+              "raw_matched_bytes": 306,
+              "masked_matched_bytes": 359,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "IsTriangleDegenerate",
+              "va": "0x0042a680",
+              "end_va": "0x0042a743",
+              "orig_bytes": 195,
+              "comp_bytes": 195,
+              "raw_matched_bytes": 192,
+              "masked_matched_bytes": 195,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TriangulateFaceAroundCenter",
+              "va": "0x0042a750",
+              "end_va": "0x0042a938",
+              "orig_bytes": 488,
+              "comp_bytes": 488,
+              "raw_matched_bytes": 433,
+              "masked_matched_bytes": 488,
+              "reloc_bytes": 60,
               "exact": true,
               "status": "match"
             }
@@ -98832,6 +99026,30 @@
               "status": "match"
             },
             {
+              "name": "CreatePatchDrawSurface",
+              "va": "0x00428ab0",
+              "end_va": "0x00428c33",
+              "orig_bytes": 387,
+              "comp_bytes": 387,
+              "raw_matched_bytes": 362,
+              "masked_matched_bytes": 387,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FloodPatchGroupRecursive",
+              "va": "0x00428c40",
+              "end_va": "0x00428c8d",
+              "orig_bytes": 77,
+              "comp_bytes": 77,
+              "raw_matched_bytes": 73,
+              "masked_matched_bytes": 77,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "LerpBakeVertex",
               "va": "0x00429080",
               "end_va": "0x0042913b",
@@ -98840,6 +99058,200 @@
               "raw_matched_bytes": 166,
               "masked_matched_bytes": 187,
               "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/surface.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "AllocateMapDrawSurface",
+              "va": "0x0042a6d0",
+              "end_va": "0x0042a707",
+              "orig_bytes": 55,
+              "comp_bytes": 55,
+              "raw_matched_bytes": 34,
+              "masked_matched_bytes": 55,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClipSideWindingIntoTreeRecursive",
+              "va": "0x0042aa20",
+              "end_va": "0x0042aafa",
+              "orig_bytes": 218,
+              "comp_bytes": 218,
+              "raw_matched_bytes": 182,
+              "masked_matched_bytes": 218,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClipBrushSidesIntoTree",
+              "va": "0x0042ab00",
+              "end_va": "0x0042abe8",
+              "orig_bytes": 232,
+              "comp_bytes": 232,
+              "raw_matched_bytes": 205,
+              "masked_matched_bytes": 232,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExtractDrawSurfaceWinding",
+              "va": "0x0042abf0",
+              "end_va": "0x0042ac45",
+              "orig_bytes": 85,
+              "comp_bytes": 85,
+              "raw_matched_bytes": 82,
+              "masked_matched_bytes": 85,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AddSurfacePointToLeaves",
+              "va": "0x0042b030",
+              "end_va": "0x0042b100",
+              "orig_bytes": 208,
+              "comp_bytes": 208,
+              "raw_matched_bytes": 174,
+              "masked_matched_bytes": 208,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SplitWindingToLeaves",
+              "va": "0x0042b100",
+              "end_va": "0x0042b1d8",
+              "orig_bytes": 216,
+              "comp_bytes": 216,
+              "raw_matched_bytes": 182,
+              "masked_matched_bytes": 216,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FilterPatchWindingIntoLeaves",
+              "va": "0x0042b1e0",
+              "end_va": "0x0042b2a5",
+              "orig_bytes": 197,
+              "comp_bytes": 197,
+              "raw_matched_bytes": 169,
+              "masked_matched_bytes": 197,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AddSurfaceWindingToLeaves",
+              "va": "0x0042b720",
+              "end_va": "0x0042b80b",
+              "orig_bytes": 235,
+              "comp_bytes": 235,
+              "raw_matched_bytes": 201,
+              "masked_matched_bytes": 235,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/emit.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "EmitTriangleMeshSurface",
+              "va": "0x0042ac50",
+              "end_va": "0x0042adfd",
+              "orig_bytes": 429,
+              "comp_bytes": 429,
+              "raw_matched_bytes": 347,
+              "masked_matched_bytes": 429,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitEffectSurface",
+              "va": "0x0042af90",
+              "end_va": "0x0042b02a",
+              "orig_bytes": 154,
+              "comp_bytes": 154,
+              "raw_matched_bytes": 132,
+              "masked_matched_bytes": 154,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitPatchSurface",
+              "va": "0x0042b570",
+              "end_va": "0x0042b71d",
+              "orig_bytes": 429,
+              "comp_bytes": 429,
+              "raw_matched_bytes": 347,
+              "masked_matched_bytes": 429,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitFaceSurface",
+              "va": "0x0042b810",
+              "end_va": "0x0042b977",
+              "orig_bytes": 359,
+              "comp_bytes": 359,
+              "raw_matched_bytes": 306,
+              "masked_matched_bytes": 359,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "IsTriangleDegenerate",
+              "va": "0x0042bca0",
+              "end_va": "0x0042bd63",
+              "orig_bytes": 195,
+              "comp_bytes": 195,
+              "raw_matched_bytes": 192,
+              "masked_matched_bytes": 195,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TriangulateFaceAroundCenter",
+              "va": "0x0042bd70",
+              "end_va": "0x0042bf58",
+              "orig_bytes": 488,
+              "comp_bytes": 488,
+              "raw_matched_bytes": 433,
+              "masked_matched_bytes": 488,
+              "reloc_bytes": 60,
               "exact": true,
               "status": "match"
             }

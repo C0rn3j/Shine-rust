@@ -667,9 +667,115 @@
           "end_va": "0x00428ab0"
         },
         {
+          "name": "CreatePatchDrawSurface",
+          "va": "0x00428ab0",
+          "end_va": "0x00428c33"
+        },
+        {
+          "name": "FloodPatchGroupRecursive",
+          "va": "0x00428c40",
+          "end_va": "0x00428c8d"
+        },
+        {
           "name": "LerpBakeVertex",
           "va": "0x00429080",
           "end_va": "0x0042913b"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/surface.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "AllocateMapDrawSurface",
+          "va": "0x0042a6d0",
+          "end_va": "0x0042a707"
+        },
+        {
+          "name": "ClipSideWindingIntoTreeRecursive",
+          "va": "0x0042aa20",
+          "end_va": "0x0042aafa"
+        },
+        {
+          "name": "ClipBrushSidesIntoTree",
+          "va": "0x0042ab00",
+          "end_va": "0x0042abe8"
+        },
+        {
+          "name": "ExtractDrawSurfaceWinding",
+          "va": "0x0042abf0",
+          "end_va": "0x0042ac45"
+        },
+        {
+          "name": "AddSurfacePointToLeaves",
+          "va": "0x0042b030",
+          "end_va": "0x0042b100"
+        },
+        {
+          "name": "SplitWindingToLeaves",
+          "va": "0x0042b100",
+          "end_va": "0x0042b1d8"
+        },
+        {
+          "name": "FilterPatchWindingIntoLeaves",
+          "va": "0x0042b1e0",
+          "end_va": "0x0042b2a5"
+        },
+        {
+          "name": "AddSurfaceWindingToLeaves",
+          "va": "0x0042b720",
+          "end_va": "0x0042b80b"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/emit.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "EmitTriangleMeshSurface",
+          "va": "0x0042ac50",
+          "end_va": "0x0042adfd"
+        },
+        {
+          "name": "EmitEffectSurface",
+          "va": "0x0042af90",
+          "end_va": "0x0042b02a"
+        },
+        {
+          "name": "EmitPatchSurface",
+          "va": "0x0042b570",
+          "end_va": "0x0042b71d"
+        },
+        {
+          "name": "EmitFaceSurface",
+          "va": "0x0042b810",
+          "end_va": "0x0042b977"
+        },
+        {
+          "name": "IsTriangleDegenerate",
+          "va": "0x0042bca0",
+          "end_va": "0x0042bd63"
+        },
+        {
+          "name": "TriangulateFaceAroundCenter",
+          "va": "0x0042bd70",
+          "end_va": "0x0042bf58"
         }
       ]
     }

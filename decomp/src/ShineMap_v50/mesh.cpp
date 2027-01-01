@@ -21,8 +21,10 @@ MapPatch* AllocatePatchGrid(int width, int height) {
     return patch;
 }
 
-#ifndef SHINEMAP_V51
-// v50 0x00428080
+// v50 0x00428080; inlined into CreatePatchDrawSurface in both versions.
+#ifdef SHINEMAP_V51
+static inline
+#endif
 BakeMesh* CopyBakeMesh(BakeMesh* source) {
     BakeMesh* copy = (BakeMesh*)AllocateCompilerMemory(sizeof(BakeMesh));
     copy->width = source->width;
@@ -32,7 +34,6 @@ BakeMesh* CopyBakeMesh(BakeMesh* source) {
     copy->vertices = vertices;
     return copy;
 }
-#endif
 
 // v50 0x004280e0, v51 0x00428330
 BakeMesh* TransposeBakeMesh(BakeMesh* source) {
@@ -84,6 +85,45 @@ void SmoothPatchMeshCorners(BakeMesh mesh) {
             }
         }
     }
+}
+
+extern void ComputePatchMeshNormals(BakeMesh);
+extern MapDrawSurface* AllocateMapDrawSurface();
+
+// v50 0x00428860, v51 0x00428ab0
+MapDrawSurface* CreatePatchDrawSurface(BakeMesh* mesh) {
+    BakeMesh* smooth = CopyBakeMesh(mesh);
+    SmoothPatchMeshCorners(*smooth);
+    ComputePatchMeshNormals(*smooth);
+    for (int x = 0; x < mesh->width; x++) {
+        for (int y = 0; y < mesh->height; y++) {
+            mesh->vertices[y*mesh->width+x].normal[0] = smooth->vertices[y*mesh->width+x].normal[0];
+            mesh->vertices[y*mesh->width+x].normal[1] = smooth->vertices[y*mesh->width+x].normal[1];
+            mesh->vertices[y*mesh->width+x].normal[2] = smooth->vertices[y*mesh->width+x].normal[2];
+        }
+    }
+    FreeBakeMesh(smooth);
+    MapDrawSurface* surface = AllocateMapDrawSurface();
+    surface->brush = 0;
+    surface->side = 0;
+    surface->patch = 1;
+    surface->patchWidth = mesh->width;
+    surface->patchHeight = mesh->height;
+    surface->vertexCount = mesh->width * mesh->height;
+    surface->vertices = (MapDrawVertex*)AllocateCompilerMemory(surface->vertexCount * sizeof(MapDrawVertex));
+    memcpy(surface->vertices, mesh->vertices, surface->vertexCount * sizeof(MapDrawVertex));
+    surface->fogIndex = -1;
+    surface->page = -1;
+    return surface;
+}
+
+// v50 0x004289f0, v51 0x00428c40
+void FloodPatchGroupRecursive(int index, int count, unsigned char* adjacency, unsigned char* visited) {
+    if (visited[index]) return;
+    visited[index] = 1;
+    for (int i = 0; i < count; i++)
+        if (adjacency[index * count + i])
+            FloodPatchGroupRecursive(i, count, adjacency, visited);
 }
 
 // v50 0x00428e30, v51 0x00429080

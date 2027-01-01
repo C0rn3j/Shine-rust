@@ -4,6 +4,10 @@
 #include "shinemap_types.h"
 
 struct BspBuildPortal;
+struct BspSurfaceRef {
+    BspSurfaceRef* next;
+    int index;
+};
 #ifdef SHINEMAP_V51
 typedef MapBrush51 MapBrush;
 #else
@@ -57,7 +61,7 @@ struct BspBuildNode {
     int nAreaportal;
     MapBrush* pBrushes;
     int nOpaque;
-    void* pSurfaceList;
+    BspSurfaceRef* pSurfaceList;
     int nFloodDepth;
     void* pOccupant;
     int nCluster;
@@ -68,7 +72,7 @@ struct BspBuildNode {
     int nCluster;
     int nArea;
     MapBrush* pBrushes;
-    void* pSurfaceList;
+    BspSurfaceRef* pSurfaceList;
     int nFloodDepth;
     void* pOccupant;
 #endif

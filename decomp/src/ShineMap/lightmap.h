@@ -5,7 +5,7 @@
 
 struct MapDrawVertex {
     float position[3], uv[2], lightmap[2], normal[3];
-    unsigned char color[4];
+    union { unsigned char color[4]; unsigned int packedColor; };
 };
 
 struct BakeMesh {
@@ -44,14 +44,15 @@ struct MapDrawSurface {
     MapBrush* brush;
     BspSplitFace::Side* side;
     MapDrawSurface* next;
-    int field14;
+    int fogIndex;
     int page, x, y, width, height;
     int vertexCount;
     MapDrawVertex* vertices;
-    int field34[2];
+    int indexCount;
+    int* indices;
     float vectors[3][3];
     float normal[3];
-    int field6c;
+    int uvNormalized;
     int patch, patchWidth, patchHeight;
     int isMesh, field80, field84;
 };
