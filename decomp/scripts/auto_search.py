@@ -615,6 +615,15 @@ def _render_bot_aim(src: str, g: dict[str, str]) -> str:
     if g["ladder"] == "xy":
         src = must_replace(src, "float inv = InvSqrtSq(direction);",
                            "float square = SquareXY(direction);\n                float inv = InvSqrt(square);")
+    if g["needed"] == "condition":
+        call = "Normalize(correction)" if g["horizontal"] == "clear" else "Normalize(correction, true)"
+        src = must_replace(src, f"float needed = {call};\n                    if (needed <",
+                           f"float needed;\n                    if ((needed = {call}) <")
+    if g["flight"] == "z_first":
+        vertical = "            correction[2] = owner->origin[2];\n"
+        horizontal = "            correction[0] = end[0] * flight"
+        src = must_replace(src, vertical, "")
+        src = must_replace(src, horizontal, vertical + horizontal)
     return src
 
 
@@ -631,6 +640,8 @@ PROFILES: dict[str, TargetProfile] = {
             Axis("velocity", ("original", "early")),
             Axis("horizontal", ("original", "clear")),
             Axis("ladder", ("original", "xy")),
+            Axis("needed", ("original", "condition")),
+            Axis("flight", ("original", "z_first")),
         ),
         render_fn=_render_bot_aim,
     ),
