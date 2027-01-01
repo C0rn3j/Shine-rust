@@ -368,6 +368,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Caching an array base across null entries changes loop setup** (SP4
+  `/O2 /G5 /GX /EHsc-`, `DestroyAnimationResourceRegistry`, `0x200139f0`).
+  Direct indexing reloads `registry.data` at the loop head, even with a
+  guarded `do` loop (106 bytes). Loading `data` inside the guard and
+  refreshing it after `delete data[i]; registry[i] = 0;` lets EAX carry
+  the base across null entries and into `Free()`. VC6 emits a separate
+  load on the empty path, matching the 113-byte original.
+
 - **Naming a call result can change immediate subtraction** (SP4
   `/O2 /G5 /GX /Ob2`, `UpdateParticleSprayOncePerFrame`, `0x2002dc90`).
   `rand() - 16383` and `rand() + (-16383)` both emit `sub eax,0x3fff`.

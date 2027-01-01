@@ -15,11 +15,16 @@ uint __cdecl FindAndLoadModelByName(char* name, int required) {
 
 void __cdecl DestroyAnimationResourceRegistry() {
     OGLTArray<OGLSmdAnimationResource*>& registry = OGLSmdAnimationResource::registry;
-    for (int i = 0; i < registry.count; ++i) {
-        if (registry[i]) {
-            delete registry[i];
-            registry[i] = 0;
-        }
+    int i = 0;
+    if (registry.count > 0) {
+        OGLSmdAnimationResource** data = registry.data;
+        do {
+            if (data[i]) {
+                delete data[i];
+                registry[i] = 0;
+                data = registry.data;
+            }
+        } while (++i < registry.count);
     }
     registry.Free();
 }
