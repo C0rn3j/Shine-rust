@@ -1274,6 +1274,11 @@
           "name": "StripFileExtension",
           "va": "0x0046a1e0",
           "end_va": "0x0046a21d"
+        },
+        {
+          "name": "CompareStringsPrefixNoCase",
+          "va": "0x00469da0",
+          "end_va": "0x00469df3"
         }
       ]
     },
@@ -1499,6 +1504,65 @@
           "name": "WriteFormattedLogLine",
           "va": "0x0046ee30",
           "end_va": "0x0046f00d"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/ini.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "?FreeItem@CIniCollection@@UAEXPAX@Z",
+          "va": "0x00468b00",
+          "end_va": "0x00468b3c"
+        },
+        {
+          "name": "??_GCIniFile@@UAEPAXI@Z",
+          "va": "0x00468b40",
+          "end_va": "0x00468b5e"
+        },
+        {
+          "name": "??_GCIniCollection@@UAEPAXI@Z",
+          "va": "0x00468b60",
+          "end_va": "0x00468b7e"
+        },
+        {
+          "name": "??1CIniCollection@@UAE@XZ",
+          "va": "0x00468b80",
+          "end_va": "0x00468b85"
+        },
+        {
+          "name": "??0CIniFile@@QAE@PBDD@Z",
+          "va": "0x00468b90",
+          "end_va": "0x00468c85"
+        },
+        {
+          "name": "??1CIniFile@@UAE@XZ",
+          "va": "0x00468c90",
+          "end_va": "0x00468c9e"
+        },
+        {
+          "name": "ReadTrimmedIniLine",
+          "va": "0x00468ca0",
+          "end_va": "0x00468cf0"
+        },
+        {
+          "name": "?OnError@CIniFile@@UAEHHPBDH@Z",
+          "va": "0x00469380",
+          "end_va": "0x00469385"
+        },
+        {
+          "name": "?LookupIniString@CIniFile@@QAEPBDPBD00@Z",
+          "va": "0x00469390",
+          "end_va": "0x00469453"
         }
       ]
     }

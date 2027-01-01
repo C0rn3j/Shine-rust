@@ -6,6 +6,7 @@
 #include "server_trace.h"
 #include "waypoint_targets.h"
 #include "waypoint_triggers.h"
+#include "bot_vectors.h"
 extern "C" {
 extern CEntity** g_ppServer_entities;
 }
@@ -17,14 +18,6 @@ __declspec(dllimport) int __cdecl rand();
 double __cdecl fabs(double);
 #pragma intrinsic(fabs)
 
-static inline float InverseLength(float square) {
-    float half = square * 0.5f;
-    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float scale = *(float*)&bits;
-    float first = half * scale;
-    return scale * (1.5f - first * scale);
-}
-
 static inline bool WithinRadius(float* a, float* b, float radius) {
     float x = a[0] - b[0];
     if (fabs(x) > radius) return false;
@@ -34,12 +27,6 @@ static inline bool WithinRadius(float* a, float* b, float radius) {
     if (fabs(z) > radius) return false;
     if (z*z + y*y + x*x > radius*radius) return false;
     return true;
-}
-
-static inline void CopyPosition(float* dst, float* src) {
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
 }
 
 #define EE_UNGUARD(line) \
@@ -58,31 +45,6 @@ static inline bool WithinHorizontalRadius(float* a, float* b, float radius) {
     return true;
 }
 
-static inline void ScaleVelocity(float* v, float scale) {
-    v[0] *= scale;
-    v[1] *= scale;
-    v[2] *= scale;
-}
-
-static inline float NormalizeDistance(float* dir) {
-    float square = dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0];
-    unsigned bits = *(unsigned*)&square;
-    float length;
-    if (!bits) goto zero;
-    bits = g_aFastSqrtMantissaTable[(bits >> 8) & 0xffff] |
-           ((((bits - 0x3f800000) >> 1) + 0x3f800000) & 0x7f800000);
-    length = *(float*)&bits;
-    if (length == 0) {
-    zero:
-        return 0;
-    }
-    float scale = 1 / length;
-    dir[0] *= scale;
-    dir[1] *= scale;
-    dir[2] *= scale;
-    return length;
-}
-
 extern NetworkCvar g_cvar_sv_gravity;
 static inline void ScalePoint(float* point, float* dir, float distance) {
     point[0] = distance * dir[0];
@@ -92,42 +54,10 @@ static inline void ScalePoint(float* point, float* dir, float distance) {
 
 extern int g_nAiOtherDeviationThinkLine;
 
-static inline void NormalizeProjectileDirection(float* dir) {
-    float sq = dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0];
-    float scale = InverseLength(sq);
-    if (scale != 0) {
-        dir[0] = scale * dir[0];
-        dir[1] = scale * dir[1];
-        dir[2] = scale * dir[2];
-    }
-}
-
 static inline void ScaleDir(float* dst, float* dir, float distance) {
     dst[0] = distance * dir[0];
     dst[1] = distance * dir[1];
     dst[2] = distance * dir[2];
-}
-
-static inline void NormalizeHorizontal(float* dir) {
-    float norm = InverseLength(dir[1]*dir[1] + dir[0]*dir[0]);
-    if (norm != 0) {
-        dir[0] *= norm;
-        dir[1] *= norm;
-        dir[2] = 0;
-    }
-}
-static inline void NormalizeInline(float* dir) {
-    float square = dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0];
-    float half = square * 0.5f;
-    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float scale = *(float*)&bits;
-    float first = half * scale;
-    float norm = scale * (1.5f - first * scale);
-    if (norm != 0) {
-        dir[0] *= norm;
-        dir[1] *= norm;
-        dir[2] *= norm;
-    }
 }
 
 } // extern "C"
@@ -398,15 +328,15 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 break;
             case 1:
                 if (bot->flags & BotMovement::Grounded) {
-                    float speed = NormalizeDistance(bot->velocity) - 240;
+                    float speed = NormalizeAndGetLength(bot->velocity) - 240;
                     if (speed < 0) speed = 0;
-                    ScaleVelocity(bot->velocity, speed);
+                    ScaleVector(bot->velocity, speed);
                 } else {
                     float flat[3];
                     flat[0] = bot->velocity[0];
                     flat[1] = bot->velocity[1];
                     flat[2] = 0;
-                    float speed = NormalizeDistance(flat) - 100;
+                    float speed = NormalizeAndGetLength(flat) - 100;
                     if (speed < 0) speed = 0;
                     flat[0] *= speed;
                     flat[1] = (float)(flat[1] * 1.0f) * speed;
@@ -429,9 +359,9 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
             }
             case 3:
                 if (bot->flags & BotMovement::Grounded) {
-                    float speed = NormalizeDistance(bot->velocity) - 270;
+                    float speed = NormalizeAndGetLength(bot->velocity) - 270;
                     if (speed < 0) speed = 0;
-                    ScaleVelocity(bot->velocity, speed);
+                    ScaleVector(bot->velocity, speed);
                     obj->world->actionButtons |= BotMovement::JumpButton;
                 }
                 delay = 0.1f;
@@ -493,7 +423,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 break;
             }
             case 7: {
-                CopyPosition(step, forward); ScaleVelocity(step, gravity * 300);
+                CopyPosition(step, forward); ScaleVector(step, gravity * 300);
                 step[2] += jump;
                 cost = EvaluateBotDeviationStepCost(bot->origin, step, bot);
                 if (cost == 0) {
@@ -505,7 +435,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
             }
             case 8: {
                 g_nAiOtherDeviationThinkLine = 0x7bf;
-                CopyPosition(step, forward); ScaleVelocity(step, gravity * -300);
+                CopyPosition(step, forward); ScaleVector(step, gravity * -300);
                 step[2] += jump;
                 cost = EvaluateBotDeviationStepCost(bot->origin, step, bot);
                 if (cost == 0) {
@@ -516,7 +446,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 break;
             }
             case 9: {
-                CopyPosition(step, right); ScaleVelocity(step, gravity * -300);
+                CopyPosition(step, right); ScaleVector(step, gravity * -300);
                 step[2] += jump;
                 cost = EvaluateBotDeviationStepCost(bot->origin, step, bot);
                 if (cost == 0) {
@@ -528,7 +458,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
             }
             case 10: {
                 g_nAiOtherDeviationThinkLine = 0x7d5;
-                CopyPosition(step, right); ScaleVelocity(step, gravity * 300);
+                CopyPosition(step, right); ScaleVector(step, gravity * 300);
                 step[2] += jump;
                 cost = EvaluateBotDeviationStepCost(bot->origin, step, bot);
                 if (cost == 0) {

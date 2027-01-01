@@ -87,8 +87,8 @@ void CreateDirectoryTree(const char* path) {
     char* p = buf;
     if (buf[1] == ':') p = buf + 2;
     for (char* s = p + 1; *s; s++) {
-        if (*s == '/' || *s == '\\') {
-            char c = *s;
+        char c = *s;
+        if (c == '/' || c == '\\') {
             *s = 0;
             if (_mkdir(p) == -1 && *_errno() != 17) {
                 AbortCompiler("mkdir %s: %s", p, strerror(*_errno()));
@@ -128,7 +128,7 @@ char* ExpandGameRelativePath(char* relPath) {
 
 int CompareStringsPrefixNoCase(const char* left, const char* right, int count) {
     int c1, c2;
-    do {
+    while (1) {
         c1 = *left++;
         c2 = *right++;
         if (!count--) return 0;
@@ -137,8 +137,8 @@ int CompareStringsPrefixNoCase(const char* left, const char* right, int count) {
             if (c2 >= 'a' && c2 <= 'z') c2 -= 32;
             if (c1 != c2) return -1;
         }
-    } while (c1);
-    return 0;
+        if (!c1) return 0;
+    }
 }
 
 unsigned LoadFileToBuffer(const char* path, void** outBuf, int allowMissing, int* outSize) {

@@ -106717,6 +106717,18 @@
               "reloc_bytes": 0,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "CompareStringsPrefixNoCase",
+              "va": "0x0044e480",
+              "end_va": "0x0044e4d3",
+              "orig_bytes": 83,
+              "comp_bytes": 83,
+              "raw_matched_bytes": 83,
+              "masked_matched_bytes": 83,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -107152,6 +107164,152 @@
               "raw_matched_bytes": 402,
               "masked_matched_bytes": 465,
               "reloc_bytes": 100,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/ini.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "$E4",
+              "va": "0x0044d6f0",
+              "end_va": "0x0044d70d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 16,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "$E2",
+              "va": "0x0044d710",
+              "end_va": "0x0044d71a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "?FreeItem@CIniCollection@@UAEXPAX@Z",
+              "va": "0x0044d720",
+              "end_va": "0x0044d75c",
+              "orig_bytes": 60,
+              "comp_bytes": 60,
+              "raw_matched_bytes": 56,
+              "masked_matched_bytes": 60,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "??_GCIniFile@@UAEPAXI@Z",
+              "va": "0x0044d760",
+              "end_va": "0x0044d77e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 27,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "??_GCIniCollection@@UAEPAXI@Z",
+              "va": "0x0044d780",
+              "end_va": "0x0044d79e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 27,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "??1CIniCollection@@UAE@XZ",
+              "va": "0x0044d7a0",
+              "end_va": "0x0044d7a5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "??0CIniFile@@QAE@PBDD@Z",
+              "va": "0x0044d7b0",
+              "end_va": "0x0044d83a",
+              "orig_bytes": 138,
+              "comp_bytes": 138,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 138,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "??1CIniFile@@UAE@XZ",
+              "va": "0x0044d840",
+              "end_va": "0x0044d84e",
+              "orig_bytes": 14,
+              "comp_bytes": 14,
+              "raw_matched_bytes": 9,
+              "masked_matched_bytes": 14,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReadTrimmedIniLine",
+              "va": "0x0044d850",
+              "end_va": "0x0044d8a0",
+              "orig_bytes": 80,
+              "comp_bytes": 80,
+              "raw_matched_bytes": 78,
+              "masked_matched_bytes": 80,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "?OnError@CIniFile@@UAEHHPBDH@Z",
+              "va": "0x0044ded0",
+              "end_va": "0x0044ded5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "?LookupIniString@CIniFile@@QAEPBDPBD00@Z",
+              "va": "0x0044dee0",
+              "end_va": "0x0044dfa3",
+              "orig_bytes": 195,
+              "comp_bytes": 195,
+              "raw_matched_bytes": 185,
+              "masked_matched_bytes": 195,
+              "reloc_bytes": 16,
               "exact": true,
               "status": "match"
             }
@@ -109791,6 +109949,18 @@
               "reloc_bytes": 0,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "CompareStringsPrefixNoCase",
+              "va": "0x00469da0",
+              "end_va": "0x00469df3",
+              "orig_bytes": 83,
+              "comp_bytes": 83,
+              "raw_matched_bytes": 83,
+              "masked_matched_bytes": 83,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -110226,6 +110396,128 @@
               "raw_matched_bytes": 414,
               "masked_matched_bytes": 477,
               "reloc_bytes": 100,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/ini.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "?FreeItem@CIniCollection@@UAEXPAX@Z",
+              "va": "0x00468b00",
+              "end_va": "0x00468b3c",
+              "orig_bytes": 60,
+              "comp_bytes": 60,
+              "raw_matched_bytes": 56,
+              "masked_matched_bytes": 60,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "??_GCIniFile@@UAEPAXI@Z",
+              "va": "0x00468b40",
+              "end_va": "0x00468b5e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "??_GCIniCollection@@UAEPAXI@Z",
+              "va": "0x00468b60",
+              "end_va": "0x00468b7e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 27,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "??1CIniCollection@@UAE@XZ",
+              "va": "0x00468b80",
+              "end_va": "0x00468b85",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "??0CIniFile@@QAE@PBDD@Z",
+              "va": "0x00468b90",
+              "end_va": "0x00468c85",
+              "orig_bytes": 245,
+              "comp_bytes": 245,
+              "raw_matched_bytes": 219,
+              "masked_matched_bytes": 245,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "??1CIniFile@@UAE@XZ",
+              "va": "0x00468c90",
+              "end_va": "0x00468c9e",
+              "orig_bytes": 14,
+              "comp_bytes": 14,
+              "raw_matched_bytes": 9,
+              "masked_matched_bytes": 14,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReadTrimmedIniLine",
+              "va": "0x00468ca0",
+              "end_va": "0x00468cf0",
+              "orig_bytes": 80,
+              "comp_bytes": 80,
+              "raw_matched_bytes": 78,
+              "masked_matched_bytes": 80,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "?OnError@CIniFile@@UAEHHPBDH@Z",
+              "va": "0x00469380",
+              "end_va": "0x00469385",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "?LookupIniString@CIniFile@@QAEPBDPBD00@Z",
+              "va": "0x00469390",
+              "end_va": "0x00469453",
+              "orig_bytes": 195,
+              "comp_bytes": 195,
+              "raw_matched_bytes": 185,
+              "masked_matched_bytes": 195,
+              "reloc_bytes": 16,
               "exact": true,
               "status": "match"
             }

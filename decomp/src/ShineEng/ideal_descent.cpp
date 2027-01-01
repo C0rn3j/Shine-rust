@@ -7,6 +7,7 @@
 #include "guard.h"
 #include "server_services.h"
 #include "waypoint_targets.h"
+#include "bot_vectors.h"
 extern int g_nWaypoint_search_gen;
 extern "C" {
 extern CEntity** g_ppServer_entities;
@@ -17,19 +18,12 @@ float __cdecl CalculateFallDamageFromSpeed(float, int);
 extern "C" {
 extern NetworkCvar g_cvar_sv_gravity, g_cvar_ai_trace_stats;
 extern NetworkCvar g_cvar_pl_maxairspeed, g_cvar_pl_AirAccelerate;
-extern unsigned g_aFastSqrtMantissaTable[];
 double __cdecl fabs(double);
 double __cdecl sqrt(double);
 }
 extern CReferenceMap g_sBotWaypointGraph;
 extern float g_vectorOrigin[3];
 void RecordStringAndValueOccurrence(char*, int);
-
-static inline void CopyPoint(float* out, const float* p) {
-    out[0] = p[0];
-    out[1] = p[1];
-    out[2] = p[2];
-}
 
 static inline void Subtract(float* out, const float* a, const float* b) {
     out[0] = a[0] - b[0];
@@ -80,7 +74,7 @@ bool CIdealWorld::IsBotAirborneOrFalling() {
     float mins[3], maxs[3], end[3];
     mins[0] = -16; mins[1] = -16; mins[2] = 0;
     maxs[0] = 16; maxs[1] = 16; maxs[2] = 64;
-    CopyPoint(end, owner->origin);
+    CopyPosition(end, owner->origin);
     end[2] -= gravity * 0.1 + 18.0;
     if (g_cvar_ai_trace_stats.integerValue)
         RecordStringAndValueOccurrence("F:\\prejects\\shine2\\ShineDll\\Engine\\Server\\Game\\GameObjects\\Bots\\Bot_AI_Objects\\Ideal_AI_World.cpp", 7275);
@@ -128,7 +122,7 @@ bool CIdealWorld::PredictBotDescentAtHeight(float* point, float z, float* second
     float fall = sqrt((height + height) / gravity);
     time += fall;
     float displacement[3];
-    CopyPoint(displacement, owner->velocity);
+    CopyPosition(displacement, owner->velocity);
     displacement[0] *= time;
     displacement[1] *= time;
     point[0] = owner->origin[0] + displacement[0];
@@ -152,38 +146,15 @@ static inline float Distance(float* a, float* b) {
     return square;
 }
 
-#define COPY_POINT(dst, src) { (dst)[0] = (src)[0]; (dst)[1] = (src)[1]; (dst)[2] = (src)[2]; }
-
-static inline int IsTactical(const IdealServerRules* rules) {
-    return rules->settings->tactical;
-}
-
 extern "C" NetworkCvar g_cvar_pl_maxspeed;
 
-static inline float InverseLength(float square) {
+// VC6 needs the estimate in the squared length's storage for the ledge probe.
+static inline void NormalizeLedgeDirection(float* dir) {
+    float square = dir[2] * dir[2] + dir[1] * dir[1] + dir[0] * dir[0];
     float half = square * 0.5f;
     *(unsigned*)&square = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float scale = square;
-    return scale * (1.5f - half * scale * scale);
-}
-
-static inline void Normalize3(float* v) {
-    float scale = InverseLength(v[2]*v[2] + v[1]*v[1] + v[0]*v[0]);
-    if (scale != 0) {
-        v[0] *= scale;
-        v[1] *= scale;
-        v[2] *= scale;
-    }
-}
-
-static inline float Normalize3Len(float* v) {
-    float length = FastRoot(v[2]*v[2] + v[1]*v[1] + v[0]*v[0]);
-    if (length == 0) return 0;
-    float inv = 1.0f / length;
-    v[0] *= inv;
-    v[1] *= inv;
-    v[2] *= inv;
-    return length;
+    float scale = square * (1.5f - half * square * square);
+    if (scale != 0) ScaleVector(dir, scale);
 }
 
 static inline float Dot3(const float* a, const float* b) {
@@ -196,28 +167,28 @@ static inline float Dot3(const float* a, const float* b) {
     toGoal[2] = 0; \
     toGoal[0] = points[0][0] - point[0]; \
     toGoal[1] = points[0][1] - point[1]; \
-    Normalize3(toGoal); \
+    NormalizeLedgeDirection(toGoal); \
     alignment = Dot3(toGoal, dir); \
     if (alignment >= -0.1) { \
         outward[0] = point[0] - ledge->origin[0]; \
         outward[1] = point[1] - ledge->origin[1]; \
         outward[2] = 0; \
-        length = Normalize3Len(outward); \
+        length = NormalizeAndGetLength(outward); \
         if (length < 64) { \
             { float d = Dot3(outward, dir); alignment *= d; } \
             if (alignment >= -0.1) { \
-                CopyPoint(nearPoint, point); \
+                CopyPosition(nearPoint, point); \
                 haveNear = true; \
             } \
         } else { \
             { float d = Dot3(outward, dir); alignment *= d; } \
             if (alignment >= threshold) { \
                 if (alignment > 0.75) { \
-                    CopyPoint(chosen, point); \
+                    CopyPosition(chosen, point); \
                     best = 1; \
                     break; \
                 } \
-                if (alignment > best) { best = alignment; CopyPoint(chosen, point); } \
+                if (alignment > best) { best = alignment; CopyPosition(chosen, point); } \
             } \
         } \
     }
@@ -231,11 +202,15 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
         for (int i = 0; i < count; ++i) {
             if (i >= 4) { count = 4; break; }
             if (!targets[i]) { count = i; break; }
-            COPY_POINT(points[i], targets[i]->origin);
+            points[i][0] = targets[i]->origin[0];
+            points[i][1] = targets[i]->origin[1];
+            points[i][2] = targets[i]->origin[2];
         }
         ++objective->buildCounter;
         ++objective->inaccessibleCounter;
-        COPY_POINT(path.directTarget, points[0]);
+        path.directTarget[0] = points[0][0];
+        path.directTarget[1] = points[0][1];
+        path.directTarget[2] = points[0][2];
         if (!owner) return false;
         if (!owner->currentWaypoint) return false;
         ++g_nWaypoint_search_gen;
@@ -305,7 +280,7 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
                 else if (side == 0xc0) { TRY_DROP_D(0, -1, -0.1); }
             }
             if (best < 0 && haveNear) {
-                CopyPoint(chosen, nearPoint);
+                CopyPosition(chosen, nearPoint);
                 best = 1;
             }
             if (best > 0) {
@@ -325,7 +300,7 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
                 }
                 approach.targets[approach.count - 1].type = CHANGE_BY_RPOINT;
                 approach.targets[approach.count - 1].subIndex = index;
-                CopyPoint(point, chosen);
+                CopyPosition(point, chosen);
                 break;
             }
             ledge->dropScore = 100000000;
@@ -359,7 +334,7 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
             velocity[2] = point[2] - prev->origin[2];
         } else velocity[0] = velocity[1] = velocity[2] = 0;
         velocity[2] = 0;
-        Normalize3(velocity);
+        NormalizeLedgeDirection(velocity);
         start[0] = point[0] + velocity[0] * 32;
         start[1] = point[1] + velocity[1] * 32;
         start[2] = point[2] + velocity[2] * 32;
@@ -471,48 +446,46 @@ retryLanding:
     } SHINE_UNGUARD
 }
 #undef TRY_DROP_D
-#undef COPY_POINT
-
 bool CIdealWorld::ApplyBotArrivalBraking() {
     if (!owner) goto fail;
     if (!mainObjective) goto brake;
     {
         if (!(owner->flags & BotMovement::Grounded)) goto fail;
         float delta[3], position[3], target[3];
-        CopyPoint(position, owner->origin);
+        CopyPosition(position, owner->origin);
         position[2] += 18;
         switch (mainObjective->moveTo) {
         case MOVE_TO_NONE:
         case MOVE_TO_TARG_POI: goto fail;
         case MOVE_TO_RPOINT:
             if (mainObjective->waypoint) {
-                CopyPoint(target, ((CWaypointNode*)mainObjective->waypoint)->origin);
+                CopyPosition(target, ((CWaypointNode*)mainObjective->waypoint)->origin);
                 if (!WithinRadius(target, position, 50)) goto fail;
             }
             break;
         case MOVE_TO_CARRYING:
             if (mainObjective->carrying) {
-                CopyPoint(target, ((CEntity*)mainObjective->carrying)->origin);
+                CopyPosition(target, ((CEntity*)mainObjective->carrying)->origin);
                 if (!WithinRadius(target, position, 50)) goto fail;
             }
             break;
         case MOVE_TO_ENEMY:
             mainObjective->ValidateEnemy();
             if (mainObjective->enemy) {
-                CopyPoint(target, ((CEntity*)mainObjective->enemy)->origin);
+                CopyPosition(target, ((CEntity*)mainObjective->enemy)->origin);
                 if (!WithinRadius(target, position, 50)) goto fail;
             }
             break;
         case MOVE_TO_DEFENDED:
             if (mainObjective->defended) {
-                CopyPoint(target, ((CEntity*)mainObjective->defended)->origin);
+                CopyPosition(target, ((CEntity*)mainObjective->defended)->origin);
                 if (!WithinRadius(target, position, 50)) goto fail;
             }
             break;
         case MOVE_TO_TARGITEM:
             mainObjective->ValidateItem();
             if (mainObjective->item) {
-                CopyPoint(target, ((CEntity*)mainObjective->item)->origin);
+                CopyPosition(target, ((CEntity*)mainObjective->item)->origin);
                 Subtract(delta, target, position);
                 if (delta[2] < -30) delta[2] += 30;
                 else if (delta[2] > 30) delta[2] -= 30;
@@ -534,9 +507,7 @@ brake:
                           ((((bits - 0x3f800000) >> 1) + 0x3f800000) & 0x7f800000);
             if (length.speed > 120) {
                 float scale = (length.speed - 120) / length.speed;
-                v[0] *= scale;
-                v[1] *= scale;
-                v[2] *= scale;
+                ScaleVector(v, scale);
                 return true;
             }
         }
@@ -563,8 +534,8 @@ bool CIdealWorld::CheckBotCanLandOnWaypoint(CWaypointNode* node) {
     if (error < 0) error = 0;
     if (time < 2) error += (2 - time) * 50;
     error = error + node->radius + 32;
-    if (!node->groundObject) CopyPoint(target, node->center);
-    else CopyPoint(target, node->origin);
+    if (!node->groundObject) CopyPosition(target, node->center);
+    else CopyPosition(target, node->origin);
     Subtract(delta, target, predicted);
     delta[2] -= 30;
     if (!WithinRadius(delta, error)) return false;

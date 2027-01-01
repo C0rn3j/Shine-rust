@@ -8,13 +8,13 @@
 #include "player_move.h"
 #include "server_services.h"
 #include "waypoint_targets.h"
+#include "bot_vectors.h"
 
 extern "C" {
 double __cdecl sqrt(double);
 extern NetworkCvar g_cvar_cl_forwardspeed, g_cvar_cl_movespeedkey, g_cvar_pl_Accelerate;
 extern NetworkCvar g_cvar_pl_maxspeed, g_cvar_sv_gravity, g_cvar_ai_trace_stats;
 extern int g_nBotStuckDebugLine;
-extern unsigned g_aFastSqrtMantissaTable[];
 extern CEntity** g_ppServer_entities;
 extern NetworkCvar g_cvar_ai_fasttrace, g_cvar_w_missile_damage;
 extern NetworkCvar g_cvar_tct_buhhh_kick_factor, g_cvar_tct_self_radius_damage_factor;
@@ -31,19 +31,6 @@ static inline void RecordBotTrace(int line) {
             "F:\\prejects\\shine2\\ShineDll\\Engine\\Server\\Game\\GameObjects\\Bots\\Bot_AI_Objects\\Ideal_"
             "AI_World.cpp",
             line);
-}
-
-static inline void CopyPoint(float* out, const float* p) {
-    out[0] = p[0];
-    out[1] = p[1];
-    out[2] = p[2];
-}
-
-static inline float InverseLength(float square) {
-    float half = square * 0.5f;
-    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float scale = *(float*)&bits;
-    return scale * (1.5f - half * scale * scale);
 }
 
 float CIdealWorld::CalculateBotJumpHeightMargin(float* start, float* end) {
@@ -69,7 +56,7 @@ void CIdealWorld::CheckBotStuckAndJump() {
         if (motionFlags & BotMovement::Airborne) return;
         if (!(owner->flags & BotMovement::Grounded) || owner->inWater) return;
         Vector3 forward, down;
-        CopyPoint(forward, owner->velocity);
+        CopyPosition(forward, owner->velocity);
         forward[0] = forward[0] * 0.2f + owner->origin[0];
         forward[1] = forward[1] * 0.2f + owner->origin[1];
         forward[2] = forward[2] * 0.2f + owner->origin[2] + 32;
@@ -79,7 +66,7 @@ void CIdealWorld::CheckBotStuckAndJump() {
         trace = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(owner->origin, mins, maxs, forward,
                                                                       owner, 0x2010103, 0);
         if (trace.fraction != 1) return;
-        CopyPoint(down, forward);
+        CopyPosition(down, forward);
         down[2] -= 128;
         RecordBotTrace(10663);
         g_nBotStuckDebugLine = 10664;
@@ -109,15 +96,6 @@ void CIdealWorld::CheckBotStuckAndJump() {
     }
 }
 
-static inline void NormalizeJumpVector(float* v) {
-    float scale = InverseLength(v[2] * v[2] + v[1] * v[1] + v[0] * v[0]);
-    if (scale != 0) {
-        v[0] *= scale;
-        v[1] *= scale;
-        v[2] *= scale;
-    }
-}
-
 static inline float JumpLength(float* v) {
     float square = v[2] * v[2] + v[1] * v[1] + v[0] * v[0];
     unsigned& bits = *(unsigned*)&square;
@@ -127,23 +105,14 @@ static inline float JumpLength(float* v) {
     return square;
 }
 
-static inline float NormalizeJumpStep(float* v) {
-    float length = JumpLength(v);
-    if (length == 0) return 0;
-    float scale = 1 / length;
-    v[0] *= scale;
-    v[1] *= scale;
-    v[2] *= scale;
-    return length;
-}
-
 int CIdealWorld::TraceAndSlideBotStep(float* direction) {
     float step = g_cvar_cl_movespeedkey.numericValue * g_cvar_cl_forwardspeed.numericValue;
     if (step > 128) step = 128;
     step *= g_cvar_pl_Accelerate.numericValue * 0.1;
     Vector3 point, velocity, wish;
-    CopyPoint(wish, direction);
-    NormalizeJumpVector(wish);
+    CopyPosition(wish, direction);
+    NormalizeDirection(wish);
+    // Passing step to ScaleVector changes the initial x87 calculation in VC6.
     wish[0] *= step;
     wish[1] *= step;
     wish[2] *= step;
@@ -152,24 +121,18 @@ int CIdealWorld::TraceAndSlideBotStep(float* direction) {
     // VC6 compares the x87 value while retaining the original speed on the stack.
     float top = g_cvar_pl_maxspeed.numericValue;
     if (current > top) speed = current;
-    float length = NormalizeJumpStep(wish);
+    float length = NormalizeAndGetLength(wish);
     if (length > speed) length = speed;
-    wish[0] *= length;
-    wish[1] *= length;
-    wish[2] *= length;
+    ScaleVector(wish, length);
     velocity[0] = wish[0] * 9;
     velocity[1] = wish[1] * 9;
     velocity[2] = wish[2] * 9;
     velocity[0] += owner->velocity[0];
     velocity[1] += owner->velocity[1];
     velocity[2] += owner->velocity[2];
-    velocity[0] *= 0.1f;
-    velocity[1] *= 0.1f;
-    velocity[2] *= 0.1f;
-    NormalizeJumpVector(velocity);
-    velocity[0] *= speed;
-    velocity[1] *= speed;
-    velocity[2] *= speed;
+    ScaleVector(velocity, 0.1f);
+    NormalizeDirection(velocity);
+    ScaleVector(velocity, speed);
     Vector3 mins, maxs, down;
     mins[0] = -16;
     mins[1] = -16;
@@ -177,7 +140,7 @@ int CIdealWorld::TraceAndSlideBotStep(float* direction) {
     maxs[0] = 16;
     maxs[1] = 16;
     maxs[2] = 64;
-    CopyPoint(point, owner->origin);
+    CopyPosition(point, owner->origin);
     point[2] += 18;
     if (owner->flags & BotMovement::PartialGround) {
         point[0] += velocity[0] * 0.8f;
@@ -188,7 +151,7 @@ int CIdealWorld::TraceAndSlideBotStep(float* direction) {
         point[1] += velocity[1] * 0.15f;
         point[2] += velocity[2] * 0.15f;
     }
-    CopyPoint(down, point);
+    CopyPosition(down, point);
     float limit = g_cvar_sv_gravity.numericValue * 0.05;
     float depth = limit + 36;
     down[2] -= depth;
@@ -201,7 +164,7 @@ int CIdealWorld::TraceAndSlideBotStep(float* direction) {
         if (point[2] - trace.endPosition[2] > limit) return 2;
     } else if ((owner->flags & BotMovement::PartialGround) && (owner->flags & BotMovement::Grounded)) {
         Vector3 start, clipped;
-        CopyPoint(start, owner->origin);
+        CopyPosition(start, owner->origin);
         start[2] += 18;
         RecordBotTrace(0x285b);
         trace = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(start, mins, maxs, point, owner,
@@ -213,8 +176,8 @@ int CIdealWorld::TraceAndSlideBotStep(float* direction) {
                 trace.endPosition[1] += clipped[1] * 0.1f;
                 trace.endPosition[2] += clipped[2] * 0.1f;
             }
-            CopyPoint(point, trace.endPosition);
-            CopyPoint(down, point);
+            CopyPosition(point, trace.endPosition);
+            CopyPosition(down, point);
             down[2] -= depth;
             RecordBotTrace(0x2867);
             trace = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(point, mins, maxs, down, owner,
@@ -234,7 +197,7 @@ bool CIdealWorld::FindBotRocketJumpShortcut(CIdealObjective* objective, CWaypoin
         if (!CheckBotCanRocketJump()) return false;
         searchExpansions = 0;
         Vector3 goal;
-        CopyPoint(goal, target->origin);
+        CopyPosition(goal, target->origin);
         ++objective->buildCounter;
         ++objective->inaccessibleCounter;
         path.directTarget[0] = goal[0];
@@ -265,7 +228,7 @@ bool CIdealWorld::FindBotRocketJumpShortcut(CIdealObjective* objective, CWaypoin
                 if (distance < closest) {
                     closest = distance;
                     index = j;
-                    CopyPoint(edge, point);
+                    CopyPosition(edge, point);
                 }
             }
             margin = CalculateBotRocketJumpScore(edge, goal);
@@ -314,7 +277,7 @@ bool CIdealWorld::CheckBotJumpArcClearance(float* start, float* end) {
     velocity[1] *= speed;
     velocity[2] = owner->GetEntityJumpSpeed();
     Vector3 position, apex, mins, maxs;
-    CopyPoint(position, start);
+    CopyPosition(position, start);
     float verticalSpeed = velocity[2];
     float time = 0;
     float gravity = g_cvar_sv_gravity.numericValue;
@@ -330,14 +293,14 @@ bool CIdealWorld::CheckBotJumpArcClearance(float* start, float* end) {
         float vertical = verticalSpeed - gravity * 0.5;
         verticalSpeed -= gravity;
         if (vertical < 0) {
-            CopyPoint(apex, position);
+            CopyPosition(apex, position);
             RecordBotTrace(0x25a5);
             ServerTraceResult trace;
             trace = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(start, mins, maxs, apex, 0,
                                                                           0x2010103, 0);
             if (trace.startSolid) {
                 Vector3 retry;
-                CopyPoint(retry, start);
+                CopyPosition(retry, start);
                 retry[2] += 18;
                 RecordBotTrace(0x25ac);
                 trace = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(retry, mins, maxs, apex, 0,
@@ -350,7 +313,7 @@ bool CIdealWorld::CheckBotJumpArcClearance(float* start, float* end) {
                 g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(apex, mins, maxs, end, 0, 0x2010103, 0);
             if (trace.startSolid || trace.fraction != 1) {
                 Vector3 retry;
-                CopyPoint(retry, end);
+                CopyPosition(retry, end);
                 retry[2] += 18;
                 RecordBotTrace(0x25b8);
                 trace = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(apex, mins, maxs, retry, 0,
@@ -368,7 +331,7 @@ bool CIdealWorld::CheckBotJumpArcClearance(float* start, float* end) {
     trace = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(start, mins, maxs, end, 0, 0x2010103, 0);
     if (trace.startSolid) {
         Vector3 retry;
-        CopyPoint(retry, start);
+        CopyPosition(retry, start);
         retry[2] += 18;
         RecordBotTrace(0x25c9);
         trace =
@@ -404,7 +367,7 @@ bool CIdealWorld::FindBotRocketJumpPathToTarget(CIdealObjective* objective, CWay
         targets[0]->CollectReachableWaypointsBFS(reachable, 256, 10);
         ++g_nWaypoint_search_gen;
         Vector3 velocity;
-        CopyPoint(velocity, owner->velocity);
+        CopyPosition(velocity, owner->velocity);
         // Preserve the VC6 load order and rounding of the launch velocity and kick.
         volatile float& z = velocity[2];
         float speed = owner->GetEntityJumpSpeed();

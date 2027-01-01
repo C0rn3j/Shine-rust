@@ -3,6 +3,7 @@
 #include "entity_client.h"
 #include "guard.h"
 #include "bot_movement.h"
+#include "bot_vectors.h"
 
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
@@ -18,22 +19,6 @@ float EvalTrigWeightCurve(float);
 // Keep this expression at the call site for the original x87 evaluation order.
 #define RANDOM_FRACTION() ((rand() & 32767) * (1.0f / 32767))
 
-static inline float InverseLength(float square) {
-    float half = square * 0.5f;
-    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float scale = *(float*)&bits;
-    return scale * (1.5f - half * scale * scale);
-}
-
-static inline void Normalize(float* dir) {
-    float scale = InverseLength(dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0]);
-    if (scale != 0) {
-        dir[0] = scale * dir[0];
-        dir[1] = scale * dir[1];
-        dir[2] = scale * dir[2];
-    }
-}
-
 static inline bool WithinRadius(float* a, float* b, float radius) {
     float x = a[0] - b[0];
     if (fabs(x) > radius) return false;
@@ -43,12 +28,6 @@ static inline bool WithinRadius(float* a, float* b, float radius) {
     if (fabs(z) > radius) return false;
     if (z*z + y*y + x*x > radius*radius) return false;
     return true;
-}
-
-static inline void CopyPosition(float* dst, float* src) {
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
 }
 
 static inline bool WithinHorizontalRadius(float* a, float* b, float radius) {
@@ -71,12 +50,6 @@ static inline void SendPartnerEvent(CEntity* source, CEntity* target, int subtyp
         event->SetTarget(target);
         event->SetSource(source);
     }
-}
-
-static inline void ScaleVelocity(float* v, float scale) {
-    v[0] *= scale;
-    v[1] *= scale;
-    v[2] *= scale;
 }
 
 // Keep the in-place and out-of-place products separate for VC6 x87 ordering.
@@ -115,24 +88,6 @@ CEntity* FindNextEntityByClassIdInRadius(CEntity*, float*, float, int);
         (obj)->UnlinkAndDestroy(); \
     }
 
-// The intermediate product preserves the original x87 multiplication order.
-static inline float ProjectileInverseLength(float square) {
-    float half = square * 0.5f;
-    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float scale = *(float*)&bits;
-    float first = half * scale;
-    return scale * (1.5f - first * scale);
-}
-
-static inline void NormalizeProjectileDirection(float* dir) {
-    float scale = ProjectileInverseLength(dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0]);
-    if (scale != 0) {
-        dir[0] = scale * dir[0];
-        dir[1] = scale * dir[1];
-        dir[2] = scale * dir[2];
-    }
-}
-
 void AICallback_EE_MAN_Process_EventEntry(CIdealObjective* obj, IdealEventRecord* event) {
     CEntity* bot = obj->world->owner;
     if (!event || bot->health <= 0) return;
@@ -158,7 +113,7 @@ void AICallback_EE_MAN_Process_EventEntry(CIdealObjective* obj, IdealEventRecord
             float forward[3];
             AnglesToForwardRightUpVectors(bot->playerState->viewAngles, forward, 0, 0);
             forward[2] = 0;
-            Normalize(forward);
+            NormalizeDirection(forward);
             ScalePoint(forward, forward, bot->maxs[0] * 2 + 4);
             float point[3];
             point[0] = bot->origin[0] + forward[0];
@@ -183,18 +138,16 @@ void AICallback_EE_MAN_Deer_Think(CIdealObjective* obj) {
     dir[0] = partner->origin[0] - bot->origin[0];
     dir[1] = partner->origin[1] - bot->origin[1];
     dir[2] = partner->origin[2] - bot->origin[2];
-    Normalize(dir);
+    NormalizeDirection(dir);
     dir[2] -= 0.3;
     if (fabs(dir[0]) > fabs(dir[1])) dir[1] *= 2;
     else dir[0] *= 2;
-    dir[0] *= 200;
-    dir[1] *= 200;
-    dir[2] *= 200;
+    ScaleVector(dir, 200);
     if (bot->flags & BotMovement::Grounded) {
         bot->velocity[0] += dir[0];
         bot->velocity[1] += dir[1];
         bot->velocity[2] += dir[2];
-        ScaleVelocity(bot->velocity, 0.5f);
+        ScaleVector(bot->velocity, 0.5f);
     }
     int amplitude = obj->GetStorageDword(1);
     int current = obj->GetStorageDword(0);
@@ -241,18 +194,16 @@ void AICallback_EE_MAN_Bill_Think(CIdealObjective* obj) {
     dir[0] = partner->origin[0] - bot->origin[0];
     dir[1] = partner->origin[1] - bot->origin[1];
     dir[2] = partner->origin[2] - bot->origin[2];
-    Normalize(dir);
+    NormalizeDirection(dir);
     dir[2] -= 0.3;
     if (fabs(dir[0]) > fabs(dir[1])) dir[1] *= 2;
     else dir[0] *= 2;
-    dir[0] *= 200;
-    dir[1] *= 200;
-    dir[2] *= 200;
+    ScaleVector(dir, 200);
     if (bot->flags & BotMovement::Grounded) {
         bot->velocity[0] += dir[0];
         bot->velocity[1] += dir[1];
         bot->velocity[2] += dir[2];
-        ScaleVelocity(bot->velocity, 0.5f);
+        ScaleVector(bot->velocity, 0.5f);
     }
     int amplitude = obj->GetStorageDword(1);
     int current = obj->GetStorageDword(0);
@@ -299,18 +250,16 @@ void AICallback_EE_MAN_Skheta_Think(CIdealObjective* obj) {
     dir[0] = partner->origin[0] - bot->origin[0];
     dir[1] = partner->origin[1] - bot->origin[1];
     dir[2] = 0;
-    Normalize(dir);
+    NormalizeDirection(dir);
     dir[2] -= 0.3;
     if (fabs(dir[0]) > fabs(dir[1]) + 0.01) dir[1] *= 1.5;
     else if (fabs(dir[1]) > fabs(dir[0]) + 0.01) dir[0] *= 1.5;
-    dir[0] *= 160;
-    dir[1] *= 160;
-    dir[2] *= 160;
+    ScaleVector(dir, 160);
     if (bot->flags & BotMovement::Grounded) {
         bot->velocity[0] += dir[0];
         bot->velocity[1] += dir[1];
         bot->velocity[2] += dir[2];
-        ScaleVelocity(bot->velocity, 0.5f);
+        ScaleVector(bot->velocity, 0.5f);
     }
     int amplitude = obj->GetStorageDword(1);
     int current = obj->GetStorageDword(0);
@@ -371,7 +320,7 @@ void AICallback_EE_WOMAN_Process_EventEntry(CIdealObjective* obj, IdealEventReco
             float forward[3];
             AnglesToForwardRightUpVectors(bot->playerState->viewAngles, forward, 0, 0);
             forward[2] = 0;
-            Normalize(forward);
+            NormalizeDirection(forward);
             float point[3], back[3], front[3];
             ScaleOffset((bot->maxs[0] * 2 + 8), forward, front);
             ScaleOffset((bot->maxs[0] * -2 - 8), forward, back);

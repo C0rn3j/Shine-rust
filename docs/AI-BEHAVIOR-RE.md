@@ -551,6 +551,16 @@ widens the allowed distance from the projected crossing.
 
 ## 6. Evasion Strafe Safety, Projectile Dodging & Tactical Positioning
 
+The [bot vector helpers](../decomp/src/ShineEng/bot_vectors.h) use two
+approximations. Direction-only normalization refines the `0x5f3759df`
+reciprocal square-root estimate once. When the caller also needs the
+length, `NormalizeAndGetLength` uses the mantissa table, scales the vector
+in place by the reciprocal and returns the original approximate length.
+A zero length leaves the vector untouched. The [grenade and rocket dodge
+callbacks](../decomp/src/ShineEng/ideal_evasion.cpp) (`100a8380`, `100ab380`)
+sometimes pass `bot->velocity` directly, so the normalization changes
+the bot's velocity even before the speed adjustment.
+
 The [Lr300 evasion callback](../decomp/src/ShineEng/ai_combat_extra.cpp)
 (`10084130`) scores visible waypoints against each nearby enemy. For an
 enemy within 1,024 units it subtracts `1024 - distance` from the score.

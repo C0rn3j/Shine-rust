@@ -7,6 +7,7 @@
 #include "server_trace.h"
 #include "ideal_path_controls.h"
 #include "waypoint_triggers.h"
+#include "bot_vectors.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_w_grenade_delay, g_cvar_sv_gravity;
@@ -36,22 +37,6 @@ char* g_eeWomanObjectives[] = {
 };
 char* g_eeWomanModels[] = {"cat", "robo.smd", 0};
 
-static inline float InverseLength(float square) {
-    float half = square * 0.5f;
-    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float scale = *(float*)&bits;
-    return scale * (1.5f - half * scale * scale);
-}
-
-static inline void Normalize(float* dir) {
-    float scale = InverseLength(dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0]);
-    if (scale != 0) {
-        dir[0] = scale * dir[0];
-        dir[1] = scale * dir[1];
-        dir[2] = scale * dir[2];
-    }
-}
-
 static inline bool WithinRadius(float* a, float* b, float radius) {
     float x = a[0] - b[0];
     if (fabs(x) > radius) return false;
@@ -61,12 +46,6 @@ static inline bool WithinRadius(float* a, float* b, float radius) {
     if (fabs(z) > radius) return false;
     if (z*z + y*y + x*x > radius*radius) return false;
     return true;
-}
-
-static inline void CopyPosition(float* dst, float* src) {
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
 }
 
 // The procedure dispatcher reads result/text from its third argument.
@@ -1271,7 +1250,7 @@ extern "C" void PredictBotProjectileTargetPos(CEntity* target, float lead, float
     CopyPosition(velocity, target->velocity);
     CopyPosition(dir, velocity);
     dir[2] = 0;
-    Normalize(dir);
+    NormalizeDirection(dir);
     motion[0] = dir[1];
     motion[1] = -dir[0];
     motion[2] = 0;

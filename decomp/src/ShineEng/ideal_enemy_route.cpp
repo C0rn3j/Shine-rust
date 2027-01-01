@@ -3,6 +3,7 @@
 #include "ideal_actor_callbacks.h"
 #include "entity_client.h"
 #include "waypoint_triggers.h"
+#include "bot_vectors.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -10,22 +11,6 @@ extern int g_nWaypoint_search_gen;
 extern "C" {
 double __cdecl fabs(double);
 #pragma intrinsic(fabs)
-
-static inline float InverseLength(float square) {
-    float half = square * 0.5f;
-    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float scale = *(float*)&bits;
-    return scale * (1.5f - half * scale * scale);
-}
-
-static inline void Normalize(float* dir) {
-    float scale = InverseLength(dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0]);
-    if (scale != 0) {
-        dir[0] = scale * dir[0];
-        dir[1] = scale * dir[1];
-        dir[2] = scale * dir[2];
-    }
-}
 
 static inline bool WithinRadius(float* a, float* b, float radius) {
     float x = a[0] - b[0];
@@ -36,12 +21,6 @@ static inline bool WithinRadius(float* a, float* b, float radius) {
     if (fabs(z) > radius) return false;
     if (z*z + y*y + x*x > radius*radius) return false;
     return true;
-}
-
-static inline void CopyPosition(float* dst, float* src) {
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
 }
 
 static inline float PointDistance(float* a, float* b) {
@@ -61,25 +40,6 @@ static inline float ApproxLength(float* vector) {
     bits = g_aFastSqrtMantissaTable[(bits >> 8) & 0xffff] |
            ((((bits - 0x3f800000) >> 1) + 0x3f800000) & 0x7f800000);
     return *(float*)&bits;
-}
-
-static inline float NormalizeAndGetLength(float* dir) {
-    float square = dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0];
-    unsigned& bits = *(unsigned*)&square;
-    float length;
-    if (!bits) goto zero;
-    bits = g_aFastSqrtMantissaTable[(bits >> 8) & 0xffff] |
-           ((((bits - 0x3f800000) >> 1) + 0x3f800000) & 0x7f800000);
-    length = *(float*)&bits;
-    if (length == 0) {
-    zero:
-        return 0;
-    }
-    float scale = 1 / length;
-    dir[0] *= scale;
-    dir[1] *= scale;
-    dir[2] *= scale;
-    return length;
 }
 
 // Keep the products in the scoring expression so VC6 retains the x87 evaluation order.
@@ -146,11 +106,11 @@ void AICallback_C_EnemyPredict(CIdealCircumstance* obj) {
     velocity[2] *= 0.25;
     float speed = NormalizeAndGetLength(velocity);
     recent[2] *= 0.25;
-    Normalize(recent);
+    NormalizeDirection(recent);
     prior[2] *= 0.25;
-    Normalize(prior);
+    NormalizeDirection(prior);
     older[2] *= 0.25;
-    Normalize(older);
+    NormalizeDirection(older);
     CopyPosition(data->startPoint, state->points[0]);
 
     int skill = obj->world->GetIndexedClampedDigitFromAIString(1) + 1;
@@ -196,7 +156,7 @@ void AICallback_C_EnemyPredict(CIdealCircumstance* obj) {
             step[0] = there[0] - here[0];
             step[1] = there[1] - here[1];
             step[2] = (there[2] - here[2]) * 0.25;
-            Normalize(step);
+            NormalizeDirection(step);
             delta[0] = there[0] - start[0];
             delta[1] = there[1] - start[1];
             delta[2] = (there[2] - start[2]) * 0.25;

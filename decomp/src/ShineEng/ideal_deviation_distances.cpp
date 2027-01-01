@@ -1,28 +1,12 @@
 #include "ideal_actor_callbacks.h"
 #include "guard.h"
 #include "player_move.h"
+#include "bot_vectors.h"
 
 extern "C" {
 
 double __cdecl fabs(double);
 #pragma intrinsic(fabs)
-
-// The estimate and the table lookup below operate on the original IEEE-754 bits.
-static inline float InverseLength(float square) {
-    float half = square * 0.5f;
-    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float scale = *(float*)&bits;
-    return scale * (1.5f - half * scale * scale);
-}
-
-static inline void Normalize(float* dir) {
-    float scale = InverseLength(dir[2]*dir[2] + dir[1]*dir[1] + dir[0]*dir[0]);
-    if (scale != 0) {
-        dir[0] = scale * dir[0];
-        dir[1] = scale * dir[1];
-        dir[2] = scale * dir[2];
-    }
-}
 
 static inline bool WithinRadius(float* a, float* b, float radius) {
     float x = a[0] - b[0];
@@ -46,18 +30,6 @@ static inline bool WithinEarlyRadius(float* a, float* b, float radius) {
     float x2 = x*x;
     if (z*z + y*y + x2 > radius*radius) return false;
     return true;
-}
-
-static inline void CopyPosition(float* dst, float* src) {
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-}
-
-static inline void ScaleVelocity(float* v, float scale) {
-    v[0] *= scale;
-    v[1] *= scale;
-    v[2] *= scale;
 }
 
 static inline float RadiusRoot(float square) {
@@ -157,8 +129,8 @@ void EvaluateGrenadeDeviationDistances(CIdealCircumstance* first, float* directi
     float velocity[3], move[3], start[3], bot[3], position[3], impact[3];
     float normal[3], delta[3], diff[3];
     CopyPosition(move, direction);
-    Normalize(move);
-    ScaleVelocity(move, speed);
+    NormalizeDirection(move);
+    ScaleVector(move, speed);
     CopyPosition(start, origin);
     start[2] += 40;
     float gravity = g_cvar_sv_gravity.numericValue * 0.1;
@@ -237,8 +209,8 @@ void EvaluateGrenadeDeviationDistancesWithGravity(CIdealCircumstance* first, flo
     move[0] = direction[0];
     move[1] = direction[1];
     move[2] = direction[2];
-    Normalize(move);
-    ScaleVelocity(move, speed);
+    NormalizeDirection(move);
+    ScaleVector(move, speed);
     CopyPosition(start, origin);
     start[2] += 40;
     CIdealCircumstance* previous = 0;
@@ -317,8 +289,8 @@ void EvaluateRocketDeviationDistances(CIdealCircumstance* first, float* directio
     float velocity[3], move[3], start[3], bot[3], position[3], impact[3];
     float early[3], mid[3], late[3], delta[3], diff[3];
     CopyPosition(move, direction);
-    Normalize(move);
-    ScaleVelocity(move, speed);
+    NormalizeDirection(move);
+    ScaleVector(move, speed);
     CopyPosition(start, origin);
     start[2] += 40;
     CIdealCircumstance* previous = 0;
@@ -414,8 +386,8 @@ void EvaluateRocketDeviationDistancesWithGravity(CIdealCircumstance* first, floa
     move[0] = direction[0];
     move[1] = direction[1];
     move[2] = direction[2];
-    Normalize(move);
-    ScaleVelocity(move, speed);
+    NormalizeDirection(move);
+    ScaleVector(move, speed);
     start[0] = origin[0];
     start[1] = origin[1];
     start[2] = origin[2];

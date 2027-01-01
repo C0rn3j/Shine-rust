@@ -1,10 +1,10 @@
 #include "server_waypoints.h"
 #include "factories/entity.h"
 #include "console_variables.h"
+#include "bot_vectors.h"
 
 extern "C" {
 extern CEntity** g_ppServer_entities;
-extern unsigned g_aFastSqrtMantissaTable[];
 double __cdecl fabs(double);
 double __cdecl sqrt(double);
 extern CWaypointNode *g_pPrimaryWaypointCandidates, *g_pSecondaryWaypointCandidates;
@@ -58,13 +58,6 @@ static inline CWaypointNode* WaypointCell(CReferenceMap* map, float x, float y) 
     if (row < 0)
         row = 0;
     return map->gridHeads[row * map->gridWidth + col];
-}
-
-static inline float InverseLength(float square) {
-    float half = square * 0.5f;
-    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float scale = *(float*)&bits;
-    return scale * (1.5f - half * scale * scale);
 }
 
 static inline void NormalizeHorizontal(float* dir, float x, float y) {

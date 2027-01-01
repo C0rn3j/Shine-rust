@@ -1204,6 +1204,11 @@
           "name": "SetDefaultFileExtension",
           "va": "0x0044e840",
           "end_va": "0x0044e89f"
+        },
+        {
+          "name": "CompareStringsPrefixNoCase",
+          "va": "0x0044e480",
+          "end_va": "0x0044e4d3"
         }
       ]
     },
@@ -1429,6 +1434,75 @@
           "name": "WriteFormattedLogLine",
           "va": "0x00453070",
           "end_va": "0x00453241"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/ini.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "$E4",
+          "va": "0x0044d6f0",
+          "end_va": "0x0044d70d"
+        },
+        {
+          "name": "$E2",
+          "va": "0x0044d710",
+          "end_va": "0x0044d71a"
+        },
+        {
+          "name": "?FreeItem@CIniCollection@@UAEXPAX@Z",
+          "va": "0x0044d720",
+          "end_va": "0x0044d75c"
+        },
+        {
+          "name": "??_GCIniFile@@UAEPAXI@Z",
+          "va": "0x0044d760",
+          "end_va": "0x0044d77e"
+        },
+        {
+          "name": "??_GCIniCollection@@UAEPAXI@Z",
+          "va": "0x0044d780",
+          "end_va": "0x0044d79e"
+        },
+        {
+          "name": "??1CIniCollection@@UAE@XZ",
+          "va": "0x0044d7a0",
+          "end_va": "0x0044d7a5"
+        },
+        {
+          "name": "??0CIniFile@@QAE@PBDD@Z",
+          "va": "0x0044d7b0",
+          "end_va": "0x0044d83a"
+        },
+        {
+          "name": "??1CIniFile@@UAE@XZ",
+          "va": "0x0044d840",
+          "end_va": "0x0044d84e"
+        },
+        {
+          "name": "ReadTrimmedIniLine",
+          "va": "0x0044d850",
+          "end_va": "0x0044d8a0"
+        },
+        {
+          "name": "?OnError@CIniFile@@UAEHHPBDH@Z",
+          "va": "0x0044ded0",
+          "end_va": "0x0044ded5"
+        },
+        {
+          "name": "?LookupIniString@CIniFile@@QAEPBDPBD00@Z",
+          "va": "0x0044dee0",
+          "end_va": "0x0044dfa3"
         }
       ]
     }
