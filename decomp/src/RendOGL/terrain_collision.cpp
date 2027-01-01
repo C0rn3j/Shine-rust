@@ -145,7 +145,7 @@ extern "C" void __cdecl BuildTerrainCollisionEdgePlane(
 }
 
 // 0x20027be0: OGLTerrainSector::ClipTraceIntervalAgainstPlane
-int OGLTerrainSector::ClipTraceIntervalAgainstPlane(
+int OGLTraceClipper::ClipTraceIntervalAgainstPlane(
     float* plane,
     float* start,
     float* end,

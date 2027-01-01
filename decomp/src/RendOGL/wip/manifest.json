@@ -108,24 +108,6 @@
     },
     {
       "source": "patch_collide_wip.cpp",
-      "name": "CCurvWorld::CreateBaseWindingForPlane",
-      "va": "0x20035850",
-      "end_va": "0x20035b35",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "?CreateBaseWindingForPlane@CCurvWorld@@QAEPAUOGLWinding@@PAMM@Z",
-      "primary": true,
-      "baseline_diffs": 584,
-      "notes": "729/741B (-12B); corrected winding counters and 32768 scale. First x87 difference at +0x1f."
-    },
-    {
-      "source": "patch_collide_wip.cpp",
       "name": "CCurvWorld::ClipWindingAgainstPlane",
       "va": "0x20035bd0",
       "end_va": "0x20035f64",
@@ -138,7 +120,7 @@
         "/Ob2"
       ],
       "symbol": "?ClipWindingAgainstPlane@CCurvWorld@@QAEXPAPAUOGLWinding@@PAMMM@Z",
-      "primary": false,
+      "primary": true,
       "baseline_diffs": 4,
       "notes": "916/916B (99.6%); remaining EAX/EDX swap in allocation size and allocator dispatch at +0x16c. Separate descending counts stores, extra four winding points, zero-size arm first."
     },
@@ -213,60 +195,6 @@
       "primary": false,
       "baseline_diffs": 10,
       "notes": "898/898B (98.9%); mfCreatePatchFacets uses original dimensions and only X after transpose. Remaining height reloads at +0x173 and +0x209. Reconcile grid helper member symbols on promotion."
-    },
-    {
-      "source": "patch_collide_wip.cpp",
-      "name": "TracePatchFacetsCached",
-      "va": "0x20034fb0",
-      "end_va": "0x20035257",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "_TracePatchFacetsCached@20",
-      "primary": false,
-      "baseline_diffs": 501,
-      "notes": "666/679B (-13B, 26.2%); Q3 cm_patch.c CM_TraceThroughPatchCollide cached path; initial WIP extraction."
-    },
-    {
-      "source": "patch_collide_wip.cpp",
-      "name": "OGLPatchCollisionMesh::TracePatchCollisionFacets",
-      "va": "0x20035260",
-      "end_va": "0x20035515",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "?TracePatchCollisionFacets@OGLPatchTraceOwner@@QAEXPAUPatchTraceWork@@PAM1PAUPatchTrace@@PAUOGLPatchCollisionMesh@@H@Z",
-      "primary": false,
-      "baseline_diffs": 658,
-      "notes": "679/693B (-14B, 5.1%); Q3 cm_patch.c CM_TraceThroughPatchCollide; initial WIP extraction."
-    },
-    {
-      "source": "patch_collide_wip.cpp",
-      "name": "TestBoxAgainstPatchCollision",
-      "va": "0x20035520",
-      "end_va": "0x2003584e",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "_TestBoxAgainstPatchCollision@20",
-      "primary": false,
-      "baseline_diffs": 679,
-      "notes": "781/814B (-33B, 16.6%); Q3 cm_patch.c CM_PositionTestInPatchCollide; initial WIP extraction."
     },
     {
       "source": "curve_mesh_wip.cpp",

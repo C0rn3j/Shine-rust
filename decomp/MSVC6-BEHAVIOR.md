@@ -122,6 +122,30 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Duplicating an x87 value for comparison** (SP4 `/O2 /G5 /GX /Ob2`,
+  `src/RendOGL/patch_base_winding.cpp`, `0x20035850`). With a `double`
+  initialized from `(float)fabs(input)`, an inline `Greater(float, float)`
+  comparison and a repeated `(float)fabs(input)` on the winning branch,
+  C2 emits one `fabs`, then `fld st(0); fcomp [max]`, preserving the
+  original value for the store. Changing just the local to `float` or
+  assigning the local on the winning branch removes two bytes (739 vs
+  741). Comparing the double directly instead adds two bytes. Check the
+  conversion at the inline argument as well as the local's type.
+- **Dot-product scheduling across initializers** (same flags,
+  `src/RendOGL/patch_trace.cpp`, `0x20034fb0`). Keeping the plane pointer
+  before the count and parenthesizing the complete `offset` and `d1`
+  initializers reproduces the x87 load order for both endpoints. Sweeping
+  the order of the three product terms alone left the wrong loads at
+  +0x63. Check the generated order even for equal-length variants.
+- **Indexed output pointers and loop scope interact** (same flags,
+  `src/RendOGL/patch_trace.cpp`, `0x20035520`). Taking `&sides[i]`
+  before `&pc->planes[i]` and declaring the later border index `j` once
+  at function scope gives `add esi,4; add ecx,18h` at +0xec. Moving `j`
+  into the later loops changes 23 bytes starting at +0x7b, inside the
+  earlier plane loop. Replacing the output pointer with direct indexed
+  stores alone changes register allocation from +0x0b. Test these
+  changes together when matching parallel array traversals.
+
 - **A preserved ECX can identify a member call** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/smd_shadow_batch.cpp`, `0x20019420`). The caller reads `[ecx+0x18]` and leaves ECX intact through a two-argument call. Both `__thiscall` and a static `__stdcall` callee can end in `ret 8`. Declaring the latter freed ECX and changed the caller from 186 to 179 bytes (111 differences). With the member call restored, replacing the inline vertex-count getter with a direct read changed only three bytes, starting at the reload after the call (`+0x6c`).
 
 - **Loop update placement can affect the preceding loop** (SP4 `/O2 /G5`, `src/RendOGL/palette_red.cpp`, `0x2008af80`). Moving `--i` and `first = 0` from opposite ends of the reverse loop body into its `for` header changed the 449-byte function to 443 bytes, with 253 masked differences beginning at `+0x9`. Moving only the forward updates into its header kept the size and changed 25 bytes. Initializing `first` before the distance and pointer setup instead of immediately before the forward scan changed 20 bytes.

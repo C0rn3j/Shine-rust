@@ -2,6 +2,7 @@
 #include "ogl_shader_eval.h"
 #include "ogl_texture.h"
 #include "ogl_surface_elements.h"
+#include "ogl_curv_world.h"
 
 extern "C" {
 extern int g_nPoly_blend_occluding_count[6];
@@ -75,21 +76,16 @@ void OGLFaceRenderElement::AccumulatePlaneIntersectingLightMask(uint mask) {
     light_mask |= mask;
 }
 
-struct OGLPatchCollisionMesh;
-struct OGLPatchCollision {
-    void TracePatchCollisionFacets(float, float*, float*, void*, OGLPatchCollisionMesh*, int);
-    int TestBoxAgainstPatchCollision(float*, float*, OGLPatchCollisionMesh*, void*, void*);
-};
-extern "C" OGLPatchCollision DAT_2049c798;
+extern "C" CCurvWorld DAT_2049c798;
 
-void OGLCurveRenderElement::TracePatchCollisionWrapper(float fraction, float* start,
-                                                       float* end, void* bounds, int flag) {
-    DAT_2049c798.TracePatchCollisionFacets(fraction, start, end, bounds, collision_mesh, flag);
+void OGLCurveRenderElement::TracePatchCollisionWrapper(OGLTerrainTraceWork* work, float* start,
+                                                       float* end, OGLTraceResult* trace, int flag) {
+    DAT_2049c798.TracePatchCollisionFacets(work, start, end, trace, collision_mesh, flag);
 }
 
-int OGLCurveRenderElement::TestBoxAgainstPatchWrapper(float* mins, float* maxs,
-                                                     void* plane, void* depth) {
-    return DAT_2049c798.TestBoxAgainstPatchCollision(mins, maxs, collision_mesh, plane, depth);
+int OGLCurveRenderElement::TestBoxAgainstPatchWrapper(OGLTerrainTraceWork* work, float* origin,
+                                                     OGLPlane** plane, float* depth) {
+    return DAT_2049c798.TestBoxAgainstPatchCollision(work, origin, collision_mesh, plane, depth);
 }
 
 void OGLCurveRenderElement::AccumulateLightMask(uint mask) {

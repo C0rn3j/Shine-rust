@@ -38,6 +38,15 @@ struct OGLFaceRenderElement : OGLClientEffect {
 };
 typedef char CheckFaceSize[sizeof(OGLFaceRenderElement) == 76 ? 1 : -1];
 
+struct OGLTerrainTraceWork;
+struct OGLTraceResult;
+
+// Both terrain and patch callers pass their own ECX to the same stateless routine.
+struct OGLTraceClipper {
+    int ClipTraceIntervalAgainstPlane(float* plane, float* start, float* end,
+                                      float* enter_fraction, float* exit_fraction, int* enter_updated);
+};
+
 struct OGLTerrainCollisionPlane {
     float normal[3], distance;
     uint sign_mask, normal_table_index;
@@ -85,8 +94,8 @@ struct OGLCurveRenderElement : OGLClientEffect {
     virtual void QueueSurface(OGLBspSurfaceLightmap*);
     virtual void QueueSurfaceWithLights(OGLBspSurfaceLightmap*, uint);
     virtual OGLClientEffect* CloneRenderElementBase();
-    virtual void TracePatchCollisionWrapper(float, float*, float*, void*, int);
-    virtual int TestBoxAgainstPatchWrapper(float*, float*, void*, void*);
+    virtual void TracePatchCollisionWrapper(OGLTerrainTraceWork*, float*, float*, OGLTraceResult*, int);
+    virtual int TestBoxAgainstPatchWrapper(OGLTerrainTraceWork*, float*, OGLPlane**, float*);
     int TestCurveBoundsVisibility();
     void AccumulateCurveIntersectingLightMask(uint);
 };

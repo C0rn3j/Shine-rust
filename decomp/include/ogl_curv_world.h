@@ -6,9 +6,13 @@
 
 typedef int PatchGridPlanes[129][129][2];
 
-struct CCurvWorld {
+struct CCurvWorld : OGLTraceClipper {
     int winding_points, active_windings, winding_allocs, peak_windings;
     int patch_blocks;
+    void TracePatchFacetsCached(OGLTerrainTraceWork*, float*, float*, OGLTraceResult*, OGLPatchCollisionMesh*);
+    void TracePatchCollisionFacets(OGLTerrainTraceWork*, float*, float*, OGLTraceResult*, OGLPatchCollisionMesh*, int);
+    int TestBoxAgainstPatchCollision(OGLTerrainTraceWork*, float*, OGLPatchCollisionMesh*, OGLPlane**, float*);
+    OGLWinding* AllocWinding(int points);
     int FindOrAddPatchPlaneFromTriangle(float*, float*, float*);
     int FindPatchGridEdgePlane(OGLPatchGrid*, PatchGridPlanes, int, int, int);
     OGLWinding* CreateBaseWindingForPlane(float* normal, float dist);

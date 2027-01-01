@@ -50,7 +50,7 @@ struct OGLTerrainSpatialNode {
 };
 typedef char CheckTerrainSpatialNode[sizeof(OGLTerrainSpatialNode) == 48 ? 1 : -1];
 
-struct OGLTerrainSector {
+struct OGLTerrainSector : OGLTraceClipper {
     OGLTerrain* terrain;                         // +0x00
     OGLTerrainCollisionMesh* collision;          // +0x04
     float bounds_min[3];                         // +0x08
@@ -79,8 +79,6 @@ struct OGLTerrainSector {
     void BuildTerrainSectorTextureTile();
     void PropagateTerrainNeighborLod(uchar neighbor_lod);
     void InitializeTerrainSectorFromHeightMap(int x, int y, OGLTerrain* terrain);
-    int ClipTraceIntervalAgainstPlane(float* plane, float* start, float* end,
-                                      float* enter_fraction, float* exit_fraction, int* enter_updated);
     int TraceTerrainSectorPlanesCached(OGLTerrainTraceWork* tw, float* start, float* end, OGLTraceResult* trace);
     int TraceTerrainSectorCollision(OGLTerrainTraceWork* tw, float* start, float* end, OGLTraceResult* trace, int use_cache);
 };

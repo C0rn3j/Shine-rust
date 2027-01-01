@@ -7859,13 +7859,13 @@
         },
         {
           "name": "OGLCurveRenderElement::TracePatchCollisionWrapper",
-          "symbol": "?TracePatchCollisionWrapper@OGLCurveRenderElement@@UAEXMPAM0PAXH@Z",
+          "symbol": "?TracePatchCollisionWrapper@OGLCurveRenderElement@@UAEXPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@H@Z",
           "va": "0x20029ae0",
           "end_va": "0x20029b0a"
         },
         {
           "name": "OGLCurveRenderElement::TestBoxAgainstPatchWrapper",
-          "symbol": "?TestBoxAgainstPatchWrapper@OGLCurveRenderElement@@UAEHPAM0PAX1@Z",
+          "symbol": "?TestBoxAgainstPatchWrapper@OGLCurveRenderElement@@UAEHPAUOGLTerrainTraceWork@@PAMPAPAUOGLPlane@@1@Z",
           "va": "0x20029b10",
           "end_va": "0x20029b35"
         },
@@ -12339,8 +12339,8 @@
           "end_va": "0x20027919"
         },
         {
-          "name": "OGLTerrainSector::ClipTraceIntervalAgainstPlane",
-          "symbol": "?ClipTraceIntervalAgainstPlane@OGLTerrainSector@@QAEHPAM0000PAH@Z",
+          "name": "OGLTraceClipper::ClipTraceIntervalAgainstPlane",
+          "symbol": "?ClipTraceIntervalAgainstPlane@OGLTraceClipper@@QAEHPAM0000PAH@Z",
           "va": "0x20027be0",
           "end_va": "0x20027d24"
         },
@@ -12979,6 +12979,44 @@
           "name": "DeformVerticesAlongNormalsWave",
           "va": "0x200432f0",
           "end_va": "0x200437fc"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/patch_base_winding.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "CCurvWorld::CreateBaseWindingForPlane",
+          "symbol": "?CreateBaseWindingForPlane@CCurvWorld@@QAEPAUOGLWinding@@PAMM@Z",
+          "va": "0x20035850",
+          "end_va": "0x20035b35"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/patch_trace.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "CCurvWorld::TracePatchFacetsCached",
+          "symbol": "?TracePatchFacetsCached@CCurvWorld@@QAEXPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@PAUOGLPatchCollisionMesh@@@Z",
+          "va": "0x20034fb0",
+          "end_va": "0x20035257"
+        },
+        {
+          "name": "CCurvWorld::TracePatchCollisionFacets",
+          "symbol": "?TracePatchCollisionFacets@CCurvWorld@@QAEXPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@PAUOGLPatchCollisionMesh@@H@Z",
+          "va": "0x20035260",
+          "end_va": "0x20035515"
+        },
+        {
+          "name": "CCurvWorld::TestBoxAgainstPatchCollision",
+          "symbol": "?TestBoxAgainstPatchCollision@CCurvWorld@@QAEHPAUOGLTerrainTraceWork@@PAMPAUOGLPatchCollisionMesh@@PAPAUOGLPlane@@1@Z",
+          "va": "0x20035520",
+          "end_va": "0x2003584e"
         }
       ]
     }

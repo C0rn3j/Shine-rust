@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "e6a4da2dfb7621eda361aabd83915fcf2a54dd31",
+  "revision": "c2d6ccf859b2363e9d9a7844cd63d2d4a39bcb13",
   "targets": [
     {
       "name": "RendOGL",
@@ -21749,7 +21749,7 @@
               "status": "match"
             },
             {
-              "name": "OGLTerrainSector::ClipTraceIntervalAgainstPlane",
+              "name": "OGLTraceClipper::ClipTraceIntervalAgainstPlane",
               "va": "0x20027be0",
               "end_va": "0x20027d24",
               "orig_bytes": 324,
@@ -22724,6 +22724,82 @@
               "raw_matched_bytes": 1014,
               "masked_matched_bytes": 1292,
               "reloc_bytes": 288,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/patch_base_winding.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CCurvWorld::CreateBaseWindingForPlane",
+              "va": "0x20035850",
+              "end_va": "0x20035b35",
+              "orig_bytes": 741,
+              "comp_bytes": 741,
+              "raw_matched_bytes": 673,
+              "masked_matched_bytes": 741,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/patch_trace.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CCurvWorld::TracePatchFacetsCached",
+              "va": "0x20034fb0",
+              "end_va": "0x20035257",
+              "orig_bytes": 679,
+              "comp_bytes": 679,
+              "raw_matched_bytes": 656,
+              "masked_matched_bytes": 679,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CCurvWorld::TracePatchCollisionFacets",
+              "va": "0x20035260",
+              "end_va": "0x20035515",
+              "orig_bytes": 693,
+              "comp_bytes": 693,
+              "raw_matched_bytes": 677,
+              "masked_matched_bytes": 693,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CCurvWorld::TestBoxAgainstPatchCollision",
+              "va": "0x20035520",
+              "end_va": "0x2003584e",
+              "orig_bytes": 814,
+              "comp_bytes": 814,
+              "raw_matched_bytes": 771,
+              "masked_matched_bytes": 814,
+              "reloc_bytes": 44,
               "exact": true,
               "status": "match"
             }
