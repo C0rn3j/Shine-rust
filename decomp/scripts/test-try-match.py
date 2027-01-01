@@ -630,6 +630,29 @@ class TryMatchTests(unittest.TestCase):
                 size = int.from_bytes(funcs[r.symbol][0x1a:0x1e], "little")
                 self.assertEqual(size, 0x130 if r.label in ("local", "before") else 0x124)
 
+    def test_aim_rocket_profile(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_rocket"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        best = profile.default_genome()
+        prefix = dict(best, layout="descriptor", vertical="original")
+        variants = [(label, profile.render_fn(base, g)) for label, g in [("best", best), ("prefix", prefix)]]
+        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+        with tempfile.TemporaryDirectory(prefix="test-aim-rocket-") as td:
+            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
+            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
+                              for r in results},
+                             {"best": (None, 28, 60, 11510, 0x33), "prefix": (None, 44, 101, 11336, 0xb1)})
+            for r in results:
+                # Masked comparisons alone cannot detect swapped CVar operands.
+                symbols = subprocess.check_output(["objdump", "-r", r.obj_path], text=True)
+                loads = re.findall(r"dir32\s+_g_cvar_((?:w_missile_|tct_buhhh_|tct_self_radius_|pl_maxspeed)\w*)", symbols)
+                self.assertEqual(loads, ["w_missile_damage", "tct_self_radius_damage_factor",
+                                         "tct_buhhh_kick_factor", "pl_maxspeed", "pl_maxspeed",
+                                         "w_missile_size", "w_missile_speed"])
+                funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
+                self.assertEqual(int.from_bytes(funcs[r.symbol][0x1a:0x1e], "little"), 0x124)
+
     def test_auto_search_struct_scoring_and_beam(self):
         a = {
             "genome": {"x": "1"},

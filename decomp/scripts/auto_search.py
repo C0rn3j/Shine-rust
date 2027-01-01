@@ -967,7 +967,46 @@ def _render_aim_neighbors(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_rocket(src: str, g: dict[str, str]) -> str:
+    if g["layout"] == "descriptor":
+        profile = PROFILES["ideal_bot_aim_descriptor"]
+        src = profile.render_fn(src, profile.default_genome())
+    else:
+        profile = PROFILES["ideal_bot_aim_neighbors"]
+        options = dict(profile.default_genome(), offset=g["layout"], velocity="both")
+        src = profile.render_fn(src, options)
+    if g["vertical"] == "double":
+        src = must_replace(src, "float vertical =", "double vertical =")
+    if g["impact"] == "double":
+        start = src.index("float impact =")
+        end = src.index("float mass =", start)
+        src = src[:start] + """double damage = g_cvar_w_missile_damage.numericValue;
+                    double radius = g_cvar_tct_self_radius_damage_factor.numericValue;
+                    float impact = g_cvar_tct_buhhh_kick_factor.numericValue * radius * damage;
+                    """ + src[end:]
+    if g["limit"] == "double":
+        src = must_replace(src, "if (speed > g_cvar_pl_maxspeed.numericValue)",
+                           "double maximum = g_cvar_pl_maxspeed.numericValue;\n"
+                           "                    if (speed > maximum)")
+    if g["flight"] == "double":
+        start = src.index("float flight =")
+        end = src.index(";", start) + 1
+        src = src[:start] + """double missileSize = g_cvar_w_missile_size.numericValue;
+                double missileSpeed = g_cvar_w_missile_speed.numericValue;
+                float flight = (owner->playerState->viewHeight - missileSize) / missileSpeed;""" + src[end:]
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_rocket": TargetProfile(
+        key="ideal_bot_aim_rocket",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Rocket jump x87 tuning loads and vertical speed precision",
+        axes=(Axis("layout", ("current", "previous", "before", "following", "descriptor")),
+              *(Axis(key, ("double", "original")) for key in ("vertical", "impact", "limit", "flight"))),
+        render_fn=_render_aim_rocket,
+    ),
     "ideal_bot_aim_neighbors": TargetProfile(
         key="ideal_bot_aim_neighbors",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
