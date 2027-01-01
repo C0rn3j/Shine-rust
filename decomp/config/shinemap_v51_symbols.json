@@ -520,6 +520,16 @@
       ],
       "functions": [
         {
+          "name": "CompileWorldModel",
+          "va": "0x00434ab0",
+          "end_va": "0x00434c30"
+        },
+        {
+          "name": "CompileInlineModel",
+          "va": "0x00434c30",
+          "end_va": "0x00434cd1"
+        },
+        {
           "name": "AssignInlineModelKeys",
           "va": "0x004389b0",
           "end_va": "0x00438a12"
@@ -566,6 +576,34 @@
           "name": "ParseFloatVector",
           "va": "0x00436cf0",
           "end_va": "0x00436dd9"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/portal_file.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "WriteTreePortalRecords",
+          "va": "0x00434210",
+          "end_va": "0x00434525"
+        },
+        {
+          "name": "WritePortalFile_Recursive",
+          "va": "0x00434530",
+          "end_va": "0x004349ac"
+        },
+        {
+          "name": "WritePortalFile",
+          "va": "0x004349b0",
+          "end_va": "0x00434aae"
         }
       ]
     }

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "e5ac80b632368a859802cf4def02aaaf428d474f",
+  "revision": "4c15c77e391151b6e446161391e5cede627ffbed",
   "targets": [
     {
       "name": "RendOGL",
@@ -97184,6 +97184,30 @@
           ],
           "functions": [
             {
+              "name": "CompileWorldModel",
+              "va": "0x00432650",
+              "end_va": "0x004327ca",
+              "orig_bytes": 378,
+              "comp_bytes": 378,
+              "raw_matched_bytes": 207,
+              "masked_matched_bytes": 378,
+              "reloc_bytes": 188,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CompileInlineModel",
+              "va": "0x004327d0",
+              "end_va": "0x00432871",
+              "orig_bytes": 161,
+              "comp_bytes": 161,
+              "raw_matched_bytes": 107,
+              "masked_matched_bytes": 161,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "AssignInlineModelKeys",
               "va": "0x00434e40",
               "end_va": "0x00434ea2",
@@ -97277,6 +97301,43 @@
               "raw_matched_bytes": 172,
               "masked_matched_bytes": 233,
               "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/portal_file.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "WriteTreePortalRecords",
+              "va": "0x00432290",
+              "end_va": "0x00432573",
+              "orig_bytes": 739,
+              "comp_bytes": 739,
+              "raw_matched_bytes": 591,
+              "masked_matched_bytes": 739,
+              "reloc_bytes": 188,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WritePortalFile",
+              "va": "0x00432580",
+              "end_va": "0x0043264c",
+              "orig_bytes": 204,
+              "comp_bytes": 204,
+              "raw_matched_bytes": 111,
+              "masked_matched_bytes": 204,
+              "reloc_bytes": 112,
               "exact": true,
               "status": "match"
             }
@@ -98345,6 +98406,30 @@
           ],
           "functions": [
             {
+              "name": "CompileWorldModel",
+              "va": "0x00434ab0",
+              "end_va": "0x00434c30",
+              "orig_bytes": 384,
+              "comp_bytes": 384,
+              "raw_matched_bytes": 215,
+              "masked_matched_bytes": 384,
+              "reloc_bytes": 188,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CompileInlineModel",
+              "va": "0x00434c30",
+              "end_va": "0x00434cd1",
+              "orig_bytes": 161,
+              "comp_bytes": 161,
+              "raw_matched_bytes": 107,
+              "masked_matched_bytes": 161,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "AssignInlineModelKeys",
               "va": "0x004389b0",
               "end_va": "0x00438a12",
@@ -98438,6 +98523,55 @@
               "raw_matched_bytes": 172,
               "masked_matched_bytes": 233,
               "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/portal_file.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "WriteTreePortalRecords",
+              "va": "0x00434210",
+              "end_va": "0x00434525",
+              "orig_bytes": 789,
+              "comp_bytes": 789,
+              "raw_matched_bytes": 621,
+              "masked_matched_bytes": 789,
+              "reloc_bytes": 208,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WritePortalFile_Recursive",
+              "va": "0x00434530",
+              "end_va": "0x004349ac",
+              "orig_bytes": 1148,
+              "comp_bytes": 1148,
+              "raw_matched_bytes": 885,
+              "masked_matched_bytes": 1148,
+              "reloc_bytes": 332,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WritePortalFile",
+              "va": "0x004349b0",
+              "end_va": "0x00434aae",
+              "orig_bytes": 254,
+              "comp_bytes": 254,
+              "raw_matched_bytes": 143,
+              "masked_matched_bytes": 254,
+              "reloc_bytes": 132,
               "exact": true,
               "status": "match"
             }
