@@ -131,6 +131,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Grouping three products on x87** (SP4 `/O2 /G5`,
+  `src/RendOGL/math_util.cpp`, `InvertMatrix4x4` at `0x20002230`).
+  For the last two affine translation components, `A + (B + C)` makes
+  VC6 add the two memory-backed products before consuming the live x87
+  term `A`. Permuting a flat sum left 22 bytes different even with the
+  correct 0xa8 frame and 1,354-byte length. Check the `faddp` boundaries
+  as well as the operand loads: regrouping can change rounding.
+
 - **Indexed bucket reads and writes** (SP4 `/O2 /G5`,
   `src/RendOGL/poly_blend_anim.cpp`, `0x20030670`). Repeating the
   `layer_idx * 32 + b` subscript lets C2 maintain two induction variables:

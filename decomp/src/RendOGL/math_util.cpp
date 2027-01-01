@@ -300,6 +300,9 @@ int __cdecl RoundUpPowerOfTwoPositive(int nValue) {
     return RoundUpPowerOfTwoImpl(nValue);
 }
 
+void* __cdecl memcpy(void*, const void*, unsigned);
+#pragma intrinsic(memcpy)
+
 static const float g_aIdentity4x4[16] = {
     1.0f, 0.0f, 0.0f, 0.0f,
     0.0f, 1.0f, 0.0f, 0.0f,
@@ -311,20 +314,19 @@ static const float g_aIdentity4x4[16] = {
 // Note: in Ghidra parameter names are swapped: first arg is input, second is output.
 void __cdecl InvertMatrix4x4(float* in_matrix, float* out_matrix) {
     if (in_matrix[3] == 0.0 && in_matrix[7] == 0.0 && in_matrix[11] == 0.0 && in_matrix[15] == 1.0) {
-        float c0 = in_matrix[5] * in_matrix[10] - in_matrix[9] * in_matrix[6];
-        float c1 = in_matrix[9] * in_matrix[2] - in_matrix[1] * in_matrix[10];
-        float c2 = in_matrix[1] * in_matrix[6] - in_matrix[2] * in_matrix[5];
-        float det = c0 * in_matrix[0] + c1 * in_matrix[4] + c2 * in_matrix[8];
+        float tmp[16];
+        tmp[0] = in_matrix[5] * in_matrix[10] - in_matrix[9] * in_matrix[6];
+        tmp[1] = in_matrix[9] * in_matrix[2] - in_matrix[1] * in_matrix[10];
+        tmp[2] = in_matrix[1] * in_matrix[6] - in_matrix[2] * in_matrix[5];
+        float det = tmp[0] * in_matrix[0] + tmp[1] * in_matrix[4] + tmp[2] * in_matrix[8];
         if (det == 0.0f) {
-            for (int i = 0; i < 16; i++)
-                out_matrix[i] = g_aIdentity4x4[i];
+            memcpy(out_matrix, g_aIdentity4x4, sizeof(g_aIdentity4x4));
             return;
         }
         float invDet = 1.0f / det;
-        float tmp[16];
-        tmp[0] = invDet * c0;
-        tmp[1] = invDet * c1;
-        tmp[2] = invDet * c2;
+        tmp[0] = invDet * tmp[0];
+        tmp[1] = invDet * tmp[1];
+        tmp[2] = invDet * tmp[2];
         tmp[3] = 0.0f;
         float s0 = invDet * in_matrix[0];
         float s1 = invDet * in_matrix[4];
@@ -334,74 +336,91 @@ void __cdecl InvertMatrix4x4(float* in_matrix, float* out_matrix) {
         tmp[5] = s0 * in_matrix[10] - s2 * in_matrix[2];
         tmp[6] = s1 * in_matrix[2] - s0 * in_matrix[6];
         tmp[7] = 0.0f;
-        tmp[8] = s1 * in_matrix[9] - s2 * in_matrix[5];
-        float f = s0 * in_matrix[9] - s2 * in_matrix[1];
-        tmp[9] = -f;
-        tmp[10] = s0 * in_matrix[5] - s1 * in_matrix[1];
-        tmp[11] = 0.0f;
+        float m01 = s0 * in_matrix[5] - s1 * in_matrix[1];
+        float m02 = s0 * in_matrix[9] - s2 * in_matrix[1];
+        float m12 = s1 * in_matrix[9] - s2 * in_matrix[5];
         float t0 = s1 * in_matrix[13] - s3 * in_matrix[5];
         float t1 = s2 * in_matrix[13] - s3 * in_matrix[9];
         float t2 = s3 * in_matrix[1] - s0 * in_matrix[13];
-        tmp[12] = -(tmp[8] * in_matrix[14] + (t1 * in_matrix[6] - t0 * in_matrix[10]));
-        tmp[13] = t2 * in_matrix[10] + f * in_matrix[14] + t1 * in_matrix[2];
-        tmp[14] = -(t2 * in_matrix[6] + tmp[10] * in_matrix[14] + t0 * in_matrix[2]);
+        tmp[8] = m12;
+        tmp[9] = -m02;
+        tmp[10] = m01;
+        tmp[11] = 0.0f;
+        tmp[12] = -(m12 * in_matrix[14] + (t1 * in_matrix[6] - t0 * in_matrix[10]));
+        tmp[13] = t2 * in_matrix[10] + (t1 * in_matrix[2] + m02 * in_matrix[14]);
+        tmp[14] = -(t2 * in_matrix[6] + (t0 * in_matrix[2] + m01 * in_matrix[14]));
         tmp[15] = 1.0f;
-        for (int i = 0; i < 16; i++)
-            out_matrix[i] = tmp[i];
+        memcpy(out_matrix, tmp, sizeof(tmp));
         return;
     }
 
-    // General 2x2 block inversion (Strassen/Schur complement).
-    float invA = 1.0f / (in_matrix[5] * in_matrix[0] - in_matrix[4] * in_matrix[1]);
-    float a00 = invA * in_matrix[5];
-    float a01 = -(invA * in_matrix[4]);
-    float a10 = -(invA * in_matrix[1]);
-    float a11 = invA * in_matrix[0];
+    // Column-major input [A B; C D], row-major 2x2 temporaries.
+    // The general path divides without checking either determinant.
+    float invDet = 1.0f / (in_matrix[5] * in_matrix[0] - in_matrix[4] * in_matrix[1]);
+    float a[4]; // A^-1
+    a[0] = invDet * in_matrix[5];
+    a[1] = -(invDet * in_matrix[4]);
+    a[2] = -(invDet * in_matrix[1]);
+    a[3] = invDet * in_matrix[0];
 
-    float p00 = a00 * in_matrix[2] + a10 * in_matrix[6];
-    float p01 = a01 * in_matrix[2] + a11 * in_matrix[6];
-    float p10 = a00 * in_matrix[3] + a10 * in_matrix[7];
-    float p11 = a01 * in_matrix[3] + a11 * in_matrix[7];
+    float p[4]; // C a
+    p[0] = a[0] * in_matrix[2] + a[2] * in_matrix[6];
+    p[1] = a[1] * in_matrix[2] + a[3] * in_matrix[6];
+    p[2] = a[0] * in_matrix[3] + a[2] * in_matrix[7];
+    p[3] = a[1] * in_matrix[3] + a[3] * in_matrix[7];
 
-    float q00 = a00 * in_matrix[8] + a01 * in_matrix[9];
-    float q01 = a01 * in_matrix[13] + a00 * in_matrix[12];
-    float q10 = a10 * in_matrix[8] + a11 * in_matrix[9];
-    float q11 = a11 * in_matrix[13] + a10 * in_matrix[12];
+    float q[4]; // a B
+    q[0] = a[0] * in_matrix[8] + a[1] * in_matrix[9];
+    q[1] = a[1] * in_matrix[13] + a[0] * in_matrix[12];
+    q[2] = a[2] * in_matrix[8] + a[3] * in_matrix[9];
+    q[3] = a[3] * in_matrix[13] + a[2] * in_matrix[12];
 
-    float r00 = (q00 * in_matrix[2] + q10 * in_matrix[6]) - in_matrix[10];
-    float r01 = (q01 * in_matrix[2] + q11 * in_matrix[6]) - in_matrix[14];
-    float r10 = (q00 * in_matrix[3] + q10 * in_matrix[7]) - in_matrix[11];
-    float r11 = (q01 * in_matrix[3] + q11 * in_matrix[7]) - in_matrix[15];
+    float r[4]; // C q
+    r[0] = q[0] * in_matrix[2] + q[2] * in_matrix[6];
+    r[1] = q[1] * in_matrix[2] + q[3] * in_matrix[6];
+    r[2] = q[0] * in_matrix[3] + q[2] * in_matrix[7];
+    r[3] = q[1] * in_matrix[3] + q[3] * in_matrix[7];
 
-    float invR = 1.0f / (r11 * r00 - r10 * r01);
-    float s00 = r11 * invR;
-    float s01 = -(r01 * invR);
-    float s10 = -(r10 * invR);
-    float s11 = r00 * invR;
+    float d[4]; // Negative Schur complement
+    d[0] = r[0] - in_matrix[10];
+    d[1] = r[1] - in_matrix[14];
+    d[2] = r[2] - in_matrix[11];
+    d[3] = r[3] - in_matrix[15];
+    invDet = 1.0f / (d[3] * d[0] - d[2] * d[1]);
+    float s[4];
+    s[0] = d[3] * invDet;
+    s[1] = -(d[1] * invDet);
+    s[2] = -(d[2] * invDet);
+    s[3] = d[0] * invDet;
 
-    out_matrix[8]  = s00 * q00 + s10 * q01;
-    out_matrix[12] = s01 * q00 + s11 * q01;
-    out_matrix[9]  = s00 * q10 + s10 * q11;
-    out_matrix[13] = s01 * q10 + s11 * q11;
+    out_matrix[8]  = s[0] * q[0] + s[2] * q[1];
+    out_matrix[12] = s[1] * q[0] + s[3] * q[1];
+    out_matrix[9]  = s[0] * q[2] + s[2] * q[3];
+    out_matrix[13] = s[1] * q[2] + s[3] * q[3];
 
-    float o2 = s00 * p00 + s01 * p10;
-    float o6 = s00 * p01 + s01 * p11;
-    float o3 = s10 * p00 + s11 * p10;
-    float o7 = s10 * p01 + s11 * p11;
+    float o2 = s[0] * p[0] + s[1] * p[2];
     out_matrix[2] = o2;
+    float o6 = s[0] * p[1] + s[1] * p[3];
     out_matrix[6] = o6;
+    float o3 = s[2] * p[0] + s[3] * p[2];
     out_matrix[3] = o3;
+    float o7 = s[2] * p[1] + s[3] * p[3];
     out_matrix[7] = o7;
 
-    out_matrix[0] = a00 - (o2 * q00 + o3 * q01);
-    out_matrix[4] = a01 - (o6 * q00 + o7 * q01);
-    out_matrix[1] = a10 - (o2 * q10 + o3 * q11);
-    out_matrix[5] = a11 - (o6 * q10 + o7 * q11);
+    float h[4];
+    h[0] = o2 * q[0] + o3 * q[1];
+    h[1] = o6 * q[0] + o7 * q[1];
+    h[2] = o2 * q[2] + o3 * q[3];
+    h[3] = o6 * q[2] + o7 * q[3];
 
-    out_matrix[10] = -s00;
-    out_matrix[14] = -s01;
-    out_matrix[11] = -s10;
-    out_matrix[15] = -s11;
+    out_matrix[0] = a[0] - h[0];
+    out_matrix[4] = a[1] - h[1];
+    out_matrix[1] = a[2] - h[2];
+    out_matrix[5] = a[3] - h[3];
+    out_matrix[10] = -s[0];
+    out_matrix[14] = -s[1];
+    out_matrix[11] = -s[2];
+    out_matrix[15] = -s[3];
 }
 
 // 0x20002780: MultiplyMatrix4x4

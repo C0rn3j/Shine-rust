@@ -19,7 +19,7 @@ import rendogl_pe
 PENDING = {
     0x2000F870, 0x20010890,
     0x200143B0, 0x20015D30, 0x20016B80, 0x20017820,
-    0x20002230, 0x20002F40,
+    0x20002F40,
     0x20006E80, 0x2000AE30, 0x2000C160, 0x200139F0, 0x20013FA0,
     0x2001CC80, 0x2001D420, 0x2001D800, 0x2001DB40, 0x2001F4D0,
     0x20020790, 0x20020DB0, 0x20021950, 0x200221C0,
@@ -326,6 +326,7 @@ TYPE_DATA = {
 }
 
 STATIC_DATA = {
+    "math_util": {"_g_aIdentity4x4": 64},
     "particle_render": {"_g_anParticle_quad_indices": 24},
     "proc_base": {
         "_g_pWaterKernelPixelData": 4, "_g_pWaterKernelSimBuffer": 4,
@@ -1002,6 +1003,7 @@ def addresses(config):
         "__imp__timeGetTime@0": 0x2008F190,
         "__imp__srand": 0x2008F108,
         "_g_aNormalTable": 0x2009C0DC,
+        "_g_aIdentity4x4": 0x2009C874,
         "_BuildPaletteByHistogramBoxSplitting": 0x20086B60,
         "_DitherPixelsToQuantizedPalette": 0x20088290,
         "?OpenResourceFile@OGLResourceFileHandle@@QAEHI@Z": 0x200851B0,
