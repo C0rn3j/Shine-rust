@@ -1,5 +1,6 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
+#include "waypoint_types.h"
 #include "ideal_path_controls.h"
 #include "waypoint_targets.h"
 #include "entity_client.h"

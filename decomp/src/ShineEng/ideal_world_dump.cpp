@@ -1,3 +1,4 @@
+#include "bot_movement.h"
 #include "ideal_dump_helpers.h"
 #include "ideal_classes.h"
 #include "bot_path.h"

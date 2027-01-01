@@ -1,6 +1,7 @@
 #include "ideal_classes.h"
-#include "bot_movement.h"
+#include "bot_destinations.h"
 #include "guard.h"
+#include "waypoint_triggers.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -75,7 +76,7 @@ extern "C" void AICallback_Walk_GetTargetsFild(CIdealObjective* obj) {
         float scores[4] = {-100000,-100000,-100000,-100000};
 #define node nodes[n]
         for (n = 0; n < count; ++n) {
-            if ((node->contents & 2) && node->triggerCount && node->triggers[0]->className &&
+            if ((node->contents & WP_TRIGGER_HURT) && node->triggerCount && node->triggers[0]->className &&
                 !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
                 node->triggers[0]->touchDebounceTime > 0) node->landingScore -= 1000000;
             if (node->cluster == start) node->landingScore -= 1300;

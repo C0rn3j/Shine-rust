@@ -1,6 +1,8 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
+#include "waypoint_types.h"
 #include "entity_client.h"
+#include "waypoint_triggers.h"
 
 extern "C" {
 extern unsigned g_aFastSqrtMantissaTable[];
@@ -110,25 +112,25 @@ bool CIdealWorld::AdvanceBotWaypointIndex() {
         UpdateBotPredictedWaypoint();
         CWaypointNode* node = path.targets[path.cursor].node;
         if (!node) goto stuck;
-        if (node->triggerCount > 0 && node->triggers[0]->entityType == 0x46) {
+        if (node->triggerCount > 0 && node->triggers[0]->entityType == ENT_JUMP_PAD) {
             predictedWaypoint = node;
             if (path.cursor < path.count - 1) ++path.cursor;
             node = path.targets[path.cursor].node;
-            if (node && node->triggerCount > 0 && node->triggers[0]->entityType == 0x46 &&
+            if (node && node->triggerCount > 0 && node->triggers[0]->entityType == ENT_JUMP_PAD &&
                 node == predictedWaypoint && path.cursor < path.count - 1) ++path.cursor;
             return true;
         }
-        if ((node->contents & 4) && path.cursor < path.count - 1) {
+        if ((node->contents & WP_TELEPORT) && path.cursor < path.count - 1) {
             CWaypointNode* next = path.targets[path.cursor + 1].node;
-            if (next->poiType == 9 && NearPoint(next->origin, owner->origin, 128)) {
+            if (next->poiType == BotMovement::TeleportDestination && NearPoint(next->origin, owner->origin, 128)) {
                 predictedWaypoint = next;
                 ++path.cursor;
                 return true;
             }
         }
-        if ((node->contents & 4) && path.cursor < path.count - 2) {
+        if ((node->contents & WP_TELEPORT) && path.cursor < path.count - 2) {
             CWaypointNode* next = path.targets[path.cursor + 2].node;
-            if (next->poiType == 9 && NearPoint(next->origin, owner->origin, 128)) {
+            if (next->poiType == BotMovement::TeleportDestination && NearPoint(next->origin, owner->origin, 128)) {
                 predictedWaypoint = node;
                 path.cursor += 2;
                 return true;
@@ -235,10 +237,10 @@ searchDir:
     } else {
         CWaypointNode* node = path.targets[path.cursor].node;
         if (!node) return true;
-        if (owner->velocity[2] > 0 && (node->contents & 1)) {
+        if (owner->velocity[2] > 0 && (node->contents & WP_JUMP_PAD)) {
             CEntity* mover = 0;
             for (int j = 0; j < node->triggerCount; ++j) {
-                if (node->triggers[j]->entityType == 0x46) {
+                if (node->triggers[j]->entityType == ENT_JUMP_PAD) {
                     mover = node->triggers[j];
                     break;
                 }
@@ -289,7 +291,7 @@ searchDir:
             Copy(velocity, owner->velocity);
             if (path.cursor > 0) {
                 CWaypointNode* prev = path.targets[path.cursor - 1].node;
-                if (prev->triggerCount > 0 && prev->triggers[0]->entityType == 0x46) {
+                if (prev->triggerCount > 0 && prev->triggers[0]->entityType == ENT_JUMP_PAD) {
                     CEntity* mover = prev->triggers[0];
                     float impulse = g_cvar_sv_gravity.numericValue * 0.1;
                     if (OverlapMover(owner, owner->origin, mover)) {

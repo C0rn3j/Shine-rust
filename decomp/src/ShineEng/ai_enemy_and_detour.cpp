@@ -3,6 +3,7 @@
 #include "entity_client.h"
 #include "factories/server_objects.h"
 #include "item_defs.h"
+#include "waypoint_triggers.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_w_sonic_shot_size;
@@ -24,7 +25,7 @@ void AICallback_SlimPolish_Check(CIdealObject* obj, void*, CIdealObject* result)
     CIdealWorld* world = obj->world;
     CEntity* bot = world->owner;
     if (bot->currentWaypoint && ((bot->flags & BotMovement::Grounded) || bot->inWater > 0) &&
-        (bot->currentWaypoint->contents & 2)) world->actionButtons |= BotMovement::JumpButton;
+        (bot->currentWaypoint->contents & WP_TRIGGER_HURT)) world->actionButtons |= BotMovement::JumpButton;
     if (world->path.direct || world->path.stuck) return;
     int start = world->path.cursor + 1;
     int end = world->path.cursor + 5;

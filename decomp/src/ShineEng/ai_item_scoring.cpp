@@ -1,6 +1,8 @@
 #include "ideal_actor_callbacks.h"
 #include "entity_client.h"
 #include "bot_movement.h"
+#include "waypoint_types.h"
+#include "waypoint_triggers.h"
 
 void __cdecl AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
@@ -30,7 +32,8 @@ void AICallback_Polish1C_Check(CIdealObject* obj, void*, CIdealObject* result) {
         if (i == world->path.cursor) continue;
         if (i >= 64) break;
         CWaypointTargetDescriptor* desc = &world->path.targets[i];
-        if (desc->type || (desc->flags & 8) || !desc->node || desc->node->poiType == 7) continue;
+        if (desc->type != CHANGE_BY_RPOINT || (desc->flags & 8) ||
+            !desc->node || desc->node->poiType == BotMovement::Ladder) continue;
         unsigned char flags = desc->node->envFlags[desc->subIndex];
         if (flags & 3) continue;
         float random = g_aFastRandTable256[g_byFastRandIndex++];
@@ -56,7 +59,7 @@ void AICallback_SlimPolish_Think(CIdealObject* obj) {
         world->actionButtons |= BotMovement::JumpButton;
         return;
     }
-    if ((bot->currentWaypoint->contents & 2) && bot->currentWaypoint->triggerCount &&
+    if ((bot->currentWaypoint->contents & WP_TRIGGER_HURT) && bot->currentWaypoint->triggerCount &&
         bot->currentWaypoint->triggers[0] && bot->currentWaypoint->triggers[0]->className &&
         !_stricmp(bot->currentWaypoint->triggers[0]->className, "trigger_hurt") &&
         bot->currentWaypoint->triggers[0]->touchDebounceTime > 0) {
@@ -66,7 +69,7 @@ void AICallback_SlimPolish_Think(CIdealObject* obj) {
         for (int i = 0; i < count; ++i) {
             CWaypointNode* node = world->visibleNodes[i];
             if (node->hops > 8) break;
-            if ((node->contents & 2) && node->triggers[0]->className &&
+            if ((node->contents & WP_TRIGGER_HURT) && node->triggers[0]->className &&
                 !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
                 node->triggers[0]->touchDebounceTime > 0 &&
                 !world->AddIdealObjectUniqueEntry(bot->currentWaypoint)) break;

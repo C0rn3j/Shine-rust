@@ -4,6 +4,7 @@
 #include "console_variables.h"
 #include "guard.h"
 #include "datagram.h"
+#include "waypoint_types.h"
 
 struct WaypointVar {
     NetworkCvar* variable;
@@ -127,7 +128,7 @@ void CReferenceMap::LinkDenseEnvironmentWaypoints() {
                                                                        node->averagePoi, 0, 0x2010103, 0);
         if (!result.startSolid) {
             char ladder = 0;
-            if (node->poiType == 7) ladder = 1;
+            if (node->poiType == BotMovement::Ladder) ladder = 1;
             for (j = 0; j < node->envPointCount; ++j)
                 if (!TraceNavigationStepBetweenPoints(node->envPoints[j], node->averagePoi, 1, ladder,
                                                       ladder))
@@ -187,7 +188,8 @@ void CReferenceMap::DumpWaypointGraphToFile(char* filename) {
         if (g_dwWaypointDebugDumpFlags) {
             int jumps = 0;
             for (i = 0; i < nodeCount; ++i)
-                if (nodes[i]->poiType == 6 && nodes[i]->coverOrDuel && !nodes[i]->hasWater) ++jumps;
+                if (nodes[i]->poiType == BotMovement::DefaultWaypoint &&
+                    nodes[i]->coverOrDuel && !nodes[i]->hasWater) ++jumps;
             fprintf(g_pWaypointGraphDumpFile, "// NJumpPoi = %i\n", jumps);
             int sizes[16], adjacent[30];
             for (i = 0; i < 16; ++i)
@@ -694,8 +696,8 @@ bool CReferenceMap::CheckWaypointLinkTraversable(CWaypointNode* from, CWaypointN
                                                  int index) {
     if (!from || !to) return false;
     float low = -18, high = 18;
-    if (from->poiType == 7) high = 32;
-    if (to->poiType == 7) low = -32;
+    if (from->poiType == BotMovement::Ladder) high = 32;
+    if (to->poiType == BotMovement::Ladder) low = -32;
     Vector3 a, b;
     int i, j;
     if ((char)cache) {
@@ -727,9 +729,9 @@ bool CReferenceMap::CheckWaypointLinkTraversable(CWaypointNode* from, CWaypointN
 bool CReferenceMap::CheckMoverWaypointLinkTraversable(CWaypointNode* from, CWaypointNode* to) {
     if (!from || !to) return false;
     char startLadder = 0;
-    if (from->poiType == 7) startLadder = 1;
+    if (from->poiType == BotMovement::Ladder) startLadder = 1;
     char endLadder = 0;
-    if (to->poiType == 7) endLadder = 1;
+    if (to->poiType == BotMovement::Ladder) endLadder = 1;
     if (TraceNavigationStepBetweenPoints(from->origin, to->origin, 0, startLadder, endLadder)) return true;
     Vector3 low = {-14, -14, -28}, high = {14, 14, 28}, point, origin;
     ServerTraceResult result;

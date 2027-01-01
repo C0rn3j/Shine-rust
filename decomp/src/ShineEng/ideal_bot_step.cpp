@@ -1,10 +1,12 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
+#include "waypoint_types.h"
 #include "factories/server_objects.h"
 #include "server_trace.h"
 #include "console_variables.h"
 #include "guard.h"
 #include "waypoint_targets.h"
+#include "waypoint_triggers.h"
 
 extern "C" {
 extern CEntity** g_ppServer_entities;
@@ -391,7 +393,7 @@ stop:
                         }
                     } else {
                         LINE(0x1253);
-                        if (!ladder && !owner->inWater && (owner->currentWaypoint->contents & 1)) {
+                        if (!ladder && !owner->inWater && (owner->currentWaypoint->contents & WP_JUMP_PAD)) {
                             Vector3 dir, start, end;
                             dir[0] = target[0] - origin[0]; dir[1] = target[1] - origin[1]; dir[2] = target[2] - origin[2];
                             float length = Normalize(dir);
@@ -835,7 +837,7 @@ advance:
         } else {
             CWaypointNode* node = CURRENT.node;
             if (node->triggerCount && path.cursor < path.count - 1 && node->triggers[0] &&
-                node->triggers[0]->entityType == 0x46 && Inside(owner->origin, node->origin, 250)) {
+                node->triggers[0]->entityType == ENT_JUMP_PAD && Inside(owner->origin, node->origin, 250)) {
                 Vector3 delta;
                 delta[0] = owner->velocity[0] - ((CSJumpPadTriggerObject*)node->triggers[0])->jumpVelocity[0];
                 delta[1] = owner->velocity[1] - ((CSJumpPadTriggerObject*)node->triggers[0])->jumpVelocity[1];

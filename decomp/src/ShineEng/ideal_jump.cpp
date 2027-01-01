@@ -1,5 +1,6 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
+#include "waypoint_types.h"
 #include "server_trace.h"
 #include "factories/entity.h"
 #include "console_variables.h"

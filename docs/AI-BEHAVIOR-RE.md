@@ -424,9 +424,10 @@ The [enemy route predictor](../decomp/src/ShineEng/ideal_enemy_route.cpp)
 than the first sample, or if the interpolated position is within 64 units
 of the observation. It combines velocity and three position changes,
 scaling vertical motion by a quarter before normalizing. Each step
-favors unvisited neighbors and blends speed halfway toward 368. A type
-`0x48` trigger makes the step instantaneous; `0x46` uses the trigger's
-speed. The predictor saves points 31 units below the waypoint after
+favors unvisited neighbors and blends speed halfway toward 368. A teleport
+(`0x48`) makes the step instantaneous. A jump pad (`0x46`) uses distance
+divided by trigger speed, with a minimum of 0.1 seconds. The predictor
+saves points 31 units below the waypoint after
 strictly more than 0.6 seconds of travel since the previous sample.
 
 `C_EnemyPredict_Think` (`0x100aeb20`) schedules its next update 0.1 seconds
@@ -514,7 +515,7 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
 - **`BotGenerateRandomAimOffset` (`0x10066d90`)**:
   - Uniform world-space box jitter: `x ∈ [-13.0, +13.0]`, `y ∈ [-13.0, +13.0]`, `z ∈ [-29.0, +29.0]`.
 - **`UpdateBotMovementAndAimControls` (`0x100ce580`)** — [matching VC6 source](../decomp/src/ShineEng/ideal_bot_aim.cpp):
-  - [Movement constants](../decomp/src/ShineEng/bot_movement.h) distinguish objective destinations (`MOVE_TO_*`), waypoint transitions (`CHANGE_BY_*`), entity flags, bot control flags and command buttons. For example, `0x400` means partial ground on the entity and ladder descent in `controlFlags`.
+  - [Objective destinations](../decomp/src/ShineEng/bot_destinations.h) (`MOVE_TO_*`) select the source of the movement target. [Movement constants](../decomp/src/ShineEng/bot_movement.h) distinguish waypoint transitions (`CHANGE_BY_*`), entity flags, bot control flags and command buttons. For example, `0x400` means partial ground on the entity and ladder descent in `controlFlags`.
   - Periodic aim jitter (when `dwFlags & 0x1` and not `0x800000`), refreshed every `*(float *)(world + 0x13fc)` seconds. **OG bug**: at `0x100d03d0`, yaw jitter overwrites pitch jitter (`+0x13e0`) instead of `+0x13e4`.
   - Skill-scaled angular tracking error for `f = 10.0 - skill` (`skill ∈ 0..9`):
     - Proportional gain error (biased toward undershooting): `delta[i] *= 1.0 + (rand01 - 0.7) * f * (0.2 * f + 1.0) * 0.008`
@@ -782,6 +783,22 @@ neighbor count and environment points. It divides distance by the
 zero-based sample index, including at sample zero. The 256-entry check
 breaks only the inner loop. Up to 30 neighbors are selected by score.
 
+The [waypoint type](../decomp/src/ShineEng/waypoint_types.h) describes
+the node itself. [Pickup placement](../decomp/src/ShineEng/waypoint_linking.cpp)
+(`10104a20`) changes a newly added ordinary node (6) to a pickup (8).
+[Teleport linking](../decomp/src/ShineEng/server_waypoints.cpp) (`10103530`)
+keeps an existing destination's type when it can reuse the node. Only a
+new destination gets type 9. Ladders use type 7.
+
+[`UpdateWaypointSpecialTypeMask`](../decomp/src/ShineEng/waypoint_helpers.cpp)
+(`1010f0d0`) combines [trigger bits](../decomp/src/ShineEng/waypoint_triggers.h)
+from all attached triggers into `contents`. For each trigger it checks
+the jump pad, teleport and [door proximity](../decomp/src/ShineEng/entity_movers.cpp)
+(`10070080`) entity types before testing the class name `trigger_hurt`.
+`ComputeWaypointNodeCost` (`1010efa0`) adds 2.5 for hurt before applying
+the node type's cost. For ordinary nodes a teleport multiplies the total
+by 0.1; a jump pad multiplies it by 0.2 only when there is no teleport.
+
 The [node writer and parser](../decomp/src/ShineEng/waypoint_nodes.cpp)
 (`10108740`, `1010a530`) use numbered trigger names. The writer emits each
 trigger's target separately, but all four `trigger0targetname` through
@@ -843,7 +860,7 @@ travel time is strict: equality still leaves the link unavailable.
 (`100d7740`) marks moving-ground entry and exit with types 5 and 6.
 After a ladder it tries four cyclic samples on the next node, starting
 one past a random index, and keeps the best horizontal alignment. In its
-final pass, triggers `0x46` and `0x48` can change the current descriptor
+final pass, jump pads and teleports can change the current descriptor
 to type 2 while writing the approach position to the preceding descriptor.
 The [jump search](../decomp/src/ShineEng/ideal_jump_transition.cpp)
 (`100e0500`) appends a type-7 launch, the landing and, if different,

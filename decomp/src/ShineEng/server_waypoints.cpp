@@ -5,6 +5,8 @@
 #include "static_arrays.h"
 #include "path_host.h"
 #include "guard.h"
+#include "waypoint_types.h"
+#include "waypoint_triggers.h"
 
 struct WaypointVar {
     NetworkCvar* variable;
@@ -441,7 +443,7 @@ void CReferenceMap::CreateTeleportAndJumpPadWaypoints() {
         for (j = 0; j < node->triggerCount; ++j) {
             // AddNavigationWaypointNode caps the count at four. Preserve the original > 4 check.
             if (j > 4) goto nextNode;
-            if (node->triggers[j]->entityType == 72) {
+            if (node->triggers[j]->entityType == ENT_TELEPORT) {
                 CEntity* trigger = node->triggers[j];
                 node->neighborCount = 0;
                 Vector3 point;
@@ -462,7 +464,7 @@ void CReferenceMap::CreateTeleportAndJumpPadWaypoints() {
                         }
                     }
                 }
-                if (!AddNavigationWaypointNode(point, 0, 0, 9, 0))
+                if (!AddNavigationWaypointNode(point, 0, 0, BotMovement::TeleportDestination, 0))
                     RebuildSpecialWaypointNeighbors(nodes[nodeCount - 1]);
                 break;
             }
@@ -556,7 +558,7 @@ void CReferenceMap::RecalculateWaypointsOnVarChange() {
         if (flags & 1) LinkSpecialEntitiesToWaypoints();
         if (flags & 2) {
             for (int i = 0; i < nodeCount; ++i)
-                if (nodes[i] && nodes[i]->poiType == 9) {
+                if (nodes[i] && nodes[i]->poiType == BotMovement::TeleportDestination) {
                     RebuildSpecialWaypointNeighbors(nodes[i]);
                     nodes[i]->PropagateSpecialWaypointFlags();
                 }

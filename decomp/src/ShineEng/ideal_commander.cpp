@@ -1,5 +1,6 @@
 #include "ai_weapon_helpers.h"
 #include "game_flags.h"
+#include "waypoint_triggers.h"
 
 extern "C" {
 unsigned __cdecl GetEntityUsableWeaponsMask(CEntity*);
@@ -200,7 +201,7 @@ float ScoreBotItemGoalVariantD(int type, CEntity* owner, CIdealObject* obj, CEnt
     // The original requires a valid item here despite the spawn-flag guard above.
     bool hazard = false;
     CWaypointNode* node = item->currentWaypoint;
-    if (node && (node->contents & 2) && node->triggerCount && node->triggers[0] &&
+    if (node && (node->contents & WP_TRIGGER_HURT) && node->triggerCount && node->triggers[0] &&
         node->triggers[0]->className && !_stricmp(node->triggers[0]->className, "trigger_hurt")) {
         hazard = true;
         score -= item->currentWaypoint->triggers[0]->touchDebounceTime * 800;

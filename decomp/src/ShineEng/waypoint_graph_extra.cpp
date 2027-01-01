@@ -1,5 +1,7 @@
 #include "bot_path.h"
 #include "factories/entity.h"
+#include "bot_movement.h"
+#include "waypoint_types.h"
 
 extern int g_nWaypoint_search_gen;
 extern "C" {
@@ -20,7 +22,7 @@ bool CWaypointNode::ReconstructReachableWaypointPath(CNavPathState* path) {
             env *= pointCount;
             path->targets[i].subIndex = (unsigned char)env;
             path->targets[i].node = this;
-            path->targets[i].type = 0;
+            path->targets[i].type = CHANGE_BY_RPOINT;
             path->targets[i].flags = 0;
         }
     } else {
@@ -34,7 +36,7 @@ bool CWaypointNode::ReconstructReachableWaypointPath(CNavPathState* path) {
             int r = g_byFastRandIndex;
             ++g_byFastRandIndex;
             path->targets[i].subIndex = (unsigned char)(node->envPointCount * g_aFastRandTable256[r]);
-            path->targets[i].type = 0;
+            path->targets[i].type = CHANGE_BY_RPOINT;
             path->targets[i].flags = 0;
             if (!node->predecessor && node->hops) return false;
             int previous = node->hops;
@@ -94,7 +96,8 @@ CWaypointNode* CReferenceMap::SearchIdealWaypointGraph(float* pos, CWaypointNode
     int previous = g_nWaypoint_search_gen;
     for (;;) {
         ++g_nWaypoint_search_gen;
-        if (start && (!ground || start->groundObject == ground) && (!ladder || start->poiType == 7)) {
+        if (start && (!ground || start->groundObject == ground) &&
+            (!ladder || start->poiType == BotMovement::Ladder)) {
             start->searchGeneration = g_nWaypoint_search_gen;
             if (start->CheckPointInWaypointNode(pos, index)) return start;
         }
@@ -105,7 +108,7 @@ CWaypointNode* CReferenceMap::SearchIdealWaypointGraph(float* pos, CWaypointNode
             for (i = 0; i < count; ++i) {
                 CWaypointNode* node = OutgoingWaypoint(start, i);
                 if (ground && node->groundObject != ground) continue;
-                if (ladder && node->poiType != 7) continue;
+                if (ladder && node->poiType != BotMovement::Ladder) continue;
                 if (node->searchGeneration != previous) continue;
                 node->candidateNext = 0;
                 if (!head) head = node;
@@ -123,7 +126,8 @@ CWaypointNode* CReferenceMap::SearchIdealWaypointGraph(float* pos, CWaypointNode
             }
             while (head) {
                 head->searchGeneration = g_nWaypoint_search_gen;
-                if ((!ground || head->groundObject == ground) && (!ladder || head->poiType == 7) &&
+                if ((!ground || head->groundObject == ground) &&
+                    (!ladder || head->poiType == BotMovement::Ladder) &&
                     head->CheckPointNearWaypointNode(pos, (int)index)) return head;
                 head = head->candidateNext;
             }
@@ -132,7 +136,7 @@ CWaypointNode* CReferenceMap::SearchIdealWaypointGraph(float* pos, CWaypointNode
                 if (node->searchGeneration == g_nWaypoint_search_gen) continue;
                 node->searchGeneration = g_nWaypoint_search_gen;
                 if (ground && node->groundObject != ground) continue;
-                if (ladder && node->poiType != 7) continue;
+                if (ladder && node->poiType != BotMovement::Ladder) continue;
                 if (node->CheckPointNearWaypointNode(pos, (int)index)) return node;
             }
             for (i = 0; i < count; ++i) {
@@ -144,7 +148,7 @@ CWaypointNode* CReferenceMap::SearchIdealWaypointGraph(float* pos, CWaypointNode
                     other->searchGeneration = g_nWaypoint_search_gen;
                     if (ground && other->groundObject != ground) continue;
                     // The second hop is stamped, but the first hop is tested and returned.
-                    if (ladder && node->poiType != 7) continue;
+                    if (ladder && node->poiType != BotMovement::Ladder) continue;
                     if (node->CheckPointNearWaypointNode(pos, (int)index)) return node;
                 }
             }

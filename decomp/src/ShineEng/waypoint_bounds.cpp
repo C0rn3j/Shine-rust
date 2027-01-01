@@ -1,4 +1,5 @@
 #include "server_waypoints.h"
+#include "waypoint_types.h"
 
 extern "C" {
 double __cdecl sqrt(double);
@@ -41,7 +42,7 @@ void CWaypointNode::ComputeWaypointEnvironmentBounds() {
     // Both passes need a distinct pair in the projected plane. The original
     // leaves the indices at -1 if no pair has positive squared distance.
     float radiusSq;
-    if (poiType != 7) {
+    if (poiType != BotMovement::Ladder) {
         int first = -1, second = -1;
         int i, j;
         float best = 0;

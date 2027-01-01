@@ -2,17 +2,12 @@
 #define SHINE_ENGINE_BOT_MOVEMENT_H
 
 #include "bot_commands.h"
+#include "bot_destinations.h"
 
 // Include explicitly in consumers. Even unused declarations in bot_path.h
 // or ideal_classes.h can change VC6 instruction order in other callers.
 struct CWaypointTargetDescriptor;
 void GetTargetDescriptorPosition(float* out, CWaypointTargetDescriptor* target);
-
-// CIdealObjective::moveTo selects the source of a direct movement target.
-enum EMoveToType {
-    MOVE_TO_NONE, MOVE_TO_TARG_POI, MOVE_TO_RPOINT, MOVE_TO_CARRYING,
-    MOVE_TO_ENEMY, MOVE_TO_DEFENDED, MOVE_TO_TARGITEM
-};
 
 // CWaypointTargetDescriptor::type is a byte. The debug dump prints these names.
 enum ChangeType {
@@ -27,7 +22,6 @@ namespace BotMovement {
     enum EntityFlags {
         Grounded = 0x200, PartialGround = 0x400, NoKnockback = 0x40000, OnLadder = 0x100000
     };
-    enum WaypointType { Ladder = 7 };
     enum MotionFlags { Airborne = 8, AirLatch = 16 };
 
     enum ControlFlags {

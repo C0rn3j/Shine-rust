@@ -3,6 +3,8 @@
 #include "factories/server_objects.h"
 #include "guard.h"
 #include "static_arrays.h"
+#include "waypoint_types.h"
+#include "waypoint_triggers.h"
 extern "C" {
 extern int g_nNum_server_entities;
 extern CEntity** g_ppServer_entities;
@@ -66,7 +68,7 @@ void CReferenceMap::LinkSingleWaypointToNearbyEntities(int index) {
             continue;
         CWaypointNode* other = nodes[i];
 
-        if (other->poiType == 7 && nodes[index]->poiType == 7 &&
+        if (other->poiType == BotMovement::Ladder && nodes[index]->poiType == BotMovement::Ladder &&
             nodes[index]->ladderDir[0] * other->ladderDir[0] +
                     nodes[index]->ladderDir[1] * other->ladderDir[1] +
                     nodes[index]->ladderDir[2] * other->ladderDir[2] <
@@ -141,7 +143,7 @@ void CReferenceMap::BuildWaypointNavigationLinks(int first) {
         }
         CWaypointNode* node = nodes[i];
         char fromLadder = 0;
-        if (node->poiType == 7)
+        if (node->poiType == BotMovement::Ladder)
             fromLadder = 1;
         Vector3 start, end;
         CopyPoint(start, node->origin);
@@ -152,7 +154,7 @@ void CReferenceMap::BuildWaypointNavigationLinks(int first) {
             if (!node->linkFlags[j]) {
                 CWaypointNode* other = node->neighbors[j];
                 char toLadder = 0;
-                if (other->poiType == 7)
+                if (other->poiType == BotMovement::Ladder)
                     toLadder = 1;
                 remove[j] = 0;
                 if (TraceNavigationStepBetweenPoints(node->origin, other->origin, 0, fromLadder, toLadder)) {
@@ -322,7 +324,7 @@ void CReferenceMap::LinkSpecialEntitiesToWaypoints() {
         for (int j = 0; j < node->triggerCount; ++j) {
             if (j > 4)
                 break;
-            if (node->triggers[j]->entityType != 70)
+            if (node->triggers[j]->entityType != ENT_JUMP_PAD)
                 continue;
             CSJumpPadTriggerObject* trigger = (CSJumpPadTriggerObject*)node->triggers[j];
             node->neighborCount = 0;
@@ -338,7 +340,7 @@ void CReferenceMap::LinkSpecialEntitiesToWaypoints() {
                     CWaypointNode* other = g_sBotWaypointGraph.trajectory[k].candidates[m];
                     if (other == node)
                         continue;
-                    if (!other->triggerCount || other->triggers[0]->entityType != 70 ||
+                    if (!other->triggerCount || other->triggers[0]->entityType != ENT_JUMP_PAD ||
                         trigger == other->triggers[0]) {
                         Vector3 d;
                         d[0] = node->origin[0] - other->origin[0];
@@ -391,9 +393,9 @@ void CReferenceMap::CreateItemPickupWaypoints() {
         result = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(item->origin, low, high, end, item,
                                                                        0x2010103, 0);
         if (!result.startSolid && result.fraction == 1 &&
-            !AddNavigationWaypointNode(item->origin, 0, 0, 6, 0)) {
+            !AddNavigationWaypointNode(item->origin, 0, 0, BotMovement::DefaultWaypoint, 0)) {
             CWaypointNode* node = nodes[nodeCount - 1];
-            node->poiType = 8;
+            node->poiType = BotMovement::ItemPickup;
             node->envPointCount = 1;
             CopyPoint(node->envPoints[0], node->origin);
             node->envFlags[0] = 3;

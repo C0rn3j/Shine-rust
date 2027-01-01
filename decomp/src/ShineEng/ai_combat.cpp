@@ -1,11 +1,13 @@
 #include "ideal_classes.h"
 #include "entity_client.h"
 #include "guard.h"
+#include "waypoint_triggers.h"
 
 #include "server_waypoints.h"
 #include "server_services.h"
 #include "ai_weapon_helpers.h"
 #include "bot_movement.h"
+#include "waypoint_types.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -134,7 +136,7 @@ static inline State* EnemyState(CIdealObject* obj, CEntity* enemy) {
             nodes[i]->landingScore += lift * weight;                                                         \
         }                                                                                                    \
         if (nodes[i]->hasWater) nodes[i]->landingScore -= 450;                                               \
-        if (nodes[i]->poiType == 7) nodes[i]->landingScore -= 1000;                                          \
+        if (nodes[i]->poiType == BotMovement::Ladder) nodes[i]->landingScore -= 1000;                        \
     } while (0)
 
 #define HEIGHT_SCORE()                                                                                       \
@@ -315,7 +317,7 @@ void AICallback_Lr300_FindItem_Think(Goal* goal, void* event, CIdealProcedure* p
                     CWaypointNode* node = op->target->currentWaypoint;
                     if (node) {
                         factor = -(1.0 - visibility * 0.4);
-                        if (node->triggerCount > 0 && (node->contents & 2) && node->triggers[0] &&
+                        if (node->triggerCount > 0 && (node->contents & WP_TRIGGER_HURT) && node->triggers[0] &&
                             node->triggers[0]->className &&
                             !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
                             node->triggers[0]->touchDebounceTime > 10)
@@ -1754,7 +1756,7 @@ float EvaluateBotItemPickupScore(int kind, CEntity* bot, CIdealObject* obj, CEnt
     // The DLL requires a valid item here, even though it guards the spawn flags above.
     CWaypointNode* node = item->currentWaypoint;
     bool hazard = false;
-    if (node && (node->contents & 2) && node->triggerCount && node->triggers[0] &&
+    if (node && (node->contents & WP_TRIGGER_HURT) && node->triggerCount && node->triggers[0] &&
         node->triggers[0]->className && !_stricmp(node->triggers[0]->className, "trigger_hurt")) {
         hazard = true;
         score -= (item->currentWaypoint)->triggers[0]->touchDebounceTime * 800;
@@ -1967,7 +1969,7 @@ float ScoreBotItemGoalVariantC(int kind, CEntity* bot, CIdealObject* obj, CEntit
     // The DLL requires a valid item here, even though it guards the spawn flags above.
     CWaypointNode* node = item->currentWaypoint;
     bool hazard = false;
-    if (node && (node->contents & 2) && node->triggerCount && node->triggers[0] &&
+    if (node && (node->contents & WP_TRIGGER_HURT) && node->triggerCount && node->triggers[0] &&
         node->triggers[0]->className && !_stricmp(node->triggers[0]->className, "trigger_hurt")) {
         hazard = true;
         score -= (item->currentWaypoint)->triggers[0]->touchDebounceTime * 800;

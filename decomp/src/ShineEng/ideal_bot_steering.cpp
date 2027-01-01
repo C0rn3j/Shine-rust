@@ -1,10 +1,12 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
+#include "waypoint_types.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "server_trace.h"
 #include "player_move.h"
 #include "waypoint_targets.h"
+#include "waypoint_triggers.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_ai_trace_stats;
@@ -177,7 +179,7 @@ void CIdealWorld::UpdateBotAimAndMovementVectors() {
             if (type == CHANGE_BY_POINT_AND_FLY || type == CHANGE_BY_POINT_AND_JUMP ||
                 type == CHANGE_BY_POINT_AND_ROCKETJUMP || type == CHANGE_BY_GETTING_UP) return;
             CWaypointNode* node = owner->currentWaypoint;
-            if (node && (node->poiType == Ladder || (node->contents & 1) ||
+            if (node && (node->poiType == Ladder || (node->contents & WP_JUMP_PAD) ||
                          path.GetActiveLadderOrJumpDir(0, 0))) return;
         }
         if (!(owner->flags & Grounded) || owner->inWater) return;

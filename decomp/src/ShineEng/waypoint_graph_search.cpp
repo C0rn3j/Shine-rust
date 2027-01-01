@@ -1,6 +1,8 @@
 #include "bot_path.h"
 #include "factories/server_objects.h"
 #include "console_variables.h"
+#include "waypoint_types.h"
+#include "waypoint_triggers.h"
 
 extern int g_nWaypoint_search_gen, g_nMarkedWaypointGeneration;
 extern "C" {
@@ -32,7 +34,7 @@ int CWaypointNode::SearchReachableWaypointGraph(int limit, CWaypointNode** targe
     frontierIndex = 0;
     int stop = limit;
     bool leaving = false;
-    if (contents & 2) leaving = true;
+    if (contents & WP_TRIGGER_HURT) leaving = true;
 
     for (int depth = 0; depth < limit - 2; ++depth) {
         bool reachedSafe = false;
@@ -41,7 +43,7 @@ int CWaypointNode::SearchReachableWaypointGraph(int limit, CWaypointNode** targe
             float draw = g_aFastRandTable256[g_byFastRandIndex++];
             int offset = (int)(node->neighborCount * draw);
             bool update = false, hurt = false;
-            if (node->contents & 2) hurt = true;
+            if (node->contents & WP_TRIGGER_HURT) hurt = true;
             bool unmarked = true;
             if (node->markedGeneration == g_nMarkedWaypointGeneration) unmarked = false;
 
@@ -73,8 +75,8 @@ int CWaypointNode::SearchReachableWaypointGraph(int limit, CWaypointNode** targe
                     }
                 }
                 if (target->markedGeneration == g_nMarkedWaypointGeneration && unmarked) continue;
-                if (hurt && !leaving && (target->contents & 2)) continue;
-                if (leaving && !(target->contents & 2)) reachedSafe = true;
+                if (hurt && !leaving && (target->contents & WP_TRIGGER_HURT)) continue;
+                if (leaving && !(target->contents & WP_TRIGGER_HURT)) reachedSafe = true;
                 target->pathCost = cost + node->pathCost;
                 target->predecessor = node;
                 target->hops = depth + 1;
@@ -258,7 +260,8 @@ int CWaypointNode::CollectReachableWaypointsBFS(CWaypointNode** out, int capacit
         for (int i = 0; i < count; ++i) {
             CWaypointNode* node = frontier[current][i];
             int j, k, m;
-            if (node->poiType == 9 || (node->contents & 5)) {
+            if (node->poiType == BotMovement::TeleportDestination ||
+                (node->contents & (WP_JUMP_PAD | WP_TELEPORT))) {
                 for (j = 0; j < node->neighborCount; ++j) {
                     CWaypointNode* target = node->neighbors[j];
                     if (target->searchGeneration == g_nWaypoint_search_gen) continue;

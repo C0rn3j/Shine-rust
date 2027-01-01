@@ -3,6 +3,7 @@
 #include "server_waypoints.h"
 #include "factories/entity.h"
 #include "guard.h"
+#include "waypoint_triggers.h"
 
 extern int g_nWaypoint_search_gen;
 extern CReferenceMap g_sBotWaypointGraph;
@@ -96,7 +97,7 @@ void CIdealWorld::SearchWaypointPathRecursive(CWaypointNode* node, CWaypointNode
             bool skip = false;
             if (!node->neighbors[i]->triggerCount) {
                 for (int j = 0; j < node->triggerCount && j < 4; ++j) {
-                    if (node->triggers[j]->entityType == 0x46) {
+                    if (node->triggers[j]->entityType == ENT_JUMP_PAD) {
                         for (int k = 0; k < node->neighbors[i]->neighborCount; ++k)
                             if (node->neighbors[i]->neighbors[k] == node) {
                                 skip = true;

@@ -1,5 +1,6 @@
 #include "bot_path.h"
 #include "bot_movement.h"
+#include "waypoint_types.h"
 #include "factories/entity.h"
 #include "waypoint_targets.h"
 

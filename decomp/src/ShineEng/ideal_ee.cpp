@@ -1,5 +1,6 @@
 #include "bot_path.h"
 #include "bot_movement.h"
+#include "waypoint_types.h"
 #include "ideal_actor_callbacks.h"
 #include "entity_client.h"
 #include "guard.h"

@@ -1,11 +1,13 @@
 #include "ai_weapon_helpers.h"
 #include "ideal_path_controls.h"
+#include "waypoint_types.h"
 #include "bot_path.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "server_trace.h"
 #include "server_services.h"
 #include "waypoint_targets.h"
+#include "waypoint_triggers.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_sv_gravity, g_cvar_pl_maxspeed;
@@ -698,9 +700,9 @@ void AICallback_Landing_GetTargetsFild(CIdealObjective* obj) {
                     score -= 800;
                     score -= node->radius * node->radius / (node->envPointCount + 1);
                 }
-                if (node->contents & 1) score -= 900;
-                if (node->contents & 4) score -= 300;
-                if (node->contents & 2) score -= 500;
+                if (node->contents & WP_JUMP_PAD) score -= 900;
+                if (node->contents & WP_TELEPORT) score -= 300;
+                if (node->contents & WP_TRIGGER_HURT) score -= 500;
                 if (score > bestScore) {
                     best = node;
                     bestScore = score;
@@ -864,7 +866,7 @@ void AICallback_FindItem_event_entry(CIdealObject* obj, int eventId) {
                 CWaypointNode* node = item->currentWaypoint;
                 float p = visibility * 0.4;
                 p = -(1.0 - p);
-                if ((node->contents & 2) && node->triggerCount > 0 && node->triggers[0]->className &&
+                if ((node->contents & WP_TRIGGER_HURT) && node->triggerCount > 0 && node->triggers[0]->className &&
                     !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
                     node->triggers[0]->touchDebounceTime > 10)
                     op->score = node->triggers[0]->touchDebounceTime * -800;
@@ -1310,7 +1312,7 @@ void AICallback_FindItem_Think(CIdealObjective* obj, int eventId, int context) {
                     CWaypointNode* node = op->target->currentWaypoint;
                     if (node) {
                         float weight = -(1.0 - scale * 0.4);
-                        if ((node->contents & 2) && node->triggerCount > 0 &&
+                        if ((node->contents & WP_TRIGGER_HURT) && node->triggerCount > 0 &&
                             node->triggers[0]->className &&
                             !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
                             node->triggers[0]->touchDebounceTime > 10) {

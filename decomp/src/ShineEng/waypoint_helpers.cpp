@@ -2,6 +2,8 @@
 #include "factories/server_objects.h"
 #include "server_movement.h"
 #include "guard.h"
+#include "waypoint_types.h"
+#include "waypoint_triggers.h"
 
 extern "C" {
 __declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);
@@ -31,17 +33,17 @@ float CWaypointNode::ComputeWaypointNodeCost() {
             if (cost < 1) cost = 1;
         }
     }
-    if (contents & 2) cost += 2.5;
+    if (contents & WP_TRIGGER_HURT) cost += 2.5;
     switch (poiType) {
-    case 6:
+    case BotMovement::DefaultWaypoint:
         cost = cost + radius / 384.0 + 0.5;
-        if (contents & 4) cost *= 0.1;
-        else if (contents & 1) cost *= 0.2;
+        if (contents & WP_TELEPORT) cost *= 0.1;
+        else if (contents & WP_JUMP_PAD) cost *= 0.2;
         break;
-    case 7:
+    case BotMovement::Ladder:
         cost += 4.5;
         break;
-    case 8:
+    case BotMovement::ItemPickup:
         cost += 0.2;
         break;
     default:
@@ -52,7 +54,7 @@ float CWaypointNode::ComputeWaypointNodeCost() {
 
 float CWaypointNode::ComputeWaypointDirectionAlignment(const float* pos) {
     if (!pos) return 0;
-    if (poiType != 7) return pos[2] - origin[2] - 30;
+    if (poiType != BotMovement::Ladder) return pos[2] - origin[2] - 30;
     Vector3 delta;
     delta[0] = pos[0] - origin[0];
     delta[1] = pos[1] - origin[1];
@@ -66,10 +68,10 @@ void CWaypointNode::UpdateWaypointSpecialTypeMask() {
         for (int i = 0; i < triggerCount; ++i) {
             CEntity* trigger = triggers[i];
             if (!trigger) continue;
-            if (trigger->entityType == 0x46) mask |= 1;
-            else if (trigger->entityType == 0x48) mask |= 4;
-            else if (trigger->entityType == 0x47) mask |= 16;
-            else if (trigger->className && !_stricmp(trigger->className, "trigger_hurt")) mask |= 2;
+            if (trigger->entityType == ENT_JUMP_PAD) mask |= WP_JUMP_PAD;
+            else if (trigger->entityType == ENT_TELEPORT) mask |= WP_TELEPORT;
+            else if (trigger->entityType == ENT_DOOR_TRIGGER) mask |= WP_DOOR_TRIGGER;
+            else if (trigger->className && !_stricmp(trigger->className, "trigger_hurt")) mask |= WP_TRIGGER_HURT;
         }
     }
     contents = mask;
@@ -82,9 +84,10 @@ void CWaypointNode::FinalizeWaypointClustersAndPoints() {
 
 void CWaypointNode::PropagateSpecialWaypointFlags() {
     int i;
-    if (poiType != 9 && !(contents & 5)) {
+    if (poiType != BotMovement::TeleportDestination && !(contents & (WP_JUMP_PAD | WP_TELEPORT))) {
         for (i = 0; i < neighborCount; ++i)
-            if (neighbors[i]->poiType == 9 || (neighbors[i]->contents & 5))
+            if (neighbors[i]->poiType == BotMovement::TeleportDestination ||
+                (neighbors[i]->contents & (WP_JUMP_PAD | WP_TELEPORT)))
                 AddSpecialWaypointBacklink(neighbors[i]);
     } else {
         for (i = 0; i < neighborCount; ++i) neighbors[i]->AddSpecialWaypointBacklink(this);
@@ -146,7 +149,7 @@ bool CWaypointNode::CheckPointNearWaypointNode(const float* pos, int output) {
         CopyPoint(local, pos);
     }
     int i;
-    if (poiType == 7) {
+    if (poiType == BotMovement::Ladder) {
         i = 0;
         if (envPointCount <= 0) goto miss;
         while (true) {
@@ -226,7 +229,7 @@ bool CWaypointNode::CheckPointInWaypointNode(const float* pos, unsigned char* in
         else d[2] = pos[2] - waterLevel;
     }
     if (fabs(d[2]) < 18 && WithinXY(pos, origin, 32)) return true;
-    if (index && *index < envPointCount && poiType != 7) {
+    if (index && *index < envPointCount && poiType != BotMovement::Ladder) {
         if (groundObject) {
             d[0] = origin[0] - cargoOrigin[0] + envPoints[*index][0];
             d[1] = origin[1] - cargoOrigin[1] + envPoints[*index][1];
@@ -244,7 +247,7 @@ bool CWaypointNode::CheckPointInWaypointNode(const float* pos, unsigned char* in
         CopyPoint(local, pos);
     }
     int i;
-    if (poiType == 7) {
+    if (poiType == BotMovement::Ladder) {
         i = 0;
         if (envPointCount <= 0) goto miss;
         while (true) {
@@ -444,7 +447,7 @@ float CWaypointNode::ComputeWeightedDistanceToWaypoint(const float* pos, float b
         else delta[2] = pos[2] - waterLevel;
     }
     if (fabs(delta[2]) > best) return best;
-    if (poiType == 7) {
+    if (poiType == BotMovement::Ladder) {
         if (ladderDir[0]) {
             delta[0] *= 4;
             if (delta[0] * ladderDir[0] > 0) delta[0] *= 4;

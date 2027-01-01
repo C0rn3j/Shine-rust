@@ -3,6 +3,7 @@
 #include "factories/entity.h"
 #include "guard.h"
 #include "console_variables.h"
+#include "waypoint_types.h"
 
 extern "C" const Vector3 g_waypointNeighborOffsets[9];
 extern "C" const Vector3 g_waypointGridOffsets[25];
@@ -538,11 +539,12 @@ int CReferenceMap::EvaluateAndPlaceObjectWaypoint(CEntity* entity, float x, floa
                                 if (result.fraction != 1) {
                                     if (counts[i] > 0) {
                                         AddNavigationWaypointNode(center, triggers[i],
-                                                                  (CEntity*)floor[i].hitObject, 6, 0);
+                                                                  (CEntity*)floor[i].hitObject,
+                                                                  BotMovement::DefaultWaypoint, 0);
                                         continue;
                                     } else
-                                        AddNavigationWaypointNode(center, 0, (CEntity*)floor[i].hitObject, 6,
-                                                                  0);
+                                        AddNavigationWaypointNode(center, 0, (CEntity*)floor[i].hitObject,
+                                                                  BotMovement::DefaultWaypoint, 0);
                                     continue;
                                 }
                             } else {
@@ -552,10 +554,11 @@ int CReferenceMap::EvaluateAndPlaceObjectWaypoint(CEntity* entity, float x, floa
                                 if (!result.startSolid) {
                                     if (counts[i] > 0)
                                         AddNavigationWaypointNode(center, triggers[i],
-                                                                  (CEntity*)floor[i].hitObject, 6, 0);
+                                                                  (CEntity*)floor[i].hitObject,
+                                                                  BotMovement::DefaultWaypoint, 0);
                                     else
-                                        AddNavigationWaypointNode(center, 0, (CEntity*)floor[i].hitObject, 6,
-                                                                  0);
+                                        AddNavigationWaypointNode(center, 0, (CEntity*)floor[i].hitObject,
+                                                                  BotMovement::DefaultWaypoint, 0);
                                     continue;
                                 }
                             }
@@ -573,9 +576,11 @@ int CReferenceMap::EvaluateAndPlaceObjectWaypoint(CEntity* entity, float x, floa
                                     continue;
                                 if (counts[i] > 0)
                                     AddNavigationWaypointNode(center, triggers[i],
-                                                              (CEntity*)floor[i].hitObject, 6, 0);
+                                                              (CEntity*)floor[i].hitObject,
+                                                              BotMovement::DefaultWaypoint, 0);
                                 else
-                                    AddNavigationWaypointNode(center, 0, (CEntity*)floor[i].hitObject, 6, 0);
+                                    AddNavigationWaypointNode(center, 0, (CEntity*)floor[i].hitObject,
+                                                              BotMovement::DefaultWaypoint, 0);
                             }
                         }
                     }
@@ -742,9 +747,9 @@ void CReferenceMap::PlaceLadderWaypointColumn(float* pos, float* normal, float* 
                                                                            0x2010103, 0);
             if (!result.startSolid) {
                 if (counts[i] > 0)
-                    AddNavigationWaypointNode(center, triggers[i], 0, 7, normal);
+                    AddNavigationWaypointNode(center, triggers[i], 0, BotMovement::Ladder, normal);
                 else
-                    AddNavigationWaypointNode(center, 0, 0, 7, normal);
+                    AddNavigationWaypointNode(center, 0, 0, BotMovement::Ladder, normal);
                 continue;
             }
 
@@ -755,9 +760,9 @@ void CReferenceMap::PlaceLadderWaypointColumn(float* pos, float* normal, float* 
                 CopyPoint(center, floor[j].endPosition);
                 if (result.startSolid) continue;
                 if (counts[i] > 0)
-                    AddNavigationWaypointNode(center, triggers[i], 0, 7, normal);
+                    AddNavigationWaypointNode(center, triggers[i], 0, BotMovement::Ladder, normal);
                 else
-                    AddNavigationWaypointNode(center, 0, 0, 7, normal);
+                    AddNavigationWaypointNode(center, 0, 0, BotMovement::Ladder, normal);
             }
         }
     }

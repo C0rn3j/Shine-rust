@@ -10,6 +10,7 @@
 #include "server_services.h"
 #include "server_trace.h"
 #include "factories/server_objects.h"
+#include "waypoint_triggers.h"
 
 extern int g_nWaypoint_search_gen;
 
@@ -3212,7 +3213,7 @@ void AICallback_CTF_Commander_Think(CIdealObjective* obj, int, CIdealObject* res
 }
 
 static inline bool HazardousPoint(CWaypointNode* node, float limit) {
-    return node->triggerCount > 0 && (node->contents & 2) && node->triggers[0] &&
+    return node->triggerCount > 0 && (node->contents & WP_TRIGGER_HURT) && node->triggers[0] &&
            node->triggers[0]->className && !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
            node->triggers[0]->touchDebounceTime > limit;
 }
@@ -3490,7 +3491,7 @@ void AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective* obj, void* event) {
                     CWaypointNode* node = point->currentWaypoint;
                     if (node) {
                         float weight = -(1.0 - scale * 0.4);
-                        if (node->triggerCount > 0 && (node->contents & 2) && node->triggers[0] &&
+                        if (node->triggerCount > 0 && (node->contents & WP_TRIGGER_HURT) && node->triggers[0] &&
                             node->triggers[0]->className && !_stricmp(node->triggers[0]->className, "trigger_hurt") &&
                             node->triggers[0]->touchDebounceTime > 10)
                             op->score -= node->triggers[0]->touchDebounceTime * 100;

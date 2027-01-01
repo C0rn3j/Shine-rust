@@ -7,6 +7,7 @@
 
 #include "server_services.h"
 #include "server_waypoints.h"
+#include "waypoint_triggers.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 
@@ -475,7 +476,7 @@ void CSMGMDoorObject::CreateDoorProximityTrigger() {
     low[1] -= 60;
     high[0] += 60;
     high[1] += 60;
-    CEntity* trigger = g_server.ServerAllocateIndexedObjectByType(71, 0, 0);
+    CEntity* trigger = g_server.ServerAllocateIndexedObjectByType(ENT_DOOR_TRIGGER, 0, 0);
     Copy3(low, trigger->mins);
     Copy3(high, trigger->maxs);
     trigger->owner = this;

@@ -2,6 +2,7 @@
 #include "server_trace.h"
 #include "factories/entity.h"
 #include "guard.h"
+#include "waypoint_types.h"
 
 extern "C" const Vector3 g_waypointGridOffsets[25];
 extern "C" double __cdecl fabs(double);
@@ -201,18 +202,22 @@ int CReferenceMap::EvaluateAndPlaceWorldWaypoint(CEntity* entity, float x, float
                                     if (result.fraction == 1) goto fallback;
 
                                     if (counts[i] > 0)
-                                        AddNavigationWaypointNode(center, triggers[i], 0, 6, 0);
+                                        AddNavigationWaypointNode(center, triggers[i], 0,
+                                                                  BotMovement::DefaultWaypoint, 0);
                                     else
-                                        AddNavigationWaypointNode(center, 0, 0, 6, 0);
+                                        AddNavigationWaypointNode(center, 0, 0,
+                                                                  BotMovement::DefaultWaypoint, 0);
                                     continue;
                                 }
 
                                 center[2] += 18;
                                 if (!ShouldRejectWaypointBoxPlacement(center, entity, low, high)) {
                                     if (counts[i] > 0)
-                                        AddNavigationWaypointNode(center, triggers[i], 0, 6, 0);
+                                        AddNavigationWaypointNode(center, triggers[i], 0,
+                                                                  BotMovement::DefaultWaypoint, 0);
                                     else
-                                        AddNavigationWaypointNode(center, 0, 0, 6, 0);
+                                        AddNavigationWaypointNode(center, 0, 0,
+                                                                  BotMovement::DefaultWaypoint, 0);
                                     continue;
                                 }
                             fallback:
@@ -227,9 +232,11 @@ int CReferenceMap::EvaluateAndPlaceWorldWaypoint(CEntity* entity, float x, float
                                     center[2] += 1;
                                     if (reject) continue;
                                     if (counts[i] > 0)
-                                        AddNavigationWaypointNode(center, triggers[i], 0, 6, 0);
+                                        AddNavigationWaypointNode(center, triggers[i], 0,
+                                                                  BotMovement::DefaultWaypoint, 0);
                                     else
-                                        AddNavigationWaypointNode(center, 0, 0, 6, 0);
+                                        AddNavigationWaypointNode(center, 0, 0,
+                                                                  BotMovement::DefaultWaypoint, 0);
                                 }
                             }
                         }

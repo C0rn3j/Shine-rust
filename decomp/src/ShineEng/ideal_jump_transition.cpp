@@ -1,9 +1,11 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
+#include "waypoint_types.h"
 #include "factories/entity.h"
 #include "console_variables.h"
 #include "guard.h"
 #include "waypoint_targets.h"
+#include "waypoint_triggers.h"
 
 extern "C" {
 extern unsigned char g_byFastRandIndex;
@@ -45,7 +47,7 @@ int CIdealWorld::PrepareBotPathTransitions() {
             path.targets[i].type = CHANGE_BY_MGM_FRAME;
         if ((path.targets[i].type == CHANGE_BY_RPOINT || path.targets[i].type == CHANGE_BY_ENVPOINT) &&
             node->triggerCount > 0 &&
-            (node->triggers[0]->entityType == 0x46 || node->triggers[0]->entityType == 0x48)) {
+            (node->triggers[0]->entityType == ENT_JUMP_PAD || node->triggers[0]->entityType == ENT_TELEPORT)) {
             if (i < path.count - 1 && path.targets[i + 1].node->triggerCount > 0 &&
                 node->triggers[0] == path.targets[i + 1].node->triggers[0])
                 continue;
@@ -99,7 +101,7 @@ int CIdealWorld::PrepareBotPathTransitions() {
         if (t->type != CHANGE_BY_RPOINT || !t->node || t->node->triggerCount <= 0) continue;
         CWaypointNode* node = t->node;
         for (int j = 0; j < node->triggerCount; ++j) {
-            if (node->triggers[j]->entityType == 0x48 || node->triggers[j]->entityType == 0x46) {
+            if (node->triggers[j]->entityType == ENT_TELEPORT || node->triggers[j]->entityType == ENT_JUMP_PAD) {
                 if (!node->groundObject) {
                     path.targets[i].type = CHANGE_BY_POINT;
                     t->flags |= BotMovement::TriggerPoint;

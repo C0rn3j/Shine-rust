@@ -2,6 +2,7 @@
 #include "ideal_xdata.h"
 #include "ideal_actor_callbacks.h"
 #include "entity_client.h"
+#include "waypoint_triggers.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -238,8 +239,8 @@ void AICallback_C_EnemyPredict(CIdealCircumstance* obj) {
         if (duration < 0.1) duration = 0.1f;
         if (current->triggerCount > 0) {
             CEntity* trigger = current->triggers[0];
-            if (trigger->entityType == 0x48) duration = 0;
-            if (trigger->entityType == 0x46) {
+            if (trigger->entityType == ENT_TELEPORT) duration = 0;
+            if (trigger->entityType == ENT_JUMP_PAD) {
                 duration = distance / trigger->speed;
                 if (duration < 0.1) duration = 0.1f;
             }

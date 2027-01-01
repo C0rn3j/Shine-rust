@@ -1,7 +1,7 @@
 #ifndef SHINE_IDEAL_DUMP_HELPERS_H
 #define SHINE_IDEAL_DUMP_HELPERS_H
 
-#include "bot_movement.h"
+#include "bot_destinations.h"
 
 struct _iobuf;
 extern "C" __declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);

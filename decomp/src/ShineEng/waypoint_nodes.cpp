@@ -3,6 +3,8 @@
 #include "server_movement.h"
 #include "guard.h"
 #include "static_arrays.h"
+#include "bot_movement.h"
+#include "waypoint_types.h"
 
 extern "C" {
 __declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);
@@ -121,7 +123,7 @@ CWaypointNode::CWaypointNode(const float* pos) {
     maxLinkDistance = 0;
     neighborCount = 0;
     envPointCount = 0;
-    poiType = 6;
+    poiType = BotMovement::DefaultWaypoint;
     parentPoi = 0;
     searchDepth = 0;
 }
@@ -167,7 +169,7 @@ CWaypointNode::CWaypointNode() {
     maxLinkDistance = 0;
     neighborCount = 0;
     envPointCount = 0;
-    poiType = 6;
+    poiType = BotMovement::DefaultWaypoint;
     parentPoi = 0;
     searchDepth = 0;
 }
@@ -212,7 +214,7 @@ bool CWaypointNode::ReconstructWaypointPathDescriptors(CNavPathState* path) {
             path->targets[node->searchDepth].node = node;
             float draw = g_aFastRandTable256[g_byFastRandIndex++];
             path->targets[node->searchDepth].subIndex = (unsigned char)(node->envPointCount * draw);
-            path->targets[node->searchDepth].type = 0;
+            path->targets[node->searchDepth].type = CHANGE_BY_RPOINT;
             path->targets[node->searchDepth].flags = 0;
             if (!node->predecessor && node->searchDepth) return false;
             node = node->predecessor;
@@ -252,8 +254,8 @@ bool CWaypointNode::CheckWorldWaypointClusterMergeable(float* pos, CReferenceMap
     Vector3 end, high, low;
     CopyPoint(end, pos);
     char ladder = 0;
-    if (poiType == 7) ladder = 1;
-    if (poiType != 7) {
+    if (poiType == BotMovement::Ladder) ladder = 1;
+    if (poiType != BotMovement::Ladder) {
         if (!TraceNavigationStepBetweenPoints(origin, end, 0, ladder, ladder)) return false;
     } else if (!TraceNavigationStepAndSlope(origin, end, ladderDir))
         return false;
@@ -273,7 +275,7 @@ bool CWaypointNode::CheckWorldWaypointClusterMergeable(float* pos, CReferenceMap
 }
 
 void CWaypointNode::PruneWorldWaypointsWithoutFloor() {
-    if (poiType == 7) return;
+    if (poiType == BotMovement::Ladder) return;
     int trace[256];
     char drop[256];
     int i, j;
@@ -670,7 +672,7 @@ void CWaypointNode::WriteWaypointNodeDebugToFile(_iobuf* file, char verbose) {
         }
     }
     fprintf(file, "\t\"poitype\" \"%i\"\n", poiType);
-    if (poiType == 7)
+    if (poiType == BotMovement::Ladder)
         fprintf(file, "\t\"ladder_dir\" \"%.1f %.1f %.1f\"\n", ladderDir[0], ladderDir[1], ladderDir[2]);
     fprintf(file, "\t\"centr\" \"%.1f %.1f %.1f\"\n", center[0], center[1], center[2]);
     fprintf(file, "\t\"radius\" \"%.1f\"\n", radius);
@@ -910,9 +912,9 @@ int CWaypointNode::MergeDenseWaypointCluster(CReferenceMap* map) {
         float bestDistance = 1000000;
         for (j = 0; j < neighborCount; ++j) {
             if (neighbors[j]->groundObject != groundObject) continue;
-            if (poiType == 7 && neighbors[j]->poiType != 7) continue;
-            if (poiType != 7 && neighbors[j]->poiType == 7) continue;
-            if (poiType == 7 && neighbors[j]->poiType == 7 &&
+            if (poiType == BotMovement::Ladder && neighbors[j]->poiType != BotMovement::Ladder) continue;
+            if (poiType != BotMovement::Ladder && neighbors[j]->poiType == BotMovement::Ladder) continue;
+            if (poiType == BotMovement::Ladder && neighbors[j]->poiType == BotMovement::Ladder &&
                 neighbors[j]->ladderDir[0] * ladderDir[0] + neighbors[j]->ladderDir[1] * ladderDir[1] +
                         neighbors[j]->ladderDir[2] * ladderDir[2] <
                     0.75)
@@ -1247,7 +1249,7 @@ static inline float WaypointPruneSqrt(float square) {
 
 void CWaypointNode::PruneWaypointEnvironmentPoints(CReferenceMap* map) {
     if (envPointCount < 3) return;
-    if (poiType == 7) {
+    if (poiType == BotMovement::Ladder) {
         PruneIsolatedLadderEnvironmentPoints(map);
         return;
     }
@@ -1327,7 +1329,7 @@ void CWaypointNode::PruneWaypointEnvironmentPoints(CReferenceMap* map) {
 void CWaypointNode::RelaxAndRepositionWorldWaypoints(CReferenceMap* map) {
     int i, j, k;
     bool steer;
-    if (poiType != 7) {
+    if (poiType != BotMovement::Ladder) {
         for (i = 0; i < envPointCount; ++i) {
             envFlags[i] = 0;
             switch (CheckGroundTraceWorldAndObjects(envPoints[i])) {
@@ -1395,8 +1397,8 @@ void CWaypointNode::RelaxAndRepositionWorldWaypoints(CReferenceMap* map) {
         for (j = 0; j < neighborCount; ++j) {
             CWaypointNode* other = neighbors[j];
             float height = 18;
-            if (poiType == 7) height = 32;
-            if (other->poiType == 7) height = 32;
+            if (poiType == BotMovement::Ladder) height = 32;
+            if (other->poiType == BotMovement::Ladder) height = 32;
             for (k = 0; k < other->envPointCount; ++k) {
                 if (!WithinXY(other->envPoints[k], envPoints[i], 35.2f)) continue;
                 if (fabs(other->envPoints[k][2] - envPoints[i][2]) >= height) continue;
@@ -1608,7 +1610,7 @@ int CWaypointNode::SampleObjectWaypointEnvironmentPoints(CReferenceMap* map) {
 }
 
 int CWaypointNode::SampleWorldWaypointEnvironmentPoints(CReferenceMap* map) {
-    if (poiType == 7) {
+    if (poiType == BotMovement::Ladder) {
         SampleLadderWaypointEnvironmentPoints(map);
         return 0;
     }
