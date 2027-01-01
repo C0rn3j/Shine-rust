@@ -862,7 +862,41 @@ def _render_aim_waypoint(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_air_speed(src: str, g: dict[str, str]) -> str:
+    waypoint = PROFILES["ideal_bot_aim_waypoint"]
+    options = dict(waypoint.default_genome(), node="branch", flags="local",
+                   vertical=g["vertical"], index=g["index"], jump=g["jump"])
+    src = waypoint.render_fn(src, options)
+    start = src.index("                                Copy(offset, owner->velocity);")
+    end = src.index("                                float gap =", start)
+    body = src[start:end]
+    if g["velocity"] == "local":
+        body = "                                Vector3 flat;\n" + body.replace("offset", "flat")
+    elif g["velocity"] == "xy":
+        body = must_replace(body, "Copy(offset, owner->velocity);\n                                offset[2] = 0;",
+                            """unsigned x = ((unsigned*)owner->velocity)[0];
+                                unsigned y = ((unsigned*)owner->velocity)[1];
+                                ((unsigned*)offset)[0] = x;
+                                ((unsigned*)offset)[1] = y;""")
+        body = must_replace(body, "!TooFast(offset, maximum)", "!TooFastFlat(offset, maximum)")
+        helper = src[src.index("static __forceinline bool TooFast("):src.index("static __forceinline void CopyEnt(")]
+        # Preserve both comparisons against zero, including negative limits.
+        flat = helper.replace("TooFast(", "TooFastFlat(").replace("v[2]", "0.0f")
+        src = src[:start] + body + src[end:]
+        return must_replace(src, helper, helper + flat)
+    return src[:start] + body + src[end:]
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_air_speed": TargetProfile(
+        key="ideal_bot_aim_air_speed",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Horizontal velocity storage during airborne speed checks",
+        axes=(Axis("velocity", ("original", "local", "xy")), Axis("index", ("original", "byte")),
+              Axis("jump", ("original", "local")), Axis("vertical", ("original", "vector"))),
+        render_fn=_render_aim_air_speed,
+    ),
     "ideal_bot_aim_waypoint": TargetProfile(
         key="ideal_bot_aim_waypoint",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

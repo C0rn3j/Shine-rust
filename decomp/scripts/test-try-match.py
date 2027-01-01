@@ -577,6 +577,22 @@ class TryMatchTests(unittest.TestCase):
                          {"best": (None, 24, 89, 11306, 0x33), "prefix": (None, 36, 113, 10994, 0x9a),
                           "scaled": (None, 28, 120, 11302, 0x9a)})
 
+    def test_aim_air_speed_profile(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_air_speed"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        variants = [(v, profile.render_fn(base, dict(profile.default_genome(), velocity=v, vertical=z)))
+                    for v, z in [("local", "original"), ("xy", "vector")]]
+        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+        with tempfile.TemporaryDirectory(prefix="test-aim-speed-") as td:
+            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
+            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
+                              for r in results}, {"local": (None, 140, 78, 11299), "xy": (None, 24, 82, 11384)})
+            for r in results:
+                funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
+                size = int.from_bytes(funcs[r.symbol][0x1a:0x1e], "little")
+                self.assertEqual(size, 0x130 if r.label == "local" else 0x124)
+
     def test_auto_search_struct_scoring_and_beam(self):
         a = {
             "genome": {"x": "1"},
