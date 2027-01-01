@@ -262,8 +262,8 @@
       ],
       "symbol": "?MeasureAndWrapFontText@OGLRendererBase@@UAEPAHPAHH00@Z",
       "primary": false,
-      "baseline_diffs": 540,
-      "notes": "812/812B (85.3% structural). Guarded do/while places final copy after loop. Indexed line stores and a single height store. Text in EBP instead of EDI at +0x21; stack slots, tag exit and overflow copy still differ."
+      "baseline_diffs": 436,
+      "notes": "812/812B (90.0% structural). Recomputing the newline end position removes a length spill across strncpy. Text in EBP instead of EDI at +0x21; stack slots, newline arithmetic, tag exit and overflow copy still differ."
     },
     {
       "source": "curve_render_wip.cpp",

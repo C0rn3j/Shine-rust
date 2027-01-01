@@ -362,6 +362,17 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Reusing a copy length can cost a spill across a call** (SP4
+  `/O2 /G5 /GX`, `MeasureAndWrapFontText`, `0x20045550`). After
+  `strncpy(dst, src, i - start)`, `out_pos += i - start` followed by
+  `buf[out_pos++] = 0` reuses the length. VC6 saves EAX to `[esp+0x44]`
+  before the call and reloads it into EDX afterwards. Staging
+  `end = out_pos + i`, writing `buf[end - start]` and advancing to
+  `end - start + 1` keeps `start` live and emits `add edi,esi` and
+  `sub edi,ebx` after the call. Changing only this newline path shrinks
+  the draft from 817 to 812 bytes. The DLL also avoids the spill, but
+  subtracts first and uses `lea` for the sum.
+
 - **A volatile pointer parameter can delay an argument load past an
   intrinsic clear** (SP4 `/O2 /G5 /GX`). Both RendOGL font wrappers
   copy the input pointer to a local after clearing 40 pointers with

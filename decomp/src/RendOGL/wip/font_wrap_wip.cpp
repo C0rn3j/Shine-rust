@@ -125,10 +125,12 @@ int* OGLRendererBase::MeasureAndWrapFontText(int* volatile text_ptr, int font_id
     do {
         if (c == '\n') {
             DAT_204b6d44[line++] = &DAT_204b6944[out_pos];
-            strncpy(&DAT_204b6944[out_pos], &text[start], i - start);
-            out_pos += i - start;
-            DAT_204b6944[out_pos++] = '\0';
             space_x = -1;
+            strncpy(&DAT_204b6944[out_pos], &text[start], i - start);
+            // VC6 otherwise spills the copy length across strncpy.
+            int end = out_pos + i;
+            DAT_204b6944[end - start] = '\0';
+            out_pos = end - start + 1;
             start = ++i;
             x = 0;
         } else {
@@ -151,7 +153,7 @@ int* OGLRendererBase::MeasureAndWrapFontText(int* volatile text_ptr, int font_id
                     } else {
                         goto normal_char;
                     }
-                } else if (c == ' ') {
+                } else if (text[i] == ' ') {
                     space_x = x;
                     space_pos = i;
                     x += fonts[font_idx].space_advance;
@@ -173,8 +175,9 @@ int* OGLRendererBase::MeasureAndWrapFontText(int* volatile text_ptr, int font_id
                         } else {
                             DAT_204b6d44[line++] = &DAT_204b6944[out_pos];
                             strncpy(&DAT_204b6944[out_pos], &text[start], i - start);
-                            out_pos += i - start;
-                            DAT_204b6944[out_pos++] = '\0';
+                            int end = out_pos - start + i;
+                            out_pos = end + 1;
+                            DAT_204b6944[end] = '\0';
                         }
                         start = i + 1;
                         space_x = -1;
