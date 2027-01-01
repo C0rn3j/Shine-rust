@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "71936e0288a00c44175ba25e3179729b2f1cdd48",
+  "revision": "812cc5d02a368e8d182a568efd3de74e2d19649d",
   "targets": [
     {
       "name": "RendOGL",
@@ -21851,6 +21851,32 @@
               "raw_matched_bytes": 358,
               "masked_matched_bytes": 562,
               "reloc_bytes": 204,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_alpha.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTerrainSector::DrawTerrainChunkGridWithHeightAlpha",
+              "va": "0x20077f10",
+              "end_va": "0x20078272",
+              "orig_bytes": 866,
+              "comp_bytes": 866,
+              "raw_matched_bytes": 796,
+              "masked_matched_bytes": 866,
+              "reloc_bytes": 76,
               "exact": true,
               "status": "match"
             }

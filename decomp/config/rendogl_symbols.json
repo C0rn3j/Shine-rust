@@ -12469,6 +12469,26 @@
       ]
     },
     {
+      "source": "src/RendOGL/terrain_alpha.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTerrainSector::DrawTerrainChunkGridWithHeightAlpha",
+          "symbol": "?DrawTerrainChunkGridWithHeightAlpha@OGLTerrainSectorAlpha@@QAEXH@Z",
+          "va": "0x20077f10",
+          "end_va": "0x20078272"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/terrain_chunk_dl.cpp",
       "compiler": "msvc6.4",
       "flags": [

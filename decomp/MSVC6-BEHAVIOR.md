@@ -103,6 +103,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Parallel row offsets in nested loops** (SP4 `/O2 /G5 /GX /Ob2`): in `src/RendOGL/terrain_alpha.cpp` (`0x20077f10`), indexing by `x * 33 + y` and `(x + step) * 33 + y` makes VC6 test the byte offset against `0x1080` instead of testing `x` against 32. Keeping `delta = step * 33`, initializing `row1 = delta` and `row0 = 0`, then advancing `row1`, `row0`, `x` in that order reproduces the 866-byte loop function. Swapping just the row increments changes four bytes. Repeating `step * 33` in the initializer instead of using `delta` changes code starting at +0x11.
+
 - **x87 return values from `extern "C"` calls** (VC6 SP4 `/O2 /G5`): With `/GX`, a `float` result assigned to a local and immediately compared against a memory operand can compile directly to `fcomp`. Appending `/EHc-` removes the assumption that C-linkage calls cannot throw and can retain an `fst` to the local before the same `fcomp`. The comparison still uses `st(0)`. Check exception flags before changing the local's qualifiers.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.

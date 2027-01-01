@@ -160,9 +160,9 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **1,463 / 1,548** tracked functions matched | **268,847 / 331,659** bytes in matched functions (81.1%) | **299,061 / 331,659** masked bytes (90.2%).
+**RendOGL:** **1,464 / 1,549** tracked functions matched | **269,713 / 332,525** bytes in matched functions (81.1%) | **299,927 / 332,525** masked bytes (90.2%).
 
-The independent partial link reproduces **466,836 / 868,352** file bytes and **18,693 / 29,708** HIGHLOW sites. There are 402 unassigned ranges.
+The independent partial link reproduces **467,720 / 868,352** file bytes and **18,708 / 29,708** HIGHLOW sites. There are 401 unassigned ranges.
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 

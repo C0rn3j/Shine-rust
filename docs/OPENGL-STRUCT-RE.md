@@ -1178,6 +1178,15 @@ pointers: `DeleteTerrainSectorDisplayLists` at `0x20078280` deletes and clears
 both. The earlier smaller `OGLTerrainSectorDisplayListsPartial` is an
 overlapping view; the cleanup function now uses the fuller sector type.
 
+`DrawTerrainChunkGridWithHeightAlpha` (`0x20077f10`, called at `0x20078468`)
+draws triangle strips from pairs of rows in the sector's 33×33 height array.
+The alpha lookup uses the radial distance table at terrain +0x10e8. The
+column minus the float at +0x1070 selects the table row; the grid row minus
+the float at +0x1074 selects the column. For the second vertex the routine
+adds the grid step before truncating the column. Out-of-range samples use
+`width / 2 + height / 2` with integer division. The call to `glColor4f`
+passes white with alpha `16.0f - distance * flHeight_alpha_scale`.
+
 `OGLSystemFlareEntryPartial` has stride 0x2c. `0x20071d40` writes a computed
 three-float position at +0x1c and a scale-derived half-size at +0x28 before
 drawing. These are represented by `OGLSystemFlareDrawCache`; coordinate-space
