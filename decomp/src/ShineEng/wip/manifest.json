@@ -1,39 +1,4 @@
 {
   "target": "ShineEng",
-  "entries": [
-    {
-      "source": "ideal_bot_aim_wip.cpp",
-      "name": "CIdealWorld::UpdateBotMovementAndAimControls",
-      "va": "0x100ce580",
-      "end_va": "0x100d1b20",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX"
-      ],
-      "symbol": "?UpdateBotMovementAndAimControls@CIdealWorld@@UAEXXZ",
-      "primary": true,
-      "baseline_diffs": 10398,
-      "notes": "0x100d1b20 includes 4 trailing 0x90 pad bytes; unpadded 0x100d1b1c"
-    },
-    {
-      "source": "ideal_bot_aim_exact_size_wip.cpp",
-      "name": "CIdealWorld::UpdateBotMovementAndAimControls",
-      "va": "0x100ce580",
-      "end_va": "0x100d1b20",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX"
-      ],
-      "symbol": "?UpdateBotMovementAndAimControls@CIdealWorld@@UAEXXZ",
-      "primary": false,
-      "baseline_diffs": 11435,
-      "notes": "exact unpadded 13724 B (0x100d1b1c: raw=11431, StrDiff=202 / 96.45%; padded 0x100d1b20: raw=11435, StrDiff=237 / 95.5%); zero volatile; +1c00..+1fff, +2400..+27ff, +3000..+37ff 0 hunks"
-    }
-  ]
+  "entries": []
 }

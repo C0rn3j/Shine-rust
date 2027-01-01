@@ -98301,6 +98301,296 @@
       ]
     },
     {
+      "source": "src/ShineEng/ideal_bot_aim.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CIdealWorld::UpdateBotMovementAndAimControls",
+          "va": "0x100ce580",
+          "end_va": "0x100d1b1c",
+          "symbol": "?UpdateBotMovementAndAimControls@CIdealWorld@@UAEXXZ",
+          "eh": {
+            "code": "0x10154210",
+            "data": "0x101637b8"
+          }
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@8@4006c000000000000000",
+          "va": "0x1015ab68",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@400e9000000000000000",
+          "va": "0x1015ab60",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003f000000000000000",
+          "va": "0x10156410",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffe8000000000000000",
+          "va": "0x10156390",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@40008000000000000000",
+          "va": "0x101563e0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4004a000000000000000",
+          "va": "0x101565d8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4005c800000000000000",
+          "va": "0x10156a0c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006c800000000000000",
+          "va": "0x10156470",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@4002c000000000000000",
+          "va": "0x1015ab58",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40038000000000000000",
+          "va": "0x10156634",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@40008cccccccccccd000",
+          "va": "0x10159898",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffdccccccccccccd000",
+          "va": "0x101565a0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@bffeb333333333333000",
+          "va": "0x10157e90",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40048000000000000000",
+          "va": "0x10156648",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40028000000000000000",
+          "va": "0x10156488",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@bfff8000000000000000",
+          "va": "0x10156370",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffeccccccccccccd000",
+          "va": "0x10156590",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffefeb851eb851eb800",
+          "va": "0x1015ab50",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4002a000000000000000",
+          "va": "0x101563f4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4004c000000000000000",
+          "va": "0x10156678",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40008000000000000000",
+          "va": "0x10156690",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@40028000000000000000",
+          "va": "0x101573b8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4004c800000000000000",
+          "va": "0x1015673c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@4009c800000000000000",
+          "va": "0x1015ab48",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c006b400000000000000",
+          "va": "0x10156900",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4007b400000000000000",
+          "va": "0x10156650",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006b400000000000000",
+          "va": "0x10156654",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4009c800000000000000",
+          "va": "0x1015ab40",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c009c800000000000000",
+          "va": "0x1015ab3c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4004dc00000000000000",
+          "va": "0x1015664c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@400c9c40000000000000",
+          "va": "0x101597f8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ff1d1b7170000000000",
+          "va": "0x1015ab38",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffcccccccccccccd000",
+          "va": "0x10156458",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40058000000000000000",
+          "va": "0x10156368",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fffc000000000000000",
+          "va": "0x10156a04",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4002f000000000000000",
+          "va": "0x10156638",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@bffe8000000000000000",
+          "va": "0x10156a18",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffd9999999999999800",
+          "va": "0x10156588",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@bffd9999999999999800",
+          "va": "0x1015ab30",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@400cfffc000000000000",
+          "va": "0x1015ab2c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ff08001000000000000",
+          "va": "0x10156438",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fff8000000000000000",
+          "va": "0x10156420",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ff883126e978d4fe000",
+          "va": "0x10159990",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffbccccccccccccd000",
+          "va": "0x10156418",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3ffeb333330000000000",
+          "va": "0x1015ab28",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@bffaccccccccccccd000",
+          "va": "0x1015ab20",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40068000000000000000",
+          "va": "0x10156644",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffd8000000000000000",
+          "va": "0x10156490",
+          "size": 8
+        },
+        {
+          "symbol": "_?functionName@?1??UpdateBotMovementAndAimControls@CIdealWorld@@UAEXXZ@4QBDB",
+          "va": "0x1015a7fc",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0O@LOEI@?$CFs?5at?5line?5?$CFi?$AA@",
+          "va": "0x1016e624",
+          "size": 14
+        }
+      ]
+    },
+    {
       "source": "src/ShineEng/ideal_bot_step.cpp",
       "compiler": "msvc6.4",
       "flags": [

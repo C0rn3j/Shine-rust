@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "7f72298f1a1c24d7db6f8146f2f702ad1e65109e",
+  "revision": "1f803d361ee2c45a9c70b232c71e448311ea1321",
   "targets": [
     {
       "name": "RendOGL",
@@ -96098,6 +96098,31 @@
               "raw_matched_bytes": 5205,
               "masked_matched_bytes": 5477,
               "reloc_bytes": 276,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_bot_aim.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::UpdateBotMovementAndAimControls",
+              "va": "0x100ce580",
+              "end_va": "0x100d1b1c",
+              "orig_bytes": 13724,
+              "comp_bytes": 13724,
+              "raw_matched_bytes": 12472,
+              "masked_matched_bytes": 13724,
+              "reloc_bytes": 1320,
               "exact": true,
               "status": "match"
             }

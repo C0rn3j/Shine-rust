@@ -1642,6 +1642,8 @@ def run_wip_manifest(
                 continue
         selected.append(entry)
 
+    if not entries and not filters:
+        return []
     if not selected:
         raise ValueError(f"No manifest entries matched filters={filters!r} in {manifest_path}")
 

@@ -1358,6 +1358,7 @@
     "_g_nDemo_fps_override": "0x1028ff9c",
     "?g_gameLog@@3PAU_iobuf@@A": "0x1034d848",
     "?g_nBotThinkDebugLine@@3HA": "0x10346eb8",
+    "?g_nBotControlsDebugLine@@3HA": "0x10346ebc",
     "?g_idealEventLine@@3HA": "0x10346eb4",
     "_g_Ideal_ai_event_heap": "0x1032c40c",
     "_g_byFastRandIndex": "0x1046cc40",

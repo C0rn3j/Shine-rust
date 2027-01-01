@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
@@ -164,19 +165,27 @@ class TryMatchTests(unittest.TestCase):
         good = try_match.resolve_target("ShineEng", va=0x100E3760, end_va=0x100E4238)
         self.assertEqual(good.warnings, [])
 
-        # Unconfigured function: omits Catch@ rows and strips four trailing NOPs.
-        auto = try_match.resolve_target("ShineEng", va=0x100ce580)
+        # Exercise the inventory fallback without the now-configured aim unit.
+        with patch.dict(diff_func.TARGET_CONFIGS, {}, clear=True):
+            self.check_inventory_warnings(good.dll_path, good.image_base)
+
+    def check_inventory_warnings(self, dll_path, base):
+        def resolve(end_va=None):
+            return try_match.resolve_target("ShineEng", va=0x100ce580, end_va=end_va, dll_path=dll_path, base=base)
+
+        # Omit Catch@ rows and strip four trailing NOPs.
+        auto = resolve()
         self.assertEqual(auto.end_va, 0x100d1b1c)
         self.assertEqual(auto.orig_len, 13724)
         self.assertEqual(auto.warnings, [])
 
-        padded = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b20)
+        padded = resolve(0x100d1b20)
         self.assertTrue(
             any("4 trailing 0x90 pad byte(s)" in w and "0x100d1b1c" in w for w in padded.warnings),
             padded.warnings,
         )
 
-        past = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b30)
+        past = resolve(0x100d1b30)
         self.assertTrue(
             any("extends past next function boundary 0x100d1b20" in w for w in past.warnings),
             past.warnings,
@@ -246,16 +255,20 @@ class TryMatchTests(unittest.TestCase):
         for rel in registered:
             self.assertTrue((wip_dir / rel).is_file(), f"missing {rel}")
 
-        res = try_match.run_wip_manifest(
-            manifest_path,
-            filters=["ideal_bot_aim_wip.cpp", "ideal_bot_aim_exact_size_wip.cpp"],
-        )
-        by_src = {w.source: w for w in res}
-        self.assertEqual(set(by_src), {"ideal_bot_aim_wip.cpp", "ideal_bot_aim_exact_size_wip.cpp"})
-        self.assertIsNone(by_src["ideal_bot_aim_wip.cpp"].result.error)
-        self.assertEqual(by_src["ideal_bot_aim_wip.cpp"].result.masked_diffs, 10398)
-        self.assertIsNone(by_src["ideal_bot_aim_exact_size_wip.cpp"].result.error)
-        self.assertEqual(by_src["ideal_bot_aim_exact_size_wip.cpp"].result.masked_diffs, 11435)
+        with tempfile.TemporaryDirectory(prefix="test-wip-") as td:
+            path = Path(td) / "manifest.json"
+            path.write_text(json.dumps({"target": target, "entries": []}))
+            self.assertEqual(try_match.run_wip_manifest(path), [])
+            with self.assertRaisesRegex(ValueError, "No manifest entries"):
+                try_match.run_wip_manifest(path, filters=["absent"])
+            source = wip_dir.parent / "ideal_bot_aim.cpp"
+            shutil.copyfile(source, path.parent / source.name)
+            entry = dict(source=source.name, va="0x100ce580", baseline_diffs=0,
+                         flags=["/nologo", "/c", "/O2", "/G5", "/GX"], compiler="msvc6.4")
+            path.write_text(json.dumps({"target": target, "entries": [entry]}))
+            aim, = try_match.run_wip_manifest(path, filters=[source.name])
+            self.assertIsNone(aim.result.error)
+            self.assertTrue(aim.result.exact)
 
     def test_pch_stop_matches_non_pch(self):
         base_src = (try_match.DECOMP_ROOT / "src/ShineEng/world_trace_brush.cpp").read_text(encoding="utf-8")
@@ -461,298 +474,10 @@ class TryMatchTests(unittest.TestCase):
         self.assertEqual(info["counts"], {})
         self.assertIn("100.0% structural match", try_match.format_diff_report(info))
 
-    def test_aim_profile_unpadded(self):
-        profile = auto_search.PROFILES["ideal_bot_aim"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        self.assertEqual(profile.render_fn(base, profile.default_genome()), base)
-        staged = {axis.name: axis.choices[-1] for axis in profile.axes}
-        variants = [("all", profile.render_fn(base, staged)),
-                    ("early_flags", profile.render_fn(base, dict(staged, flags="original")))]
-        results = try_match.eval_variants(
-            variants, try_match.resolve_target("ShineEng", va=0x100ce580),
-            flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-            compiler="msvc6.4", score_mode="struct",
-        )
-        self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
-                          for r in results},
-                         {"early_flags": (None, -4, 148, 11852), "all": (None, 0, 147, 11298)})
-
-    def test_aim_frame_profile(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_frame"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        all_axes = {axis.name: axis.choices[-1] for axis in profile.axes}
-        best = dict(all_axes, scope="original", turn="original")
-        variants = [(label, profile.render_fn(base, genome)) for label, genome in
-                    [("base", profile.default_genome()), ("best", best), ("all", all_axes)]]
-        results = try_match.eval_variants(
-            variants, try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c),
-            flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-            compiler="msvc6.4", score_mode="struct",
-        )
-        self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
-                          for r in results},
-                         {"base": (None, 0, 147, 11298), "best": (None, 52, 136, 11418),
-                          "all": (None, -12, 161, 10027)})
-
-    def test_aim_descent_profile(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_descent"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        exact_size = {axis.name: axis.choices[-1] for axis in profile.axes}
-        exact_size["missile"] = "original"
-        frame = dict(exact_size, scope="original", correction="xyz")
-        variants = [(label, profile.render_fn(base, genome)) for label, genome in
-                    [("size", exact_size), ("frame", frame), ("best", dict(frame, loop="original")),
-                     ("point", dict(frame, missile="point"))]]
-        results = try_match.eval_variants(
-            variants, try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c),
-            flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-            compiler="msvc6.4", score_mode="struct",
-        )
-        self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
-                          for r in results},
-                         {"size": (None, 0, 128, 11256), "frame": (None, 32, 123, 11467),
-                          "best": (None, 4, 123, 11443), "point": (None, -32, 111, 11359)})
-
-    def test_aim_controls_profile(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_controls"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        size = {axis.name: axis.choices[-1] for axis in profile.axes}
-        variants = [(label, profile.render_fn(base, genome)) for label, genome in
-                    [("base", profile.default_genome()), ("size", size),
-                     ("best", dict(size, flags="original"))]]
-        results = try_match.eval_variants(
-            variants, try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c),
-            flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-            compiler="msvc6.4", score_mode="struct",
-        )
-        self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
-                          for r in results},
-                         {"base": (None, -32, 111, 11359), "size": (None, 0, 104, 11056),
-                          "best": (None, 4, 103, 11297)})
-
-    def test_aim_vector_profile(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_vectors"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        spills = {axis.name: axis.choices[-1] for axis in profile.axes}
-        spills["vertical"] = "original"
-        prefix = dict(spills, vertical="vector", velocity_y="original")
-        best = dict(profile.default_genome(), point="reuse")
-        variants = [(label, profile.render_fn(base, genome))
-                    for label, genome in [("best", best), ("spills", spills), ("prefix", prefix)]]
-        descriptor = auto_search.PROFILES["ideal_bot_aim_descriptor"]
-        cached = descriptor.default_genome()
-        for label, genome in [("cached", cached), ("copies", dict(cached, origin="full", waypoint="direct"))]:
-            variants.append((label, descriptor.render_fn(base, genome)))
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
-        with tempfile.TemporaryDirectory(prefix="test-aim-vectors-") as td:
-            results = try_match.eval_variants(
-                variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-                compiler="msvc6.4", score_mode="struct", work_dir=Path(td),
-            )
-            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
-                              for r in results},
-                             {"best": (None, 0, 97, 11035), "spills": (None, 32, 125, 11221),
-                              "prefix": (None, 24, 122, 11212), "cached": (None, 24, 115, 11155),
-                              "copies": (None, 32, 133, 10315)})
-            for result in results:
-                funcs, _ = diff_func.parse_obj_functions(Path(result.obj_path))
-                code = diff_func.strip_nop_pad(funcs[result.symbol])
-                self.assertEqual(code[0x18:0x1e], bytes.fromhex("81 ec 24 01 00 00"))
-                prefixes = {"prefix": 0x9a, "cached": 0xb1, "copies": 0xf3}
-                if result.label in prefixes:
-                    self.assertEqual(result.first_diff, prefixes[result.label])
-                if result.label == "spills" or result.label in prefixes:
-                    def double_stores(data):
-                        return [i.text for i in try_match.disassemble_bytes(data, target.va)
-                                if i.text.startswith("fstp QWORD PTR [ebp")]
-                    expected = double_stores(try_match.load_target_bytes(target))
-                    self.assertEqual(len(expected), 2)
-                    self.assertEqual(double_stores(code), expected)
-
-    def test_aim_waypoint_profile(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_waypoint"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        prefix = {a.name: a.choices[-1] for a in profile.axes}
-        best = dict(profile.default_genome(), vertical="vector", node="branch", flags="local")
-        variants = [(label, profile.render_fn(base, g)) for label, g in [
-            ("best", best), ("prefix", prefix),
-            ("scaled", dict(prefix, node="original", flags="original"))]]
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
-        results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-                                          compiler="msvc6.4", score_mode="struct")
-        self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
-                          for r in results},
-                         {"best": (None, 24, 89, 11306, 0x33), "prefix": (None, 36, 113, 10994, 0x9a),
-                          "scaled": (None, 28, 120, 11302, 0x9a)})
-
-    def test_aim_air_speed_profile(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_air_speed"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        variants = [(v, profile.render_fn(base, dict(profile.default_genome(), velocity=v, vertical=z)))
-                    for v, z in [("local", "original"), ("xy", "vector")]]
-        variants.append(("both", profile.render_fn(base, {a.name: a.choices[-1] for a in profile.axes})))
-        side = auto_search.PROFILES["ideal_bot_aim_side"]
-        variants.append(("side", side.render_fn(base, side.default_genome())))
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
-        with tempfile.TemporaryDirectory(prefix="test-aim-speed-") as td:
-            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
-            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
-                              for r in results}, {"local": (None, 140, 78, 11299), "xy": (None, 24, 82, 11384),
-                                                  "both": (None, 0, 89, 9532), "side": (None, 0, 88, 9524)})
-            for r in results:
-                funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
-                size = int.from_bytes(funcs[r.symbol][0x1a:0x1e], "little")
-                self.assertEqual(size, 0x130 if r.label == "local" else 0x124)
-
-    def test_aim_ladder_buffer_profile(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_ladder_buffer"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        variants = [(v, profile.render_fn(base, dict(profile.default_genome(), velocity=v)))
-                    for v in ("local", "xy")]
-        neighbors = auto_search.PROFILES["ideal_bot_aim_neighbors"]
-        best = neighbors.default_genome()
-        for label, genome in [
-            ("before", best),
-            ("previous", dict(best, offset="previous", velocity="xy", vertical="original")),
-            ("exact_size", dict(best, ladder="target", velocity="both", side="aggregate")),
-        ]:
-            variants.append((label, neighbors.render_fn(base, genome)))
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
-        with tempfile.TemporaryDirectory(prefix="test-aim-ladder-") as td:
-            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
-            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs)
-                              for r in results}, {"local": (None, 12, 72, 11308), "xy": (None, 20, 75, 11417),
-                                                 "before": (None, 8, 71, 11327),
-                                                 "previous": (None, 28, 74, 11489),
-                                                 "exact_size": (None, 0, 85, 11011)})
-            for r in results:
-                funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
-                size = int.from_bytes(funcs[r.symbol][0x1a:0x1e], "little")
-                self.assertEqual(size, 0x130 if r.label in ("local", "before") else 0x124)
-
-    def test_aim_horizontal_speed(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_horizontal_speed"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        variants = [(v, profile.render_fn(base, dict(profile.default_genome(), vertical=v)))
-                    for v in ("double", "original")]
-        climbing = auto_search.PROFILES["ideal_bot_aim_climbing"]
-        variants.extend(("climb-" + v, climbing.render_fn(base, dict(climbing.default_genome(), vertical=v)))
-                        for v in ("double", "original"))
-        velocity = auto_search.PROFILES["ideal_bot_aim_velocity"]
-        variants.extend(("velocity-" + layout, velocity.render_fn(base, dict(velocity.default_genome(), layout=layout)))
-                        for layout in ("previous", "current"))
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+    def test_aim_branches_tables_and_unwind(self):
+        target = try_match.resolve_target("ShineEng", va=0x100ce580)
+        source = try_match.DECOMP_ROOT / "src/ShineEng/ideal_bot_aim.cpp"
         release = try_match.load_target_bytes(target)
-        with tempfile.TemporaryDirectory(prefix="test-aim-speed-") as td:
-            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
-            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
-                              for r in results},
-                             {"double": (None, -16, 40, 10957, 0x39), "original": (None, -12, 41, 9446, 0x39),
-                              "climb-double": (None, 4, 34, 10967, 0x39), "climb-original": (None, 8, 35, 9445, 0x39),
-                              "velocity-previous": (None, -8, 27, 9424, 0x39),
-                              "velocity-current": (None, -4, 28, 9455, 0x39)})
-            for r in results:
-                funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
-                code = funcs[r.symbol]
-                self.assertEqual(int.from_bytes(code[0x1a:0x1e], "little"), 0x124)
-                # Both loads precede both stores. Only the stack homes differ in these copies.
-                for pos in (0xc78, 0xd3e):
-                    for begin, end in ((0, 8), (12, 14)):
-                        self.assertEqual(code[pos-2+begin:pos-2+end], release[pos+begin:pos+end])
-                if r.label.startswith("climb-"):
-                    shift = 0 if r.label == "climb-double" else 2
-                    self.assertEqual(code[0x2a1f+shift:0x2a33+shift], release[0x29fa:0x2a0e])
-                    # The last velocity dot product has different stack homes.
-                    for pos in (0x2c82, 0x2c8a, 0x2c92, 0x2c9a):
-                        start = pos + 0x19 + shift
-                        self.assertEqual(code[start:start+4], release[pos:pos+4])
-                if r.label.startswith("velocity-"):
-                    shift = 0x19 if r.label == "velocity-previous" else 0x1c
-                    for start, end in ((0x29e3, 0x29eb), (0x29fa, 0x2a0e)):
-                        self.assertEqual(code[start+shift:end+shift], release[start:end])
-
-    def test_aim_limits(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_limits"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        variants = [("default", profile.render_fn(base, profile.default_genome()))]
-        variants.extend((key, profile.render_fn(base, dict(profile.default_genome(), vertical="cast", compare=key)))
-                        for key in ("range", "needed"))
-        products = auto_search.PROFILES["ideal_bot_aim_products"]
-        variants.append(("products", products.render_fn(base, products.default_genome())))
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
-        release = try_match.load_target_bytes(target)
-        with tempfile.TemporaryDirectory(prefix="test-aim-limits-") as td:
-            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
-            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
-                              for r in results},
-                             {"default": (None, 0, 14, 8985, 0x39), "range": (None, 0, 14, 9366, 0x39),
-                              "needed": (None, -8, 14, 9356, 0x39), "products": (None, 0, 6, 8947, 0x39)})
-            for r in results:
-                code = diff_func.parse_obj_functions(Path(r.obj_path))[0][r.symbol]
-                self.assertEqual(int.from_bytes(code[0x1a:0x1e], "little"), 0x124)
-                shift = {"default": 8, "range": 6, "needed": 0, "products": 6}[r.label]
-                if r.label == "products":
-                    for start, end, delta in ((0x2c0b, 0x2c0f, 0x18), (0x2c13, 0x2c19, 0x18),
-                                              (0x2c36, 0x2c3c, 0x15), (0x2c3d, 0x2c40, 0x15)):
-                        self.assertEqual(code[start+delta:end+delta], release[start:end])
-                if r.label != "default":
-                    self.assertEqual(code[0x126f+shift:0x1275+shift], release[0x126d:0x1273])
-                # Exclude absolute CVar and constant addresses and stack displacements.
-                for start, end, delta in ((0x396, 0x3a4, 0), (0x9e2, 0x9e8, 0),
-                                          (0x29fa, 0x2a0e, 0x1b+shift), (0x2a43, 0x2a4d, 0x1b+shift),
-                                          (0x2a91, 0x2a95, 0x1b+shift)):
-                    self.assertEqual(code[start+delta:end+delta], release[start:end])
-
-    def test_aim_distance_and_jump_slots(self):
-        distance = auto_search.PROFILES["ideal_bot_aim_distance"]
-        slots = auto_search.PROFILES["ideal_bot_aim_jump_slots"]
-        forward = auto_search.PROFILES["ideal_bot_aim_forward"]
-        base = (auto_search.WIP_DIR / distance.manifest_source).read_text()
-        scale = dict(distance.default_genome(), result="length", test="direct", view="scale")
-        variants = [("distance", distance.render_fn(base, distance.default_genome())),
-                    ("scale", distance.render_fn(base, scale)),
-                    ("slots", slots.render_fn(base, slots.default_genome())),
-                    ("forward", forward.render_fn(base, forward.default_genome()))]
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
-        release = try_match.load_target_bytes(target)
-        with tempfile.TemporaryDirectory(prefix="test-aim-distance-") as td:
-            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
-            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
-                              for r in results},
-                             {"distance": (None, -8, 3, 6448, 0x39), "scale": (None, 28, 3, 9724, 0x33),
-                              "slots": (None, 40, 120, 8124, 0x2db), "forward": (None, -8, 1, 6324, 0x39)})
-            for r in results:
-                code = diff_func.parse_obj_functions(Path(r.obj_path))[0][r.symbol]
-                self.assertEqual(int.from_bytes(code[0x1a:0x1e], "little"), 0x124)
-                if r.label == "slots":
-                    stores = [i.text for i in try_match.disassemble_bytes(code, target.va)
-                              if i.text.startswith("fstp QWORD PTR [ebp")]
-                    self.assertEqual(stores, ["fstp QWORD PTR [ebp-0x3c]", "fstp QWORD PTR [ebp-0xe0]"])
-                    continue
-                zero, compare = (0xb82, 0xbaf) if r.label == "scale" else (0xb8b, 0xbbb)
-                self.assertEqual(code[zero:zero+2], release[0xb8b:0xb8d])
-                self.assertEqual(code[compare:compare+9], release[0xbbb:0xbc4])
-                if r.label == "forward":
-                    self.assertEqual((r.struct_first_diff, r.struct_hunks), (0x3553, 1))
-                    self.assertEqual(code[0x21e8:0x21ec], release[0x21d1:0x21d5])
-                    self.assertEqual(code[0x3549:0x354c], bytes.fromhex("8d 49 00"))
-                    self.assertEqual(release[0x3553], 0x90)
-                if r.label == "scale":
-                    self.assertEqual(code[0x19e6:0x19e8], release[0x19dd:0x19df])
-
-    def test_aim_water_registers_and_branches(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_water"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        variants = [(arg, profile.render_fn(base, dict(profile.default_genome(), water=arg)))
-                    for arg in ("world", "entity")]
-        travel = auto_search.PROFILES["ideal_bot_aim_travel"]
-        variants.append(("travel", travel.render_fn(base, travel.default_genome())))
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
 
         def direct_jumps(code, end):
             body = try_match.disassemble_bytes(code[:end], target.va)
@@ -760,24 +485,16 @@ class TryMatchTests(unittest.TestCase):
             return [(i, indices[int(insn.text.split()[1], 16)]) for i, insn in enumerate(body)
                     if insn.text.startswith("j") and " 0x" in insn.text]
 
-        with tempfile.TemporaryDirectory(prefix="test-aim-water-") as td:
-            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+        with tempfile.TemporaryDirectory(prefix="test-aim-") as td:
+            result, = try_match.eval_variants([("aim", source)], target,
+                                              flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
                                               compiler="msvc6.4", score_mode="stack", work_dir=Path(td))
-            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.struct_first_diff, r.masked_diffs)
-                              for r in results},
-                             {"entity": (None, -8, 34, 0x1952, 6324), "world": (None, -8, 1, 0x3553, 5759),
-                              "travel": (None, 0, 0, None, 7572)})
-            world = next(r for r in results if r.label == "world")
-            code = diff_func.parse_obj_functions(Path(world.obj_path))[0][world.symbol]
-            release = try_match.load_target_bytes(target)
-            self.assertEqual(code[0x1952:0x195e], release[0x1952:0x195e])
-            self.assertEqual(code[0x354a:0x354c], bytes.fromhex("8b ff"))
+            self.assertIsNone(result.error)
+            self.assertTrue(result.exact)
+            self.assertEqual((result.comp_len, result.struct_diffs), (13724, 0))
             jumps = direct_jumps(release, 0x3553)
             self.assertEqual(len(jumps), 408)
-            self.assertEqual(direct_jumps(code, 0x354a), jumps)
-            # Stack normalization masks branch targets and skips the jump tables.
-            # Verify each dispatch operand and all 18 table entries independently.
-            result = next(r for r in results if r.label == "travel")
+            # Normalization skips the jump tables and masks branch targets.
             sections, symbols = verify_shineeng.read_coff(Path(result.obj_path))
             section, = [sec for name, sec, pos in symbols.values() if name == result.symbol and pos == 0]
             code, records = sections[section]
@@ -796,149 +513,6 @@ class TryMatchTests(unittest.TestCase):
             self.assertEqual(verify_shineeng.verify_unwind(
                 fn, (sections, symbols), known, image, target.image_base,
                 verify_shineeng.highlow_sites(image, target.image_base)), (10, 104))
-
-    def test_aim_descriptor_prefix(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_descriptor_prefix"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        variants = [(half, profile.render_fn(base, dict(profile.default_genome(), half=half)))
-                    for half in ("double", "float")]
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
-        with tempfile.TemporaryDirectory(prefix="test-aim-prefix-") as td:
-            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
-            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
-                              for r in results},
-                             {"double": (None, 56, 144, 5700, 0x676), "float": (None, 44, 146, 5709, 0x2db)})
-            for r in results:
-                code = diff_func.parse_obj_functions(Path(r.obj_path))[0][r.symbol]
-                self.assertEqual(r.struct_first_diff, 0xc7b)
-                self.assertEqual(code[0x2db], 0xa8 if r.label == "double" else 0xac)
-                stores = [i.operands for i in try_match.disassemble_bytes(code, target.va)
-                          if i.text.startswith("fstp QWORD PTR [ebp")]
-                offsets = (0xd4, 0xd4, 0x3c, 0xd4) if r.label == "double" else (0x3c, 0xe0)
-                self.assertEqual(stores, [f"QWORD PTR [ebp-{off:#x}]" for off in offsets])
-
-    def test_aim_waypoint_scopes(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_waypoint_scopes"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        cases = {
-            "waypoints": {},
-            "raw": dict(vertical="jump", previous="local", following="start"),
-            "prefix": dict(velocity="end", delta="jump", previous="local", current="shared", following="both"),
-        }
-        variants = [(name, profile.render_fn(base, dict(profile.default_genome(), **options)))
-                    for name, options in cases.items()]
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
-        with tempfile.TemporaryDirectory(prefix="test-aim-scopes-") as td:
-            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
-            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
-                              for r in results},
-                             {"waypoints": (None, 36, 146, 4507, 0x43), "raw": (None, 32, 161, 3205, 0x43),
-                              "prefix": (None, 80, 106, 10032, 0x83c)})
-            for r in results:
-                code = diff_func.parse_obj_functions(Path(r.obj_path))[0][r.symbol]
-                body = try_match.disassemble_bytes(code, target.va)
-                self.assertEqual([x.operands for x in body if x.text.startswith("fstp QWORD PTR [ebp")],
-                                 ["QWORD PTR [ebp-0x3c]", "QWORD PTR [ebp-0xe0]"])
-                if r.label == "waypoints":
-                    self.assertEqual([x.operands for x in body if x.offset in (0x1b90, 0x1ba5, 0x1bea, 0x1c39)],
-                                     ["ecx,[ebp-0x68]", "edx,[ebp-0xbc]", "ecx,[ebp-0x94]", "eax,[ebp-0x80]"])
-
-    def test_aim_probe_vectors(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_probe_vectors"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        variants = [(gap, profile.render_fn(base, dict(profile.default_genome(), gap=gap)))
-                    for gap in ("reuse", "local")]
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
-        with tempfile.TemporaryDirectory(prefix="test-aim-probes-") as td:
-            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
-            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
-                              for r in results},
-                             {"reuse": (None, 0, 7, 34, 0x533), "local": (None, 0, 7, 96, 0x2db)})
-            for r in results:
-                code = diff_func.parse_obj_functions(Path(r.obj_path))[0][r.symbol]
-                body = try_match.disassemble_bytes(code, target.va)
-                self.assertEqual([x.operands for x in body if x.offset in (0x1348, 0x2a4d, 0x2a5e, 0x2ab2, 0x2ac3)],
-                                 ["DWORD PTR [ebp-0xb4],ecx", "DWORD PTR [ebp-0x14]", "DWORD PTR [ebp-0x38],edx",
-                                  "DWORD PTR [ebp-0x14]", "DWORD PTR [ebp-0x38],eax"])
-
-    def test_aim_diagonal(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_diagonal"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        source = profile.render_fn(base, profile.default_genome())
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
-        with tempfile.TemporaryDirectory(prefix="test-aim-diagonal-") as td:
-            result, = try_match.eval_variants([("diagonal", source)], target,
-                                             flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-                                             compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
-            self.assertEqual((result.error, result.len_delta, result.struct_diffs,
-                              result.masked_diffs, result.first_diff), (None, 0, 0, 2, 0x22ac))
-
-    def test_aim_rocket_profile(self):
-        profile = auto_search.PROFILES["ideal_bot_aim_rocket"]
-        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
-        best = profile.default_genome()
-        prefix = dict(best, layout="descriptor", vertical="original")
-        variants = [(label, profile.render_fn(base, g)) for label, g in [("best", best), ("prefix", prefix)]]
-        variants.append(("staged", profile.render_fn(base, dict(best, layout="staged"))))
-        variants.append(("horizontal", profile.render_fn(base, dict(prefix, layout="horizontal"))))
-        registers = auto_search.PROFILES["ideal_bot_aim_registers"]
-        defaults = registers.default_genome()
-        variants.append(("registers", registers.render_fn(base, defaults)))
-        variants.append(("slot", registers.render_fn(base, dict(defaults, layout="current", vertical="double"))))
-        objective = auto_search.PROFILES["ideal_bot_aim_objective"]
-        defaults = objective.default_genome()
-        variants.append(("objective", objective.render_fn(base, defaults)))
-        variants.append(("joined", objective.render_fn(base, dict(defaults, layout="current", vertical="double"))))
-        variants.append(("spills", objective.render_fn(base, dict(defaults, layout="horizontal", vertical="double"))))
-        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
-        with tempfile.TemporaryDirectory(prefix="test-aim-rocket-") as td:
-            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
-                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
-            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
-                              for r in results},
-                             {"best": (None, 28, 60, 11510, 0x33), "prefix": (None, 44, 101, 11336, 0xb1),
-                              "staged": (None, 0, 67, 11178, 0x39),
-                              "horizontal": (None, 28, 95, 11308, 0xb1),
-                              "registers": (None, 48, 51, 11407, 0x33),
-                              "slot": (None, 36, 52, 10216, 0x33),
-                              "objective": (None, 52, 43, 11152, 0x33),
-                              "joined": (None, 40, 44, 11170, 0x33),
-                              "spills": (None, 20, 93, 10990, 0xb1)})
-            for r in results:
-                # Masked comparisons alone cannot detect swapped CVar operands.
-                symbols = subprocess.check_output(["objdump", "-r", r.obj_path], text=True)
-                loads = re.findall(r"dir32\s+_g_cvar_((?:w_missile_|tct_buhhh_|tct_self_radius_|pl_maxspeed)\w*)", symbols)
-                self.assertEqual(loads, ["w_missile_damage", "tct_self_radius_damage_factor",
-                                         "tct_buhhh_kick_factor", "pl_maxspeed", "pl_maxspeed",
-                                         "w_missile_size", "w_missile_speed"])
-                funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
-                self.assertEqual(int.from_bytes(funcs[r.symbol][0x1a:0x1e], "little"), 0x124)
-                if r.label in ("registers", "slot"):
-                    code = funcs[r.symbol]
-                    release = try_match.load_target_bytes(target)
-                    # Check actual register encodings and displacements before relocations.
-                    end = 0x2dc if r.label == "slot" else 0x2d9
-                    self.assertEqual(code[0x2bc:end-4], release[0x2c0:end])
-                    self.assertEqual(code[0x45d:0x494], release[0x463:0x49a])
-                    if r.label == "slot":
-                        self.assertEqual(code[0x609:0x640], release[0x60f:0x646])
-                if r.label in ("objective", "joined", "spills"):
-                    code = funcs[r.symbol]
-                    release = try_match.load_target_bytes(target)
-                    # The enemy joins the owner copy; defended and fallback join carrying.
-                    for start, end in ((0x220, 0x225), (0x249, 0x24b), (0x2ad, 0x2b2)):
-                        self.assertEqual(code[start:end], release[start:end])
-                    self.assertEqual(code[0x461:0x498], release[0x463:0x49a])
-                    if r.label == "joined":
-                        self.assertEqual(code[0x2c0:0x2dc], release[0x2c0:0x2dc])
-                        self.assertEqual(code[0x60d:0x644], release[0x60f:0x646])
-                if r.label in ("prefix", "horizontal", "spills"):
-                    stores = [i.text for i in try_match.disassemble_bytes(funcs[r.symbol], target.va)
-                              if i.text.startswith("fstp QWORD PTR [ebp")]
-                    self.assertEqual(stores, ["fstp QWORD PTR [ebp-0x3c]", "fstp QWORD PTR [ebp-0xe0]"])
 
     def test_auto_search_struct_scoring_and_beam(self):
         a = {
