@@ -11,6 +11,27 @@ def jump(n, target=99):
     return Tuple(n, 16, kind=17, target=target, length=5)
 
 
+class RegisterTests(unittest.TestCase):
+    def test_scratch_rotation(self):
+        def choice(start, end, reg, caller, busy=(), conflicts=(), preferred=0):
+            return dict(ordinal=1, cursor=start, next_cursor=end, chosen=reg, caller=caller,
+                        busy=busy, conflicts=conflicts, preferred=preferred)
+        choices = [
+            choice(1, 3, 2, "0x1072ebd5", busy=[1], preferred=1),
+            choice(3, 3, 1, "0x1072ec84", preferred=1),
+            choice(3, 2, 1, "0x1072ebd5", conflicts=[3]),
+            choice(2, 2, 7, "0x1072edf8", conflicts=[1, 2, 3]),
+            choice(2, 2, 7, "0x1072ed40", busy=[1, 2, 3, 7]),
+        ]
+        event = dict(order=[1, 2, 3, 7], speed=True, choices=choices)
+        trace.check_local(event)
+        self.assertEqual([x["reason"] for x in choices],
+                         ["rotation", "preferred", "rotation", "fallback", "pressure"])
+        choices[0]["chosen"] = 3
+        with self.assertRaisesRegex(ValueError, "expected register"):
+            trace.check_local(event)
+
+
 class FrameTests(unittest.TestCase):
     def example(self):
         objects = [dict(index=i, cls=4, size=4, refs=2, conflicts=[1-i], offset=-20-4*i)

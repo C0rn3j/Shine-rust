@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rank source variants and trace VC6 SP4 cross-jumps under GDB/wibo."""
+"""Rank source variants and trace VC6 SP4 optimizer passes under GDB/wibo."""
 import argparse
 import hashlib
 import json
@@ -162,8 +162,37 @@ def variants(paths, ledge=False):
                 yield f"{path}:{name}", text, digest
 
 
+def check_local(event):
+    """Replay preference, rotating scratch and fallback selection from live constraints."""
+    order = event["order"]
+    scratch = [i for i in order if i <= 3]
+    cursor = scratch[0]
+    for row in event["choices"]:
+        available = set(range(1, 9)) - set(row["busy"]) - set(row["conflicts"])
+        if cursor != row["cursor"]:
+            raise ValueError(f'cursor discontinuity at tuple {row["ordinal"]}')
+        pos = scratch.index(cursor)
+        rotation = scratch[pos:] + scratch[:pos] if event["speed"] else []
+        if row["preferred"] in available:
+            chosen, reason = row["preferred"], "preferred"
+        elif any(i in available for i in rotation):
+            chosen = next(i for i in rotation if i in available)
+            cursor = scratch[(scratch.index(chosen) + 1) % len(scratch)]
+            reason = "rotation"
+        elif any(i in available for i in order):
+            chosen, reason = next(i for i in order if i in available), "fallback"
+        else:
+            # A spill, holder move or consumer hoist needs future uses to predict.
+            chosen, reason = row["chosen"], "pressure"
+        callers = {"preferred": "0x1072ec84", "rotation": "0x1072ebd5", "fallback": "0x1072edf8"}
+        if ((chosen, cursor) != (row["chosen"], row["next_cursor"])
+                or (reason in callers and row["caller"] != callers[reason])):
+            raise ValueError(f"expected register {chosen}, cursor {cursor}: {row}")
+        row["reason"] = reason
+
+
 def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=False, allocation=False,
-          globopt=False, reuse=False, frame=False, frame_refs=False):
+          globopt=False, reuse=False, frame=False, frame_refs=False, local=False):
     def win(p):
         return "Z:" + str(p.resolve()).replace("/", "\\")
 
@@ -178,7 +207,7 @@ def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=Fal
                                    C2_MODEL=str(model), C2_PHASES=str(int(phases)), C2_EARLY=str(int(early)),
                                    C2_ALLOCATION=str(int(allocation)), C2_GLOBOPT=str(int(globopt)),
                                    C2_REUSE=str(int(reuse)), C2_FRAME=str(int(frame or frame_refs)),
-                                   C2_FRAME_REFS=str(int(frame_refs))))
+                                   C2_FRAME_REFS=str(int(frame_refs)), C2_LOCAL=str(int(local))))
     events = [json.loads(line[3:]) for line in proc.stdout.splitlines() if line.startswith("C2 ")]
     if (proc.returncode or not obj.exists() or "Python Exception" in proc.stdout
             or "Traceback" in proc.stdout or not events):
@@ -203,6 +232,7 @@ def main():
     modes.add_argument("--phases", action="store_true", help="capture every jump sweep and block layout")
     modes.add_argument("--early", action="store_true", help="trace control flow across lowering and register allocation")
     modes.add_argument("--allocation", action="store_true", help="track inserted jumps through register allocation")
+    modes.add_argument("--local", action="store_true", help="record and replay local scratch register choices")
     modes.add_argument("--frame", action="store_true", help="capture packed stack objects, interference and slot membership")
     modes.add_argument("--frame-refs", action="store_true", help="also record direct frame operand order for vc6_frame.py")
     modes.add_argument("--globopt", action="store_true", help="capture branches and FP literals around global optimization")
@@ -238,14 +268,21 @@ def main():
             obj = Path(tmp) / f"traced{n}.obj"
             events = trace(src, obj, [*includes, ROOT / "include", ROOT / "src" / args.target],
                            args.min_tuples, args.watch, args.model_label, args.phases, args.early, args.allocation,
-                           args.globopt, args.reuse, args.frame, args.frame_refs)
+                           args.globopt, args.reuse, args.frame, args.frame_refs, args.local)
             def body(path):
                 return tm.diff_func.parse_obj_functions(Path(path))[0][result.symbol]
             if body(obj) != body(result.obj_path):
                 raise RuntimeError(f"{name}: traced code differs from ranked object")
             log = src.with_suffix(".jsonl")
+            if args.local:
+                for e in events:
+                    check_local(e)
             log.write_text("".join(json.dumps(e) + "\n" for e in events))
-            if args.frame or args.frame_refs:
+            if args.local:
+                choices = [c for e in events for c in e["choices"]]
+                pressure = sum(c["reason"] == "pressure" for c in choices)
+                summary = f"{len(choices)-pressure} local register choices verified, {pressure} pressure cases"
+            elif args.frame or args.frame_refs:
                 for e in events:
                     if not e["parameter_slots"] and not any(o["cls"] == 5 for o in e["objects"]):
                         if pack_locals(e["objects"]) != e["slots"]:

@@ -318,6 +318,88 @@ def frame_snapshot():
          parameter_slots=read(0x1079f21c), fpo_or_aligned=bool(read(sp + 0x1c)))
 
 
+def local_operand(p, depth=0):
+    """Keep addressing modes and register IDs, without process-specific pointers."""
+    if depth > 12:
+        raise ValueError("recursive local register operand")
+    kind = read(p + 8, 1)
+    if kind == 1:
+        sym = read(p + 24)
+        return ["reg" if read(sym + 4, 1) == 1 else "temp", read(sym + 28)]
+    if kind in (5, 6):
+        return ["mem", read(p + 36), read(p + 16, 1) & 15,
+                *[local_operand(q, depth+1) if (q := read(p + off)) else None for off in (40, 44)]]
+    return [kind, read(p + 24)] if kind == 7 else [kind]
+
+
+def local_operands(p):
+    result = []
+    while p:
+        if len(result) > 1024:
+            raise ValueError("invalid local register operand list")
+        result.append(local_operand(p))
+        p = read(p)
+    return result
+
+
+def local_hook(pc):
+    global local_pass, pending
+    if pc == 0x10723b79:
+        fn = reg("ebp")
+        ptr = read(read(read(fn + 8)) + 28)
+        ids.clear()
+        while ptr:
+            if ptr in ids:
+                raise ValueError("cycle in local allocation stream")
+            ids[ptr] = len(ids)
+            ptr = read(ptr)
+        if len(ids) < minimum:
+            return
+        order = []
+        for i in range(8):
+            number = read(0x107adff4 + 4*i)
+            if not number:
+                break
+            order.append(number)
+        name = read(read(fn) + 24)
+        local_pass = dict(function=gdb.Value(name).cast(gdb.lookup_type("char").pointer()).string(errors="replace"),
+                          tuples=len(ids), order=order, speed=bool(read(0x107ac0b4)), choices=[])
+        local_pass["input"] = [[i, read(t + 16, 2), read(t + 4), local_operands(read(t + 24)),
+                                local_operands(read(t + 28))]
+                               for t, i in ids.items() if read(t + 9, 1) & 1]
+        for i in range(1, 9):
+            conflicts[i] = set(bit_indices(read(0x1079d6c8 + 4*i)))
+        hooks[2].enabled = hooks[3].enabled = True
+    elif local_pass is None:
+        return
+    elif pc == 0x10723b82:
+        if pending:
+            raise ValueError("missing local register binding")
+        emit("local", **local_pass)
+        local_pass = None
+        hooks[2].enabled = hooks[3].enabled = False
+    elif pc == 0x1072eb52:
+        # select_local_register: copy and LEA preferences are now resolved.
+        if pending:
+            raise ValueError("nested local register selection")
+        t, temp = reg("ebx"), reg("edi")
+        ident, pref = read(temp + 28), read(temp + 44)
+        pending = dict(ordinal=num(t), line=read(t + 16, 2), op=read(t + 4), temp=ident,
+                       preferred=read(pref + 28) if pref else 0,
+                       cursor=read(read(0x1079d710)),
+                       busy=[i for i in range(1, 9) if read(0x1079d6ec + 4*i)],
+                       conflicts=[i for i in range(1, 9) if ident in conflicts[i]])
+    elif pc == 0x1072ee00 and pending:
+        caller = read(reg("esp"))
+        if caller not in (0x1072ebd5, 0x1072ec84, 0x1072edf8, 0x1072ed40, 0x1072ed1e, 0x1072eda5):
+            return
+        if read(reg("edx") + 28) != pending["temp"]:
+            raise ValueError("wrong temporary at register bind")
+        pending.update(chosen=reg("ecx"), next_cursor=read(read(0x1079d710)), caller=hex(caller))
+        local_pass["choices"].append(pending)
+        pending = None
+
+
 class Hook(gdb.Breakpoint):
     def __init__(self, pc):
         self.pc = pc
@@ -325,6 +407,9 @@ class Hook(gdb.Breakpoint):
 
     def stop(self):
         global ids, watcher, current, head, end, captured
+        if local:
+            local_hook(self.pc)
+            return False
         if frame:
             frame_snapshot()
             return False
@@ -460,6 +545,9 @@ globopt = os.environ.get("C2_GLOBOPT") == "1"
 reuse = os.environ.get("C2_REUSE") == "1"
 frame = os.environ.get("C2_FRAME") == "1"
 frame_refs = os.environ.get("C2_FRAME_REFS") == "1"
+local = os.environ.get("C2_LOCAL") == "1"
+local_pass = pending = None
+conflicts = {}
 initial_ids = {}
 threaded = []
 origins = {}
@@ -474,7 +562,9 @@ early_points = {0x10765b30: "before_lowering", 0x10765bd2: "before_global_color"
 global_points = {0x107659c4: "before_trees", 0x10765a0e: "before_globopt",
                  0x10765a1c: "after_globopt", 0x10765b30: "before_lowering",
                  0x10765ab5: "before_redundant", 0x10765ac3: "after_redundant"}
-if frame:
+if local:
+    points = [0x10723b79, 0x10723b82, 0x1072eb52, 0x1072ee00]
+elif frame:
     points = [0x1074450c, 0x107445f7]
 elif reuse:
     points = [0x10725478, 0x1072f3a4, 0x1072f47d, 0x10765cdc]
@@ -492,6 +582,8 @@ elif watch >= 0:
 elif model >= 0:
     points[2] = 0x1073067a
 hooks = [Hook(pc) for pc in points]
+if local:
+    hooks[2].enabled = hooks[3].enabled = False
 if globopt:
     hooks[4].enabled = hooks[5].enabled = hooks[6].enabled = False
 if phases or allocation:
