@@ -18,22 +18,25 @@ int OGLRendererBase::WrapFontTextFromCurrentCursor(char* text, int font_idx, int
     int x = *g_pScreen_cursor_x;
     memset(DAT_204b7de4, 0, sizeof(DAT_204b7de4));
 
+    char** line_ptr;
     int line = 0;
     int start = 0;
     int out_pos = 0;
     int space_x = -1;
     int space_pos = 0;
     int max_x = 0;
-    char** line_ptr = DAT_204b7de4;
-    for (int i = 0; text[i]; ) {
-        char c = text[i];
+    int i = 0;
+    char c = text[i];
+    if (!c) goto finish;
+    line_ptr = DAT_204b7de4;
+    do {
         if (c == '\n') {
             line++;
             *line_ptr++ = &DAT_204b6de4[out_pos];
-            space_x = -1;
             strncpy(&DAT_204b6de4[out_pos], &text[start], i - start);
             out_pos += i - start;
             DAT_204b6de4[out_pos++] = '\0';
+            space_x = -1;
             start = i + 1;
             i = start;
             x = *g_pScreen_cursor_x;
@@ -51,12 +54,9 @@ int OGLRendererBase::WrapFontTextFromCurrentCursor(char* text, int font_idx, int
                     }
                     if (next == 'b' || next == 'c') {
                         i += 2;
-                        c = text[i];
-                        while (c != '|') {
-                            if (c <= '\n') { i--; break; }
-                            i++;
-                            c = text[i];
-                        }
+                        while (text[i] != '|' && text[i] > '\n') i++;
+                        // Leave a line break or terminator for the next iteration.
+                        if (text[i] <= '\n') i--;
                     } else {
                         goto normal_char;
                     }
@@ -66,7 +66,7 @@ int OGLRendererBase::WrapFontTextFromCurrentCursor(char* text, int font_idx, int
                     x += fonts[font_idx].space_advance;
                 } else {
                 normal_char:
-                    uchar glyph = (uchar)(c - 0x21);
+                    uchar glyph = (uchar)(text[i] - 0x21);
                     if ((int)glyph >= fonts[font_idx].metric_count) glyph = 0;
                     int end_x = x + (fonts[font_idx].metrics[glyph].width + fonts[font_idx].glyph_spacing);
                     x = end_x;
@@ -96,8 +96,9 @@ int OGLRendererBase::WrapFontTextFromCurrentCursor(char* text, int font_idx, int
             i++;
         skip_inc:;
         }
-    }
+    } while ((c = text[i]) != 0);
 
+finish:
     if (i - start != 0) {
         DAT_204b7de4[line] = &DAT_204b6de4[out_pos];
         line++;

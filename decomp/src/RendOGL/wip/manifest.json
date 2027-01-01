@@ -245,8 +245,8 @@
       ],
       "symbol": "?WrapFontTextFromCurrentCursor@OGLRendererBase@@UAEHPADHPAH@Z",
       "primary": true,
-      "baseline_diffs": 592,
-      "notes": "737/755B (69.4% structural). Space-first wrap with separate line increments and end_x. First difference +0x14: x in EBX instead of EDX, text reloads in ECX instead of keeping EDI. Final copy still follows newline path. Tested loop forms, tag scans, indexed line stores and max helpers."
+      "baseline_diffs": 471,
+      "notes": "764/755B (80.3% structural). Guarded do/while, indexed glyph read and bounded tag scan keep text in a register and move the final copy after the loop. First difference +0x11: text in EBX instead of EDI; output offset in EDI instead of EBX. Tag exit and stack slot order still differ."
     },
     {
       "source": "font_wrap_wip.cpp",

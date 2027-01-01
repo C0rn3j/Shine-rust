@@ -354,6 +354,15 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **An indexed read can change which loop variable stays in a register**
+  (SP4 `/O2 /G5 /GX`, `WrapFontTextFromCurrentCursor`, `0x20045250`).
+  In the guarded `do/while` draft, deriving the glyph from `text[i]`
+  keeps the input pointer in EBX and spills the horizontal cursor. Using
+  the already loaded character `c` instead gives EBX to the cursor.
+  That one change shrinks the function from 764 to 735 bytes and raises
+  the difference count from 471 to 603. Check both versions when the
+  original keeps an input pointer live across calls inside a loop.
+
 - **Separate bounds checks can change register allocation** (SP4
   `/O2 /G5 /GX /Ob2`, `DrawScaledFontGlyph`, `0x20045880`). Replacing
   `if (idx < 0 || idx >= font->metric_count) idx = 0;` with two identical
