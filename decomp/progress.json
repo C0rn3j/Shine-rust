@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "d5cba019abdd184eb06008d5f17b66a409e350bf",
+  "revision": "69539d458308563052c4c9dc4f227f027e1682bf",
   "targets": [
     {
       "name": "RendOGL",
@@ -96477,6 +96477,140 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/plane.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ClassifyPlaneNormal",
+              "va": "0x0042ea50",
+              "end_va": "0x0042eb36",
+              "orig_bytes": 230,
+              "comp_bytes": 230,
+              "raw_matched_bytes": 212,
+              "masked_matched_bytes": 230,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CreatePlanePair",
+              "va": "0x0042eb40",
+              "end_va": "0x0042ed3a",
+              "orig_bytes": 506,
+              "comp_bytes": 506,
+              "raw_matched_bytes": 395,
+              "masked_matched_bytes": 506,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SnapAxialNormal",
+              "va": "0x0042ed40",
+              "end_va": "0x0042edaa",
+              "orig_bytes": 106,
+              "comp_bytes": 106,
+              "raw_matched_bytes": 94,
+              "masked_matched_bytes": 106,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindOrCreateMapPlane",
+              "va": "0x0042edb0",
+              "end_va": "0x0042ef25",
+              "orig_bytes": 373,
+              "comp_bytes": 373,
+              "raw_matched_bytes": 323,
+              "masked_matched_bytes": 373,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindPlaneFromPoints",
+              "va": "0x0042ef30",
+              "end_va": "0x0042f1b1",
+              "orig_bytes": 641,
+              "comp_bytes": 641,
+              "raw_matched_bytes": 585,
+              "masked_matched_bytes": 641,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/math.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "BuildOrthonormalBasis",
+              "va": "0x0044f600",
+              "end_va": "0x0044f6c9",
+              "orig_bytes": 201,
+              "comp_bytes": 201,
+              "raw_matched_bytes": 195,
+              "masked_matched_bytes": 201,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NormalizeRgbByPeak",
+              "va": "0x0044f6d0",
+              "end_va": "0x0044f72b",
+              "orig_bytes": 91,
+              "comp_bytes": 91,
+              "raw_matched_bytes": 88,
+              "masked_matched_bytes": 91,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputePlaneFromTriangle",
+              "va": "0x0044f730",
+              "end_va": "0x0044f843",
+              "orig_bytes": 275,
+              "comp_bytes": 275,
+              "raw_matched_bytes": 266,
+              "masked_matched_bytes": 275,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MultiplyMatrix4x4",
+              "va": "0x0044fda0",
+              "end_va": "0x0044fe48",
+              "orig_bytes": 168,
+              "comp_bytes": 168,
+              "raw_matched_bytes": 168,
+              "masked_matched_bytes": 168,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -97197,6 +97331,140 @@
               "raw_matched_bytes": 100,
               "masked_matched_bytes": 109,
               "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/plane.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ClassifyPlaneNormal",
+              "va": "0x0042fe10",
+              "end_va": "0x0042fef6",
+              "orig_bytes": 230,
+              "comp_bytes": 230,
+              "raw_matched_bytes": 212,
+              "masked_matched_bytes": 230,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CreatePlanePair",
+              "va": "0x0042ff00",
+              "end_va": "0x004300fa",
+              "orig_bytes": 506,
+              "comp_bytes": 506,
+              "raw_matched_bytes": 401,
+              "masked_matched_bytes": 506,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SnapAxialNormal",
+              "va": "0x00430100",
+              "end_va": "0x0043016a",
+              "orig_bytes": 106,
+              "comp_bytes": 106,
+              "raw_matched_bytes": 94,
+              "masked_matched_bytes": 106,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindOrCreateMapPlane",
+              "va": "0x00430170",
+              "end_va": "0x004302e5",
+              "orig_bytes": 373,
+              "comp_bytes": 373,
+              "raw_matched_bytes": 323,
+              "masked_matched_bytes": 373,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindPlaneFromPoints",
+              "va": "0x004302f0",
+              "end_va": "0x00430571",
+              "orig_bytes": 641,
+              "comp_bytes": 641,
+              "raw_matched_bytes": 585,
+              "masked_matched_bytes": 641,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/math.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "BuildOrthonormalBasis",
+              "va": "0x0046b380",
+              "end_va": "0x0046b449",
+              "orig_bytes": 201,
+              "comp_bytes": 201,
+              "raw_matched_bytes": 195,
+              "masked_matched_bytes": 201,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NormalizeRgbByPeak",
+              "va": "0x0046b450",
+              "end_va": "0x0046b4ab",
+              "orig_bytes": 91,
+              "comp_bytes": 91,
+              "raw_matched_bytes": 88,
+              "masked_matched_bytes": 91,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputePlaneFromTriangle",
+              "va": "0x0046b4b0",
+              "end_va": "0x0046b5c3",
+              "orig_bytes": 275,
+              "comp_bytes": 275,
+              "raw_matched_bytes": 266,
+              "masked_matched_bytes": 275,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MultiplyMatrix4x4",
+              "va": "0x0046bb20",
+              "end_va": "0x0046bbc8",
+              "orig_bytes": 168,
+              "comp_bytes": 168,
+              "raw_matched_bytes": 168,
+              "masked_matched_bytes": 168,
+              "reloc_bytes": 0,
               "exact": true,
               "status": "match"
             }

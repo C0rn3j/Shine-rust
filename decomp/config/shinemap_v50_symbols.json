@@ -338,6 +338,77 @@
           "end_va": "0x0044969d"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v50/plane.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ClassifyPlaneNormal",
+          "va": "0x0042ea50",
+          "end_va": "0x0042eb36"
+        },
+        {
+          "name": "CreatePlanePair",
+          "va": "0x0042eb40",
+          "end_va": "0x0042ed3a"
+        },
+        {
+          "name": "SnapAxialNormal",
+          "va": "0x0042ed40",
+          "end_va": "0x0042edaa"
+        },
+        {
+          "name": "FindOrCreateMapPlane",
+          "va": "0x0042edb0",
+          "end_va": "0x0042ef25"
+        },
+        {
+          "name": "FindPlaneFromPoints",
+          "va": "0x0042ef30",
+          "end_va": "0x0042f1b1"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/math.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "BuildOrthonormalBasis",
+          "va": "0x0044f600",
+          "end_va": "0x0044f6c9"
+        },
+        {
+          "name": "NormalizeRgbByPeak",
+          "va": "0x0044f6d0",
+          "end_va": "0x0044f72b"
+        },
+        {
+          "name": "ComputePlaneFromTriangle",
+          "va": "0x0044f730",
+          "end_va": "0x0044f843"
+        },
+        {
+          "name": "MultiplyMatrix4x4",
+          "va": "0x0044fda0",
+          "end_va": "0x0044fe48"
+        }
+      ]
     }
   ]
 }
