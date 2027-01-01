@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "8cc402514d57eea49257e3c9356e718fa12f6855",
+  "revision": "08cb0a99396fa41a744eaf13e480843096cec114",
   "targets": [
     {
       "name": "RendOGL",
@@ -96028,12 +96028,12 @@
               "va": "0x20001a80",
               "end_va": "0x20001ce1",
               "orig_bytes": 609,
-              "comp_bytes": 611,
-              "raw_matched_bytes": 328,
-              "masked_matched_bytes": 345,
-              "reloc_bytes": 24,
-              "exact": false,
-              "status": "diff"
+              "comp_bytes": 609,
+              "raw_matched_bytes": 588,
+              "masked_matched_bytes": 609,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "AnglesToDirectionVectors",
@@ -96088,12 +96088,12 @@
               "va": "0x20002030",
               "end_va": "0x20002258",
               "orig_bytes": 552,
-              "comp_bytes": 548,
-              "raw_matched_bytes": 100,
-              "masked_matched_bytes": 132,
+              "comp_bytes": 552,
+              "raw_matched_bytes": 521,
+              "masked_matched_bytes": 552,
               "reloc_bytes": 40,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "FindPositiveUnitNormalAxis",
