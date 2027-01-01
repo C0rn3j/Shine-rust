@@ -12582,6 +12582,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/terrain_dtor.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "DestructTerrainObject",
+          "symbol": "??1OGLTerrain@@UAE@XZ",
+          "va": "0x20023ae0",
+          "end_va": "0x20023d33"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/terrain_smooth.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],

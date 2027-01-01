@@ -117,6 +117,10 @@ FOLDED = {
     "branch_params": {
         "?QueueSurfaceWithLights@OGLProceduralBranch@@UAEXPAUOGLBspSurfaceLightmap@@I@Z": 0x20022A70,
     },
+    "terrain_dtor": {
+        "??1?$OGLTArray@PAUOGLTerrainSector@@@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@PAUOGLTerrainSpatialNode@@@@QAE@XZ": 0x20013200,
+    },
     "terrain_sector": {
         "??1?$OGLTArray@UOGLTerrainSectorSampleAux@@@@QAE@XZ": 0x20013200,
         "??1?$OGLTArray@UOGLTerrainCollisionPlane@@@@QAE@XZ": 0x20013200,
@@ -373,6 +377,7 @@ HANDLERS = {
     0x2000AF80: (0x2008BCD0, 0x20096280),
     0x2000B750: (0x2008BCF0, 0x200962A8),
     0x2002C180: (0x2008C6D0, 0x20097750),
+    0x20023AE0: (0x2008C440, 0x200970E8),
     0x200244F0: (0x2008C4F0, 0x20097178),
     0x200246D0: (0x2008C500, 0x200971E0),
     0x20024900: (0x2008C510, 0x20097248),
@@ -930,6 +935,9 @@ def addresses(config):
         "??1OGLByteArrBase@@QAE@XZ": 0x20028AC0,
         "??1OGLBS@@QAE@XZ": 0x20025B80,
         "??1OGLBA@@QAE@XZ": 0x20028AC0,
+        # Terrain unwind entries call the out-of-line byte_array_destroy.cpp
+        # implementation. The inline copy emitted in terrain_dtor is discarded.
+        "??1OGLMapName@@QAE@XZ": 0x20025AC0,
         "?ClearByteArrayAndReserve@OGLBA@@QAEXH@Z": 0x20028D70,
         "?RemoveByteArrayRange@OGLBA@@QAEXHH@Z": 0x20028E90,
         "_g_szWindow_class_name": 0x200ABAF8,

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "e738523c75205fd7547129e8050492e1b4dd8b5e",
+  "revision": "3909834de2c3c780788b937cf5e7594910f9e023",
   "targets": [
     {
       "name": "RendOGL",
@@ -22007,6 +22007,32 @@
               "raw_matched_bytes": 556,
               "masked_matched_bytes": 703,
               "reloc_bytes": 148,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_dtor.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "DestructTerrainObject",
+              "va": "0x20023ae0",
+              "end_va": "0x20023d33",
+              "orig_bytes": 595,
+              "comp_bytes": 595,
+              "raw_matched_bytes": 521,
+              "masked_matched_bytes": 595,
+              "reloc_bytes": 108,
               "exact": true,
               "status": "match"
             }

@@ -105,13 +105,12 @@ extern "C" int __fastcall AllocateNvidiaRenderBuffers(OGLRenderer* pRenderer) {
     cur += g_render_buffer_triangle_limit * 12 + 32;
 
     if (pRenderer->feature_flags & 2) {
-        void** half = g_apBump_tangent_half_vecs;
-        for (int i = 0; i < 4; ++i) {
-            if (!((uint)cur & 0x1f)) g_apBump_tangent_light_vecs[i] = cur;
-            else g_apBump_tangent_light_vecs[i] = (void*)(((uint)cur + 0x20) & ~0x1fu);
+        void** light = g_apBump_tangent_light_vecs;
+        for (void** half = g_apBump_tangent_half_vecs;
+             (int)half < (int)(g_apBump_tangent_half_vecs + 4); ++half, ++light) {
+            ALIGN_ASSIGN(*light, cur, void*);
             cur += (g_render_buffer_vertex_limit + 2) * 16;
-            if (!((uint)cur & 0x1f)) g_apBump_tangent_half_vecs[i] = cur;
-            else g_apBump_tangent_half_vecs[i] = (void*)(((uint)cur + 0x20) & ~0x1fu);
+            ALIGN_ASSIGN(*half, cur, void*);
             cur += (g_render_buffer_vertex_limit + 2) * 16;
         }
     }

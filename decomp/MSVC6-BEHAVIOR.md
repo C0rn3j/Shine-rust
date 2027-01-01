@@ -107,6 +107,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Inline count access and pointer deletion interact** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/terrain_dtor.cpp`, `0x20023ae0`). The sector loop matches with `i < sectors.Count()` and `delete sectors[i]`. Reading `.count` directly, adding an explicit null guard, or making both changes gives 215 differing bytes at the same 595-byte size. Test these choices together when the saved-register order changes around a deletion loop.
+
 - **Reusing row offsets across loops** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/terrain_smooth.cpp`, `0x200244f0`). Declaring `r0`, `r1`, `r2` once before the loops matches both 3×3 passes. Giving each pass separate row locals changes only the SIB at +0x14f: the reverse pass emits `lea ebx,[eax+esi]` instead of `[esi+eax]`. Swapping the source operands of `r2 + x` alone had no effect. Keep the column addition in the subscripts; including it in the row initializers changes register allocation throughout the function.
 
 - **Pointer temporaries can delay argument setup** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/mesh_normals.cpp`, `0x20072510`). Repeating `mesh->normals[i * 4 + component]` lets VC6 form and push the endpoint address before the first x87 multiply. Factoring out `float* n = mesh->normals + i * 4` delays the address calculation from +0x8d to +0xb0, after the third normal load. Both forms use a single normal base load and produce 226 bytes.
