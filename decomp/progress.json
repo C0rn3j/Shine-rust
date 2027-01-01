@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "dcdbc0670fa4afaf833b1e1b90eecc5c7df7a674",
+  "revision": "27abde5066a452804213253ecf47f57a25c36fc3",
   "targets": [
     {
       "name": "RendOGL",
@@ -15238,6 +15238,55 @@
               "raw_matched_bytes": 1148,
               "masked_matched_bytes": 1424,
               "reloc_bytes": 292,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/window_open.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::InitializeRendererWithDriverFallback",
+              "va": "0x2007b0d0",
+              "end_va": "0x2007b609",
+              "orig_bytes": 1337,
+              "comp_bytes": 1337,
+              "raw_matched_bytes": 1115,
+              "masked_matched_bytes": 1337,
+              "reloc_bytes": 288,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/effector_copy.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "OGLEffector::CopyEffectorDeep",
+              "va": "0x200362b0",
+              "end_va": "0x2003660d",
+              "orig_bytes": 861,
+              "comp_bytes": 861,
+              "raw_matched_bytes": 821,
+              "masked_matched_bytes": 861,
+              "reloc_bytes": 52,
               "exact": true,
               "status": "match"
             }

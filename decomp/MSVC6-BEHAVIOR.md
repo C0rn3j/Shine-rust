@@ -173,6 +173,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Inlining, Intrinsics & C++ Idioms
 
+- **Implicit assignment and inline depth** (SP4 `/O2 /G5`, `src/RendOGL/effector_copy.cpp`, `0x200362b0`). With `#pragma inline_depth(1)`, assigning the whole surface settings object inlines its compiler-generated assignment but leaves a call to the color member's by-value `operator=` with hidden result storage. The same depth lets forced-inline array helpers call out to `Realloc` and `InitializeSized`. Raising the depth to 2 grows the function from 861 to 1,019 bytes. At depth 1, reversing `capacity = count = n` alone changes six bytes; separate outer loop variables change 15 bytes starting at `+0x19`, with no size change in either case.
+
 - **An inlined getter can change later reload order** (VC6 SP4 `/O2 /G5 /GX /Ob2`): In `src/RendOGL/poly_blend_prepare.cpp` (`0x20030380`), reading the vertex count through `BatchVertexCount()` and then reading the index count directly produces the same initial loads and stack stores as two direct reads. At both the loop entry (`+0xa7`) and the zero-iteration path (`+0x17e`), the getter version reloads indices into EAX before vertices into ECX. Two direct reads reverse those instructions while keeping the register assignments. Check COFF targets when diagnosing apparent stack swaps: reversing the initial reads also reverses their relocations, which a masked diff hides.
 
 - **Inliner budgets** (`c2/inline/`, `MSVC6-tooling/crates/msvc6-il/src/inline.rs`):

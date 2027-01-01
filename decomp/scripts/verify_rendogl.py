@@ -53,6 +53,11 @@ GUARDS = {
 # Verify folded COMDATs against the same code as the primary function,
 # without counting those bytes a second time.
 FOLDED = {
+    "effector_copy": {
+        "?Realloc@?$OGLTArray@PAUOGLHardwarePass@@@@QAEXXZ": 0x2001C970,
+        "?Realloc@?$OGLTArray@UOGLEffectorLayer@@@@QAEXXZ": 0x20040FE0,
+        "?Realloc@?$OGLTArray@UOGLVertexWaveDeform@@@@QAEXXZ": 0x2001C910,
+    },
     "smd_bone_load": {
         "??1OGLSmdFace@@QAE@XZ": 0x2001CB10,
         "?Grow@?$OGLTArray@UOGLSmdFace@@@@QAEXH@Z": 0x200227B0,
@@ -397,6 +402,7 @@ HANDLERS = {
     0x2007A0F0: (0x2008D340, 0x2009A0E8),
     0x2007A4C0: (0x2008D350, 0x2009A150),
     0x2007AE10: (0x2008D370, 0x2009A220),
+    0x2007B0D0: (0x2008D380, 0x2009A288),
     0x20030D20: (0x2008C7F0, 0x20097BB0),
     0x2007BF50: (0x2008D3A0, 0x2009A358),
     0x2007C120: (0x2008D3B0, 0x2009A3C0),
@@ -894,6 +900,9 @@ def addresses(config):
         "?ReleaseTextureRegistryResourcesM@OGLRendererCR@@QAEXXZ": 0x2007C2D0,
         "?CleanupRendererObjects_20044f90@OGLRendererCR@@QAEXXZ": 0x20044F90,
         "_g_nSpecial_non_gl_mode": 0x205428A0,
+        "_ScaleByteNormal": 0x2054A934,
+        "_ScaleByteBrighten": 0x205428B4,
+        "?InitializeWindowsOpenGLRenderer@OGLWindowOpenRenderer@@QAEHPBD@Z": 0x2007B610,
         "?EffectorsInitializeDefaultsAndSystemScripts@OGLEffectorManager@@QAEXXZ": 0x20036B50,
         "_CreateOrUpdateTextureFromPixels": 0x2007D6A0,
         "_LoadTextureFromArchiveOrImage": 0x2007E450,

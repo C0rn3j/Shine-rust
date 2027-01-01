@@ -1,4 +1,5 @@
 #include "ogl_renderer.h"
+#include "ogl_effector.h"
 
 struct FindDataA {
     uint attrib;
@@ -7,10 +8,6 @@ struct FindDataA {
     uint time_write;
     uint size;
     char name[260];
-};
-
-struct EffectorManagerStub {
-    void EffectorsInitialize();
 };
 
 extern "C" {
@@ -27,9 +24,8 @@ extern int g_nFullscreenSuspended;
 extern int g_nSpecial_non_gl_mode;
 extern int g_nMax_texture_size;
 extern char* g_nRenderer_selection;
-extern EffectorManagerStub g_Effector_manager;
-extern uchar ScaleByteNormal[32896];
-extern uchar ScaleByteBrighten[32896];
+uchar ScaleByteNormal[32896];
+uchar ScaleByteBrighten[32896];
 }
 
 void CopyPathBeforeExtensionLikeDot(const char* src, char* dst);
@@ -45,6 +41,7 @@ struct OGLWindowOpenRenderer : OGLRenderer {
     int InitializeRendererWithDriverFallback(char* title);
 };
 
+// 0x2007b0d0
 int OGLWindowOpenRenderer::InitializeRendererWithDriverFallback(char* title) {
     try {
         g_nFullscreenSuspended = 0;
@@ -68,8 +65,8 @@ int OGLWindowOpenRenderer::InitializeRendererWithDriverFallback(char* title) {
             }
         }
 
-        int use_default = 0;
         int auto_mode = 0;
+        int use_default = 0;
         char sub[64];
         FindDataA fd;
         char stem[128];
@@ -89,11 +86,10 @@ int OGLWindowOpenRenderer::InitializeRendererWithDriverFallback(char* title) {
         }
 
         overbright_bits = 0;
-        for (;;) {
-            if (use_default)
-                strcpy(g_nRenderer_selection, "RendOGL.Opengl32");
-            if (auto_mode)
-                break;
+retry:
+        if (use_default)
+            strcpy(g_nRenderer_selection, "RendOGL.Opengl32");
+        if (!auto_mode) {
             if (InitializeWindowsOpenGLRenderer(title))
                 return 1;
             if (use_default) {
@@ -104,6 +100,7 @@ int OGLWindowOpenRenderer::InitializeRendererWithDriverFallback(char* title) {
                 return InitializeWindowsOpenGLRenderer(title);
             }
             use_default = 1;
+            goto retry;
         }
         if (use_default && InitializeWindowsOpenGLRenderer(title))
             return 1;
@@ -115,20 +112,20 @@ int OGLWindowOpenRenderer::InitializeRendererWithDriverFallback(char* title) {
             return 1;
 
         long handle = _findfirst("*.dll", &fd);
-        if (handle != -1) {
-            do {
-                if (!(fd.attrib & 0x10) && fd.name[0] != '.') {
-                    strcpy(g_nRenderer_selection, "RendOGL.");
-                    CopyPathBeforeExtensionLikeDot(fd.name, stem);
-                    strcat(g_nRenderer_selection, stem);
-                    if (InitializeWindowsOpenGLRenderer(title)) {
-                        _findclose(handle);
-                        return 1;
-                    }
+        if (handle == -1)
+            return 0;
+        do {
+            if (!(fd.attrib & 0x10) && fd.name[0] != '.') {
+                strcpy(g_nRenderer_selection, "RendOGL.");
+                CopyPathBeforeExtensionLikeDot(fd.name, stem);
+                strcat(g_nRenderer_selection, stem);
+                if (InitializeWindowsOpenGLRenderer(title)) {
+                    _findclose(handle);
+                    return 1;
                 }
-            } while (_findnext(handle, &fd) != -1);
-            _findclose(handle);
-        }
+            }
+        } while (_findnext(handle, &fd) != -1);
+        _findclose(handle);
         return 0;
     } OGL_CATCH("CRender3DOpenGL::mfOpen")
 }

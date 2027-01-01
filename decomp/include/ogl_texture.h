@@ -82,6 +82,7 @@ struct OGLEffectorHardwarePassEntry : OGLEffectorLayer {
 struct OGLHardwarePass {
     OGLTArray<OGLEffectorHardwarePassEntry> entries;
     struct OGLVertexProgramInterface* hardware_program;
+    __forceinline OGLHardwarePass() : hardware_program(0) {}
     ~OGLHardwarePass();
 };
 typedef char CheckPassEntry[sizeof(OGLEffectorHardwarePassEntry) == 60 ? 1 : -1];

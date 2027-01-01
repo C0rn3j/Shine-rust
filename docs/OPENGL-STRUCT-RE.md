@@ -285,7 +285,14 @@ first user initializes 901 sine samples at tenths of a degree and a
 angles modulo 3600 and returns two doubles through caller-provided storage.
 `InterpolateProceduralSinCos` (`0x20023920`) blends consecutive samples.
 
-The separate driver-fallback initialization has a special non-GL branch that
+`InitializeRendererWithDriverFallback` (`0x2007b0d0`) tries an explicit
+driver first, then `Opengl32`, `3dfxOGL` and `3dfxVGL`. A missing or empty
+suffix starts with `Opengl32`. A suffix beginning with `auto` or equal to
+`Default` (case-insensitive) also enables a final `*.dll` search after
+the three built-in choices fail. The search skips directories and names
+beginning with a dot, and closes the handle on success or exhaustion.
+
+The same function has a special non-GL branch that
 sets an effective texture limit of 256 and initializes effectors; the meaning
 of its controlling engine input remains unverified. On the normal path,
 Windows initialization resolves GL functions, selects a mode, detects

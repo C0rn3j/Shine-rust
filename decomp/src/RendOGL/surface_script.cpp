@@ -1,21 +1,7 @@
 #include "ogl_shader_eval.h"
 #include "ogl_script.h"
 #include "ogl_effector.h"
-
-struct OGLEffectorSurfaceSettings {
-    int lightmap_resolution;
-    uint surface_flags, contents;
-    char map_texture[64];
-    int no_sky_light;
-    float surface_light, surface_color[4];
-    int surface_light_style;
-    char sun_parameters[128];
-    int lf_per_pixel, lf_normalized_color;
-    float lf_scale;
-    int lf_function, lf_type;
-    float mins[3], maxs[3];
-};
-typedef char CheckSurfaceSettings[sizeof(OGLEffectorSurfaceSettings) == 0x114 ? 1 : -1];
+#include "ogl_surface_settings.h"
 
 extern "C" {
 extern int g_nLightmap_build_mode;
@@ -189,7 +175,7 @@ void OGLEffectorManager::ParseEffectorSurfaceAndLightSettings(OGLEffector* effec
             case 1: s->surface_flags |= 0x800000; break;
             case 2: s->lightmap_resolution = ParseScriptInteger(arg); break;
             case 21: s->surface_light = ParseScriptFloat(arg); break;
-            case 22: ParseNamedOrNumericColor(arg, s->surface_color); break;
+            case 22: ParseNamedOrNumericColor(arg, &s->surface_color.r); break;
             case 23: s->surface_light_style = ParseScriptInteger(arg); break;
             case 24: strcpy(s->sun_parameters, arg); break;
             }

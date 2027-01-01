@@ -2,7 +2,7 @@
 #include "ogl_calls.h"
 
 extern "C" {
-extern OGLRenderer* g_pActive_renderer;
+extern OGLRenderer* g_pRenderer;
 }
 
 struct Rect20 { int x, y, w, h, extra; };
@@ -38,7 +38,7 @@ int OGLFontGlyphRenderer::DrawScaledFontGlyph(int ch, int x, int y, uint color, 
     }
     src.y = m->y;
     src.x = m->x;
-    g_pActive_renderer->QueuePartialEffectQuad(font->material, (OGLRectXYWH*)&dst, (OGLRectXYWH*)&src,
+    g_pRenderer->QueuePartialEffectQuad(font->material, (OGLRectXYWH*)&dst, (OGLRectXYWH*)&src,
                                                (float*)color, font->texel_scale_x, font->texel_scale_y);
     if (sx != 1.0f) {
         return (int)(m->width * sx);

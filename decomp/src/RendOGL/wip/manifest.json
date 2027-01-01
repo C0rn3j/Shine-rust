@@ -90,23 +90,6 @@
       "notes": "637/637B (+0B, 48.5%); +0x00..+0xb6 byte-identical using default-copy 16B OGLCF struct; remaining diffs are r/g/b/a spill order and rgb_style/alpha_style if vs switch"
     },
     {
-      "source": "window_open_wip.cpp",
-      "name": "OGLRenderer::InitializeRendererWithDriverFallback",
-      "va": "0x2007b0d0",
-      "end_va": "0x2007b609",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX"
-      ],
-      "symbol": "?InitializeRendererWithDriverFallback@OGLWindowOpenRenderer@@UAEHPAD@Z",
-      "primary": true,
-      "baseline_diffs": 610,
-      "notes": "1204/1337B (-133B, 54.4%); CRender3DOpenGL::mfOpen with verbatim Unreal 224v ScaleByteNormal/ScaleByteBrighten pyramid tables (OVERBRIGHT=1.4f) and exact sub esp,0x1f0; blocked on duplicate return 1 epilogues (9 ret 4s in RendOGL.dll vs 3 compiled)."
-    },
-    {
       "source": "window_open_drv_wip.cpp",
       "name": "OGLRenderer::InitializeWindowsOpenGLRenderer",
       "va": "0x2007b610",
@@ -601,22 +584,6 @@
       "primary": false,
       "baseline_diffs": 660,
       "notes": "811/812B (-1B, 18.7%); exact sub esp,0x24, +0x00..+0x20 match, exact 0x204b6944/0x204b6d44 scratch buffers and out_height line_height loop; remaining diff is same loop tail layout hoisting if (i-start!=0) after newline branch."
-    },
-    {
-      "source": "effector_copy_wip.cpp",
-      "name": "OGLEffector::CopyEffectorDeep",
-      "va": "0x200362b0",
-      "end_va": "0x2003660d",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5"
-      ],
-      "symbol": "?CopyEffectorDeep@OGLEffector@@QAEPAU1@PAU1@@Z",
-      "primary": true,
-      "baseline_diffs": 708,
-      "notes": "875/861B (+14B, 19.1%); #pragma inline_depth(1) with __forceinline ReallocSized/CallInitSized emits exact out-of-line calls to 0x2001c970, 0x20001000, 0x20040ef0; remaining diff is OGLColorRGBA::operator= (0x2002f4f0) still inlined instead of called with hidden return temp (sub esp,0xc vs 0x1c); tried CopySurfaceColor wrapper, /GX, /Ob0."
     },
     {
       "source": "nvidia_buffers_wip.cpp",

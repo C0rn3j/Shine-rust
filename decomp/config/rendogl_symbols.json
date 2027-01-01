@@ -8299,6 +8299,32 @@
       ]
     },
     {
+      "source": "src/RendOGL/window_open.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        {
+          "name": "OGLRenderer::InitializeRendererWithDriverFallback",
+          "symbol": "?InitializeRendererWithDriverFallback@OGLWindowOpenRenderer@@UAEHPAD@Z",
+          "va": "0x2007b0d0",
+          "end_va": "0x2007b609"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/effector_copy.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        {
+          "name": "OGLEffector::CopyEffectorDeep",
+          "symbol": "?CopyEffectorDeep@OGLEffector@@QAEPAU1@PAU1@@Z",
+          "va": "0x200362b0",
+          "end_va": "0x2003660d"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/surface_script.cpp",
       "compiler": "msvc6.4",
       "flags": [
