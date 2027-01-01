@@ -10,6 +10,26 @@ def jump(n, target=99):
     return Tuple(n, 16, kind=17, target=target, length=5)
 
 
+class FrameTests(unittest.TestCase):
+    def test_reverse_scan_and_two_sided_interference(self):
+        objects = [dict(index=i, cls=4, size=size, refs=1, conflicts=conflicts)
+                   for i, (size, conflicts) in enumerate([(4, [1]), (4, []), (8, []),
+                                                           (8, [2]), (24, [])])]
+        self.assertEqual(trace.pack_locals(objects), [
+            dict(size=8, refs=2, members=[0, 3]),
+            dict(size=8, refs=2, members=[1, 2]),
+            dict(size=24, refs=1, members=[4]),
+        ])
+
+    def test_density_threshold_and_equal_pivot(self):
+        objects = [dict(index=i, cls=3, size=32, refs=1, conflicts=list(range(i)))
+                   for i in range(5)]
+        self.assertEqual([s["members"] for s in trace.pack_locals(objects[:4])],
+                         [[0], [1], [2], [3]])
+        self.assertEqual([s["members"] for s in trace.pack_locals(objects)],
+                         [[2], [0], [3], [1], [4]])
+
+
 class TupleTests(unittest.TestCase):
     def test_operands(self):
         a = [5, 0x1004, 33, -5, 0x81, 0x49, [1, 0x2004, 7], None]

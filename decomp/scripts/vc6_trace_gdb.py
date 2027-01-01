@@ -248,6 +248,58 @@ def global_hook(pc):
         hooks[0].enabled = hooks[1].enabled = True
 
 
+def bit_indices(bitset):
+    chunk = read(bitset)
+    while chunk:
+        base, word = read(chunk), read(chunk + 8)
+        while word:
+            yield base + (word & -word).bit_length() - 1
+            word &= word - 1
+        chunk = read(chunk + 4)
+
+
+def frame_snapshot():
+    """SP4 pack_stack_slots epilogue, before the caller frees the slot bitsets."""
+    sp = reg("esp")
+    fn = read(sp + 0x20)
+    cfg = read(fn + 8)
+    ptr = read(read(cfg) + 28)
+    tail = read(read(cfg + 4) + 32)
+    seen = set()
+    while ptr and ptr != tail:
+        if ptr in seen:
+            raise ValueError("cycle in frame tuple stream")
+        seen.add(ptr)
+        ptr = read(ptr)
+    if len(seen) < minimum:
+        return
+
+    def name(fe):
+        p = read(fe + 24) if fe else 0
+        if p:
+            return gdb.Value(p).cast(gdb.lookup_type("char").pointer()).string(errors="replace")
+        return None
+
+    objects = []
+    sym = read(0x1079f220)
+    while sym:
+        index, cls = read(sym + 56), read(sym + 4, 1)
+        fe = read(sym) if cls in (4, 5) else 0
+        home = read(fe + 12) if fe else read(sym + 40)
+        interference = read(read(0x1079f204) + 4 * index)
+        objects.append(dict(index=index, cls=cls, name=name(fe), size=read(sym + 32),
+                            refs=read(sym + 52), offset=home if home < 2**31 else home - 2**32,
+                            conflicts=list(bit_indices(interference))))
+        sym = read(sym + 44)
+    slots = []
+    for i in range(read(0x1079f224)):
+        slot = read(0x1079f228) + 20 * i
+        slots.append(dict(size=read(slot + 8), refs=read(slot + 12),
+                          members=list(bit_indices(read(slot)))))
+    emit("frame", function=name(read(fn)), tuples=len(seen), objects=objects, slots=slots,
+         parameter_slots=read(0x1079f21c), fpo_or_aligned=bool(read(sp + 0x1c)))
+
+
 class Hook(gdb.Breakpoint):
     def __init__(self, pc):
         self.pc = pc
@@ -255,6 +307,9 @@ class Hook(gdb.Breakpoint):
 
     def stop(self):
         global ids, watcher, current, head, end, captured
+        if frame:
+            frame_snapshot()
+            return False
         if globopt:
             global_hook(self.pc)
             return False
@@ -385,6 +440,7 @@ early = os.environ.get("C2_EARLY") == "1"
 allocation = os.environ.get("C2_ALLOCATION") == "1"
 globopt = os.environ.get("C2_GLOBOPT") == "1"
 reuse = os.environ.get("C2_REUSE") == "1"
+frame = os.environ.get("C2_FRAME") == "1"
 initial_ids = {}
 threaded = []
 origins = {}
@@ -399,7 +455,9 @@ early_points = {0x10765b30: "before_lowering", 0x10765bd2: "before_global_color"
 global_points = {0x107659c4: "before_trees", 0x10765a0e: "before_globopt",
                  0x10765a1c: "after_globopt", 0x10765b30: "before_lowering",
                  0x10765ab5: "before_redundant", 0x10765ac3: "after_redundant"}
-if reuse:
+if frame:
+    points = [0x1074450c, 0x107445f7]
+elif reuse:
     points = [0x10725478, 0x1072f3a4, 0x1072f47d, 0x10765cdc]
 elif globopt:
     points = [*global_points, 0x1070db83]

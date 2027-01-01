@@ -104,6 +104,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 ## Stack Frame Packing & Variable Lowering
 
 - **`pack_stack_slots` / `sort_stack_slots_by_density` / `order_stack_object`** (`c2/frame/`):
+  - `vc6_trace.py --frame` captures SP4's packed slots at both exits of
+    `pack_stack_slots`, including object order, reference counts, conflicts,
+    compiler temporaries and assigned offsets. For frames without parameters
+    it checks the observed membership and slot order against `pack_locals`.
+    A new member can grow an existing slot up to twice its previous size.
+    Test interference in both directions. The density threshold uses the sum
+    of slot sizes before frame alignment. Parameter reuse and final aligned
+    offsets are recorded but excluded from replay.
   - Under `/O2`, VC6 orders stack objects by `(size asc, refs desc, first-seen)`, greedily packs non-interfering locals by scanning slots **backwards**, and for frames `> 0x80` B runs an **unstable mid-pivot quicksort** by `(refs * 1000) / size`.
   - **Inspecting density ties in VC6 SP4:** in the `c2.dll` build loaded at `0x10700000`, break at `0x10744416` before the sort and `0x1074441b` after it. Save `EDX + 1` at the first breakpoint as the exclusive upper bound; `ECX` is the first index. Read the slot array through the pointer at `0x1079f228`. Each 20-byte record holds the size at `+8` and reference count at `+12`. Compare the ordered records before trusting the final frame offsets. A 12-byte vector with 30 references ties a 4-byte counter with 10; removing one three-component copy drops the vector to 27 and can move both slots. These addresses are build-specific.
   - **FPO parameter-slot reuse retry** (`c2/frame/pack_stack_slots.c`): when `fpo_or_aligned != 0`, at least one local packed into a parameter slot (`local_c > 0`), and total local bytes exceed `0x6f`, `pack_stack_slots` discards all slots and repacks locals without reusing parameter slots.

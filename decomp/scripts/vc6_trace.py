@@ -17,6 +17,51 @@ C2_HASH = "5649bd68ed833fcf4396c4a0a834e94ab1ec162316b3cbc3d8a9beabdc54e517"
 FLAGS = ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHc-"]
 
 
+def pack_locals(objects):
+    """Replay SP4's greedy packing and density sort for a frame without parameter slots."""
+    slots = []
+    conflicts = {}
+    for obj in objects:
+        if obj["cls"] == 5:
+            raise ValueError("parameter reuse requires a separate packing pass")
+        index, size = obj["index"], obj["size"]
+        conflicts[index] = set(obj["conflicts"])
+        for slot in reversed(slots):
+            if size <= 2 * slot["size"] and all(
+                other not in conflicts[index] and index not in conflicts[other]
+                for other in slot["members"]
+            ):
+                break
+        else:
+            slot = dict(size=size, refs=0, members=[])
+            slots.append(slot)
+        slot["members"].append(index)
+        slot["size"] = max(slot["size"], size)
+        slot["refs"] += obj["refs"]
+
+    def density(slot):
+        return slot["refs"] * 1000 // slot["size"]
+
+    # SP4 moves its midpoint pivot to the front and partitions on strict >.
+    pending = [(0, len(slots) - 1)] if sum(s["size"] for s in slots) > 128 else []
+    while pending:
+        lo, hi = pending.pop()
+        if lo >= hi:
+            continue
+        mid = (lo + hi) // 2
+        slots[lo], slots[mid] = slots[mid], slots[lo]
+        pivot = lo
+        for i in range(lo + 1, hi + 1):
+            if density(slots[i]) > density(slots[lo]):
+                pivot += 1
+                slots[i], slots[pivot] = slots[pivot], slots[i]
+        slots[lo], slots[pivot] = slots[pivot], slots[lo]
+        pending.extend(((lo, pivot - 1), (pivot + 1, hi)))
+    for slot in slots:
+        slot["members"].sort()
+    return slots
+
+
 def replay(events, order=None, *, lengths=None):
     """Rebuild the first selected label pass using measured instruction lengths."""
     start = next((i for i, e in enumerate(events) if e["event"] == "snapshot"), None)
@@ -118,7 +163,7 @@ def variants(paths, ledge=False):
 
 
 def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=False, allocation=False,
-          globopt=False, reuse=False):
+          globopt=False, reuse=False, frame=False):
     def win(p):
         return "Z:" + str(p.resolve()).replace("/", "\\")
 
@@ -132,7 +177,7 @@ def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=Fal
                           env=dict(os.environ, C2_MIN=str(minimum), C2_WATCH=str(watch),
                                    C2_MODEL=str(model), C2_PHASES=str(int(phases)), C2_EARLY=str(int(early)),
                                    C2_ALLOCATION=str(int(allocation)), C2_GLOBOPT=str(int(globopt)),
-                                   C2_REUSE=str(int(reuse))))
+                                   C2_REUSE=str(int(reuse)), C2_FRAME=str(int(frame))))
     events = [json.loads(line[3:]) for line in proc.stdout.splitlines() if line.startswith("C2 ")]
     if (proc.returncode or not obj.exists() or "Python Exception" in proc.stdout
             or "Traceback" in proc.stdout or not events):
@@ -157,6 +202,7 @@ def main():
     modes.add_argument("--phases", action="store_true", help="capture every jump sweep and block layout")
     modes.add_argument("--early", action="store_true", help="trace control flow across lowering and register allocation")
     modes.add_argument("--allocation", action="store_true", help="track inserted jumps through register allocation")
+    modes.add_argument("--frame", action="store_true", help="capture packed stack objects, interference and slot membership")
     modes.add_argument("--globopt", action="store_true", help="capture branches and FP literals around global optimization")
     modes.add_argument("--reuse", action="store_true", help="trace taken-edge compare reuse in late jump sweeps")
     parser.add_argument("--ledge", action="store_true", help="generate ledge dispatch and exit variants")
@@ -190,14 +236,21 @@ def main():
             obj = Path(tmp) / f"traced{n}.obj"
             events = trace(src, obj, [*includes, ROOT / "include", ROOT / "src" / args.target],
                            args.min_tuples, args.watch, args.model_label, args.phases, args.early, args.allocation,
-                           args.globopt, args.reuse)
+                           args.globopt, args.reuse, args.frame)
             def body(path):
                 return tm.diff_func.parse_obj_functions(Path(path))[0][result.symbol]
             if body(obj) != body(result.obj_path):
                 raise RuntimeError(f"{name}: traced code differs from ranked object")
             log = src.with_suffix(".jsonl")
             log.write_text("".join(json.dumps(e) + "\n" for e in events))
-            if args.reuse:
+            if args.frame:
+                for e in events:
+                    if not e["parameter_slots"] and not any(o["cls"] == 5 for o in e["objects"]):
+                        if pack_locals(e["objects"]) != e["slots"]:
+                            raise ValueError(f'{e["function"]}: stack packing replay differs; see {log}')
+                summary = ", ".join(f'{e["function"]}: {len(e["objects"])} objects in '
+                                    f'{len(e["slots"])} slots' for e in events)
+            elif args.reuse:
                 probes = sum(e["event"] == "compare" for e in events)
                 hits = sum(e["event"] == "reuse" for e in events)
                 summary = f"{hits}/{probes} taken-edge comparisons bypassed"
