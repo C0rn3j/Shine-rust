@@ -65,6 +65,7 @@ class Tuple:
     length: int | None = None  # None means emitted but not measured.
     emits: bool = True
     credit: int = 0
+    fixed: bool = False
 
     @property
     def skip(self):
@@ -137,7 +138,7 @@ class Sweep:
                 if t.kind == 26 and self.nodes[pos].kind == 26:
                     for branch in self.nodes.values():
                         if branch.target == ident:
-                            branch.target = pos
+                            self.retarget(branch, pos)
                             if branch.jump and pos == self.destination and branch.id not in self.marks:
                                 self.order.insert(0, branch.id)
                                 self.marks[branch.id] = self.round
@@ -145,7 +146,10 @@ class Sweep:
                 else:
                     self.chain.insert(self.chain.index(pos), ident)
 
-    def _suffix(self, candidate, anchor):
+    def retarget(self, branch, target):
+        branch.target = target
+
+    def _suffix(self, candidate, anchor, *, sink=False):
         left, right = candidate, anchor
         pairs = [(left, right)]
         split = None
@@ -160,10 +164,10 @@ class Sweep:
                 if moved_left and moved_right:
                     self._fix_labels(pairs, False)
                     i, j = self.chain.index(left), self.chain.index(right)
-            while i and self.nodes[self.chain[i-1]].skip:
+            while i and self.nodes[self.chain[i-1]].skip and (not sink or self.nodes[self.chain[i-1]].kind == 26):
                 i -= 1
                 moved_left = True
-            while j and self.nodes[self.chain[j-1]].skip:
+            while j and self.nodes[self.chain[j-1]].skip and (not sink or self.nodes[self.chain[j-1]].kind == 26):
                 j -= 1
                 moved_right = True
             if not i or not j:
@@ -230,10 +234,10 @@ class Sweep:
         while pos < len(self.chain) and self.nodes[self.chain[pos]].kind == 25:
             pos += 1
         if pos < len(self.chain) and self.nodes[self.chain[pos]].kind == 26:
-            x.target = self.chain[pos]
+            self.retarget(x, self.chain[pos])
         else:
-            x.target = self.fresh
-            self.nodes[self.fresh] = Tuple(self.fresh, 0x1ae, 26, length=0)
+            self.retarget(x, self.fresh)
+            self.nodes[self.fresh] = Tuple(self.fresh, 0x1ae, 26, length=0, emits=False)
             self.chain.insert(self.chain.index(b.id) + 1, self.fresh)
             self.fresh += 1
         start, stop = self.chain.index(a.id)+1, self.chain.index(x.id)

@@ -48,7 +48,7 @@ def operands(p):
     return result
 
 
-def snapshot(label, anchor):
+def snapshot(label, anchor, phase=None):
     """Freeze the live stream before the first comparison, including moved labels."""
     ptr = anchor
     while read(ptr + 12) and ptr != head:
@@ -63,9 +63,19 @@ def snapshot(label, anchor):
         chain.append(ptr)
         ptr = read(ptr)
     rows = []
+    orders = {}
     for ptr in chain:
         kind = read(ptr + 8, 1)
         row = dict(id=num(ptr), kind=kind, op=read(ptr+4), typ=read(ptr+10, 2))
+        if phase and kind == 26:
+            orders[num(ptr)] = [j for j, _ in refs(ptr)]
+            sym = read(ptr+24)
+            cls = read(sym+48, 1)
+            if read(sym+62, 1) & 1 or (cls in (0, 5, 6, 7, 12) and
+                                        (not cls or read(0x107ac34c))):
+                row["fixed"] = True
+        if phase and kind == 17 and read(ptr+9, 1) & 8:
+            row["fixed"] = True
         if not read(ptr+9, 1) & 1:
             row["emits"] = False
         if kind in (14, 17):
@@ -79,7 +89,10 @@ def snapshot(label, anchor):
             if kind != 17:
                 row["dst"] = operands(read(ptr+28))
         rows.append(row)
-    emit("snapshot", label=num(label), order=[j for j, _ in refs(label)], stream=rows)
+    if phase:
+        emit("phase", phase=phase, orders=orders, stream=rows)
+    else:
+        emit("snapshot", label=num(label), order=[j for j, _ in refs(label)], stream=rows)
 
 
 def refs(label):
@@ -115,7 +128,15 @@ class Hook(gdb.Breakpoint):
 
     def stop(self):
         global ids, watcher, current, head, end, captured
-        if self.pc == 0x10765cc9:
+        if self.pc == 0x10725478:
+            # The same sweep also runs earlier, before physical lowering.
+            if read(reg("esp")+12) != 0x10765cce:
+                return False
+            if read(reg("esp")) == 0x10725472:
+                if ids:
+                    snapshot(None, head, "sweep")
+                return False
+        if self.pc in (0x10765cc9, 0x10725478):
             if watcher:
                 watcher.enabled = False
             ids = {}
@@ -132,6 +153,10 @@ class Hook(gdb.Breakpoint):
                 return False
             current = None
             emit("function", tuples=len(ids))
+            if phases:
+                hooks[-1].enabled = True
+                snapshot(None, head, "sweep")
+                return False
             for ptr, index in ids.items():
                 if read(ptr + 8, 1) == 26:
                     jumps = refs(ptr)
@@ -141,6 +166,16 @@ class Hook(gdb.Breakpoint):
                     watcher = Predecessor(ptr)
         elif not ids:
             return False
+        elif self.pc == 0x10727899:
+            caller = read(reg("esp")+64)
+            register = {0x1073067a: "ebp", 0x10726e03: "esi"}.get(caller)
+            if register:
+                emit("length", id=num(reg(register)), length=reg("eax"))
+        elif phases:
+            snapshot(None, head, "layout" if self.pc == 0x10765cdc else "end")
+            if self.pc == 0x10765ced:
+                hooks[-1].enabled = False
+                ids = {}
         elif self.pc == 0x1072f5a8:
             candidate, anchor = reg("ecx"), reg("edx")
             label = read(read(read(anchor + 24) + 20) + 50)
@@ -179,13 +214,18 @@ class Hook(gdb.Breakpoint):
 minimum = int(os.environ["C2_MIN"])
 watch = int(os.environ["C2_WATCH"])
 model = int(os.environ["C2_MODEL"])
+phases = os.environ.get("C2_PHASES") == "1"
 captured = False
 ids = {}
 watcher = current = None
 # x86 allows four hardware breakpoints; watch mode needs one data slot.
 points = [0x10765cc9, 0x1072f5a8, 0x107306c3, 0x1073070b]
-if watch >= 0:
+if phases:
+    points = [0x10725478, 0x10765cdc, 0x10765ced, 0x10727899]
+elif watch >= 0:
     points = [0x10765cc9, 0x10765cdc, 0x1072fddc]
 elif model >= 0:
     points[2] = 0x1073067a
 hooks = [Hook(pc) for pc in points]
+if phases:
+    hooks[-1].enabled = False

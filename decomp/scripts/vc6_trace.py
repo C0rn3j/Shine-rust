@@ -117,7 +117,7 @@ def variants(paths, ledge=False):
                 yield f"{path}:{name}", text, digest
 
 
-def trace(path, obj, includes, minimum, watch, model=-1):
+def trace(path, obj, includes, minimum, watch, model=-1, phases=False):
     def win(p):
         return "Z:" + str(p.resolve()).replace("/", "\\")
 
@@ -128,11 +128,14 @@ def trace(path, obj, includes, minimum, watch, model=-1):
            *FLAGS, *("/I" + win(p) for p in includes), "/Fo" + win(obj), win(path)]
     proc = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, timeout=120,
-                          env=dict(os.environ, C2_MIN=str(minimum), C2_WATCH=str(watch), C2_MODEL=str(model)))
+                          env=dict(os.environ, C2_MIN=str(minimum), C2_WATCH=str(watch),
+                                   C2_MODEL=str(model), C2_PHASES=str(int(phases))))
     events = [json.loads(line[3:]) for line in proc.stdout.splitlines() if line.startswith("C2 ")]
     if (proc.returncode or not obj.exists() or "Python Exception" in proc.stdout
             or "Traceback" in proc.stdout or not events):
-        raise RuntimeError(f"Trace failed or no function met --min-tuples:\n{proc.stdout[-2000:]}")
+        details = "\n".join(line for line in proc.stdout.splitlines() if not line.startswith("C2 "))
+        raise RuntimeError(f"Trace failed or no function met --min-tuples:\n{details[-1800:]}\n"
+                           f"Captured {len(events)} events: {[e.get('phase') for e in events if 'phase' in e]}")
     if watch >= 0 and not any(e["event"] == "write" for e in events):
         raise RuntimeError(f"No predecessor changes observed for tuple {watch}")
     return events
@@ -148,6 +151,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--watch", type=int, default=-1, help="watch one tuple's prev instead of merges")
     modes.add_argument("--model-label", type=int, default=-1, help="capture and replay one label's first pass")
+    modes.add_argument("--phases", action="store_true", help="capture every jump sweep and block layout")
     parser.add_argument("--ledge", action="store_true", help="generate ledge dispatch and exit variants")
     parser.add_argument("--out", type=Path, required=True, help="new directory for ranked sources and traces")
     args = parser.parse_args()
@@ -160,9 +164,12 @@ def main():
     includes = list(dict.fromkeys(p.resolve().parent for p in args.sources))
     args.out.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as tmp:
+        # Match the debugger's include search, including sibling .cpp wrappers
+        # that the matcher's header overlay deliberately leaves out.
+        flags = [*FLAGS, *("/I" + tm.build.win_path(p) for p in includes)]
         results = tm.eval_variants([(key, text) for key, (_, text) in cases.items()], spec,
-                                   flags=FLAGS, compiler="msvc6.4", runner="wibo",
-                                   include_dirs=includes, work_dir=Path(tmp))
+                                   flags=flags, compiler="msvc6.4", runner="wibo",
+                                   work_dir=Path(tmp))
         ranking = [dict(source=cases[r.label][0], sha256=r.label, diffs=r.masked_diffs,
                         delta=r.len_delta, error=r.error) for r in results]
         (args.out / "ranking.json").write_text(json.dumps(ranking, indent=2) + "\n")
@@ -175,14 +182,20 @@ def main():
             src.write_text(text)
             obj = Path(tmp) / f"traced{n}.obj"
             events = trace(src, obj, [*includes, ROOT / "include", ROOT / "src" / args.target],
-                           args.min_tuples, args.watch, args.model_label)
+                           args.min_tuples, args.watch, args.model_label, args.phases)
             def body(path):
                 return tm.diff_func.parse_obj_functions(Path(path))[0][result.symbol]
             if body(obj) != body(result.obj_path):
                 raise RuntimeError(f"{name}: traced code differs from ranked object")
             log = src.with_suffix(".jsonl")
             log.write_text("".join(json.dumps(e) + "\n" for e in events))
-            if args.model_label >= 0:
+            if args.phases:
+                from vc6_optimizer import replay_phases
+                predicted = replay_phases(events)
+                src.with_suffix(".model.json").write_text(json.dumps(predicted, indent=2) + "\n")
+                summary = (f'{len(predicted)} transitions verified, '
+                           f'{sum(p["widths"] for p in predicted)} widths checked')
+            elif args.model_label >= 0:
                 predicted = replay(events)
                 src.with_suffix(".model.json").write_text(json.dumps(predicted, indent=2) + "\n")
                 count = sum(e["event"] == "pair" for e in predicted)
