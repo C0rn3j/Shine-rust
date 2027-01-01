@@ -2394,6 +2394,20 @@ repeated edits, use portable relighting or start from an unlit BSP.
    references encode leaves as `-1 - index`. `0042a1f0`, `00429f50`,
    `00429c30` and `00429de0` emit surface kinds 1 through 4 respectively.
 
+`BeginSlvModelRecord` (v50 `00435160`, v51 `00438ce0`) expands the model
+bounds with both brush corners and every patch control point. The brush
+loop advances only for a nonzero side count. A zero-sided brush would
+stall both originals at this stage. Brush output skips individual sides
+marked at offset `0x28`.
+
+`EmitBspLeaf` (v50 `00435370`, v51 `00438ef0`) writes the original
+brush indices and combines the fragments' contents flags even for opaque
+leaves. Only nonopaque leaves receive a face span. The 48-byte leaf stores
+the first brush and count as 16-bit fields at offsets 40 and 42.
+`FinishBspArchive` copies each 24-byte map plane into a 20-byte disk
+record, dropping the hash link, then serializes object text and calls
+the version-specific archive writer.
+
 ### Ghidra types
 
 The following `/ghidra-mcp` layouts describe live compiler memory. Sizes

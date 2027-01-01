@@ -823,6 +823,59 @@
           "end_va": "0x0042bc23"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v50/archive.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "InitializeBspOutputCounters",
+          "va": "0x00434fe0",
+          "end_va": "0x0043500b"
+        },
+        {
+          "name": "FinishBspArchive",
+          "va": "0x00435010",
+          "end_va": "0x00435080"
+        },
+        {
+          "name": "EmitSlvBrushesAndSides",
+          "va": "0x00435080",
+          "end_va": "0x00435151"
+        },
+        {
+          "name": "BeginSlvModelRecord",
+          "va": "0x00435160",
+          "end_va": "0x0043536b"
+        },
+        {
+          "name": "EmitBspLeaf",
+          "va": "0x00435370",
+          "end_va": "0x004354a5"
+        },
+        {
+          "name": "EmitBspNodeRecursive",
+          "va": "0x004354b0",
+          "end_va": "0x004355b8"
+        },
+        {
+          "name": "FinishSlvModelRecord",
+          "va": "0x004355c0",
+          "end_va": "0x00435618"
+        },
+        {
+          "name": "CountSetBits",
+          "va": "0x00435620",
+          "end_va": "0x0043565c"
+        }
+      ]
     }
   ]
 }

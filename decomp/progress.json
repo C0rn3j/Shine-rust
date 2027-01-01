@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "f68e1fb1b9a320a7e3bc07f9ad58b01c6da31f86",
+  "revision": "83133e693f2cccc797bd3819c6642b81e4223851",
   "targets": [
     {
       "name": "RendOGL",
@@ -105721,6 +105721,115 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/archive.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitializeBspOutputCounters",
+              "va": "0x00434fe0",
+              "end_va": "0x0043500b",
+              "orig_bytes": 43,
+              "comp_bytes": 43,
+              "raw_matched_bytes": 15,
+              "masked_matched_bytes": 43,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FinishBspArchive",
+              "va": "0x00435010",
+              "end_va": "0x00435080",
+              "orig_bytes": 112,
+              "comp_bytes": 112,
+              "raw_matched_bytes": 73,
+              "masked_matched_bytes": 112,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitSlvBrushesAndSides",
+              "va": "0x00435080",
+              "end_va": "0x00435151",
+              "orig_bytes": 209,
+              "comp_bytes": 209,
+              "raw_matched_bytes": 157,
+              "masked_matched_bytes": 209,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BeginSlvModelRecord",
+              "va": "0x00435160",
+              "end_va": "0x0043536b",
+              "orig_bytes": 523,
+              "comp_bytes": 523,
+              "raw_matched_bytes": 481,
+              "masked_matched_bytes": 523,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitBspLeaf",
+              "va": "0x00435370",
+              "end_va": "0x004354a5",
+              "orig_bytes": 309,
+              "comp_bytes": 309,
+              "raw_matched_bytes": 217,
+              "masked_matched_bytes": 309,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitBspNodeRecursive",
+              "va": "0x004354b0",
+              "end_va": "0x004355b8",
+              "orig_bytes": 264,
+              "comp_bytes": 264,
+              "raw_matched_bytes": 190,
+              "masked_matched_bytes": 264,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FinishSlvModelRecord",
+              "va": "0x004355c0",
+              "end_va": "0x00435618",
+              "orig_bytes": 88,
+              "comp_bytes": 88,
+              "raw_matched_bytes": 54,
+              "masked_matched_bytes": 88,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CountSetBits",
+              "va": "0x00435620",
+              "end_va": "0x0043565c",
+              "orig_bytes": 60,
+              "comp_bytes": 60,
+              "raw_matched_bytes": 60,
+              "masked_matched_bytes": 60,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -107436,6 +107545,115 @@
               "raw_matched_bytes": 211,
               "masked_matched_bytes": 307,
               "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/archive.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitializeBspOutputCounters",
+              "va": "0x00438b50",
+              "end_va": "0x00438b7b",
+              "orig_bytes": 43,
+              "comp_bytes": 43,
+              "raw_matched_bytes": 15,
+              "masked_matched_bytes": 43,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FinishBspArchive",
+              "va": "0x00438b80",
+              "end_va": "0x00438bf3",
+              "orig_bytes": 115,
+              "comp_bytes": 115,
+              "raw_matched_bytes": 78,
+              "masked_matched_bytes": 115,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitSlvBrushesAndSides",
+              "va": "0x00438c00",
+              "end_va": "0x00438cd4",
+              "orig_bytes": 212,
+              "comp_bytes": 212,
+              "raw_matched_bytes": 160,
+              "masked_matched_bytes": 212,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BeginSlvModelRecord",
+              "va": "0x00438ce0",
+              "end_va": "0x00438eeb",
+              "orig_bytes": 523,
+              "comp_bytes": 523,
+              "raw_matched_bytes": 481,
+              "masked_matched_bytes": 523,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitBspLeaf",
+              "va": "0x00438ef0",
+              "end_va": "0x00439025",
+              "orig_bytes": 309,
+              "comp_bytes": 309,
+              "raw_matched_bytes": 217,
+              "masked_matched_bytes": 309,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitBspNodeRecursive",
+              "va": "0x00439030",
+              "end_va": "0x00439138",
+              "orig_bytes": 264,
+              "comp_bytes": 264,
+              "raw_matched_bytes": 190,
+              "masked_matched_bytes": 264,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FinishSlvModelRecord",
+              "va": "0x00439140",
+              "end_va": "0x00439198",
+              "orig_bytes": 88,
+              "comp_bytes": 88,
+              "raw_matched_bytes": 54,
+              "masked_matched_bytes": 88,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CountSetBits",
+              "va": "0x004391a0",
+              "end_va": "0x004391dc",
+              "orig_bytes": 60,
+              "comp_bytes": 60,
+              "raw_matched_bytes": 60,
+              "masked_matched_bytes": 60,
+              "reloc_bytes": 0,
               "exact": true,
               "status": "match"
             }

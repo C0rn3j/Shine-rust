@@ -14,7 +14,8 @@ struct BakeMesh {
 };
 
 struct MapPatch {
-    int field00[2];
+    MapPatch* next;
+    int field04;
     BakeMesh mesh;
     int field14[2];
 };
@@ -45,22 +46,46 @@ struct SurfaceFilter {
 };
 #endif
 
+// EmitAreaPortalSurface passes four floats to the routine labeled CRect::CRect.
+struct Color4f {
+    float r, g, b, a;
+    Color4f() {}
+    Color4f(float red, float green, float blue, float alpha);
+    Color4f operator=(const Color4f& src);
+};
+
+struct FlareLight {
+    unsigned char field00[0x94];
+    float rgb[3];
+};
+
 struct MapSurfaceSettings {
 #ifdef SHINEMAP_V51
-    unsigned char field00[0x2054];
-    int flare;
-    unsigned char field2058[0xc8];
+    unsigned char field00[0x1fc4];
+    int subdivision;
+    unsigned char field1fc8[0x8c];
+#else
+    unsigned char field00[0x1fc0];
+    int subdivision;
+    unsigned char field1fc4[0x8c];
+#endif
+    int flare, flareStyle;
+    float flarePower, flareColor[4], fieldAfterColor, flareOffset;
+#ifdef SHINEMAP_V51
+    unsigned char field2078[0xa8];
     SurfaceFilter* filter;
     unsigned char field2124[0x14];
 #else
-    unsigned char field00[0x2050];
-    int flare;
-    unsigned char field2054[0xe4];
+    unsigned char field2074[0xc4];
 #endif
     int sampleSize;
 #ifdef SHINEMAP_V51
     float mins[3], maxs[3];
+    unsigned char field2154[0x50];
+#else
+    unsigned char field213c[0x28];
 #endif
+    FlareLight* flareLight;
 };
 
 struct MapDrawSurface {

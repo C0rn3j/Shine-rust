@@ -57,6 +57,50 @@
       "include_dirs": ["../../ShineMap"],
       "baseline_diffs": 340,
       "notes": "531/526 bytes. At +0x66 the original selects the sample size in ECX before spilling for FILD. VC6 spills each branch separately, rotating later registers. Vertex indexing also uses a memory IMUL operand instead of loading patchWidth first."
+    },
+    {
+      "source": "triangulate_wip.cpp",
+      "name": "TriangulateSlvFace",
+      "va": "0x0042b980",
+      "end_va": "0x0042bc9b",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "symbol": "_TriangulateSlvFace",
+      "primary": true,
+      "include_dirs": [
+        "../../ShineMap",
+        "../../ShineMap_v50/wip"
+      ],
+      "baseline_diffs": 434,
+      "notes": "First difference at +0x41. Stack slots, second triangle induction and fog subdivision branch scheduling remain unresolved."
+    },
+    {
+      "source": "flare_wip.cpp",
+      "name": "EmitAreaPortalSurface",
+      "va": "0x0042bf60",
+      "end_va": "0x0042c2aa",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "symbol": "_EmitAreaPortalSurface",
+      "primary": true,
+      "include_dirs": [
+        "../../ShineMap",
+        "../../ShineMap_v50/wip"
+      ],
+      "baseline_diffs": 397,
+      "notes": "First difference at +0x14d. White fallback branch placement and x87 scheduling differ."
     }
   ]
 }

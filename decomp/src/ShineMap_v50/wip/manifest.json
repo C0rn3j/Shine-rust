@@ -42,6 +42,50 @@
       ],
       "baseline_diffs": 355,
       "notes": "VC6 keeps the opposite child list in EBP and merges the duplicate free blocks differently. Tried list initialization, switch, loop form, inline fragment creation and declaration order."
+    },
+    {
+      "source": "triangulate_wip.cpp",
+      "name": "TriangulateSlvFace",
+      "va": "0x0042a360",
+      "end_va": "0x0042a67b",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "symbol": "_TriangulateSlvFace",
+      "primary": true,
+      "include_dirs": [
+        "../../ShineMap",
+        "../../ShineMap_v50/wip"
+      ],
+      "baseline_diffs": 434,
+      "notes": "First difference at +0x41. Stack slots, second triangle induction and fog subdivision branch scheduling remain unresolved."
+    },
+    {
+      "source": "flare_wip.cpp",
+      "name": "EmitAreaPortalSurface",
+      "va": "0x0042a940",
+      "end_va": "0x0042acc4",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "symbol": "_EmitAreaPortalSurface",
+      "primary": true,
+      "include_dirs": [
+        "../../ShineMap",
+        "../../ShineMap_v50/wip"
+      ],
+      "baseline_diffs": 453,
+      "notes": "First difference at +0x14d. White fallback branch placement and x87 scheduling differ."
     }
   ]
 }
