@@ -43,6 +43,74 @@
           "end_va": "0x00401257"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v50/winding.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "AllocateWinding",
+          "va": "0x0044fe50",
+          "end_va": "0x0044fec4"
+        },
+        {
+          "name": "FreeWinding",
+          "va": "0x0044fed0",
+          "end_va": "0x0044ff0b"
+        },
+        {
+          "name": "CheckWindingTiny",
+          "va": "0x0044ff10",
+          "end_va": "0x0044ff94"
+        },
+        {
+          "name": "CheckWindingHuge",
+          "va": "0x0044ffa0",
+          "end_va": "0x0044fff4"
+        },
+        {
+          "name": "ComputeWindingPlane",
+          "va": "0x00450000",
+          "end_va": "0x004500e7"
+        },
+        {
+          "name": "ComputeWindingArea",
+          "va": "0x004500f0",
+          "end_va": "0x0045019c"
+        },
+        {
+          "name": "ComputeWindingBounds",
+          "va": "0x004501a0",
+          "end_va": "0x00450226"
+        },
+        {
+          "name": "AverageWindingPoints",
+          "va": "0x00450230",
+          "end_va": "0x0045029d"
+        },
+        {
+          "name": "CopyWinding",
+          "va": "0x00450580",
+          "end_va": "0x00450617"
+        },
+        {
+          "name": "ReverseWinding",
+          "va": "0x00450620",
+          "end_va": "0x004506db"
+        },
+        {
+          "name": "ClassifyWindingAgainstPlane",
+          "va": "0x00450fa0",
+          "end_va": "0x00451039"
+        }
+      ]
     }
   ]
 }

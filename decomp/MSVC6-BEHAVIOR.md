@@ -107,6 +107,12 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Vector macros versus inline functions** (VC6 RTM and SP4, `/O2 /G5 /Ob2`):
+  in `src/ShineMap/winding.inl`, replacing the `Dot` expression macro with
+  an inline function taking two `float*` arguments changes the last component's
+  `fld`/`fmul` operand order in `ClassifyWindingAgainstPlane` (v50 `00450fa0`,
+  v51 `0046cd20`). Both bodies remain 153 bytes; check offsets `+0x2a..2d`.
+
 - **A local pointer before a virtual call can change register allocation in the catch block** (SP4 `/O2 /G5 /GX /Ob2 /EHsc-`, `src/RendOGL/portal_leading.cpp`, `0x2004b3a0`). Passing `(int)&groups[i]` directly versus assigning `group = &groups[i]` and passing `(int)group` produced two 661-byte bodies. The local reproduced both the scaled address calculation and the registers used to rethrow `char*` at `+0x22b`, eliminating 23 differing bytes.
 
 - **Pointer increments in a `for` header** (SP4 `/O2 /G5 /GX`, `src/RendOGL/fan_3d_batch.cpp`, `0x20028f60`). Moving just `src++` from the increment list to the end of each copy loop changes 221 bytes without changing the 968-byte size. Deriving the interleaved field pointers from the global write pointer instead of the local `dst` adds eight bytes even with the increments in the header.

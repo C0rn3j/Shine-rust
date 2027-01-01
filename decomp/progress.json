@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "64754b76ed6a7901b77b217e77995543554eb16e",
+  "revision": "4c2cb0a8461b634a2997973ed63a66069ea8cb0b",
   "targets": [
     {
       "name": "RendOGL",
@@ -95787,6 +95787,151 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/winding.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "AllocateWinding",
+              "va": "0x0044fe50",
+              "end_va": "0x0044fec4",
+              "orig_bytes": 116,
+              "comp_bytes": 116,
+              "raw_matched_bytes": 77,
+              "masked_matched_bytes": 116,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeWinding",
+              "va": "0x0044fed0",
+              "end_va": "0x0044ff0b",
+              "orig_bytes": 59,
+              "comp_bytes": 59,
+              "raw_matched_bytes": 41,
+              "masked_matched_bytes": 59,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CheckWindingTiny",
+              "va": "0x0044ff10",
+              "end_va": "0x0044ff94",
+              "orig_bytes": 132,
+              "comp_bytes": 132,
+              "raw_matched_bytes": 129,
+              "masked_matched_bytes": 132,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CheckWindingHuge",
+              "va": "0x0044ffa0",
+              "end_va": "0x0044fff4",
+              "orig_bytes": 84,
+              "comp_bytes": 84,
+              "raw_matched_bytes": 78,
+              "masked_matched_bytes": 84,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeWindingPlane",
+              "va": "0x00450000",
+              "end_va": "0x004500e7",
+              "orig_bytes": 231,
+              "comp_bytes": 231,
+              "raw_matched_bytes": 225,
+              "masked_matched_bytes": 231,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeWindingArea",
+              "va": "0x004500f0",
+              "end_va": "0x0045019c",
+              "orig_bytes": 172,
+              "comp_bytes": 172,
+              "raw_matched_bytes": 167,
+              "masked_matched_bytes": 172,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeWindingBounds",
+              "va": "0x004501a0",
+              "end_va": "0x00450226",
+              "orig_bytes": 134,
+              "comp_bytes": 134,
+              "raw_matched_bytes": 134,
+              "masked_matched_bytes": 134,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AverageWindingPoints",
+              "va": "0x00450230",
+              "end_va": "0x0045029d",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 94,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CopyWinding",
+              "va": "0x00450580",
+              "end_va": "0x00450617",
+              "orig_bytes": 151,
+              "comp_bytes": 151,
+              "raw_matched_bytes": 112,
+              "masked_matched_bytes": 151,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReverseWinding",
+              "va": "0x00450620",
+              "end_va": "0x004506db",
+              "orig_bytes": 187,
+              "comp_bytes": 187,
+              "raw_matched_bytes": 148,
+              "masked_matched_bytes": 187,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClassifyWindingAgainstPlane",
+              "va": "0x00450fa0",
+              "end_va": "0x00451039",
+              "orig_bytes": 153,
+              "comp_bytes": 153,
+              "raw_matched_bytes": 147,
+              "masked_matched_bytes": 153,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -95890,6 +96035,151 @@
               "raw_matched_bytes": 154,
               "masked_matched_bytes": 154,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/winding.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "AllocateWinding",
+              "va": "0x0046bbd0",
+              "end_va": "0x0046bc44",
+              "orig_bytes": 116,
+              "comp_bytes": 116,
+              "raw_matched_bytes": 77,
+              "masked_matched_bytes": 116,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeWinding",
+              "va": "0x0046bc50",
+              "end_va": "0x0046bc8b",
+              "orig_bytes": 59,
+              "comp_bytes": 59,
+              "raw_matched_bytes": 41,
+              "masked_matched_bytes": 59,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CheckWindingTiny",
+              "va": "0x0046bc90",
+              "end_va": "0x0046bd14",
+              "orig_bytes": 132,
+              "comp_bytes": 132,
+              "raw_matched_bytes": 129,
+              "masked_matched_bytes": 132,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CheckWindingHuge",
+              "va": "0x0046bd20",
+              "end_va": "0x0046bd74",
+              "orig_bytes": 84,
+              "comp_bytes": 84,
+              "raw_matched_bytes": 78,
+              "masked_matched_bytes": 84,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeWindingPlane",
+              "va": "0x0046bd80",
+              "end_va": "0x0046be67",
+              "orig_bytes": 231,
+              "comp_bytes": 231,
+              "raw_matched_bytes": 225,
+              "masked_matched_bytes": 231,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeWindingArea",
+              "va": "0x0046be70",
+              "end_va": "0x0046bf1c",
+              "orig_bytes": 172,
+              "comp_bytes": 172,
+              "raw_matched_bytes": 166,
+              "masked_matched_bytes": 172,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeWindingBounds",
+              "va": "0x0046bf20",
+              "end_va": "0x0046bfa6",
+              "orig_bytes": 134,
+              "comp_bytes": 134,
+              "raw_matched_bytes": 134,
+              "masked_matched_bytes": 134,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AverageWindingPoints",
+              "va": "0x0046bfb0",
+              "end_va": "0x0046c01d",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 94,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CopyWinding",
+              "va": "0x0046c300",
+              "end_va": "0x0046c397",
+              "orig_bytes": 151,
+              "comp_bytes": 151,
+              "raw_matched_bytes": 112,
+              "masked_matched_bytes": 151,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReverseWinding",
+              "va": "0x0046c3a0",
+              "end_va": "0x0046c45b",
+              "orig_bytes": 187,
+              "comp_bytes": 187,
+              "raw_matched_bytes": 148,
+              "masked_matched_bytes": 187,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClassifyWindingAgainstPlane",
+              "va": "0x0046cd20",
+              "end_va": "0x0046cdb9",
+              "orig_bytes": 153,
+              "comp_bytes": 153,
+              "raw_matched_bytes": 147,
+              "masked_matched_bytes": 153,
+              "reloc_bytes": 8,
               "exact": true,
               "status": "match"
             }

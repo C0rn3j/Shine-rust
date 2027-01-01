@@ -128,6 +128,25 @@ Static comparison of `/ShineMap_v50.exe` (859 non-external functions) and
   `MAHeader`, `MAActions`, `MABones`, `MAKeyFrames`, `MABoneNames`,
   `MAParams`, `MAAliases`, `MAAliasGroups`).
 
+## Winding geometry
+
+The two compilers share the polygon routines in
+[`winding.inl`](../decomp/src/ShineMap/winding.inl). `AllocateWinding`
+(`0044fe50` / v51 `0046bbd0`) zeroes a count and space for the requested
+XYZ triples. Only single-worker builds update the allocation counters.
+`FreeWinding` checks and writes `0xdeaddead` before releasing storage.
+The v50 diagnostic literally says `sfreed a sfreed winding`.
+
+`CheckWindingTiny` (`0044ff10` / `0046bc90`) requires three edges strictly
+longer than 0.2 to escape rejection, counting the closing edge.
+`CheckWindingHuge` accepts coordinates at both ±32768 limits.
+`ComputeWindingPlane` uses `(p2 - p0) × (p1 - p0)` and clears a zero-length
+normal. `ComputeWindingArea` (`004500f0` / `0046be70`) sums unsigned
+triangle areas in a fan around `p0`. Its result is in x87 ST(0); the v50
+decompiler's apparent EAX pointer misses the entire calculation.
+`ClassifyWindingAgainstPlane` (`00450fa0` / `0046cd20`) uses a ±0.1
+coplanar band and returns −2 on seeing points on both sides.
+
 ## Rust CLI
 
 The [ShineMap package](../shinemap/src/main.rs) uses only the standard
