@@ -10,16 +10,16 @@
   - MASM: `prod=0x000c build=7291` (`count=9`) -> `decomp/tools/msvc6.4/Bin/ml.exe` (MASM 6.15)
   - Other Rich entries: `prod=0x000b build=8797` (3), `prod=0x000e build=7299` (3), `prod=0x000a build=8797` (4), `prod=0x0004 build=8797` (2), `prod=0x001c build=8830` (2), `prod=0x0004 build=8168` (4), `prod=0x0013 build=8034` (17), `prod=0x0005 build=8447` (1), `prod=0x000a build=8799` (1), `prod=0x0006 build=1735` (1), `prod=0x0004 build=8447` (8)
 - **Verified metrics:**
-  - `diff_func.py --target ShineEng --write-progress --only-diffs`: **5,709/5,709** configured functions, **1,318,515/1,318,515 B** after relocation masking.
-  - `verify_shineeng.py`: `5709 functions, 1318515 bytes identical after 65707 fixups; 13305 unwind code bytes, 264378 data bytes, 5 exports mapped; 450/450 CRT initializers in order; 57371/57762 PE HIGHLOW sites verified`
+  - `diff_func.py --target ShineEng --write-progress --only-diffs`: **5,710/5,710** configured functions, **1,319,916/1,319,916 B** after relocation masking.
+  - `verify_shineeng.py`: `5710 functions, 1319916 bytes identical after 65724 fixups; 13305 unwind code bytes, 264378 data bytes, 5 exports mapped; 450/450 CRT initializers in order; 57385/57762 PE HIGHLOW sites verified`
   - `link_shineeng.py --partial`:
-    - `.text`: `1,379,920 / 1,396,736` file bytes
+    - `.text`: `1,381,328 / 1,396,736` file bytes
     - `.rdata`: `73,404 / 73,728` file bytes
     - `.data`: `212,932 / 212,992` file bytes (**0 nonzero gaps remaining!** only the 3 zero-only holes = 60 B)
     - `.rsrc`: `8,192 / 8,192` file bytes
     - `.reloc`: `28,376 / 147,456` file bytes (reserved zero-filled space; encoder already verified 1:1 given the original 57,762 site list)
-    - **Total:** `1,706,920 / 1,843,200` file bytes (**92.6%**), `57,406 / 57,762` HIGHLOW sites, **15 gaps remaining**
-  - `python3 decomp/scripts/try_match.py --target ShineEng --wip --check-regression`: **4/4 compiled, 0 regressions** (3 primary + 1 alternate).
+    - **Total:** `1,708,328 / 1,843,200` file bytes (**92.7%**), `57,420 / 57,762` HIGHLOW sites, **14 gaps remaining**
+  - `python3 decomp/scripts/try_match.py --target ShineEng --wip --check-regression`: **3/3 compiled, 0 regressions** (2 primary + 1 alternate).
 - **Recent commits** (`origin/main` is at `a2608621`; commits after it are local only, not pushed):
   - `9cfbb341` `decomp: add stack/register structural diffing and /FAcs slot report` (`--score-mode`/`--diff-mode {raw,stack,struct}` in `try_match.py`/`auto_search.py`, PE/call/tail-jmp `orig` reloc masking, `decomp/scripts/stack_slots.py`, 5 new tests in `test-try-match.py` — 18/18 passing; uncommitted doc updates in `decomp/MSVC6-BEHAVIOR.md` and `docs/SHINEENG-DECOMP-HANDOFF.md`)
   - `e61f7488` `scripts: Update decomp` (`auto_search.py` + `try_match.py` default `jobs = os.cpu_count()`)
@@ -66,17 +66,16 @@
   - Isolated snapshot: `/tmp/opencode/shineeng.VBQ8nA/repo/decomp/` (sync updated `shineeng_{symbols,addresses}.json` when integrating).
   - `decomp/tools/shineeng-crt/msvcrt.lib` is gitignored and present in both live and isolated trees.
 
-## 3. Remaining Linker Gaps (15)
+## 3. Remaining Linker Gaps (14)
 
-### 3.1 Remaining C++ Functions (3 left)
+### 3.1 Remaining C++ Functions (2 left)
 
 Ordered by proximity to exact match (verified live via `try_match.py --wip --check-regression`):
 
 | # | Function | VA Range (True Len) | Diffs / Match% | Best Draft (`decomp/src/ShineEng/wip/`) | Flags / EH |
 |---|---|---|---|---|---|
-| 1 | `CWorldCollision::WorldClipBoxTraceToBrush` | `0x10129c00..0x1012a179` (1,401 B) | **10** (99.3%) | `world_trace_brush_wip.cpp` | `/O2 /G5` |
-| 2 | `CIdealWorld::FindBotPathToTargetList` | `0x100dbe50..0x100dc4a8` (1,624 B) | **13** (99.2%) vol; **19** plain | `ideal_bot_target_list_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154260`/`0x10163968` |
-| 3 | `CIdealWorld::UpdateBotMovementAndAimControls` | `0x100ce580..0x100d1b1c` (13,724 B unpadded; `0x100d1b20` incl. 4 `0x90` pad bytes) | **10,394** (24.3%, **exact size** unpadded, `StrDiff=540` / 90.5%); **11,431** (unpadded `StrDiff=202` / 96.45%, **exact size** alt) | `ideal_bot_aim_wip.cpp`; `ideal_bot_aim_exact_size_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154210` |
+| 1 | `CIdealWorld::FindBotPathToTargetList` | `0x100dbe50..0x100dc4a8` (1,624 B) | **13** (99.2%) vol; **19** plain | `ideal_bot_target_list_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154260`/`0x10163968` |
+| 2 | `CIdealWorld::UpdateBotMovementAndAimControls` | `0x100ce580..0x100d1b1c` (13,724 B unpadded; `0x100d1b20` incl. 4 `0x90` pad bytes) | **10,394** (24.3%, **exact size** unpadded, `StrDiff=540` / 90.5%); **11,431** (unpadded `StrDiff=202` / 96.45%, **exact size** alt) | `ideal_bot_aim_wip.cpp`; `ideal_bot_aim_exact_size_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154210` |
 
 *(Matched & integrated: `AICallback_RL_Deviation_Think` `0x100ab380..0x100abf7c` 3,068 B in `src/ShineEng/ideal_evasion.cpp`; `CIdealWorld::StepBotNavigationPath` `0x100d2a20..0x100d6774` 15,700 B in `src/ShineEng/ideal_bot_step.cpp`; `AICallback_OTHER_Deviation_Think` `0x100ac8a0..0x100add34` 5,268 B in `src/ShineEng/ideal_other_deviation.cpp`.)*
 
@@ -108,17 +107,8 @@ ten drafts (nine functions) produced no improvement to the best same-size bodies
 
 *(Previously #1 `VolumeBuhhApplyDamageToObjects` is now **MATCHED 100.0% (430/430 B, 0 diffs)** in `src/ShineEng/entity_projectiles.cpp` via `auto_search.py` using `center_style='inplace_center'` + `loop_style='nested_if'`, zero `volatile`.)*
 
-1. **`WorldClipBoxTraceToBrush` (`0x10129c00..0x1012a179`, 1,401 B, 10 diffs):**
-   - Single 4-instruction `/G5` scheduling hunk at `+049a`:
-     - orig: `xor edx, edx; sub esi, eax; mov [esp+0x1c], ecx; mov [esp+0x14], ebx`
-     - ours: `mov [esp+0x1c], ecx; mov [esp+0x14], ebx; xor edx, edx; sub esi, eax`
-   - Exhausted: `msvc6.5`, `/O2 /G5 /GX`, `/O2 /G6`, `brush37.py` (1,201 variants), `brush_b1` (24 variants), **plus 279 fresh PCH variants**:
-     - All 120 `x0` decl/init permutations (explicit `x0` adds a local & hurts stack layout).
-     - All 24 `nox0` permutations (`x1, y0, y1, sum` uniquely hits 10 diffs).
-     - All 120 outer-`column` init permutations.
-     - All 16 hoist subsets (`x0/x1/y0/y1`) x 3 `sum` placements (`before_r`/`after_r`/`end`).
-     - `for` comma init, `while` loop, `y0/y1` declared inside outer loop, `r + x`/`r + y`, `column < x1 + 1`.
-   - **`MSVC6-decomp/c2/sched/` check:** `sched_ready_insert.c` breaks equal-priority ties strictly by pre-scheduling tuple `index`, and `sched_build_dependency_graph.c` checks `stack_slot_aliased_symbols` (note `_sum$1007` shares slot offset `8` with `_squared$1050`). Tested `union_tbr` (eliminating `&squared` `ADDRTAKEN`), `ptr_tbr`, `plain_inline`, and `sum_first`/`y0_sum_x1_y1` variants: all stayed at 10 diffs (or worsened to 25–27 diffs).
+1. **`WorldClipBoxTraceToBrush` (`0x10129c00..0x1012a179`, 1,401 B, matched):**
+   - `decomp/src/ShineEng/world_trace_brush.cpp` uses flat texture projection sums and `h *= v - floor(v)`. The three eliminated x87 markers let VC6 schedule the column subtraction with the bounds stores. See [the VC6 notes](../decomp/MSVC6-BEHAVIOR.md) for the 81-tuple window and [the physics reference](PHYSICS-RE.md#texture-dependent-brush-hits-across-builds) for alpha sampling.
 
 3. **`AICallback_RL_Deviation_Think` (`0x100ab380..0x100abf7c`, 3,068 B) — MATCHED (0 diffs, zero `volatile`s):**
    - Integrated into `src/ShineEng/ideal_evasion.cpp` directly between `AICallback_GL_Deviation_Think` and `AICallback_RL_Deviation_EventEntry`. Removing both `volatile` casts, matching sibling `GL_Deviation_Think`'s `goto apply;` on `action = 3`, and writing explicit `if (blast > 200 && closest > 64) { action = 0; goto apply; }` eliminates the `+0x37b` reload hoist and matches all 3,068 B byte-for-byte.
@@ -368,12 +358,9 @@ When a function reaches 0 diffs with `try_match.py`:
 
 ## 5. What We Are Getting Stuck On & What Could Help
 
-Three C++ functions remain unmatched.
+Two C++ functions remain unmatched.
 
-- **Bucket A — 2 tiny tie-breakers (10–19 diffs, 98.8%–99.3%):**
-  `WorldClipBoxTraceToBrush` (10), `FindBotPathToTargetList` (13/19).
-  - Algorithm, CFG, and size are already solved; save broad blind sweeps here until after the structural/stack functions below are closed.
-  - Blocked on **VC6 SP4 `c2.dll` micro-tie-breaking**: register-coloring (`color()`) / `g_local_rotation_cursor` tie order, Pentium `/G5` instruction scheduler ties (`WorldClipBoxTraceToBrush` `+049a`), and `ADDRTAKEN` / `volatile` trade-offs (`FindBotPathToTargetList`).
+- **Bucket A — `FindBotPathToTargetList`:** 13 differences with a volatile index read, 19 with a plain index. Investigate register selection for the scaled frontier index.
 
 - **Bucket B — bot navigation:**
   - `CIdealWorld::UpdateBotMovementAndAimControls`: 10,398 / 11,435 diffs against the padded range. Both drafts compile to the unpadded 13,724 B.
@@ -382,7 +369,7 @@ Three C++ functions remain unmatched.
 
 1. **Apply the proven `stack_slots.py` + `--diff-mode struct` + targeted `MSVC6-decomp` workflow in order:**
    - `UpdateBotMovementAndAimControls` (run `stack_slots.py` + structural diff + PCH structural sweeps).
-   - Finally, the 2 tiny tie-breakers (`WorldClipBoxTraceToBrush`, `FindBotPathToTargetList`).
+   - `FindBotPathToTargetList` (compare the two index expressions under register allocation tracing).
 
 ## 6. WIP Drafts in the Repo
 

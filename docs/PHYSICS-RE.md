@@ -77,7 +77,7 @@ before the clipping routine is called.
 ### Texture-dependent brush hits across builds
 
 For `0x00800000` surfaces and a trace radius below 10, the
-[Gold brush routine](../decomp/src/ShineEng/wip/world_trace_brush_wip.cpp)
+[Gold brush routine](../decomp/src/ShineEng/world_trace_brush.cpp)
 can sample a material's alpha buffer. It projects the entry point onto the
 texture axes, wraps normalized coordinates with `u - floor(u)`, and sums
 bytes in an inclusive square of integer radius `r`. The inner loop accepts

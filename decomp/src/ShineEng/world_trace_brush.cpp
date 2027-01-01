@@ -44,10 +44,6 @@ static __forceinline void HitPoint(const float* from, const float* to, double en
     p[2] = from[2] + enter * (to[2] - from[2]);
 }
 
-static __forceinline int Texel(float u, float w) {
-    return (int)((u - floor(u)) * w);
-}
-
 static __forceinline float TraceBoxRadius(float x, float y, float z) {
     float squared = x * x + y * y + z * z;
     unsigned bits = *(unsigned*)&squared;
@@ -147,17 +143,14 @@ void CWorldCollision::WorldClipBoxTraceToBrush(const float* from, const float* t
                                 float w = (float)width, h = (float)texture->height;
                                 Vector3 p;
                                 HitPoint(from, to, enter, p);
-                                float u = ((p[0] * surface->texU[0] + p[1] * surface->texU[1]
-                                            + p[2] * surface->texU[2])
-                                           + surface->texU[3])
-                                          / w;
-                                float v = ((p[0] * surface->texV[0] + p[1] * surface->texV[1]
-                                            + p[2] * surface->texV[2])
-                                           + surface->texV[3])
-                                          / h;
-                                int x = Texel(u, w);
-                                float vFraction = v - floor(v);
-                                int y = (int)(vFraction * h);
+                                // Grouping and the compound assignment affect VC6's scheduling window.
+                                float u = (p[0] * surface->texU[0] + p[1] * surface->texU[1]
+                                           + p[2] * surface->texU[2] + surface->texU[3]) / w;
+                                float v = (p[0] * surface->texV[0] + p[1] * surface->texV[1]
+                                           + p[2] * surface->texV[2] + surface->texV[3]) / h;
+                                int x = (int)((u - floor(u)) * w);
+                                h *= v - floor(v);
+                                int y = (int)h;
                                 int r = (int)radius;
                                 int x1 = x + r;
                                 int y0 = y - r;

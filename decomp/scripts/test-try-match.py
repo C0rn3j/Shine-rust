@@ -257,23 +257,23 @@ class TryMatchTests(unittest.TestCase):
 
         res = try_match.run_wip_manifest(
             manifest_path,
-            filters=["world_trace_brush_wip.cpp", "ideal_bot_target_list_wip.cpp"],
+            filters=["ideal_bot_aim_wip.cpp", "ideal_bot_target_list_wip.cpp"],
         )
         by_src = {w.source: w for w in res}
-        self.assertEqual(set(by_src), {"world_trace_brush_wip.cpp", "ideal_bot_target_list_wip.cpp"})
-        self.assertIsNone(by_src["world_trace_brush_wip.cpp"].result.error)
-        self.assertEqual(by_src["world_trace_brush_wip.cpp"].result.masked_diffs, 10)
+        self.assertEqual(set(by_src), {"ideal_bot_aim_wip.cpp", "ideal_bot_target_list_wip.cpp"})
+        self.assertIsNone(by_src["ideal_bot_aim_wip.cpp"].result.error)
+        self.assertEqual(by_src["ideal_bot_aim_wip.cpp"].result.masked_diffs, 10398)
         self.assertIsNone(by_src["ideal_bot_target_list_wip.cpp"].result.error)
         self.assertEqual(by_src["ideal_bot_target_list_wip.cpp"].result.masked_diffs, 13)
 
     def test_pch_stop_matches_non_pch(self):
-        wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"
-        base_src = (wip_dir / "world_trace_brush_wip.cpp").read_text(encoding="utf-8")
+        base_src = (try_match.DECOMP_ROOT / "src/ShineEng/world_trace_brush.cpp").read_text(encoding="utf-8")
         v1 = base_src
         v2 = base_src.replace("static __forceinline ", "static inline ")
         spec = try_match.resolve_target("ShineEng", va=0x10129c00, end_va=0x1012a179)
         flags = ["/nologo", "/c", "/O2", "/G5"]
         base = try_match.eval_variants([("v1", v1), ("v2", v2)], spec, flags=flags)
+        self.assertTrue(next(r for r in base if r.label == "v1").exact)
         pch = try_match.eval_variants(
             [("v1", v1), ("v2", v2)],
             spec,
@@ -346,8 +346,7 @@ class TryMatchTests(unittest.TestCase):
     def test_wibo_matches_wine_and_caps_pch_batch(self):
         if not shutil.which("wibo"):
             self.skipTest("wibo not installed")
-        wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"
-        base_src = (wip_dir / "world_trace_brush_wip.cpp").read_text(encoding="utf-8")
+        base_src = (try_match.DECOMP_ROOT / "src/ShineEng/world_trace_brush.cpp").read_text(encoding="utf-8")
         spec = try_match.resolve_target("ShineEng", va=0x10129c00, end_va=0x1012a179)
         flags = ["/nologo", "/c", "/O2", "/G5"]
         # 25 variants (>20) with batch_size=32 tests the decompals/wibo#186 cap.

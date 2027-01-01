@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "6a5b59b1ada6b5362fe41a02b37eb4a10b249b17",
+  "revision": "614664b373923e6efdb9f0d262c1239c7649dea9",
   "targets": [
     {
       "name": "RendOGL",
@@ -63156,6 +63156,30 @@
               "raw_matched_bytes": 58,
               "masked_matched_bytes": 75,
               "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/world_trace_brush.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "CWorldCollision::WorldClipBoxTraceToBrush",
+              "va": "0x10129c00",
+              "end_va": "0x1012a179",
+              "orig_bytes": 1401,
+              "comp_bytes": 1401,
+              "raw_matched_bytes": 1336,
+              "masked_matched_bytes": 1401,
+              "reloc_bytes": 68,
               "exact": true,
               "status": "match"
             }

@@ -744,93 +744,6 @@ def _render_target_list(base_src: str, g: dict[str, str]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 7. CWorldCollision::WorldClipBoxTraceToBrush
-# ---------------------------------------------------------------------------
-
-def _render_brush(base_src: str, g: dict[str, str]) -> str:
-    s = base_src
-    if g["helper_inline"] == "static_inline":
-        s = s.replace("static __forceinline ", "static inline ")
-
-    if g["y_texel"] == "use_texel":
-        s = must_replace(s,
-            "                                float vFraction = v - floor(v);\n"
-            "                                int y = (int)(vFraction * h);",
-            "                                int y = Texel(v, h);", "brush y_texel")
-    elif g["y_texel"] == "inline_both":
-        s = must_replace(s,
-            "                                int x = Texel(u, w);\n"
-            "                                float vFraction = v - floor(v);\n"
-            "                                int y = (int)(vFraction * h);",
-            "                                float uFraction = u - floor(u);\n"
-            "                                int x = (int)(uFraction * w);\n"
-            "                                float vFraction = v - floor(v);\n"
-            "                                int y = (int)(vFraction * h);", "brush y_texel both")
-
-    old_bnds = (
-        "                                int r = (int)radius;\n"
-        "                                int x1 = x + r;\n"
-        "                                int y0 = y - r;\n"
-        "                                int y1 = y + r;\n"
-        "                                int sum = 0;\n"
-        "                                // Wrap each coordinate by at most one texture extent.\n"
-        "                                for (int column = x - r; column <= x1; ++column) {"
-    )
-    bo = g["bounds_order"]
-    order_map = {
-        "x1_y0_y1_sum": [("x1", "x + r"), ("y0", "y - r"), ("y1", "y + r"), ("sum", "0")],
-        "y0_x1_y1_sum": [("y0", "y - r"), ("x1", "x + r"), ("y1", "y + r"), ("sum", "0")],
-        "y0_sum_x1_y1": [("y0", "y - r"), ("sum", "0"), ("x1", "x + r"), ("y1", "y + r")],
-        "x1_y0_sum_y1": [("x1", "x + r"), ("y0", "y - r"), ("sum", "0"), ("y1", "y + r")],
-        "sum_x1_y0_y1": [("sum", "0"), ("x1", "x + r"), ("y0", "y - r"), ("y1", "y + r")],
-        "x0_x1_y0_y1_sum": [("x0", "x - r"), ("x1", "x + r"), ("y0", "y - r"), ("y1", "y + r"), ("sum", "0")],
-        "y0_y1_x1_sum": [("y0", "y - r"), ("y1", "y + r"), ("x1", "x + r"), ("sum", "0")],
-    }
-    decls = ["                                int r = (int)radius;"]
-    for name, expr in order_map[bo]:
-        decls.append(f"                                int {name} = {expr};")
-    col_start = "x0" if bo == "x0_x1_y0_y1_sum" else "x - r"
-    cs = g["col_scope"]
-    if cs == "for_init":
-        decls.append(f"                                for (int column = {col_start}; column <= x1; ++column) {{")
-    elif cs == "outer_init":
-        decls.append(f"                                int column = {col_start};")
-        decls.append("                                for (; column <= x1; ++column) {")
-    else:
-        decls.append("                                int column;")
-        decls.append(f"                                for (column = {col_start}; column <= x1; ++column) {{")
-    s = must_replace(s, old_bnds, "\n".join(decls), "brush bounds")
-
-    ws = g["wrap_style"]
-    old_wrap = (
-        "                                    if (column < 0) {\n"
-        "                                        width = texture->width;\n"
-        "                                        wrappedX = column + width;\n"
-        "                                    } else {\n"
-        "                                        width = texture->width;\n"
-        "                                        if (column >= width)\n"
-        "                                            wrappedX = column - width;\n"
-        "                                        else\n"
-        "                                            wrappedX = column;\n"
-        "                                    }"
-    )
-    if ws == "hoist_w":
-        s = must_replace(s, old_wrap,
-            "                                    width = texture->width;\n"
-            "                                    if (column < 0) wrappedX = column + width;\n"
-            "                                    else if (column >= width) wrappedX = column - width;\n"
-            "                                    else wrappedX = column;", "brush wrap")
-    elif ws == "ternary":
-        s = must_replace(s, old_wrap,
-            "                                    width = texture->width;\n"
-            "                                    wrappedX = (column < 0) ? (column + width) : ((column >= width) ? (column - width) : column);",
-            "brush wrap")
-
-    s = insert_inline_depth(s, g["inline_depth"], "void CWorldCollision::WorldClipBoxTraceToBrush(")
-    return s
-
-
-# ---------------------------------------------------------------------------
 # Profile registry
 # ---------------------------------------------------------------------------
 
@@ -850,21 +763,6 @@ PROFILES: dict[str, TargetProfile] = {
             Axis("inline_depth", ("default", "d1", "d2", "d3", "d8")),
         ),
         render_fn=_render_target_list,
-    ),
-    "brush": TargetProfile(
-        key="brush",
-        manifest_source="world_trace_brush_wip.cpp",
-        pch_stop="world_collision.h",
-        description="CWorldCollision::WorldClipBoxTraceToBrush (10 diffs, +049a scheduling)",
-        axes=(
-            Axis("bounds_order", ("x1_y0_y1_sum", "y0_x1_y1_sum", "y0_sum_x1_y1", "x1_y0_sum_y1", "sum_x1_y0_y1", "x0_x1_y0_y1_sum", "y0_y1_x1_sum")),
-            Axis("y_texel", ("inline_vfrac", "use_texel", "inline_both")),
-            Axis("col_scope", ("for_init", "outer_init", "outer_uninit")),
-            Axis("wrap_style", ("baseline", "hoist_w", "ternary")),
-            Axis("helper_inline", ("forceinline", "static_inline")),
-            Axis("inline_depth", ("default", "d1", "d2", "d3", "d8")),
-        ),
-        render_fn=_render_brush,
     ),
 }
 

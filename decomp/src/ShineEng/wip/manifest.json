@@ -2,21 +2,6 @@
   "target": "ShineEng",
   "entries": [
     {
-      "source": "world_trace_brush_wip.cpp",
-      "name": "CWorldCollision::WorldClipBoxTraceToBrush",
-      "va": "0x10129c00",
-      "end_va": "0x1012a179",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5"
-      ],
-      "symbol": "?WorldClipBoxTraceToBrush@CWorldCollision@@QAEXPBM0PAUServerTraceResult@@PAUShineBspBrush@@@Z",
-      "primary": true,
-      "baseline_diffs": 10
-    },
-    {
       "source": "ideal_bot_target_list_wip.cpp",
       "name": "CIdealWorld::FindBotPathToTargetList",
       "va": "0x100dbe50",
