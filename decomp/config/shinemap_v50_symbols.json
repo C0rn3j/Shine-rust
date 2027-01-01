@@ -899,6 +899,11 @@
       ],
       "functions": [
         {
+          "name": "ComputePortalFlow",
+          "va": "0x004360c0",
+          "end_va": "0x00436212"
+        },
+        {
           "name": "FloodPortalCandidates",
           "va": "0x00436220",
           "end_va": "0x004362c8"
@@ -932,6 +937,11 @@
           "name": "BuildClusterHearability",
           "va": "0x00436ee0",
           "end_va": "0x004370cd"
+        },
+        {
+          "name": "ParseVisibilityOptions",
+          "va": "0x004370d0",
+          "end_va": "0x00437381"
         }
       ]
     }

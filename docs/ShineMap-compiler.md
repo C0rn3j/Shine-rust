@@ -2457,6 +2457,16 @@ require a point more than 0.1 units in front of the source plane and
 a source point more than 0.1 units behind the candidate plane. v51
 skips removed portals before allocating bitsets and when testing candidates.
 
+The v51 dispatcher sorts directed portal pointers with `0043b230`
+unless `-nosort` is set. Its flow jobs use that same array at `01e2bc78`:
+`00439e00` starts ordinary portal flow and `0043a720` starts passage
+flow. Both mark removed portals complete without recursing. The initial
+flow state grows from `0x1200` bytes in v50 (`004360c0`) to `0x24d0`
+in v51, including two sets of 128 separator planes. The passage memory
+estimate (`0043b090`) visits only the first `portalCount` sorted entries,
+although the dispatcher schedules `2 * portalCount` jobs. It charges
+`portalRowBytes + 8` for each surviving exit from a surviving entry.
+
 `0043b680` (inventory name `FreeVisWinding`) releases the v51 VIS data
 after archive writing. It frees shared reachable/visible storage once,
 then releases passage lists, windings and the global arrays. VIS tracks

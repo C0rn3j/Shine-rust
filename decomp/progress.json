@@ -105930,6 +105930,18 @@
           ],
           "functions": [
             {
+              "name": "ComputePortalFlow",
+              "va": "0x004360c0",
+              "end_va": "0x00436212",
+              "orig_bytes": 338,
+              "comp_bytes": 338,
+              "raw_matched_bytes": 306,
+              "masked_matched_bytes": 338,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "FloodPortalCandidates",
               "va": "0x00436220",
               "end_va": "0x004362c8",
@@ -106010,6 +106022,18 @@
               "raw_matched_bytes": 396,
               "masked_matched_bytes": 493,
               "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseVisibilityOptions",
+              "va": "0x004370d0",
+              "end_va": "0x00437381",
+              "orig_bytes": 689,
+              "comp_bytes": 689,
+              "raw_matched_bytes": 606,
+              "masked_matched_bytes": 689,
+              "reloc_bytes": 104,
               "exact": true,
               "status": "match"
             }
@@ -107879,6 +107903,18 @@
           ],
           "functions": [
             {
+              "name": "ComputePortalFlow",
+              "va": "0x00439e00",
+              "end_va": "0x00439f6d",
+              "orig_bytes": 365,
+              "comp_bytes": 365,
+              "raw_matched_bytes": 332,
+              "masked_matched_bytes": 365,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "FloodPortalCandidates",
               "va": "0x00439f70",
               "end_va": "0x0043a024",
@@ -107903,6 +107939,30 @@
               "status": "match"
             },
             {
+              "name": "PassagePortalFlow",
+              "va": "0x0043a720",
+              "end_va": "0x0043a7e2",
+              "orig_bytes": 194,
+              "comp_bytes": 194,
+              "raw_matched_bytes": 179,
+              "masked_matched_bytes": 194,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReportPassageMemory",
+              "va": "0x0043b090",
+              "end_va": "0x0043b135",
+              "orig_bytes": 165,
+              "comp_bytes": 165,
+              "raw_matched_bytes": 133,
+              "masked_matched_bytes": 165,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "ComputePortalPlane",
               "va": "0x0043b140",
               "end_va": "0x0043b224",
@@ -107911,6 +107971,18 @@
               "raw_matched_bytes": 222,
               "masked_matched_bytes": 228,
               "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComparePortalCandidateCounts",
+              "va": "0x0043b230",
+              "end_va": "0x0043b258",
+              "orig_bytes": 40,
+              "comp_bytes": 40,
+              "raw_matched_bytes": 40,
+              "masked_matched_bytes": 40,
+              "reloc_bytes": 0,
               "exact": true,
               "status": "match"
             },
@@ -108019,6 +108091,18 @@
               "raw_matched_bytes": 396,
               "masked_matched_bytes": 493,
               "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseVisibilityOptions",
+              "va": "0x0043cd40",
+              "end_va": "0x0043cf2a",
+              "orig_bytes": 490,
+              "comp_bytes": 490,
+              "raw_matched_bytes": 379,
+              "masked_matched_bytes": 490,
+              "reloc_bytes": 136,
               "exact": true,
               "status": "match"
             }

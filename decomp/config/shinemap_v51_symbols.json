@@ -924,6 +924,11 @@
       ],
       "functions": [
         {
+          "name": "ComputePortalFlow",
+          "va": "0x00439e00",
+          "end_va": "0x00439f6d"
+        },
+        {
           "name": "FloodPortalCandidates",
           "va": "0x00439f70",
           "end_va": "0x0043a024"
@@ -934,9 +939,24 @@
           "end_va": "0x0043a26e"
         },
         {
+          "name": "PassagePortalFlow",
+          "va": "0x0043a720",
+          "end_va": "0x0043a7e2"
+        },
+        {
+          "name": "ReportPassageMemory",
+          "va": "0x0043b090",
+          "end_va": "0x0043b135"
+        },
+        {
           "name": "ComputePortalPlane",
           "va": "0x0043b140",
           "end_va": "0x0043b224"
+        },
+        {
+          "name": "ComparePortalCandidateCounts",
+          "va": "0x0043b230",
+          "end_va": "0x0043b258"
         },
         {
           "name": "CountClusterVisibilityBits",
@@ -982,6 +1002,11 @@
           "name": "BuildClusterHearability",
           "va": "0x0043cb50",
           "end_va": "0x0043cd3d"
+        },
+        {
+          "name": "ParseVisibilityOptions",
+          "va": "0x0043cd40",
+          "end_va": "0x0043cf2a"
         }
       ]
     }

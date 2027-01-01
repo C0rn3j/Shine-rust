@@ -58,6 +58,170 @@ extern void* memset(void*, int, unsigned);
 extern int g_nPortalRowBytes, g_nPortalRowWords, g_nTotalVisible;
 extern int g_nClusterRowBytes, g_nClusterRowWords;
 extern unsigned char *g_pUncompressedPvs, *g_pVisibilityCursor, *g_pVisibilityStart, *g_pVisibilityEnd;
+extern VisPortal* g_sortedPortals[];
+extern int g_nVisThreads, g_nVisTestLevel, g_bFastVisibility, g_bDisablePortalSort, g_bVisVerbose;
+extern char g_szVisInputDir[], g_szTempOutputDir[];
+extern int ConvertStringToInteger(const char*);
+extern char* strcpy(char*, const char*);
+#ifdef SHINEMAP_V51
+extern int g_bMergeVis, g_bNoPassage, g_bDeletePortalFile;
+extern int CompareStringsIgnoreCase(const char*, const char*);
+#define CompareVisOption CompareStringsIgnoreCase
+#else
+extern int strcmp(const char*, const char*);
+#define CompareVisOption strcmp
+#endif
+
+// Return the last consumed argument so the stage dispatcher can resume.
+int ParseVisibilityOptions(int start, int argc, char** argv) {
+    for (int index = start; index < argc; index++) {
+        if (!CompareVisOption(argv[index], "-threads")) {
+            g_nVisThreads = ConvertStringToInteger(argv[index + 1]);
+            index++;
+        } else if (!CompareVisOption(argv[index], "-tmpin")) {
+            strcpy(g_szVisInputDir, "/tmp");
+        } else if (!CompareVisOption(argv[index], "-tmpout")) {
+            strcpy(g_szTempOutputDir, "/tmp");
+        } else if (!CompareVisOption(argv[index], "-fast")) {
+#ifndef SHINEMAP_V51
+            PrintCompilerMessage("fastvis = true\n");
+#endif
+            g_bFastVisibility = 1;
+#ifdef SHINEMAP_V51
+        } else if (!CompareVisOption(argv[index], "-merge")) {
+            g_bMergeVis = 1;
+        } else if (!CompareVisOption(argv[index], "-nopassage")) {
+            g_bNoPassage = 1;
+#endif
+        } else if (!CompareVisOption(argv[index], "-level")) {
+            g_nVisTestLevel = ConvertStringToInteger(argv[index + 1]);
+#ifndef SHINEMAP_V51
+            PrintCompilerMessage("testlevel = %i\n", g_nVisTestLevel);
+#endif
+            index++;
+        } else if (!CompareVisOption(argv[index], "-v")) {
+#ifndef SHINEMAP_V51
+            PrintCompilerMessage("verbose = true\n");
+#endif
+            g_bVisVerbose = 1;
+        } else if (!CompareVisOption(argv[index], "-nosort")) {
+#ifndef SHINEMAP_V51
+            PrintCompilerMessage("nosort = true\n");
+#endif
+            g_bDisablePortalSort = 1;
+#ifdef SHINEMAP_V51
+        } else if (!CompareVisOption(argv[index], "-delprt")) {
+            g_bDeletePortalFile = 1;
+#endif
+        } else break;
+    }
+    return index - 1;
+}
+#undef CompareVisOption
+
+struct VisFlowFrame {
+    int mightSee[1024];
+    VisFlowFrame* next;
+    VisCluster* cluster;
+    VisPortal* portal;
+    VisWinding* source;
+    VisWinding* pass;
+#ifdef SHINEMAP_V51
+    unsigned char scratch[0x14ac - 0x1014];
+    VisPlane plane;
+    int depth;
+    VisPlane separators[2][128];
+    int separatorCount[2];
+#else
+    unsigned char scratch[0x11e8 - 0x1014];
+    VisPlane plane;
+#endif
+};
+typedef char CheckVisFlowFrameSize[sizeof(VisFlowFrame) ==
+#ifdef SHINEMAP_V51
+    0x24c8
+#else
+    0x11f8
+#endif
+    ? 1 : -1];
+
+struct VisFlowState {
+    VisPortal* base;
+    int chains;
+    VisFlowFrame head;
+};
+
+extern void RecursePortalFlow(int, VisFlowState*, VisFlowFrame*);
+
+static inline int CountFlowBits(const unsigned char* data, int bitCount) {
+    int count = 0;
+    for (int i = 0; i < bitCount; i++)
+        if (data[i >> 3] & (1 << (i & 7))) count++;
+    return count;
+}
+
+static inline void InitPortalFlow(VisFlowState& state, VisPortal* p) {
+    memset(&state, 0, sizeof(state));
+    state.base = p;
+    state.head.portal = p;
+    state.head.source = p->winding;
+    state.head.plane = p->plane;
+#ifdef SHINEMAP_V51
+    state.head.depth = 0;
+#endif
+    for (int i = 0; i < g_nPortalRowWords; i++)
+        state.head.mightSee[i] = ((int*)p->reachable)[i];
+}
+
+void ComputePortalFlow(int sortedIndex) {
+    VisPortal* p = g_sortedPortals[sortedIndex];
+#ifdef SHINEMAP_V51
+    if (p->removed) {
+        p->status = 2;
+        return;
+    }
+#endif
+    p->status = 1;
+    int mightSee = CountFlowBits(p->reachable, g_nPortalCount * 2);
+    VisFlowState state;
+    InitPortalFlow(state, p);
+    RecursePortalFlow(p->destination, &state, &state.head);
+    p->status = 2;
+    int canSee = CountFlowBits(p->visible, g_nPortalCount * 2);
+    PrintVerboseMessage("portal:%4i  mightsee:%4i  cansee:%4i (%i chains)\n",
+                        p - g_pDirectedPortals, mightSee, canSee, state.chains);
+}
+
+#ifdef SHINEMAP_V51
+extern void RecursiveLeafFlow(VisPortal*, VisFlowState*, VisFlowFrame*);
+
+void PassagePortalFlow(int sortedIndex) {
+    VisPortal* p = g_sortedPortals[sortedIndex];
+    VisFlowState state;
+    if (!p->removed) {
+        p->status = 1;
+        InitPortalFlow(state, p);
+        RecursiveLeafFlow(p, &state, &state.head);
+    }
+    p->status = 2;
+}
+
+void ReportPassageMemory() {
+    int count = 0, bytes = 0;
+    for (int i = 0; i < g_nPortalCount; i++) {
+        VisPortal* p = g_sortedPortals[i];
+        if (p->removed) continue;
+        VisCluster* cluster = &g_pVisibilityClusters[p->destination];
+        for (int j = 0; j < cluster->count; j++) {
+            if (cluster->portals[j]->removed) continue;
+            count++;
+            bytes += g_nPortalRowBytes + 8;
+        }
+    }
+    PrintCompilerMessage("%7i Average number of passages per leaf\n", count / g_nPortalCount);
+    PrintCompilerMessage("%7i KBytes required passage memory\n", bytes / 1024);
+}
+#endif
 
 __forceinline void FloodPortalCandidates(VisPortal* source, int clusterIndex) {
     VisCluster* cluster = &g_pVisibilityClusters[clusterIndex];
@@ -185,12 +349,12 @@ int CanMergeVisLeaves(VisWinding* a, VisWinding* b, VisPlane* planeA, VisPlane* 
     }
     return 0;
 }
-#else
+#endif
+
 int ComparePortalCandidateCounts(VisPortal** left, VisPortal** right) {
     if ((*left)->candidateCount == (*right)->candidateCount) return 0;
     return (*left)->candidateCount < (*right)->candidateCount ? -1 : 1;
 }
-#endif
 
 void BuildClusterVisibility(int index) {
     unsigned char portalBits[4096], row[32000], compressed[32000];
