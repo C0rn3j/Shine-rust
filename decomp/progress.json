@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "d871d0dd77357011ac8be23b10410088941212e5",
+  "revision": "96f4da209b0e498fc0454e30bdd58a1639a5e00a",
   "targets": [
     {
       "name": "RendOGL",
@@ -22247,6 +22247,31 @@
           ]
         },
         {
+          "source": "src/RendOGL/fan_3d_batch.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AppendQueued3DFanToRenderBatch",
+              "va": "0x20028f60",
+              "end_va": "0x20029328",
+              "orig_bytes": 968,
+              "comp_bytes": 968,
+              "raw_matched_bytes": 715,
+              "masked_matched_bytes": 968,
+              "reloc_bytes": 256,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/RendOGL/fan_2d_batch.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -22369,6 +22394,30 @@
               "raw_matched_bytes": 671,
               "masked_matched_bytes": 694,
               "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/palette_green.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "UpdateNearestPaletteLookupGreenAxis",
+              "va": "0x2008b150",
+              "end_va": "0x2008b412",
+              "orig_bytes": 706,
+              "comp_bytes": 706,
+              "raw_matched_bytes": 359,
+              "masked_matched_bytes": 706,
+              "reloc_bytes": 352,
               "exact": true,
               "status": "match"
             }

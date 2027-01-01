@@ -97,6 +97,20 @@ paths (`0x2007c9b0`, `0x2007cd10`) stop as soon as either dimension reaches
 one. The weighted path uses a 3×3 table of shifts at `0x200ac968`, giving the
 center four times the weight of a corner. These are static findings.
 
+`UpdateNearestPaletteLookupGreenAxis` (`0x2008b150`) scans upward from
+the saved green coordinate, then downward from one below the saved start.
+It restarts the blue search on the first row in each direction and stops
+a scan on a miss after a hit. It retains the first improved row's distance,
+grid and palette pointers, and distance increment for subsequent searches.
+
+### Queued 3D triangle fans
+
+`AppendQueued3DFanToRenderBatch` (`0x20028f60`) flushes when either
+prospective count reaches its limit, then rebases indices against the
+current vertex count. It ignores format bit `0x20` when selecting the
+copy loop. Formats 1 and 8 use separate colors; 8 and 10 use separate UVs.
+The red/blue swap runs only for interleaved colors with format bit `0x02` set.
+
 ### NVIDIA shader scripts and recorded commands
 
 `ParseHardwareEffectorSection` (`0x20058f80`) rejects script bank zero.

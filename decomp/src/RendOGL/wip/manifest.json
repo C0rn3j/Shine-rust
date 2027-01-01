@@ -73,22 +73,6 @@
     },
     {
       "source": "inv_cmap_wip.cpp",
-      "name": "UpdateNearestPaletteLookupGreenAxis",
-      "va": "0x2008b150",
-      "end_va": "0x2008b412",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5"
-      ],
-      "symbol": "_UpdateNearestPaletteLookupGreenAxis",
-      "primary": false,
-      "baseline_diffs": 41,
-      "notes": "706/706B (+0B, 94.2%); Spencer Thomas inv_cmap greenloop; only 3 codegen hunks in down_init (+0x17d..+0x1c5) where orig loads f490/f4b4/f4bc before i=gcenter-1 whereas VC6 loads f504/f490/f4f8 (note masked REL at +0x16b hides that order diff); tried down_init permutations, chained/separate assigns, global decl orders, static vs extern, int* vs uint*, for vs while."
-    },
-    {
-      "source": "inv_cmap_wip.cpp",
       "name": "UpdateNearestPaletteLookupBlueAxis",
       "va": "0x2008b420",
       "end_va": "0x2008b5d8",
@@ -530,8 +514,8 @@
       ],
       "symbol": "_DrawStencilShadowSilhouetteQuads",
       "primary": true,
-      "baseline_diffs": 319,
-      "notes": "412/433B (-21B, 26.3%); uses SHINE_READ_COUNTER; orig allocates sub esp,0x28 vs 0x24."
+      "baseline_diffs": 310,
+      "notes": "427/433B (-6B, 28.4%, 71.4% structural); advance the source vertex by stride and scan reverse edges forward with a countdown. Register allocation and scheduling differ from +0x6."
     },
     {
       "source": "effector_draw_cb_wip.cpp",
@@ -670,23 +654,6 @@
       "primary": false,
       "baseline_diffs": 660,
       "notes": "811/812B (-1B, 18.7%); exact sub esp,0x24, +0x00..+0x20 match, exact 0x204b6944/0x204b6d44 scratch buffers and out_height line_height loop; remaining diff is same loop tail layout hoisting if (i-start!=0) after newline branch."
-    },
-    {
-      "source": "fan_3d_batch_wip.cpp",
-      "name": "AppendQueued3DFanToRenderBatch",
-      "va": "0x20028f60",
-      "end_va": "0x20029328",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX"
-      ],
-      "symbol": "?AppendQueued3DFanToRenderBatch@@YIXPAUOGLQueuedFan3D@@@Z",
-      "primary": true,
-      "baseline_diffs": 429,
-      "notes": "968/968B (+0B, 55.7%); exact 0x000..0x108 prefix and jump table; remaining diff across all 6 switch cases is VC6 scheduling add eax,0x18 right after loading src->x instead of at loop bottom with inc edi at top; tried src++ in body/header, uchar* dst, while/for, msvc6.5, /Ob2, /GB, /O1."
     },
     {
       "source": "effector_copy_wip.cpp",

@@ -21,34 +21,36 @@ void __cdecl DrawStencilShadowSilhouetteQuads() {
     int probe_armed = g_dwStencil_shadow_probe_flags & 1;
     int shared = 0;
     int emitted = 0;
+    uchar* vertex = (uchar*)g_pBatch_vertex_buffer;
     for (int i = 0; i < g_render_batch_vertex_count; i++) {
-        int count = g_anShadow_vertex_adj_counts[i];
         OGLShadowVertexEdge* edge = g_aShadow_vertex_adj[i];
-        for (int j = 0; j < count; j++, edge++) {
+        for (int j = 0; j < g_anShadow_vertex_adj_counts[i]; j++, edge++) {
             if (!edge->face_lit)
                 continue;
             int target = edge->target_vertex;
             int lit_counts[2];
-            lit_counts[0] = 0;
             lit_counts[1] = 0;
-            int tcount = g_anShadow_vertex_adj_counts[target];
-            OGLShadowVertexEdge* tedge = g_aShadow_vertex_adj[target];
-            for (int k = 0; k < tcount; k++, tedge++) {
-                if (tedge->target_vertex == i)
-                    lit_counts[tedge->face_lit]++;
+            lit_counts[0] = 0;
+            int remaining = g_anShadow_vertex_adj_counts[target];
+            OGLShadowVertexEdge* reverse = g_aShadow_vertex_adj[target];
+            while (remaining-- > 0) {
+                if (reverse->target_vertex == i)
+                    lit_counts[reverse->face_lit]++;
+                reverse++;
             }
-            if (lit_counts[1]) {
+            if (!lit_counts[1]) {
+                glBegin(5);
+                glVertex3fv((float*)vertex);
+                glVertex3fv((float*)((uchar*)g_pBatch_vertex_buffer_base + i * 16));
+                glVertex3fv((float*)((uchar*)g_pBatch_vertex_buffer + target * g_batch_vertex_stride));
+                glVertex3fv((float*)((uchar*)g_pBatch_vertex_buffer_base + target * 16));
+                glEnd();
+                emitted++;
+            } else {
                 shared++;
-                continue;
             }
-            glBegin(5);
-            glVertex3fv((float*)((uchar*)g_pBatch_vertex_buffer + i * g_batch_vertex_stride));
-            glVertex3fv((float*)((uchar*)g_pBatch_vertex_buffer_base + i * 16));
-            glVertex3fv((float*)((uchar*)g_pBatch_vertex_buffer + target * g_batch_vertex_stride));
-            glVertex3fv((float*)((uchar*)g_pBatch_vertex_buffer_base + target * 16));
-            glEnd();
-            emitted++;
         }
+        vertex += g_batch_vertex_stride;
         if (emitted > 4 && probe_armed) {
             uint lo, hi;
             SHINE_READ_COUNTER(lo, hi);

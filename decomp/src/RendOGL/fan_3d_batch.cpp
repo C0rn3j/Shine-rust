@@ -36,6 +36,7 @@ static inline uint MaybeSwapBgr(uint color) {
     return color;
 }
 
+// 0x20028f60
 void __fastcall AppendQueued3DFanToRenderBatch(OGLQueuedFan3D* pFan) {
     g_nNum_render_client_polys++;
     int prev_verts = g_render_batch_vertex_count;
@@ -72,88 +73,83 @@ void __fastcall AppendQueued3DFanToRenderBatch(OGLQueuedFan3D* pFan) {
     switch (g_batch_vertex_format_flags & ~0x20u) {
     case 1: {
         uint* dst_col = g_batch_separate_color_array + base_vert;
-        float* dst_uv = (float*)((uchar*)g_pBatch_vertex_write_ptr + g_batch_uv_field_offset);
-        for (i = 0; i < pFan->vertex_count; i++, dst_col++) {
+        float* dst_uv = (float*)((uchar*)dst + g_batch_uv_field_offset);
+        for (i = 0; i < pFan->vertex_count;
+             i++, src++, dst = (float*)((uchar*)dst + g_batch_vertex_stride),
+             dst_col++, dst_uv = (float*)((uchar*)dst_uv + g_batch_vertex_stride)) {
             dst[0] = src->x;
             dst[1] = src->y;
             dst[2] = src->z;
             dst_uv[0] = src->u;
             dst_uv[1] = src->v;
             *dst_col = src->rgba;
-            dst = (float*)((uchar*)dst + g_batch_vertex_stride);
-            dst_uv = (float*)((uchar*)dst_uv + g_batch_vertex_stride);
-            src++;
         }
         break;
     }
     case 3: {
-        uint* dst_col = (uint*)((uchar*)g_pBatch_vertex_write_ptr + g_batch_color_field_offset);
-        float* dst_uv = (float*)((uchar*)g_pBatch_vertex_write_ptr + g_batch_uv_field_offset);
-        for (i = 0; i < pFan->vertex_count; i++) {
+        uint* dst_col = (uint*)((uchar*)dst + g_batch_color_field_offset);
+        float* dst_uv = (float*)((uchar*)dst + g_batch_uv_field_offset);
+        for (i = 0; i < pFan->vertex_count;
+             i++, src++, dst = (float*)((uchar*)dst + g_batch_vertex_stride),
+             dst_uv = (float*)((uchar*)dst_uv + g_batch_vertex_stride),
+             dst_col = (uint*)((uchar*)dst_col + g_batch_vertex_stride)) {
             dst[0] = src->x;
             dst[1] = src->y;
             dst[2] = src->z;
             *dst_col = src->rgba;
             dst_uv[0] = src->u;
             dst_uv[1] = src->v;
-            dst = (float*)((uchar*)dst + g_batch_vertex_stride);
-            dst_uv = (float*)((uchar*)dst_uv + g_batch_vertex_stride);
-            dst_col = (uint*)((uchar*)dst_col + g_batch_vertex_stride);
-            src++;
         }
         break;
     }
     case 8: {
         uint* dst_col = g_batch_separate_color_array + base_vert;
         float* dst_uv = g_batch_separate_uv_array + base_vert * 2;
-        for (i = 0; i < pFan->vertex_count; i++, dst_uv += 2, dst_col++) {
+        for (i = 0; i < pFan->vertex_count;
+             i++, src++, dst = (float*)((uchar*)dst + g_batch_vertex_stride),
+             dst_col++, dst_uv += 2) {
             dst[0] = src->x;
             dst[1] = src->y;
             dst[2] = src->z;
             dst_uv[0] = src->u;
             dst_uv[1] = src->v;
             *dst_col = src->rgba;
-            dst = (float*)((uchar*)dst + g_batch_vertex_stride);
-            src++;
         }
         break;
     }
     case 10: {
-        uint* dst_col = (uint*)((uchar*)g_pBatch_vertex_write_ptr + g_batch_color_field_offset);
+        uint* dst_col = (uint*)((uchar*)dst + g_batch_color_field_offset);
         float* dst_uv = g_batch_separate_uv_array + base_vert * 2;
-        for (i = 0; i < pFan->vertex_count; i++, dst_uv += 2) {
+        for (i = 0; i < pFan->vertex_count;
+             i++, src++, dst = (float*)((uchar*)dst + g_batch_vertex_stride),
+             dst_col = (uint*)((uchar*)dst_col + g_batch_vertex_stride), dst_uv += 2) {
             dst[0] = src->x;
             dst[1] = src->y;
             dst[2] = src->z;
             *dst_col = src->rgba;
             dst_uv[0] = src->u;
             dst_uv[1] = src->v;
-            dst = (float*)((uchar*)dst + g_batch_vertex_stride);
-            dst_col = (uint*)((uchar*)dst_col + g_batch_vertex_stride);
-            src++;
         }
         break;
     }
     case 2: {
-        uint* dst_col = (uint*)((uchar*)g_pBatch_vertex_write_ptr + g_batch_color_field_offset);
-        for (i = 0; i < pFan->vertex_count; i++) {
+        uint* dst_col = (uint*)((uchar*)dst + g_batch_color_field_offset);
+        for (i = 0; i < pFan->vertex_count;
+             i++, src++, dst = (float*)((uchar*)dst + g_batch_vertex_stride),
+             dst_col = (uint*)((uchar*)dst_col + g_batch_vertex_stride)) {
             dst[0] = src->x;
             dst[1] = src->y;
             dst[2] = src->z;
             *dst_col = src->rgba;
-            dst = (float*)((uchar*)dst + g_batch_vertex_stride);
-            dst_col = (uint*)((uchar*)dst_col + g_batch_vertex_stride);
-            src++;
         }
         break;
     }
     case 0:
-        for (i = 0; i < pFan->vertex_count; i++) {
+        for (i = 0; i < pFan->vertex_count;
+             i++, src++, dst = (float*)((uchar*)dst + g_batch_vertex_stride)) {
             dst[0] = src->x;
             dst[1] = src->y;
             dst[2] = src->z;
-            dst = (float*)((uchar*)dst + g_batch_vertex_stride);
-            src++;
         }
         break;
     }

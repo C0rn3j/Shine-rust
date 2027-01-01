@@ -12727,6 +12727,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/fan_3d_batch.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        {
+          "name": "AppendQueued3DFanToRenderBatch",
+          "symbol": "?AppendQueued3DFanToRenderBatch@@YIXPAUOGLQueuedFan3D@@@Z",
+          "va": "0x20028f60",
+          "end_va": "0x20029328"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/fan_2d_batch.cpp",
       "compiler": "msvc6.4",
       "flags": [
@@ -12800,6 +12813,18 @@
           "symbol": "?TraceTerrainSectorPlanesCached@OGLTerrainSector@@QAEHPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@@Z",
           "va": "0x20027920",
           "end_va": "0x20027bd6"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/palette_green.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        {
+          "name": "UpdateNearestPaletteLookupGreenAxis",
+          "va": "0x2008b150",
+          "end_va": "0x2008b412"
         }
       ]
     },
