@@ -138,6 +138,7 @@ def early_snapshot(stage, provenance=None):
         raise ValueError("incomplete early tuple stream")
     rows = []
     branches = {}
+    literals = {}
     for ptr in index:
         kind = read(ptr+8, 1)
         target = None
@@ -155,7 +156,22 @@ def early_snapshot(stage, provenance=None):
             if src and read(src+8, 1) == 4:
                 target = index.get(read(read(src+20)+50), -1)
         rows.append([kind, read(ptr+4), read(ptr+10, 2), target])
-    if provenance is None:
+        if globopt and kind in (12, 14, 17):
+            src = read(ptr+24)
+            for _ in range(1025):
+                if not src:
+                    break
+                if read(src+8, 1) == 9:
+                    literals.setdefault(index[ptr], []).append(hex(read(read(src+20), 10)))
+                src = read(src)
+            else:
+                raise ValueError("invalid source operand list")
+    if globopt:
+        if stage == "before_globopt":
+            initial_ids.update((ptr, (i, rows[i][:2])) for ptr, i in index.items())
+        emit("globopt", stage=stage, rows=rows, literals=literals,
+             threaded=list(threaded) if stage == "after_globopt" else [])
+    elif provenance is None:
         emit("early", stage=stage, rows=rows)
     else:
         for ptr in list(provenance):
@@ -201,6 +217,34 @@ def allocation_hook(pc):
             active_stage = None
 
 
+def global_hook(pc):
+    if pc == 0x1070db83:
+        # thread_jumps_at_block_end -> tuple_retarget(branch, label, 1).
+        # Pointers can be recycled. Only report compatible pre-pass indices.
+        if initial_ids:
+            pair = []
+            for ptr in (reg("ecx"), reg("edx")):
+                i, original = initial_ids.get(ptr, (None, None))
+                pair.append(i if original == [read(ptr+8, 1), read(ptr+4)] else None)
+            threaded.append(pair)
+        return
+    stage = global_points[pc]
+    if stage == "before_globopt":
+        initial_ids.clear()
+        threaded.clear()
+    early_snapshot(stage)
+    # Rotate the four hardware slots at driver call sites.
+    if stage == "before_trees":
+        hooks[0].enabled = False
+        hooks[6].enabled = True
+    elif stage == "after_globopt":
+        hooks[6].enabled = hooks[1].enabled = False
+        hooks[4].enabled = hooks[5].enabled = True
+    elif stage == "before_lowering":
+        hooks[4].enabled = hooks[5].enabled = False
+        hooks[0].enabled = hooks[1].enabled = True
+
+
 class Hook(gdb.Breakpoint):
     def __init__(self, pc):
         self.pc = pc
@@ -208,6 +252,9 @@ class Hook(gdb.Breakpoint):
 
     def stop(self):
         global ids, watcher, current, head, end, captured
+        if globopt:
+            global_hook(self.pc)
+            return False
         if allocation:
             allocation_hook(self.pc)
             return False
@@ -312,6 +359,9 @@ model = int(os.environ["C2_MODEL"])
 phases = os.environ.get("C2_PHASES") == "1"
 early = os.environ.get("C2_EARLY") == "1"
 allocation = os.environ.get("C2_ALLOCATION") == "1"
+globopt = os.environ.get("C2_GLOBOPT") == "1"
+initial_ids = {}
+threaded = []
 origins = {}
 active_stage = None
 captured = False
@@ -321,7 +371,12 @@ watcher = current = None
 points = [0x10765cc9, 0x1072f5a8, 0x107306c3, 0x1073070b]
 early_points = {0x10765b30: "before_lowering", 0x10765bd2: "before_global_color",
                 0x10765c99: "before_final_peepholes"}
-if allocation:
+global_points = {0x107659c4: "before_trees", 0x10765a0e: "before_globopt",
+                 0x10765a1c: "after_globopt", 0x10765b30: "before_lowering",
+                 0x10765ab5: "before_redundant", 0x10765ac3: "after_redundant"}
+if globopt:
+    points = [*global_points, 0x1070db83]
+elif allocation:
     # Alternate the global and local entry hooks in one hardware slot.
     points = [0x10765b30, 0x10765bd2, 0x1070509d, 0x10725478, 0x10765be5]
 elif early:
@@ -333,5 +388,7 @@ elif watch >= 0:
 elif model >= 0:
     points[2] = 0x1073067a
 hooks = [Hook(pc) for pc in points]
+if globopt:
+    hooks[4].enabled = hooks[5].enabled = hooks[6].enabled = False
 if phases or allocation:
     hooks[-1].enabled = False

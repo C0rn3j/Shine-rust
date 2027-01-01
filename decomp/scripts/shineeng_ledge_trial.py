@@ -80,5 +80,9 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path, nargs="?", default=PRIMARY)
     parser.add_argument("--trial", type=Path, default=TRIAL)
     parser.add_argument("--compiler", default="msvc6.0")
+    parser.add_argument("--emit", type=Path, help="save the trial draft for compiler tracing")
     args = parser.parse_args()
     compare(args.trial, args.source, args.compiler)
+    if args.emit:
+        with args.emit.open("x") as f:
+            f.write(trial_source(args.source.read_text()))
