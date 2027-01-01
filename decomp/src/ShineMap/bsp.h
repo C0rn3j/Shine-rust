@@ -10,6 +10,14 @@ typedef MapBrush51 MapBrush;
 typedef MapBrush50 MapBrush;
 #endif
 
+struct MapObject {
+    float aOrigin[3];
+    MapBrush* pBrushes;
+    void* pPatches;
+    void* pProperties;
+    int nFirstDrawSurface;
+};
+
 struct BspBuildNode {
     int nPlaneIndex;
     BspBuildNode* pParent;

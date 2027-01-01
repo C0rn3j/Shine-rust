@@ -160,7 +160,10 @@ the root pointer and the bounds. The node grows from 84 to 104 bytes in
 v51, moving the tree bounds and increasing the allocation from 112 to 132
 bytes. In v51 `SplitNodePortals` (`00432cb0`) counts discarded tiny
 windings on both endpoints and saves the first rejected winding's first
-point. `FilterBrushIntoTreeRecursive` (`00401ef0` / `00401f80`) links all
+point. The structural and detail passes (`00401fe0` and `00402140` /
+v51 `00402070` and `004021d0`) filter copies of the object's brushes.
+When a copy reaches any leaf, the pass marks every original side that
+has a winding. `FilterBrushIntoTreeRecursive` (`00401ef0` / `00401f80`) links all
 brush fragments into leaves. Detail fragments leave opacity and areaportal
 state alone; solid structural fragments clear the areaportal flag and set
 opacity. `FloodBspAreas` (`00431780` / `004336a0`) takes the tree and starts

@@ -21,7 +21,8 @@ struct MapBrushSide50 {
     int nField10;
     unsigned int dwContents;
     unsigned int dwSurfaceFlags;
-    unsigned char aReserved1c[8];
+    int nField1c;
+    int nVisible;
     int nField24;
     int nSkipEmission;
     int nField2c;
@@ -36,7 +37,8 @@ struct MapBrushSide51 {
     int nField10;
     unsigned int dwContents;
     unsigned int dwSurfaceFlags;
-    unsigned char aReserved1c[8];
+    int nField1c;
+    int nVisible;
     int nField24;
     int nSkipEmission;
     int nField2c;

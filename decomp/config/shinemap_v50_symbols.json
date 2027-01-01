@@ -61,6 +61,16 @@
           "name": "FilterBrushIntoTreeRecursive",
           "va": "0x00401ef0",
           "end_va": "0x00401fd9"
+        },
+        {
+          "name": "FilterStructuralBrushesIntoTree",
+          "va": "0x00401fe0",
+          "end_va": "0x00402135"
+        },
+        {
+          "name": "FilterDetailBrushesIntoTree",
+          "va": "0x00402140",
+          "end_va": "0x00402295"
         }
       ]
     },

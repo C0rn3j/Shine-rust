@@ -109,3 +109,34 @@ int FilterBrushIntoTreeRecursive(MapBrush* brush, BspBuildNode* node) {
     count += FilterBrushIntoTreeRecursive(back, node->pBack);
     return count;
 }
+
+extern void PrintVerboseMessage(const char* format, ...);
+
+static inline void FilterBrushList(MapObject* object, BspBuildTree* tree, int detail) {
+    int brushes = 0, references = 0;
+    for (MapBrush* brush = object->pBrushes; brush; brush = brush->pNext) {
+        if (!!brush->nDetail != detail) continue;
+        brushes++;
+        MapBrush* copy = CopyMapBrush(brush);
+        int count = FilterBrushIntoTreeRecursive(copy, tree->pRoot);
+        references += count;
+        if (count) {
+            for (int i = 0; i < brush->nSideCount; i++) {
+                if (brush->pSides[i].pWinding)
+                    brush->pSides[i].nVisible = 1;
+            }
+        }
+    }
+    PrintVerboseMessage(detail ? "%5i detail brushes\n" : "%5i structural brushes\n", brushes);
+    PrintVerboseMessage("%5i cluster references\n", references);
+}
+
+void FilterStructuralBrushesIntoTree(MapObject* object, BspBuildTree* tree) {
+    PrintVerboseMessage("----- FilterStructuralBrushesIntoTree -----\n");
+    FilterBrushList(object, tree, 0);
+}
+
+void FilterDetailBrushesIntoTree(MapObject* object, BspBuildTree* tree) {
+    PrintVerboseMessage("----- FilterDetailBrushesIntoTree -----\n");
+    FilterBrushList(object, tree, 1);
+}

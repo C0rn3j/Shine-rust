@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "84644da76d04f4deb7e396c9fe0c60c06373279a",
+  "revision": "dcdbc0670fa4afaf833b1e1b90eecc5c7df7a674",
   "targets": [
     {
       "name": "RendOGL",
@@ -95857,6 +95857,30 @@
               "reloc_bytes": 32,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "FilterStructuralBrushesIntoTree",
+              "va": "0x00401fe0",
+              "end_va": "0x00402135",
+              "orig_bytes": 341,
+              "comp_bytes": 341,
+              "raw_matched_bytes": 304,
+              "masked_matched_bytes": 341,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FilterDetailBrushesIntoTree",
+              "va": "0x00402140",
+              "end_va": "0x00402295",
+              "orig_bytes": 341,
+              "comp_bytes": 341,
+              "raw_matched_bytes": 304,
+              "masked_matched_bytes": 341,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -96361,6 +96385,30 @@
               "raw_matched_bytes": 209,
               "masked_matched_bytes": 236,
               "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FilterStructuralBrushesIntoTree",
+              "va": "0x00402070",
+              "end_va": "0x004021d0",
+              "orig_bytes": 352,
+              "comp_bytes": 352,
+              "raw_matched_bytes": 317,
+              "masked_matched_bytes": 352,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FilterDetailBrushesIntoTree",
+              "va": "0x004021d0",
+              "end_va": "0x00402330",
+              "orig_bytes": 352,
+              "comp_bytes": 352,
+              "raw_matched_bytes": 316,
+              "masked_matched_bytes": 352,
+              "reloc_bytes": 48,
               "exact": true,
               "status": "match"
             }
