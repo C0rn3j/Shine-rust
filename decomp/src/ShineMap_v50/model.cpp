@@ -1,4 +1,5 @@
 #include "../ShineMap/bsp.h"
+#include "../ShineMap/slv_tree.h"
 
 extern "C" {
 extern MapObject g_aMapObjects[];
@@ -6,6 +7,37 @@ extern int g_nMapObjects;
 extern int sprintf(char*, const char*, ...);
 extern char* strcpy(char*, const char*);
 extern char* GetObjectString(MapObject* object, const char* key);
+extern void GetObjectVector(MapObject*, const char*, float*);
+extern int ConvertStringToInteger(const char*);
+extern float g_aSurfaceOrigins[][3];
+#ifdef SHINEMAP_V51
+extern int g_aInlineSurfaces[];
+#endif
+
+void AssignInlineSurfaceOrigins() {
+    float origin[3];
+    for (int i = 0; i < g_nMapObjects; i++) {
+        MapObject* object = &g_aMapObjects[i];
+        char* name = GetObjectString(object, "model");
+        if (*name != '*') continue;
+        int num = ConvertStringToInteger(name + 1);
+        SlvModel* model = &g_aSlvModels[num];
+#ifdef SHINEMAP_V51
+        for (int j = 0; j < model->surfaceCount; j++)
+            g_aInlineSurfaces[model->firstSurface + j] = 1;
+#endif
+        name = GetObjectString(object, "origin");
+        if (!*name) continue;
+        GetObjectVector(object, "origin", origin);
+        for (int k = 0; k < model->surfaceCount; k++) {
+            int index = model->firstSurface + k;
+            g_aSurfaceOrigins[index][0] = origin[0];
+            g_aSurfaceOrigins[index][1] = origin[1];
+            g_aSurfaceOrigins[index][2] = origin[2];
+        }
+    }
+}
+
 extern void SetObjectKeyValue(MapObject* object, const char* key, const char* value);
 extern int CompareStringsPrefixNoCase(const char*, const char*, int);
 extern int CompareStringsIgnoreCase(const char*, const char*);

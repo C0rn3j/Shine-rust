@@ -2574,7 +2574,17 @@ overlapping tolerance band.
 
 `0043a3d0` initializes a 32-byte `BakeTraceResult` with white transmission,
 fraction one and blocked zero. `BakeTraceScratch` holds the endpoints,
-open leaf list and result pointer. The facet pass deduplicates surfaces
+open leaf list and result pointer. The list starts at `+0x1c` in v50
+and `+0x20` in v51 (store at `004419e8`, read setup at `00441c66`).
+The result pointer follows 131072 entries in both layouts. The v51
+writer checks against 256000, so its limit exceeds the space before
+the result pointer. The purpose of v51's word at `+0x1c` is unknown.
+
+`AssignInlineSurfaceOrigins` (`00438a80` / `00441df0`) copies each
+`*N` object's origin to its model's surface range when the key is
+nonempty. v51 also marks the range before checking for an origin.
+
+The facet pass deduplicates surfaces using eight flags per 32-bit word
 and excludes the current surface. `-nosurf` skips this pass. The sphere
 test at `00439d64` uses **segment length times radius** as the upper
 bound on the center projection. `shadow_sphere_uses_original_projection_product`

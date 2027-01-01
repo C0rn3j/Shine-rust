@@ -528,6 +528,11 @@
           "name": "AssignSwitchedLightStyles",
           "va": "0x00434eb0",
           "end_va": "0x00434fd3"
+        },
+        {
+          "name": "AssignInlineSurfaceOrigins",
+          "va": "0x00438a80",
+          "end_va": "0x00438b3f"
         }
       ]
     },
@@ -1030,9 +1035,24 @@
           "end_va": "0x00439a90"
         },
         {
+          "name": "TraceLightingBspSegment",
+          "va": "0x00439a90",
+          "end_va": "0x00439c9d"
+        },
+        {
           "name": "RejectLightingSurfaceSphere",
           "va": "0x00439ca0",
           "end_va": "0x00439e06"
+        },
+        {
+          "name": "IntersectLightingFacet",
+          "va": "0x0043a230",
+          "end_va": "0x0043a3ca"
+        },
+        {
+          "name": "TraceLightingSegment",
+          "va": "0x0043a3d0",
+          "end_va": "0x0043a63b"
         },
         {
           "name": "ComputeLightGridBounds",

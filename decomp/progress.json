@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "912e6fd700beb0278a8b1b388e2c641e4927e739",
+  "revision": "9b7ea08068a59d9584d931b8b56a6e43ee1a2bc4",
   "targets": [
     {
       "name": "RendOGL",
@@ -105236,6 +105236,18 @@
               "reloc_bytes": 68,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "AssignInlineSurfaceOrigins",
+              "va": "0x00438a80",
+              "end_va": "0x00438b3f",
+              "orig_bytes": 191,
+              "comp_bytes": 191,
+              "raw_matched_bytes": 142,
+              "masked_matched_bytes": 191,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -106233,6 +106245,18 @@
               "status": "match"
             },
             {
+              "name": "TraceLightingBspSegment",
+              "va": "0x00439a90",
+              "end_va": "0x00439c9d",
+              "orig_bytes": 525,
+              "comp_bytes": 525,
+              "raw_matched_bytes": 490,
+              "masked_matched_bytes": 525,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "RejectLightingSurfaceSphere",
               "va": "0x00439ca0",
               "end_va": "0x00439e06",
@@ -106241,6 +106265,30 @@
               "raw_matched_bytes": 349,
               "masked_matched_bytes": 358,
               "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "IntersectLightingFacet",
+              "va": "0x0043a230",
+              "end_va": "0x0043a3ca",
+              "orig_bytes": 410,
+              "comp_bytes": 410,
+              "raw_matched_bytes": 385,
+              "masked_matched_bytes": 410,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TraceLightingSegment",
+              "va": "0x0043a3d0",
+              "end_va": "0x0043a63b",
+              "orig_bytes": 619,
+              "comp_bytes": 619,
+              "raw_matched_bytes": 551,
+              "masked_matched_bytes": 619,
+              "reloc_bytes": 72,
               "exact": true,
               "status": "match"
             },
@@ -107377,6 +107425,18 @@
               "raw_matched_bytes": 237,
               "masked_matched_bytes": 291,
               "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AssignInlineSurfaceOrigins",
+              "va": "0x00441df0",
+              "end_va": "0x00441ede",
+              "orig_bytes": 238,
+              "comp_bytes": 238,
+              "raw_matched_bytes": 181,
+              "masked_matched_bytes": 238,
+              "reloc_bytes": 64,
               "exact": true,
               "status": "match"
             }
@@ -108564,6 +108624,42 @@
               "raw_matched_bytes": 349,
               "masked_matched_bytes": 358,
               "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "IntersectLightingFacet",
+              "va": "0x004417d0",
+              "end_va": "0x0044196a",
+              "orig_bytes": 410,
+              "comp_bytes": 410,
+              "raw_matched_bytes": 385,
+              "masked_matched_bytes": 410,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TraceLightingBspSegment",
+              "va": "0x00441970",
+              "end_va": "0x00441b7d",
+              "orig_bytes": 525,
+              "comp_bytes": 525,
+              "raw_matched_bytes": 490,
+              "masked_matched_bytes": 525,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TraceLightingSegment",
+              "va": "0x00441b80",
+              "end_va": "0x00441deb",
+              "orig_bytes": 619,
+              "comp_bytes": 619,
+              "raw_matched_bytes": 552,
+              "masked_matched_bytes": 619,
+              "reloc_bytes": 72,
               "exact": true,
               "status": "match"
             }
