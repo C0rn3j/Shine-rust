@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "1769c00600f8c4da6f7c2e44db31d5acd177f0bd",
+  "revision": "0dddbb3cddd33691d1748a55115cd518b55fd14b",
   "targets": [
     {
       "name": "RendOGL",
@@ -50,11 +50,11 @@
               "end_va": "0x20001ce1",
               "orig_bytes": 609,
               "comp_bytes": 609,
-              "raw_matched_bytes": 579,
-              "masked_matched_bytes": 601,
+              "raw_matched_bytes": 587,
+              "masked_matched_bytes": 609,
               "reloc_bytes": 28,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "SubtractScaledAxisComponent",
@@ -13321,11 +13321,11 @@
               "end_va": "0x20049135",
               "orig_bytes": 357,
               "comp_bytes": 357,
-              "raw_matched_bytes": 295,
-              "masked_matched_bytes": 355,
+              "raw_matched_bytes": 297,
+              "masked_matched_bytes": 357,
               "reloc_bytes": 60,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },

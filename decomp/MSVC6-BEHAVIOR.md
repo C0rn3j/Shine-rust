@@ -129,6 +129,7 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
   - Inline `Min`/`Max` float comparison emits `fld 1.0f; fcomp st(1); fnstsw ax; test ah, 1; je` (verified in `mfOpen` `0x2007b0d0` Unreal 224v `ScaleByteBrighten` table initialization).
   - Double-precision vs float-precision literals and operand evaluation order directly control x87 stack order and spills.
   - **Projection temporaries** (SP4 `/O2 /G5 /GX /Ob2`): binding a dot product to `const float&` can change the `fld`/`fmul` operand order both for that expression and for a later projection in the loop. Compare an inline expression, a named `const float`, and a `const float&` separately. The reference reproduces both projections in `src/RendOGL/patch_planes.cpp` (`0x200345f0`).
+  - **Explicit narrowing can affect x87 load order even at a float destination.** In `src/RendOGL/frustum.cpp` (`0x20048fd0`, SP4 `/O2 /G5 /GX /Ob2`), a `double` first product with implicit conversion of the sum to `float` gives `fld [ecx]; fmul [edx]`. Casting the sum explicitly to `float` reverses those operands without changing the store. In `src/RendOGL/math_util.cpp` (`0x20001a80`, `/O2 /G5`), promoting each product via one `double` operand and narrowing the sum puts the Z product before X, still using DWORD memory operands.
 
 ---
 

@@ -1384,6 +1384,12 @@ signed distance to each node plane. All three traversal paths visit the front
 child recursively, then iterate down the back child. They drop frustum planes
 that fully contain the current bounds from subsequent tests.
 
+`ClassifyTransformedBoundsAgainstFrustum` (`0x20048fd0`) transforms eight
+corners, then tests four planes. Its inside and outside flags persist across
+planes. Only the first plane can return 2 for complete rejection: once any
+corner passes, later planes can only mark the box as clipped (1). The
+function returns 0 if all corners pass and 1 when `r_NoCull` is enabled.
+
 #### BSP disk, brush, texture and fog records
 
 The Ghidra database now has separate, still-partial disk views for planes

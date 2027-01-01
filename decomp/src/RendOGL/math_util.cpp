@@ -156,9 +156,9 @@ void __cdecl RotateVectorAroundAxis(float* pOut_vec, float* pAxis, float* pVec, 
     MultiplyMatrix3x3(tmp, mt, mat);
 
     for (int j = 0; j < 3; j++) {
-        pOut_vec[j] = mat[j * 3 + 0] * pVec[0]
-                    + mat[j * 3 + 1] * pVec[1]
-                    + mat[j * 3 + 2] * pVec[2];
+        pOut_vec[j] = (float)((double)mat[j * 3 + 0] * pVec[0]
+                            + (double)mat[j * 3 + 1] * pVec[1]
+                            + (double)mat[j * 3 + 2] * pVec[2]);
     }
 }
 

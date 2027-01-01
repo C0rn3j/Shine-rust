@@ -74,7 +74,8 @@ extern "C" int __cdecl ClassifyTransformedBoundsAgainstFrustum(float* bounds) {
     for (int p = 0; p < 4; ++p) {
         OGLPlane* plane = &g_OGLViewState.frustum_planes[p];
         for (i = 0; i < 8; ++i) {
-            distances[i] = (plane->normal[0] * corners[i][0]) + plane->normal[1] * corners[i][1] +
+            double term = plane->normal[0] * corners[i][0];
+            distances[i] = term + plane->normal[1] * corners[i][1] +
                            plane->normal[2] * corners[i][2];
             if (distances[i] > plane->distance) {
                 inside = 1;

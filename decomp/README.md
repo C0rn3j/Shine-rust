@@ -160,9 +160,9 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **1,455 / 1,548** tracked functions matched | **262,659 / 331,659** bytes in matched functions (79.2%) | **297,830 / 331,659** masked bytes (89.8%).
+**RendOGL:** **1,457 / 1,548** tracked functions matched | **263,625 / 331,659** bytes in matched functions (79.5%) | **297,840 / 331,659** masked bytes (89.8%).
 
-The independent partial link reproduces **458,064 / 868,352** file bytes and **18,294 / 29,708** HIGHLOW sites. There are 416 unassigned ranges.
+The independent partial link reproduces **459,072 / 868,352** file bytes and **18,313 / 29,708** HIGHLOW sites. There are 414 unassigned ranges.
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
@@ -228,13 +228,13 @@ VC6 emits the named color initializer (`0x20083b30`) as `_$E1`. It inlines the f
 
 `gl_driver.cpp` uses `/GX` for VC6 exception handling. `ogl_driver.inc` supplies 36 groups and 500 export names in lookup order to both `OpenGLResolveCoreAndExtensionFunctions` (`0x2005b640`) and `UnloadOpenGLLibrariesAndClearFunctions` (`0x20059fc0`). Its wrapper names select the active slots shared with `qgl_log.cpp`, including distinct GDI and WGL exports. The loader calls the path helpers with C++ linkage; `CopyPathBeforeExtensionLikeDot` takes its source first.
 
-### `src/RendOGL/math_util.cpp` (12 / 14 matched — 1,967 / 3,930 B exact)
+### `src/RendOGL/math_util.cpp` (13 / 14 matched — 2,576 / 3,930 B exact)
 
 | Function | VA | Size | Result |
 |---|---:|---:|---|
 | `ExtractMatrixTransformComponents` | `0x20001970` | 168 B | **MATCH** (168/168 masked, 8B reloc) |
 | `FindBestNormalTableIndex` | `0x20001a20` | 89 B | **MATCH** (89/89 masked, 8B reloc) |
-| `RotateVectorAroundAxis` | `0x20001a80` | 609 B | 601/609 B (98.7%) — x87 load order in final dot product |
+| `RotateVectorAroundAxis` | `0x20001a80` | 609 B | **MATCH** (609/609 masked, 28 B reloc) |
 | `SubtractScaledAxisComponent` | `0x20001cf0` | 137 B | **MATCH** (137/137 masked, 4B `dir32` reloc) |
 | `BuildPerpendicularVectorCandidate` | `0x20001d80` | 197 B | **MATCH** (197/197 masked, 12B `dir32`/`REL32` relocs) |
 | `MultiplyMatrix3x3` | `0x20001e50` | 231 B | **MATCH** (231/231 raw!) |
