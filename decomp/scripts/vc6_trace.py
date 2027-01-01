@@ -117,7 +117,7 @@ def variants(paths, ledge=False):
                 yield f"{path}:{name}", text, digest
 
 
-def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=False):
+def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=False, allocation=False):
     def win(p):
         return "Z:" + str(p.resolve()).replace("/", "\\")
 
@@ -129,7 +129,8 @@ def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=Fal
     proc = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, timeout=120,
                           env=dict(os.environ, C2_MIN=str(minimum), C2_WATCH=str(watch),
-                                   C2_MODEL=str(model), C2_PHASES=str(int(phases)), C2_EARLY=str(int(early))))
+                                   C2_MODEL=str(model), C2_PHASES=str(int(phases)), C2_EARLY=str(int(early)),
+                                   C2_ALLOCATION=str(int(allocation))))
     events = [json.loads(line[3:]) for line in proc.stdout.splitlines() if line.startswith("C2 ")]
     if (proc.returncode or not obj.exists() or "Python Exception" in proc.stdout
             or "Traceback" in proc.stdout or not events):
@@ -153,6 +154,7 @@ def main():
     modes.add_argument("--model-label", type=int, default=-1, help="capture and replay one label's first pass")
     modes.add_argument("--phases", action="store_true", help="capture every jump sweep and block layout")
     modes.add_argument("--early", action="store_true", help="trace control flow across lowering and register allocation")
+    modes.add_argument("--allocation", action="store_true", help="track inserted jumps through register allocation")
     parser.add_argument("--ledge", action="store_true", help="generate ledge dispatch and exit variants")
     parser.add_argument("--out", type=Path, required=True, help="new directory for ranked sources and traces")
     args = parser.parse_args()
@@ -183,14 +185,17 @@ def main():
             src.write_text(text)
             obj = Path(tmp) / f"traced{n}.obj"
             events = trace(src, obj, [*includes, ROOT / "include", ROOT / "src" / args.target],
-                           args.min_tuples, args.watch, args.model_label, args.phases, args.early)
+                           args.min_tuples, args.watch, args.model_label, args.phases, args.early, args.allocation)
             def body(path):
                 return tm.diff_func.parse_obj_functions(Path(path))[0][result.symbol]
             if body(obj) != body(result.obj_path):
                 raise RuntimeError(f"{name}: traced code differs from ranked object")
             log = src.with_suffix(".jsonl")
             log.write_text("".join(json.dumps(e) + "\n" for e in events))
-            if args.early:
+            if args.allocation:
+                summary = "tracked jumps: " + ", ".join(
+                    f'{e["stage"]}={sum("caller" in b for b in e["branches"].values())}' for e in events)
+            elif args.early:
                 summary = "branches: " + ", ".join(
                     f'{e["stage"]}={sum(t[0] == 17 for t in e["rows"])}' for e in events)
             elif args.phases:

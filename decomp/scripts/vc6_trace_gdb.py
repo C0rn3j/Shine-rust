@@ -121,7 +121,7 @@ class Predecessor(gdb.Breakpoint):
         return False
 
 
-def early_snapshot(stage):
+def early_snapshot(stage, provenance=None):
     """Local indices only: lowering recycles nodes and rebuilds the CFG."""
     cfg = read(reg("ecx") + 8)
     ptr = read(read(cfg) + 28)
@@ -132,20 +132,73 @@ def early_snapshot(stage):
             raise ValueError("cycle in early tuple stream")
         index[ptr] = len(index)
         ptr = read(ptr)
-    if len(index) < minimum:
-        return
+    if len(index) < minimum and (provenance is None or stage == "before_lowering"):
+        return False
     if ptr != stop:
         raise ValueError("incomplete early tuple stream")
     rows = []
+    branches = {}
     for ptr in index:
         kind = read(ptr+8, 1)
         target = None
         if kind == 17:
+            if provenance is not None:
+                # Discard stale pointers when a tuple disappears or changes opcode.
+                op = read(ptr+4)
+                previous = provenance.get(ptr)
+                if previous and (previous["op"], op) in ((0x185, 15), (0x186, 16)):
+                    provenance[ptr] = dict(previous, lowered_from=previous["op"], op=op)
+                elif not previous or previous["op"] != op:
+                    provenance[ptr] = dict(op=op, stage=stage, index=index[ptr])
+                branches[index[ptr]] = provenance[ptr]
             src = read(ptr+24)
             if src and read(src+8, 1) == 4:
                 target = index.get(read(read(src+20)+50), -1)
         rows.append([kind, read(ptr+4), read(ptr+10, 2), target])
-    emit("early", stage=stage, rows=rows)
+    if provenance is None:
+        emit("early", stage=stage, rows=rows)
+    else:
+        for ptr in list(provenance):
+            if ptr not in index or index[ptr] not in branches:
+                del provenance[ptr]
+        emit("allocation", stage=stage, rows=rows, branches=branches)
+    return True
+
+
+def allocation_hook(pc):
+    global active_stage
+    if pc == 0x10765b30:
+        origins.clear()
+        active_stage = "lower_to_global" if early_snapshot("before_lowering", origins) else None
+    elif not active_stage:
+        return
+    elif pc == 0x10765bd2:
+        early_snapshot("before_global", origins)
+        active_stage = "global"
+        hooks[1].enabled = False
+        hooks[4].enabled = True
+    elif pc == 0x10765be5:
+        early_snapshot("before_local", origins)
+        active_stage = "local_to_sweep"
+        hooks[4].enabled = False
+        hooks[1].enabled = True
+    elif pc == 0x1070509d:
+        # tuple_new_jmp_before returns the inserted node in EAX. The edge
+        # splitter has saved five dwords in addition to the return address.
+        sp = reg("esp")
+        caller = read(sp)
+        info = dict(op=16, stage=active_stage, caller=hex(caller))
+        if caller in (0x10721fea, 0x10722045):
+            info["split_caller"] = hex(read(sp+24))
+        origins[reg("eax")] = info
+    elif pc == 0x10725478:
+        caller = read(reg("esp")+12)
+        if caller == 0x10765c8b:
+            early_snapshot("early_sweep", origins)
+            active_stage = "early_cleanup"
+        elif caller == 0x10765cce:
+            early_snapshot("late_sweep", origins)
+            active_stage = None
 
 
 class Hook(gdb.Breakpoint):
@@ -155,6 +208,9 @@ class Hook(gdb.Breakpoint):
 
     def stop(self):
         global ids, watcher, current, head, end, captured
+        if allocation:
+            allocation_hook(self.pc)
+            return False
         if early:
             if self.pc == 0x10725478:
                 stage = {0x10765c8b: "early_sweep", 0x10765cce: "late_sweep"}.get(read(reg("esp")+12))
@@ -251,14 +307,20 @@ watch = int(os.environ["C2_WATCH"])
 model = int(os.environ["C2_MODEL"])
 phases = os.environ.get("C2_PHASES") == "1"
 early = os.environ.get("C2_EARLY") == "1"
+allocation = os.environ.get("C2_ALLOCATION") == "1"
+origins = {}
+active_stage = None
 captured = False
 ids = {}
 watcher = current = None
 # x86 allows four hardware breakpoints; watch mode needs one data slot.
 points = [0x10765cc9, 0x1072f5a8, 0x107306c3, 0x1073070b]
-early_points = {0x10765b30: "before_lowering", 0x10765bac: "before_global_color",
+early_points = {0x10765b30: "before_lowering", 0x10765bd2: "before_global_color",
                 0x10765c99: "before_final_peepholes"}
-if early:
+if allocation:
+    # Alternate the global and local entry hooks in one hardware slot.
+    points = [0x10765b30, 0x10765bd2, 0x1070509d, 0x10725478, 0x10765be5]
+elif early:
     points = [*early_points, 0x10725478]
 elif phases:
     points = [0x10725478, 0x10765cdc, 0x10765ced, 0x10727899]
@@ -267,5 +329,5 @@ elif watch >= 0:
 elif model >= 0:
     points[2] = 0x1073067a
 hooks = [Hook(pc) for pc in points]
-if phases:
+if phases or allocation:
     hooks[-1].enabled = False
