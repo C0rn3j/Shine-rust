@@ -25,7 +25,9 @@ void OGLBspModel::LoadBspFogVolumes() {
 
     // Surface fog index zero means no fog. Disk indices start one slot later.
     for (int i = 1; i < count; ++i, ++src) {
-        OGLBspFogVolume* fog = &fog_volumes[i];
+        // Keep the array base load ahead of the running byte offset on VC6.
+        OGLBspFogVolume* const volatile& data = fog_volumes.data;
+        OGLBspFogVolume* fog = &data[i];
         fog->source_brush_index = g_pfnLittle_long(src->brush);
         if (fog->source_brush_index >= num_brushes)
             g_pEngine_import->methods->fatal(g_pEngine_import,

@@ -1,5 +1,10 @@
 {
   "symbols": {
+    "??_C@_04OLM@SFog?$AA@": "0x2009e374",
+    "??_C@_0DH@LFMM@CModelBsp?3?3mfLoadFog?3?5funny?5data@": "0x2009e33c",
+    "??_C@_0EJ@ICLG@CModelBsp?3?3mfLoadFog?3?5fog?5brushN@": "0x2009e2d8",
+    "??_C@_0EO@OGOF@CModelBsp?3?3mfLoadFog?3?5fog?5brush?5@": "0x2009e288",
+    "__real@8@40008000000000000000": "0x2008fa48",
     "??_C@_0BJ@LMFM@Unknown?5BMP?5image?5format?$AA@": "0x200ae574",
     "??_C@_0CC@GHLP@CResFile?3?3Open?5?9?5No?5Resource?5nam@": "0x200adc14",
     "??_C@_0DI@HKI@CResFile?3?3Open?5?9?5Can?8t?5open?5for?5@": "0x200adbdc",

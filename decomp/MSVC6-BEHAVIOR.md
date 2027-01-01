@@ -368,6 +368,16 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **A volatile array base can change the order of the two address
+  loads** (SP4 `/O2 /G5 /GX /Ob2`, `LoadBspFogVolumes`, `0x2000f870`).
+  With `&fog_volumes[i]` or `&fog_volumes.data[i]`, the loop at `+0x155`
+  loads the running byte offset from `[esp+0x18]` into EBX and the array
+  base from `[ebp+0x1dc]` into EAX. Binding `OGLBspFogVolume* const
+  volatile& data = fog_volumes.data` and taking `&data[i]` loads the
+  base into EBX first and the offset into EAX second. Both versions
+  then use `add ebx,eax`. This changes nine bytes without adding a read
+  or qualifying the elements, and matches all 1,057 bytes.
+
 - **Reusing a copy length can cost a spill across a call** (SP4
   `/O2 /G5 /GX`, `MeasureAndWrapFontText`, `0x20045550`). After
   `strncpy(dst, src, i - start)`, `out_pos += i - start` followed by
