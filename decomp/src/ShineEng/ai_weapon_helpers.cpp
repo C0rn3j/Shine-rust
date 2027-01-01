@@ -5,6 +5,7 @@
 #include "guard.h"
 #include "server_trace.h"
 #include "server_services.h"
+#include "waypoint_targets.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_sv_gravity, g_cvar_pl_maxspeed;
@@ -1046,18 +1047,6 @@ static inline void NormalizePathDirection(float* v) {
     }
 }
 
-static inline void EnvironmentPosition(CWaypointNode* node, int index, float* out) {
-    if (node->groundObject) {
-        out[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[index][0];
-        out[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[index][1];
-        out[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[index][2];
-    } else {
-        out[0] = node->envPoints[index][0];
-        out[1] = node->envPoints[index][1];
-        out[2] = node->envPoints[index][2];
-    }
-}
-
 static inline void TargetPosition(CWaypointTargetDescriptor* target, float* out) {
     switch (target->type) {
     case CHANGE_BY_POINT:
@@ -1066,7 +1055,7 @@ static inline void TargetPosition(CWaypointTargetDescriptor* target, float* out)
         out[2] = target->position[2];
         break;
     default:
-        EnvironmentPosition(target->node, target->subIndex, out);
+        GetEnvironmentPoint(target->node, target->subIndex, out);
     }
 }
 
@@ -1117,8 +1106,8 @@ void AICallback_Polish1A_Check(CIdealObject* obj, void*, CIdealObject* out) {
         float prev[3], point[3], next[3], test[3];
         TargetPosition(&world->path.targets[i-1], prev);
         if (current->type != CHANGE_BY_RPOINT && current->type != CHANGE_BY_GETTING_UP) continue;
-        EnvironmentPosition(node, current->subIndex, point);
-        EnvironmentPosition(node, index, test);
+        GetEnvironmentPoint(node, current->subIndex, point);
+        GetEnvironmentPoint(node, index, test);
         TargetPosition(&world->path.targets[i+1], next);
         if (world->path.targets[i - 1].node->poiType != BotMovement::Ladder &&
             node->poiType != BotMovement::Ladder &&
@@ -1195,8 +1184,8 @@ void AICallback_Polish1B_Check(CIdealObject* obj, void*, CIdealObject* out) {
         float prev[3], point[3], next[3], test[3];
         TargetPosition(&world->path.targets[i-1], prev);
         if (current->type != CHANGE_BY_RPOINT && current->type != CHANGE_BY_GETTING_UP) continue;
-        EnvironmentPosition(current->node, current->subIndex, point);
-        EnvironmentPosition(current->node, index, test);
+        GetEnvironmentPoint(current->node, current->subIndex, point);
+        GetEnvironmentPoint(current->node, index, test);
         TargetPosition(&world->path.targets[i+1], next);
         if (world->path.targets[i - 1].node->poiType != BotMovement::Ladder &&
             current->node->poiType != BotMovement::Ladder &&

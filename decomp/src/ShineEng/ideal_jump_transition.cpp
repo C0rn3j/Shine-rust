@@ -1,7 +1,9 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "factories/entity.h"
 #include "console_variables.h"
 #include "guard.h"
+#include "waypoint_targets.h"
 
 extern "C" {
 extern unsigned char g_byFastRandIndex;
@@ -16,18 +18,6 @@ static inline void CopyPoint(float* out, const float* p) {
     out[0] = p[0];
     out[1] = p[1];
     out[2] = p[2];
-}
-
-static inline void GetEnvironmentPoint(CWaypointNode* node, int i, float* out) {
-    if (node->groundObject) {
-        out[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[i][0];
-        out[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[i][1];
-        out[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[i][2];
-    } else {
-        out[0] = node->envPoints[i][0];
-        out[1] = node->envPoints[i][1];
-        out[2] = node->envPoints[i][2];
-    }
 }
 
 static inline void NormalizeHorizontal(float* v) {
@@ -49,17 +39,18 @@ int CIdealWorld::PrepareBotPathTransitions() {
         CWaypointNode* node = path.targets[i].node;
         if (i < path.count - 1 && path.targets[i + 1].node->groundObject &&
             path.targets[i + 1].node->groundObject != node->groundObject)
-            path.targets[i + 1].type = 5;
+            path.targets[i + 1].type = CHANGE_BY_MGM_LINK;
         if (i > 0 && path.targets[i - 1].node->groundObject &&
             path.targets[i - 1].node->groundObject != node->groundObject)
-            path.targets[i].type = 6;
-        if ((path.targets[i].type == 0 || path.targets[i].type == 1) && node->triggerCount > 0 &&
+            path.targets[i].type = CHANGE_BY_MGM_FRAME;
+        if ((path.targets[i].type == CHANGE_BY_RPOINT || path.targets[i].type == CHANGE_BY_ENVPOINT) &&
+            node->triggerCount > 0 &&
             (node->triggers[0]->entityType == 0x46 || node->triggers[0]->entityType == 0x48)) {
             if (i < path.count - 1 && path.targets[i + 1].node->triggerCount > 0 &&
                 node->triggers[0] == path.targets[i + 1].node->triggers[0])
                 continue;
             if (!node->groundObject) {
-                path.targets[i].flags |= 1;
+                path.targets[i].flags |= BotMovement::TriggerPoint;
                 path.targets[i].position[0] = node->origin[0];
                 path.targets[i].position[1] = node->origin[1];
                 path.targets[i].position[2] = node->origin[2] - 30;
@@ -67,12 +58,12 @@ int CIdealWorld::PrepareBotPathTransitions() {
         }
     }
     for (i = 0; i < path.count - 1; ++i) {
-        if (!path.targets[i].node || path.targets[i].node->poiType != 7 ||
-            (path.targets[i + 1].type != 0 && path.targets[i + 1].type != 1))
+        if (!path.targets[i].node || path.targets[i].node->poiType != BotMovement::Ladder ||
+            (path.targets[i + 1].type != CHANGE_BY_RPOINT && path.targets[i + 1].type != CHANGE_BY_ENVPOINT))
             continue;
         Vector3 start, point, dir;
         switch (path.targets[i].type) {
-        case 2: CopyPoint(start, path.targets[i - 1].position); break;
+        case CHANGE_BY_POINT: CopyPoint(start, path.targets[i - 1].position); break;
         default: GetEnvironmentPoint(path.targets[i].node, path.targets[i].subIndex, start); break;
         }
         int best = -1;
@@ -105,13 +96,13 @@ int CIdealWorld::PrepareBotPathTransitions() {
         if (i == path.cursor) continue;
         if (i >= 64) break;
         CWaypointTargetDescriptor* t = &path.targets[i];
-        if (t->type != 0 || !t->node || t->node->triggerCount <= 0) continue;
+        if (t->type != CHANGE_BY_RPOINT || !t->node || t->node->triggerCount <= 0) continue;
         CWaypointNode* node = t->node;
         for (int j = 0; j < node->triggerCount; ++j) {
             if (node->triggers[j]->entityType == 0x48 || node->triggers[j]->entityType == 0x46) {
                 if (!node->groundObject) {
-                    path.targets[i].type = 2;
-                    t->flags |= 1;
+                    path.targets[i].type = CHANGE_BY_POINT;
+                    t->flags |= BotMovement::TriggerPoint;
                     // This pass writes the preceding descriptor's position.
                     t[-1].position[0] = node->origin[0];
                     t[-1].position[1] = node->origin[1];
@@ -146,7 +137,7 @@ bool CIdealWorld::FindBotJumpPathToTarget(CIdealObjective* objective, CWaypointN
         CWaypointNode* landing = 0;
         for (int i = 0; i < total; ++i) {
             CWaypointNode* node = visibleNodes[i];
-            if (node->poiType == 7) continue;
+            if (node->poiType == BotMovement::Ladder) continue;
             if (node->origin[2] >= goal[2] && !node->coverOrDuel) continue;
             float margin = CalculateBotJumpHeightMargin(node->origin, goal);
             if (margin <= -500 || margin <= best) continue;
@@ -220,9 +211,11 @@ bool CIdealWorld::FindBotJumpPathToTarget(CIdealObjective* objective, CWaypointN
         else
             FindReachableWaypointsForTargetList(owner->currentWaypoint, &launch, 1, 0, 0, &result, 0);
         if (result.count > 0) {
-            result.InsertTargetDescriptorAt(result.count, launch, selected, selectedPoint, 0, 7, 0);
-            result.InsertTargetDescriptorAt(result.count, landing, 0, 0, 0, 0, 0);
-            if (landing != target) result.InsertTargetDescriptorAt(result.count, target, 0, 0, 0, 0, 0);
+            result.InsertTargetDescriptorAt(result.count, launch, selected, selectedPoint, 0,
+                                            CHANGE_BY_POINT_AND_JUMP, 0);
+            result.InsertTargetDescriptorAt(result.count, landing, 0, 0, 0, CHANGE_BY_RPOINT, 0);
+            if (landing != target)
+                result.InsertTargetDescriptorAt(result.count, target, 0, 0, 0, CHANGE_BY_RPOINT, 0);
         }
         out->count = 0;
         *out = result;

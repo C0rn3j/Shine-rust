@@ -4,6 +4,7 @@
 #include "entity_client.h"
 #include "guard.h"
 #include "server_trace.h"
+#include "waypoint_targets.h"
 extern "C" {
 extern CEntity** g_ppServer_entities;
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
@@ -224,8 +225,8 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                 CopyPosition(point, bot->origin);
                 g_nAiOtherDeviationThinkLine = 0x66b;
                 switch (obj->world->path.targets[obj->world->path.cursor].type) {
-                case 2:
-                case 4: {
+                case CHANGE_BY_POINT:
+                case CHANGE_BY_POINT_AND_FLY: {
                     g_nAiOtherDeviationThinkLine = 0x67a;
                     dir[0] = obj->world->path.targets[obj->world->path.cursor].position[0] - bot->origin[0];
                     dir[1] = obj->world->path.targets[obj->world->path.cursor].position[1] - bot->origin[1];
@@ -238,15 +239,7 @@ void AICallback_OTHER_Deviation_Think(CIdealObject* obj) {
                     if (node) {
                         g_nAiOtherDeviationThinkLine = 0x673;
                         int sub = obj->world->path.targets[obj->world->path.cursor].subIndex;
-                        if (node->groundObject) {
-                            point[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[sub][0];
-                            point[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[sub][1];
-                            point[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[sub][2];
-                        } else {
-                            point[0] = node->envPoints[sub][0];
-                            point[1] = node->envPoints[sub][1];
-                            point[2] = node->envPoints[sub][2];
-                        }
+                        GetEnvironmentPoint(node, sub, point);
                         point[2] -= 30;
                     }
                     g_nAiOtherDeviationThinkLine = 0x676;

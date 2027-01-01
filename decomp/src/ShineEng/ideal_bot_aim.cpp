@@ -3,6 +3,7 @@
 #include "entity_client.h"
 #include "guard.h"
 #include "console_variables.h"
+#include "waypoint_targets.h"
 
 extern "C" {
 extern float g_flServer_game_time;
@@ -171,15 +172,6 @@ static __forceinline void CopyNode(float* out, CWaypointNode* n) {
 
 static __forceinline void CopyObjPt(float* out, CIdealObjective* o) {
     Copy(out, o->point);
-}
-
-static __forceinline void GetEnvironmentPoint(CWaypointNode* node, int index, float* out) {
-    if (node->groundObject) {
-        out[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[index][0];
-        out[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[index][1];
-        out[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[index][2];
-    } else
-        Copy(out, node->envPoints[index]);
 }
 
 static __forceinline void AdjustWater(float* p, CWaypointNode* node, CIdealWorld* world) {

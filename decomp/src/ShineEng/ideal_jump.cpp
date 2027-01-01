@@ -6,6 +6,7 @@
 #include "guard.h"
 #include "player_move.h"
 #include "server_services.h"
+#include "waypoint_targets.h"
 
 extern "C" {
 double __cdecl sqrt(double);
@@ -226,18 +227,6 @@ int CIdealWorld::TraceAndSlideBotStep(float* direction) {
     return 1;
 }
 
-static inline void GetJumpPoint(CWaypointNode* node, int i, float* out) {
-    if (node->groundObject) {
-        out[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[i][0];
-        out[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[i][1];
-        out[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[i][2];
-    } else {
-        out[0] = node->envPoints[i][0];
-        out[1] = node->envPoints[i][1];
-        out[2] = node->envPoints[i][2];
-    }
-}
-
 bool CIdealWorld::FindBotRocketJumpShortcut(CIdealObjective* objective, CWaypointNode* target,
                                             CNavPathState* out) {
     SHINE_GUARD("CIdeal_AI_World::mfBuildTraceWithFinalRocketJumping") {
@@ -269,7 +258,7 @@ bool CIdealWorld::FindBotRocketJumpShortcut(CIdealObjective* objective, CWaypoin
             for (int j = 0; j < node->envPointCount; ++j) {
                 if (!(node->envFlags[j] & 0xc3)) continue;
                 Vector3 point;
-                GetJumpPoint(node, j, point);
+                GetEnvironmentPoint(node, j, point);
                 float x = point[0] - goal[0], y = point[1] - goal[1], z = point[2] - goal[2];
                 float distance = x * x + y * y + z * z;
                 if (distance < closest) {
@@ -501,7 +490,7 @@ bool CIdealWorld::FindBotRocketJumpPathToTarget(CIdealObjective* objective, CWay
         *out = result;
         if (!result.count) return false;
         out->InsertTargetDescriptorAt(0, owner->currentWaypoint, 0, owner->origin, 0,
-                                      CHANGE_BY_POINT_AND_ROCKETJUMP, 1);
+                                      CHANGE_BY_POINT_AND_ROCKETJUMP, BotMovement::TriggerPoint);
         return true;
     }
     SHINE_UNGUARD

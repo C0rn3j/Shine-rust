@@ -1,6 +1,8 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "entity_client.h"
 #include "server_trace.h"
+#include "waypoint_targets.h"
 
 extern "C" NetworkCvar g_cvar_ai_trace_stats;
 extern "C" double __cdecl fabs(double);
@@ -9,16 +11,6 @@ void RecordStringAndValueOccurrence(char*, int);
 static inline void CountNavigationTrace(int line) {
     if (g_cvar_ai_trace_stats.integerValue)
         RecordStringAndValueOccurrence("F:\\prejects\\shine2\\ShineDll\\Engine\\Server\\Game\\GameObjects\\Bots\\Bot_AI_Objects\\Ideal_AI_World.cpp", line);
-}
-
-static inline void EnvironmentXY(CWaypointNode* node, int i, float* p) {
-    if (node->groundObject) {
-        p[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[i][0];
-        p[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[i][1];
-    } else {
-        p[0] = node->envPoints[i][0];
-        p[1] = node->envPoints[i][1];
-    }
 }
 
 static inline void EnvironmentZ(CWaypointNode* node, int i, float* p) {
@@ -68,8 +60,10 @@ bool CIdealWorld::CheckBotNavigationObstacleAndTrace(float* start, int mode, cha
     CWaypointNode* previous = 0;
     if (path.cursor > 0) previous = path.targets[path.cursor - 1].node;
     if (from == to || previous == to) return false;
-    if (path.targets[path.cursor].type == 1 || path.targets[path.cursor].type == 2) return false;
-    if (previous && (path.targets[path.cursor - 1].type == 1 || path.targets[path.cursor - 1].type == 2))
+    if (path.targets[path.cursor].type == CHANGE_BY_ENVPOINT ||
+        path.targets[path.cursor].type == CHANGE_BY_POINT) return false;
+    if (previous && (path.targets[path.cursor - 1].type == CHANGE_BY_ENVPOINT ||
+                     path.targets[path.cursor - 1].type == CHANGE_BY_POINT))
         return false;
 
     ServerTraceResult trace;
@@ -81,7 +75,7 @@ bool CIdealWorld::CheckBotNavigationObstacleAndTrace(float* start, int mode, cha
     // Keep an unflagged candidate for each end, with a separate fallback.
     int flaggedTo = -1, flaggedFrom = -1, toIndex = -1, fromIndex = -1;
     bool clear = false, ladder = false;
-    if (to->poiType == 7 || from->poiType == 7) ladder = true;
+    if (to->poiType == BotMovement::Ladder || from->poiType == BotMovement::Ladder) ladder = true;
     float limit = DistanceXY2(to->origin, from->origin);
     if (limit > 192*192) limit = 192*192;
     float radius = from->radius + 40;
@@ -94,21 +88,21 @@ bool CIdealWorld::CheckBotNavigationObstacleAndTrace(float* start, int mode, cha
         if (!(to->envFlags[i] & 4)) break;
         int toFlags = to->envFlags[i] & 3;
         if (toFlags && flaggedTo >= 0 && fromIndex >= 0) continue;
-        EnvironmentXY(to, i, dest);
+        GetEnvironmentXY(to, i, dest);
         if (DistanceXY2(dest, from->origin) > limit) continue;
         EnvironmentZ(to, i, dest);
         for (j = 0; j < from->envPointCount; ++j) {
             if (!(from->envFlags[j] & 4)) break;
             int fromFlags = from->envFlags[j] & 3;
             if (fromFlags && flaggedFrom >= 0 && (toIndex >= 0 || toFlags)) continue;
-            EnvironmentXY(from, j, source);
+            GetEnvironmentXY(from, j, source);
             if (!NearXY(dest, source, 35.2f)) continue;
             EnvironmentZ(from, j, source);
             delta[2] = dest[2] - source[2];
             if (!(delta[2] < 18 && delta[2] > -32) && !ladder) continue;
             delta[0] = dest[0] - source[0];
             delta[1] = dest[1] - source[1];
-            if (to->poiType == 7 && from->poiType != 7 && delta[2] > 0) {
+            if (to->poiType == BotMovement::Ladder && from->poiType != BotMovement::Ladder && delta[2] > 0) {
                 delta[2] -= 32;
                 if (delta[2] < 0) delta[2] = 0;
             }
@@ -129,7 +123,7 @@ bool CIdealWorld::CheckBotNavigationObstacleAndTrace(float* start, int mode, cha
                 if (fromFlags) flaggedFrom = j; else fromIndex = j;
                 if (toFlags) flaggedTo = i; else toIndex = i;
                 if (!(fromFlags | toFlags)) {
-                    if (to->poiType != 7 || from->poiType == 7 ||
+                    if (to->poiType != BotMovement::Ladder || from->poiType == BotMovement::Ladder ||
                         delta[0] * to->ladderDir[0] + delta[1] * to->ladderDir[1] > 2)
                         goto found;
                 }
@@ -138,7 +132,7 @@ bool CIdealWorld::CheckBotNavigationObstacleAndTrace(float* start, int mode, cha
                 if (fromFlags) flaggedFrom = j; else fromIndex = j;
                 if (toFlags) flaggedTo = i; else toIndex = i;
                 if (!(fromFlags | toFlags) && WithinDistance(delta, 24)) {
-                    if (to->poiType != 7 || from->poiType == 7 ||
+                    if (to->poiType != BotMovement::Ladder || from->poiType == BotMovement::Ladder ||
                         delta[0] * to->ladderDir[0] + delta[1] * to->ladderDir[1] > 2)
                         goto found;
                 }
@@ -152,13 +146,15 @@ found:
     if ((j = fromIndex) < 0 && (j = flaggedFrom) < 0) goto fallback;
     if (path.count < 60) {
         if (mode == 2 || overrideMode || !clear) {
-            path.InsertTargetDescriptorAt(path.cursor, to, (unsigned char)i, to->origin, (int)to->groundObject, 2, 0x38);
+            path.InsertTargetDescriptorAt(path.cursor, to, (unsigned char)i, to->origin, (int)to->groundObject,
+                                          CHANGE_BY_POINT, 0x38);
             path.targets[path.cursor].position[2] -= 30;
         }
-        path.InsertTargetDescriptorAt(path.cursor, to, (unsigned char)i, 0, 0, 1, 0x18);
-        path.InsertTargetDescriptorAt(path.cursor, from, (unsigned char)j, 0, 0, 1, 0x18);
+        path.InsertTargetDescriptorAt(path.cursor, to, (unsigned char)i, 0, 0, CHANGE_BY_ENVPOINT, 0x18);
+        path.InsertTargetDescriptorAt(path.cursor, from, (unsigned char)j, 0, 0, CHANGE_BY_ENVPOINT, 0x18);
         if (overrideMode) {
-            path.InsertTargetDescriptorAt(path.cursor, from, (unsigned char)j, from->origin, (int)from->groundObject, 2, 0x38);
+            path.InsertTargetDescriptorAt(path.cursor, from, (unsigned char)j, from->origin, (int)from->groundObject,
+                                          CHANGE_BY_POINT, 0x38);
             path.targets[path.cursor].position[2] -= 30;
         }
         DebugDrawBotNavigationMarkers();
@@ -168,17 +164,19 @@ fallback:
     // Reuse the previous descriptor in place when the path is full.
     if (path.cursor > 0) {
         CWaypointTargetDescriptor* t = &path.targets[path.cursor - 1];
-        if (t->type == 0 || t->type == 1 || (t->type == 2 && !NearPoint(t->position, t->node->origin, 16))) {
+        if (t->type == CHANGE_BY_RPOINT || t->type == CHANGE_BY_ENVPOINT ||
+            (t->type == CHANGE_BY_POINT && !NearPoint(t->position, t->node->origin, 16))) {
             CWaypointNode*& node = t->node;
             if (path.count < 63) {
                 if (!node->groundObject) {
-                    path.InsertTargetDescriptorAt(path.cursor, node, 0, node->origin, 0, 2, 0x10);
+                    path.InsertTargetDescriptorAt(path.cursor, node, 0, node->origin, 0,
+                                                  CHANGE_BY_POINT, BotMovement::PruneTarget);
                     path.targets[path.cursor].position[2] -= 30;
                 }
             } else if (!node->groundObject) {
                 --path.cursor;
-                path.targets[path.cursor].type = 0;
-                path.targets[path.cursor].flags |= 1;
+                path.targets[path.cursor].type = CHANGE_BY_RPOINT;
+                path.targets[path.cursor].flags |= BotMovement::TriggerPoint;
                 path.targets[path.cursor].position[0] = path.targets[path.cursor].node->origin[0];
                 path.targets[path.cursor].position[1] = path.targets[path.cursor].node->origin[1];
                 path.targets[path.cursor].position[2] = path.targets[path.cursor].node->origin[2];

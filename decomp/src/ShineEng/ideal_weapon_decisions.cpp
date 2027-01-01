@@ -1,5 +1,7 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "ideal_path_controls.h"
+#include "waypoint_targets.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "bot_path.h"
@@ -124,12 +126,12 @@ void AICallback_TakeNearItem_Think(CIdealObject* obj) {
                     node->hops >= world->path.count || node->hops <= world->path.cursor ||
                     node != world->path.targets[node->hops].node ||
                     world->path.targets[node->hops].type != CHANGE_BY_RPOINT ||
-                    (world->path.targets[node->hops].flags & 1)) continue;
+                    (world->path.targets[node->hops].flags & BotMovement::TriggerPoint)) continue;
                 if (node->groundObject) break;
                 float ready = state->ReadFloat(1);
                 if (ready > g_flServer_game_time + 0.2) continue;
                 world->path.targets[item->currentWaypoint->hops].type = CHANGE_BY_RPOINT;
-                world->path.targets[item->currentWaypoint->hops].flags |= 1;
+                world->path.targets[item->currentWaypoint->hops].flags |= BotMovement::TriggerPoint;
                 COPY3(world->path.targets[item->currentWaypoint->hops].position, item->origin);
                 obj->world->path.InsertTargetDescriptorAt(item->currentWaypoint->hops + 1,
                     item->currentWaypoint, 0, item->origin, (int)item->currentWaypoint->groundObject,
@@ -173,7 +175,7 @@ void AICallback_TakeNearItem_Think(CIdealObject* obj) {
                     }
                     if (before > 0 && after > 0) {
                         world->path.targets[index].type = CHANGE_BY_RPOINT;
-                        world->path.targets[index].flags |= 1;
+                        world->path.targets[index].flags |= BotMovement::TriggerPoint;
                         world->path.targets[index].node = item->currentWaypoint;
                         COPY3(world->path.targets[index].position, item->origin);
                         break;

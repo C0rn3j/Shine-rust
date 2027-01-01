@@ -1,6 +1,7 @@
 #include "bot_path.h"
 #include "bot_movement.h"
 #include "factories/entity.h"
+#include "waypoint_targets.h"
 
 extern "C" __declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);
 
@@ -8,18 +9,6 @@ static inline void CopyPoint(float* dest, const float* src) {
     dest[0] = src[0];
     dest[1] = src[1];
     dest[2] = src[2];
-}
-
-static inline void GetEnvironmentPoint(CWaypointNode* node, int index, float* out) {
-    if (node->groundObject) {
-        out[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[index][0];
-        out[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[index][1];
-        out[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[index][2];
-    } else {
-        out[0] = node->envPoints[index][0];
-        out[1] = node->envPoints[index][1];
-        out[2] = node->envPoints[index][2];
-    }
 }
 
 void GetTargetDescriptorPosition(float* out, CWaypointTargetDescriptor* target) {
@@ -38,7 +27,7 @@ void GetTargetDescriptorPosition(float* out, CWaypointTargetDescriptor* target) 
         out[2] -= 30;
         break;
     default:
-        if (target->flags & 1) {
+        if (target->flags & BotMovement::TriggerPoint) {
             CopyPoint(out, target->position);
             return;
         }
@@ -177,7 +166,7 @@ static inline void NormalizeHorizontal(float* v) {
 
 bool CNavPathState::GetActiveLadderOrJumpDir(float* out, char skipPrevious) {
     if (direct || count <= 0) return false;
-#define LADDER(index) (targets[index].node && targets[index].node->poiType == 7)
+#define LADDER(index) (targets[index].node && targets[index].node->poiType == BotMovement::Ladder)
 #define LADDER_DIRECTION(index) \
     if (out) { \
         out[0] = targets[index].node->ladderDir[0]; \
@@ -219,7 +208,7 @@ int CNavPathState::PruneFlaggedTargetDescriptors() {
     if (direct) return 0;
     int removed = 0, i = 0;
     while (i < cursor) {
-        if (targets[i].flags & 0x10) {
+        if (targets[i].flags & BotMovement::PruneTarget) {
             RemoveTargetDescriptorAt(i);
             if (++removed > 10) break;
         } else ++i;

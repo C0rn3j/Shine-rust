@@ -324,6 +324,15 @@ targets within 50 units of a point 18 units above the bot origin. For an
 item it discounts up to 30 units of vertical separation before testing a
 16-unit radius. With no main objective it goes straight to braking.
 
+[Waypoint environment points](../decomp/src/ShineEng/waypoint_targets.h)
+on moving objects use `origin - cargoOrigin + envPoints[index]` on each
+axis. Static nodes use the stored point directly. In the environment-point
+branch, [GetTargetDescriptorPosition](../decomp/src/ShineEng/bot_path.cpp)
+(`0x100f6ac0`) then lowers Z by 30 and subtracts `0.25 * ladderDir`.
+The [link search](../decomp/src/ShineEng/waypoint_build.cpp) (`0x10105070`)
+checks candidate pairs in XY before computing the destination height on
+the uncached path.
+
 [Waypoint recovery](../decomp/src/ShineEng/ideal_bot_steering.cpp) (`0x100dff60`)
 probes 30 units above the origin. If the bot has moved off its current
 segment, it searches the saved path backward for a reached target. Failing

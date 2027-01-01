@@ -679,25 +679,8 @@ CEntity* CReferenceMap::QueryAreaAttachedEntitiesChain(float* mins, float* maxs,
     return last;
 }
 
-static inline void GetEndpoint(CWaypointNode* node, int index, float* out) {
-    if (node->groundObject) {
-        out[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[index][0];
-        out[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[index][1];
-        out[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[index][2];
-    } else
-        CopyPoint(out, node->envPoints[index]);
-}
-
-static inline void GetXY(CWaypointNode* node, int index, float* out) {
-    if (node->groundObject) {
-        out[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[index][0];
-        out[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[index][1];
-
-    } else {
-        out[0] = node->envPoints[index][0];
-        out[1] = node->envPoints[index][1];
-    }
-}
+// Earlier declarations change VC6's load order in RebuildWaypointReferenceMap.
+#include "waypoint_targets.h"
 
 static inline bool WithinXY(const float* a, const float* b, float limit) {
     float x = a[0] - b[0];
@@ -718,15 +701,15 @@ bool CReferenceMap::CheckWaypointLinkTraversable(CWaypointNode* from, CWaypointN
     if ((char)cache) {
         if ((i = from->reverseData[index][0]) < from->envPointCount &&
             (j = from->reverseData[index][1]) < to->envPointCount) {
-            GetEndpoint(from, i, a);
-            GetEndpoint(to, j, b);
+            GetEnvironmentPoint(from, i, a);
+            GetEnvironmentPoint(to, j, b);
             if (WithinXY(a, b, 35.2f) && a[2] - b[2] > low && a[2] - b[2] < high) return true;
         }
     }
     for (i = 0; i < from->envPointCount; ++i) {
-        GetEndpoint(from, i, a);
+        GetEnvironmentPoint(from, i, a);
         for (j = 0; j < to->envPointCount; ++j) {
-            GetXY(to, j, b);
+            GetEnvironmentXY(to, j, b);
             if (!WithinXY(a, b, 35.2f)) continue;
             to->GetMoverWaypointZAtEndpoint(j, b);
             if (a[2] - b[2] > low && a[2] - b[2] < high) {
@@ -758,7 +741,7 @@ bool CReferenceMap::CheckMoverWaypointLinkTraversable(CWaypointNode* from, CWayp
     }
     CopyPoint(origin, to->origin);
     for (i = 0; i < from->envPointCount; ++i) {
-        GetEndpoint(from, i, point);
+        GetEnvironmentPoint(from, i, point);
         if (from->groundObject) {
             result =
                 g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(point, low, high, point, 0, 0x103, 0);
@@ -774,7 +757,7 @@ reverse:
     }
     CopyPoint(origin, from->origin);
     for (i = 0; i < to->envPointCount; ++i) {
-        GetEndpoint(to, i, point);
+        GetEnvironmentPoint(to, i, point);
         if (to->groundObject) {
             result =
                 g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(point, low, high, point, 0, 0x103, 0);

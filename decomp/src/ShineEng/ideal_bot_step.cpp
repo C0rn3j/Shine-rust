@@ -4,6 +4,7 @@
 #include "server_trace.h"
 #include "console_variables.h"
 #include "guard.h"
+#include "waypoint_targets.h"
 
 extern "C" {
 extern CEntity** g_ppServer_entities;
@@ -103,17 +104,6 @@ static inline bool InsideAngles(const float* a, const float* b, float radius) {
     if ((float)(x*x+y*y)+z*z > radius*radius) return false;
     return true;
 }
-static inline void EnvironmentPoint(float* point, CWaypointNode* node, int i) {
-    if (node->groundObject) {
-        point[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[i][0];
-        point[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[i][1];
-        point[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[i][2];
-    } else {
-        point[0] = node->envPoints[i][0];
-        point[1] = node->envPoints[i][1];
-        point[2] = node->envPoints[i][2];
-    }
-}
 #define LINE(n) g_nBotNav_debug_line = (n)
 #define COUNT_TRACE(n) if (g_cvar_ai_trace_stats.integerValue) \
     RecordStringAndValueOccurrence("F:\\prejects\\shine2\\ShineDll\\Engine\\Server\\Game\\GameObjects\\Bots\\Bot_AI_Objects\\Ideal_AI_World.cpp", n)
@@ -209,7 +199,7 @@ int CIdealWorld::StepBotNavigationPath() {
                         if (CURRENT.type != CHANGE_BY_POINT_AND_FLY) {
                             CWaypointNode* node = CURRENT.node;
                             if (!node) goto stuck;
-                            if (CURRENT.flags & 1) {
+                            if (CURRENT.flags & BotMovement::TriggerPoint) {
                                 CURRENT.position[0] = node->origin[0];
                                 CURRENT.position[1] = node->origin[1];
                                 CURRENT.position[2] = node->origin[2];
@@ -218,7 +208,7 @@ int CIdealWorld::StepBotNavigationPath() {
                                 int best = 0;
                                 for (int i = 0; i < node->envPointCount; ++i) {
                                     Vector3 d;
-                                    EnvironmentPoint(d, node, i);
+                                    GetEnvironmentPoint(node, i, d);
                                     d[0] = d[0] - node->origin[0]; d[1] = d[1] - node->origin[1]; d[2] = d[2] - node->origin[2];
                                     float dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
                                     if (dist < nearest) {
@@ -454,7 +444,7 @@ stop:
                                 Vector3 dest;
                                 LINE(0x12bb);
                                 if (NEXT.type == CHANGE_BY_ENVPOINT || NEXT.type == CHANGE_BY_RPOINT) {
-                                    EnvironmentPoint(dest, NEXT.node, NEXT.subIndex);
+                                    GetEnvironmentPoint(NEXT.node, NEXT.subIndex, dest);
                                     dest[2] -= 12;
                                 } else {
                                     LINE(0x12c2);
@@ -492,7 +482,7 @@ stop:
                             for (int i = 0; i < node->envPointCount; ++i) {
                                 if (!(node->envFlags[i] & 4)) continue;
                                 Vector3 dest;
-                                EnvironmentPoint(dest, node, i);
+                                GetEnvironmentPoint(node, i, dest);
                                 if (!Inside(dest, origin, radius)) continue;
                                 PROBE(0x12fd, origin, dest);
                                 if (tr.startSolid) PROBE(0x1301, owner->origin, dest);
@@ -502,7 +492,7 @@ stop:
                                 LINE(0x1309);
                                 CURRENT.type = CHANGE_BY_ENVPOINT;
                                 CURRENT.subIndex = i;
-                                CURRENT.flags &= ~1;
+                                CURRENT.flags &= ~BotMovement::TriggerPoint;
                                 while (NEXT.node == node && path.RemoveTargetDescriptorAt(path.cursor + 1)) {}
                                 found = true;
                                 break;
@@ -645,7 +635,7 @@ advance:
                         node->poiType != Ladder && PREVIOUS.node->poiType == Ladder &&
                         node->origin[2] > PREVIOUS.node->origin[2] && owner->origin[2] < node->origin[2]) break;
                     LINE(0x13ef);
-                    EnvironmentPoint(pos, node, CURRENT.subIndex);
+                    GetEnvironmentPoint(node, CURRENT.subIndex, pos);
                     if (node->hasWater && node->poiType != Ladder && owner->origin[2] > node->origin[2]) {
                         if (owner->origin[2] < node->waterLevel) pos[2] = owner->origin[2];
                         else pos[2] = node->waterLevel;

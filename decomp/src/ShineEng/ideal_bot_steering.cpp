@@ -4,6 +4,7 @@
 #include "guard.h"
 #include "server_trace.h"
 #include "player_move.h"
+#include "waypoint_targets.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_ai_trace_stats;
@@ -300,18 +301,6 @@ void CIdealWorld::UpdateBotAimAndMovementVectors() {
     }
 }
 
-static inline void GetEnvironmentPoint(CWaypointNode* node, int index, float* out) {
-    if (node->groundObject) {
-        out[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[index][0];
-        out[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[index][1];
-        out[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[index][2];
-    } else {
-        out[0] = node->envPoints[index][0];
-        out[1] = node->envPoints[index][1];
-        out[2] = node->envPoints[index][2];
-    }
-}
-
 static inline bool NearPoint(float* a, float* b, float radius) {
     float x = a[0] - b[0];
     if (fabs(x) > radius) return false;
@@ -393,7 +382,7 @@ int CIdealWorld::ComputeBotAvoidanceSteering(CEntity* obstacle, float* start, fl
                     if (!path.RemoveTargetDescriptorAt(path.cursor)) break;
                 path.targets[path.cursor].type = CHANGE_BY_ENVPOINT;
                 path.targets[path.cursor].subIndex = (unsigned char)i;
-                path.targets[path.cursor].flags &= ~1;
+                path.targets[path.cursor].flags &= ~BotMovement::TriggerPoint;
                 path.targets[path.cursor].flags |= 8;
                 while (path.targets[path.cursor + 1].node == to)
                     if (!path.RemoveTargetDescriptorAt(path.cursor + 1)) break;
@@ -408,7 +397,8 @@ int CIdealWorld::ComputeBotAvoidanceSteering(CEntity* obstacle, float* start, fl
         offset[2] = to->origin[2] - start[2];
         if (NearXY(to->origin, start, offset[2] - 18) && offset[2] > 32 &&
             path.targets[path.cursor].type == CHANGE_BY_ENVPOINT) {
-            path.InsertTargetDescriptorAt(path.cursor, from, 0, from->origin, (int)from->groundObject, 2, 0x38);
+            path.InsertTargetDescriptorAt(path.cursor, from, 0, from->origin, (int)from->groundObject,
+                                          CHANGE_BY_POINT, 0x38);
             path.targets[path.cursor].position[2] -= 30;
             return 1;
         }

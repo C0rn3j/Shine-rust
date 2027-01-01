@@ -3,6 +3,7 @@
 #include "class_metadata.h"
 #include "entity_client.h"
 #include "guard.h"
+#include "waypoint_targets.h"
 
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
@@ -155,8 +156,8 @@ void AICallback_GL_Deviation_Think(CIdealObject* obj) {
                 dir[2] = obj->world->mainObjective->point[2] - bot->origin[2];
             } else {
                 switch (obj->world->path.targets[obj->world->path.cursor].type) {
-                case 2:
-                case 4:
+                case CHANGE_BY_POINT:
+                case CHANGE_BY_POINT_AND_FLY:
                     dir[0] = obj->world->path.targets[obj->world->path.cursor].position[0] - bot->origin[0];
                     dir[1] = obj->world->path.targets[obj->world->path.cursor].position[1] - bot->origin[1];
                     dir[2] = obj->world->path.targets[obj->world->path.cursor].position[2] - bot->origin[2];
@@ -166,15 +167,7 @@ void AICallback_GL_Deviation_Think(CIdealObject* obj) {
                     // A missing waypoint leaves the initial one-second schedule intact.
                     if (!node) return;
                     int sub = obj->world->path.targets[obj->world->path.cursor].subIndex;
-                    if (node->groundObject) {
-                        point[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[sub][0];
-                        point[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[sub][1];
-                        point[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[sub][2];
-                    } else {
-                        point[0] = node->envPoints[sub][0];
-                        point[1] = node->envPoints[sub][1];
-                        point[2] = node->envPoints[sub][2];
-                    }
+                    GetEnvironmentPoint(node, sub, point);
                     point[2] -= 30;
                     dir[0] = point[0] - bot->origin[0];
                     dir[1] = point[1] - bot->origin[1];
@@ -367,8 +360,8 @@ void AICallback_RL_Deviation_Think(CIdealObject* obj) {
                 // A missing waypoint uses the current position for this rocket check.
                 CopyPosition(point, bot->origin);
                 switch (obj->world->path.targets[obj->world->path.cursor].type) {
-                case 2:
-                case 4:
+                case CHANGE_BY_POINT:
+                case CHANGE_BY_POINT_AND_FLY:
                     dir[0] = obj->world->path.targets[obj->world->path.cursor].position[0] - bot->origin[0];
                     dir[1] = obj->world->path.targets[obj->world->path.cursor].position[1] - bot->origin[1];
                     dir[2] = obj->world->path.targets[obj->world->path.cursor].position[2] - bot->origin[2];
@@ -377,15 +370,7 @@ void AICallback_RL_Deviation_Think(CIdealObject* obj) {
                     CWaypointNode* node = obj->world->path.targets[obj->world->path.cursor].node;
                     if (node) {
                         int sub = obj->world->path.targets[obj->world->path.cursor].subIndex;
-                        if (node->groundObject) {
-                            point[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[sub][0];
-                            point[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[sub][1];
-                            point[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[sub][2];
-                        } else {
-                            point[0] = node->envPoints[sub][0];
-                            point[1] = node->envPoints[sub][1];
-                            point[2] = node->envPoints[sub][2];
-                        }
+                        GetEnvironmentPoint(node, sub, point);
                         point[2] -= 30;
                     }
                     dir[0] = point[0] - bot->origin[0];

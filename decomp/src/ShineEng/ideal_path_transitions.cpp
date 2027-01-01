@@ -5,6 +5,7 @@
 #include "entity_client.h"
 #include "path_host.h"
 #include "console_variables.h"
+#include "waypoint_targets.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_ai_create_debug_markers;
@@ -29,18 +30,6 @@ static inline void CopyPoint(float* out, const float* p) {
     out[0] = p[0];
     out[1] = p[1];
     out[2] = p[2];
-}
-
-static inline void GetEnvironmentPoint(CWaypointNode* node, int index, float* out) {
-    if (node->groundObject) {
-        out[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[index][0];
-        out[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[index][1];
-        out[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[index][2];
-    } else {
-        out[0] = node->envPoints[index][0];
-        out[1] = node->envPoints[index][1];
-        out[2] = node->envPoints[index][2];
-    }
 }
 
 static inline float PathLength(float* delta) {

@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "bot_movement.h"
 #include "entity_client.h"
 #include "bot_path.h"
 #include "guard.h"
@@ -200,7 +201,7 @@ bool CIdealWorld::FindBotEscapePath(CIdealObjective* objective, CWaypointNode** 
                 // The sample index is the divisor, including on the first sample.
                 node->landingScore -=
                     Distance(g_sBotWaypointGraph.trajectory[i].position, node->origin) / i * 5;
-                if (node->poiType == 7) node->landingScore -= 200;
+                if (node->poiType == BotMovement::Ladder) node->landingScore -= 200;
                 if (node == owner->currentWaypoint) node->landingScore -= 1900;
                 if (!node->neighborCount) node->landingScore -= 2000;
                 else node->landingScore += node->neighborCount * 80;
@@ -230,7 +231,7 @@ bool CIdealWorld::FindBotEscapePath(CIdealObjective* objective, CWaypointNode** 
         out->count = 0;
         *out = path;
         if (!out->count) return false;
-        out->InsertTargetDescriptorAt(0, owner->currentWaypoint, 0, 0, 0, 7, 0);
+        out->InsertTargetDescriptorAt(0, owner->currentWaypoint, 0, 0, 0, CHANGE_BY_POINT_AND_JUMP, 0);
         out->pathCost += 1;
         return true;
     } SHINE_UNGUARD

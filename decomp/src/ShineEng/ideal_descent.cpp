@@ -5,6 +5,7 @@
 #include "server_trace.h"
 #include "guard.h"
 #include "server_services.h"
+#include "waypoint_targets.h"
 extern int g_nWaypoint_search_gen;
 extern "C" {
 extern CEntity** g_ppServer_entities;
@@ -157,16 +158,6 @@ static inline int IsTactical(const IdealServerRules* rules) {
 }
 
 extern "C" NetworkCvar g_cvar_pl_maxspeed;
-
-static inline void GetEnvironmentPoint(CWaypointNode* node, int index, float* out) {
-    if (node->groundObject) {
-        out[0] = node->origin[0] - node->cargoOrigin[0] + node->envPoints[index][0];
-        out[1] = node->origin[1] - node->cargoOrigin[1] + node->envPoints[index][1];
-        out[2] = node->origin[2] - node->cargoOrigin[2] + node->envPoints[index][2];
-    } else {
-        COPY_POINT(out, node->envPoints[index]);
-    }
-}
 
 static inline float InverseLength(float square) {
     float half = square * 0.5f;
@@ -343,7 +334,7 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
         point[2] -= 16;
         if (!approach.count) return false;
         approach.targets[approach.count].type = CHANGE_BY_POINT_AND_FLY;
-        approach.targets[approach.count].flags |= 1;
+        approach.targets[approach.count].flags |= BotMovement::TriggerPoint;
         approach.targets[approach.count].node = approach.targets[approach.count - 1].node;
         approach.targets[approach.count].position[0] = point[0];
         approach.targets[approach.count].position[1] = point[1];
@@ -473,7 +464,7 @@ retryLanding:
         out->count += path.count;
         for (i = 0; i < path.count; ++i) out->targets[offset + i] = path.targets[i];
         out->targets[approach.count - 1].type = CHANGE_BY_POINT_AND_FLY;
-        out->targets[approach.count - 1].flags |= 1;
+        out->targets[approach.count - 1].flags |= BotMovement::TriggerPoint;
         out->pathCost = path.pathCost + cost + 1;
         return true;
     } SHINE_UNGUARD
