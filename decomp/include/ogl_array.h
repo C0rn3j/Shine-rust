@@ -53,7 +53,8 @@ void OGLTArray<T>::InitializeSized(int size) {
     data = 0;
     count = size;
     capacity = size;
-    data = (T*)g_ppMemory_allocator->reallocate(data, size * sizeof(T), "TArray");
+    int bytes = count * sizeof(T);
+    data = (T*)g_ppMemory_allocator->reallocate(data, bytes, "TArray");
 }
 
 template <class T>

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "d56a4d42a40fe5a7efc7db70312d7a89a0f233d8",
+  "revision": "763af7e432abb4bd9ddfc5fc127839402d8f21d8",
   "targets": [
     {
       "name": "RendOGL",
@@ -6774,6 +6774,31 @@
               "raw_matched_bytes": 198,
               "masked_matched_bytes": 262,
               "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/resource_open.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLResourceFileHandle::OpenResourceFile",
+              "va": "0x200851b0",
+              "end_va": "0x20085508",
+              "orig_bytes": 856,
+              "comp_bytes": 856,
+              "raw_matched_bytes": 744,
+              "masked_matched_bytes": 856,
+              "reloc_bytes": 112,
               "exact": true,
               "status": "match"
             }
@@ -15792,11 +15817,11 @@
               "end_va": "0x20040b3c",
               "orig_bytes": 412,
               "comp_bytes": 412,
-              "raw_matched_bytes": 318,
-              "masked_matched_bytes": 390,
+              "raw_matched_bytes": 340,
+              "masked_matched_bytes": 412,
               "reloc_bytes": 84,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "DestructEffectorLayerGroup",
@@ -18438,12 +18463,12 @@
               "va": "0x200143b0",
               "end_va": "0x20014a64",
               "orig_bytes": 1716,
-              "comp_bytes": 1695,
-              "raw_matched_bytes": 999,
-              "masked_matched_bytes": 1117,
+              "comp_bytes": 1716,
+              "raw_matched_bytes": 1606,
+              "masked_matched_bytes": 1716,
               "reloc_bytes": 132,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "LoadSmdBonesRecord124",

@@ -18,7 +18,7 @@ import rendogl_pe
 # --all and explicit --unit selections always check every requested function.
 PENDING = {
     0x2000F870, 0x20010890,
-    0x200143B0, 0x20015D30, 0x20016B80, 0x20017820,
+    0x20015D30, 0x20016B80, 0x20017820,
     0x20002F40,
     0x20006E80, 0x2000AE30, 0x2000C160, 0x200139F0, 0x20013FA0,
     0x2001CC80, 0x2001D420, 0x2001D800, 0x2001DB40, 0x2001F4D0,
@@ -27,7 +27,7 @@ PENDING = {
     0x2002D060, 0x2002D4A0, 0x2002DC90, 0x2002DD70, 0x200305C0,
     0x20032D10, 0x20032FA0, 0x20059300,
     0x200369C0, 0x20038780, 0x200389D0, 0x20038D40, 0x20039570, 0x2003A3A0,
-    0x2003CA40, 0x2003F840, 0x200407C0, 0x200409A0, 0x20040DC0,
+    0x2003CA40, 0x2003F840, 0x200407C0, 0x20040DC0,
     0x20042050, 0x20042840, 0x20042AA0, 0x200430E0, 0x200438D0, 0x20043A70,
     0x200440F0, 0x20044410,
     0x20048720, 0x20048C40, 0x20049C30, 0x20049D90,
@@ -679,6 +679,7 @@ def addresses(config):
         "__imp___findnext": 0x2008F088,
         "__imp___findclose": 0x2008F0DC,
         "__imp__fread": 0x2008F0BC,
+        "__imp__fwrite": 0x2008F0E0,
         "__imp__fopen": 0x2008F0C0,
         "_g_szImage_current_path": 0x2056F114,
         "_TIFFOpen": 0x2008B9F8,
@@ -1008,7 +1009,6 @@ def addresses(config):
         "_g_curveNeighbors": 0x200A58C0,
         "_BuildPaletteByHistogramBoxSplitting": 0x20086B60,
         "_DitherPixelsToQuantizedPalette": 0x20088290,
-        "?OpenResourceFile@OGLResourceFileHandle@@QAEHI@Z": 0x200851B0,
         "_g_aWave_sawtooth_table": 0x204B1944,
         "_g_aWave_inv_sawtooth_table": 0x204B0944,
         "_g_aWave_square_table": 0x204B3944,

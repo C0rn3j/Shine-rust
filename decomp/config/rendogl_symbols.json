@@ -3423,6 +3423,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/resource_open.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        {
+          "name": "OGLResourceFileHandle::OpenResourceFile",
+          "symbol": "?OpenResourceFile@OGLResourceFileHandle@@QAEHI@Z",
+          "va": "0x200851b0",
+          "end_va": "0x20085508"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/resource_file.cpp",
       "compiler": "msvc6.4",
       "flags": [

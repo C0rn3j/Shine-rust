@@ -212,12 +212,26 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
   initializer across the pointer arithmetic when only the loop setup differs.
 
 - **Scheduling a stream argument under `/G5`** (SP4 `/O2 /G5 /GX`,
-  `src/RendOGL/wip/resfile_open_wip.cpp`, `0x200851b0`). With an ordinary
+  `src/RendOGL/resource_open.cpp`, `0x200851b0`). With an ordinary
   `fseek(slot->file, offset, 0)`, C2 loads the stream before pushing zero
   and the offset. Reading it through a `void* volatile&` keeps that load
   after both pushes, at `+0x1da`, without changing the 856-byte size.
-  The two stream arguments still use the opposite registers from the DLL.
-  Check scheduling and register choice separately.
+  Pass `slot->file` directly to the following `fread`. Staging that
+  second pointer in a local preassigns EAX before local coloring.
+
+- **A size calculation can shift scratch registers across calls** (SP4
+  `/O2 /G5 /GX`, `include/ogl_array.h`, `OGLTArray::InitializeSized`).
+  `vc6_trace.py --local` on `OpenResourceFile` shows the scaled `lea`
+  for `size * sizeof(T)` taking EAX through local rotation, leaving
+  ECX next. With `int bytes = count * sizeof(T)` the `lea` destination
+  is already EAX at local coloring entry. The allocator dispatch uses
+  EDX and the next rotation starts at EAX. This yields EAX for `fseek`,
+  ECX for `fread` and EDX for the disk record address. With direct
+  `fread` arguments, either change alone (member `count` or `bytes`
+  local) leaves six differing bytes. The same four-way test gave 22
+  differences in `CopyTextureLayerDeep` (`0x200409a0`) and 599 in
+  `LoadSmdBonesRecord11c` (`0x200143b0`, `/Ob2`) unless both changes
+  were present. All three match with both.
 
 - **Reusing a stride across pointer stores** (SP4 `/O2 /G5`,
   `src/RendOGL/nvidia_buffers.cpp`, `0x2006f230`). With an ordinary

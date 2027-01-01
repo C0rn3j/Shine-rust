@@ -250,23 +250,6 @@
       "notes": "728/728B (95.9%, 99.5% structural); exact 0x11c frame and both raster loops. VC6 reloads/stores the shared random index each iteration; DLL loads once and writes back after the loop. First difference +0xee. Explicit cursor, alternate XOR forms and loop variants did not recover both hoisting and heat setup."
     },
     {
-      "source": "resfile_open_wip.cpp",
-      "name": "OGLResourceFileHandle::OpenResourceFile",
-      "va": "0x200851b0",
-      "end_va": "0x20085508",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX"
-      ],
-      "symbol": "?OpenResourceFile@OGLResourceFileHandle@@QAEHI@Z",
-      "primary": true,
-      "baseline_diffs": 4,
-      "notes": "856/856B (99.5%); volatile stream read preserves the position of the fseek load after both pushes. EAX/ECX reversed for the fseek and fread stream arguments at +0x1db..+0x1f1."
-    },
-    {
       "source": "inv_cmap_wip.cpp",
       "name": "BuildPaletteNearestColorLookup",
       "va": "0x2008ac70",

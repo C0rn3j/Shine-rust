@@ -31,6 +31,7 @@ struct OGLResDirDiskEntry {
     uint compression;
 };
 
+// 0x200851b0
 int OGLResourceFileHandle::OpenResourceFile(uint access_mode) {
     OGLResourceCacheEntry* slot = &g_aResource_file_cache[cache_index];
     if (slot->path[0] == '\0') {
@@ -97,8 +98,7 @@ int OGLResourceFileHandle::OpenResourceFile(uint access_mode) {
             // The DLL loads the stream after pushing the offset, then reloads it for fread.
             void* volatile& stream = slot->file;
             fseek(stream, offset, 0);
-            void* fp = slot->file;
-            if (fread(&disk, 1, sizeof(disk), fp) != sizeof(disk)) {
+            if (fread(&disk, 1, sizeof(disk), slot->file) != sizeof(disk)) {
                 sprintf(error, "CResFile::Open - Error read directory in resource file <%s>", slot->path);
                 return 0;
             }
