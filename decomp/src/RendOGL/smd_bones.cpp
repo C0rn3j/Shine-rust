@@ -32,7 +32,8 @@ OGLSmdBone* OGLSmdModel::FindSmdBoneByBaseName(char* base_name) {
             if (prefix[j] == '+' || prefix[j] == '-') break;
         }
         prefix[j] = 0;
-        prefix[0] = (char)toupper(prefix[0]);
+        int first = prefix[0];
+        prefix[0] = (char)toupper(first);
         if (!_stricmp(prefix, base_name)) return bone;
     }
     return 0;

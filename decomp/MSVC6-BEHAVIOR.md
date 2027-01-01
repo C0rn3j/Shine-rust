@@ -368,6 +368,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Naming a promoted argument can change later call registers** (SP4
+  `/O2 /G5 /GX`, `FindSmdBoneByBaseName`, `0x20013fa0`). Passing
+  `prefix[0]` directly to `toupper` makes `--local` choose ECX for
+  `movsx` at tuple 64. With `int first = prefix[0]; toupper(first);`
+  the destination is already EAX when local allocation starts. The
+  next two choices for `_stricmp` become ECX and EDX, and VC6 moves
+  the store of AL after both pushes. A `char` local retains the mismatch.
+
 - **Reusing a double parameter can change prologue scheduling** (SP4
   `/O2 /G5`, `InterpolateProceduralSinCos`, `0x20023920`). With
   `degrees -= whole`, VC6 places `fld [esp+8]; fmul [10.0]` before

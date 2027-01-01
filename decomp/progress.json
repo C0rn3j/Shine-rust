@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "7390eb2d8423914c866ef27abce8f223b26b8767",
+  "revision": "ac7b2b02131b6f31bbac1017aedd7e3db9b1a4a7",
   "targets": [
     {
       "name": "RendOGL",
@@ -17993,11 +17993,11 @@
               "end_va": "0x2001406a",
               "orig_bytes": 202,
               "comp_bytes": 202,
-              "raw_matched_bytes": 181,
-              "masked_matched_bytes": 189,
+              "raw_matched_bytes": 194,
+              "masked_matched_bytes": 202,
               "reloc_bytes": 8,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "ExtractMatrix4x4AffineColumnsSmd",
