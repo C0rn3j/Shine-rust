@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "3909834de2c3c780788b937cf5e7594910f9e023",
+  "revision": "42fb505045edeb0bd941b4178414efdf7b9e1fdf",
   "targets": [
     {
       "name": "RendOGL",
@@ -16951,6 +16951,32 @@
               "reloc_bytes": 104,
               "exact": false,
               "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/water_phong_lut.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "BuildWaterPhongLookupTable",
+              "va": "0x20005b60",
+              "end_va": "0x20005cc4",
+              "orig_bytes": 356,
+              "comp_bytes": 356,
+              "raw_matched_bytes": 306,
+              "masked_matched_bytes": 356,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
             }
           ]
         },

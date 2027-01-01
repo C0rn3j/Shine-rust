@@ -84,9 +84,14 @@ next aligned loop supports a 65,536-byte scratch array. Variant A
     `Refraction` (`warp_enabled`), `BumpOnly`.
 - **Lookup & Upload (`BuildWaterPhongLookupTable` `0x20005b60`, `StepAndMaybeWarpWaterPhong` `0x20006490`, `UploadWaterPhongTexture` `0x20006580`):**
   - `BuildWaterPhongLookupTable` computes a 1024-byte `u8` diffuse + specular
-    Phong table from `(512 - idx) * (wave_amplitude / 255) / 196`,
-    `L_ang = bump_map_light * pi / 255`, `V_ang = bump_map_angle * pi / 255`,
-    and `R = phong_size / 512`.
+    Phong table from `s = (512 - idx) * (wave_amplitude / 255) / 196`,
+    `θ = (π/2) * s / (1 + abs(s)) + π/2`, and `R = phong_size / 512`.
+    It multiplies `bump_map_light` and `bump_map_angle` by `0.0123199711905`
+    (approximately π/255, at `0x2008f6b0`) to obtain `L_ang` and `V_ang`,
+    respectively. The code truncates the cosine term to
+    an integer before adding the highlight. For `abs(2θ - L_ang - V_ang) < R`,
+    it adds `(R - abs(2θ - L_ang - V_ang)) * (2 * phong_size) / R` and
+    truncates again. The final byte is clamped to 0–255.
   - When `Refraction = 0` (`warp_enabled == 0`, used by all shipped
     `WaterPhong::*_bump` procedures), `UploadWaterPhongTexture` saturating-adds
     the lookup byte to each RGB channel of `source` (preserving alpha) rather

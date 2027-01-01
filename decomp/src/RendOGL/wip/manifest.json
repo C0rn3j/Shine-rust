@@ -56,24 +56,6 @@
       "notes": "264/264B (76.9%); Rect20 (sizeof==20) matches sub esp,0x28 and every stack slot offset; remaining diffs are assignment/register scheduling tweaks; tried 192 Rect20 orderings and msvc6.0/6.4/6.5 + /Ob1|/Ob2|/GB"
     },
     {
-      "source": "water_phong_lut_wip.cpp",
-      "name": "BuildWaterPhongLookupTable",
-      "va": "0x20005b60",
-      "end_va": "0x20005cc4",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "?BuildWaterPhongLookupTable@OGLWaterPhongProcedure@@QAEXXZ",
-      "primary": true,
-      "baseline_diffs": 213,
-      "notes": "350/356B (-6B, 40.2%); exact formula & constants verified; VC6 keeps slope on x87 stack and compares diff to QWORD 0.0 instead of spilling slope and using fcom DWORD 0.0f / fimul"
-    },
-    {
       "source": "inv_cmap_wip.cpp",
       "name": "UpdateNearestPaletteLookupRedAxis",
       "va": "0x2008af80",

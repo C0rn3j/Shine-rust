@@ -9322,6 +9322,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/water_phong_lut.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "BuildWaterPhongLookupTable",
+          "symbol": "?BuildWaterPhongLookupTable@OGLWaterPhongProcedure@@QAEXXZ",
+          "va": "0x20005b60",
+          "end_va": "0x20005cc4"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/procedure_warp.cpp",
       "compiler": "msvc6.4",
       "flags": [

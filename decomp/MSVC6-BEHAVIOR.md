@@ -107,6 +107,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **A float temporary can change scheduling without adding a store** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/water_phong_lut.cpp`, `0x20005b60`). Staging `slope * (pi/2)` in `float numerator` keeps the product on the x87 stack and schedules `fdivp` before the `phong_range` byte load at +0x99. Inlining the product reverses those instructions (eight differing bytes, same 356-byte size). Earlier in this loop, initializing two floats independently from one `double raw` leaves one copy on the x87 stack and emits `fst` and a single-precision reload for the sign test.
+
 - **Inline count access and pointer deletion interact** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/terrain_dtor.cpp`, `0x20023ae0`). The sector loop matches with `i < sectors.Count()` and `delete sectors[i]`. Reading `.count` directly, adding an explicit null guard, or making both changes gives 215 differing bytes at the same 595-byte size. Test these choices together when the saved-register order changes around a deletion loop.
 
 - **Reusing row offsets across loops** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/terrain_smooth.cpp`, `0x200244f0`). Declaring `r0`, `r1`, `r2` once before the loops matches both 3×3 passes. Giving each pass separate row locals changes only the SIB at +0x14f: the reverse pass emits `lea ebx,[eax+esi]` instead of `[esi+eax]`. Swapping the source operands of `r2 + x` alone had no effect. Keep the column addition in the subscripts; including it in the row initializers changes register allocation throughout the function.
