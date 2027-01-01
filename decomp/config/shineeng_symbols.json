@@ -85241,7 +85241,8 @@
         "/c",
         "/O2",
         "/G5",
-        "/GX"
+        "/GX",
+        "/EHc-"
       ],
       "functions": [
         {
@@ -85261,6 +85262,16 @@
           "va": "0x100da9b0",
           "end_va": "0x100daac8",
           "symbol": "?PredictBotDescentAtHeight@CIdealWorld@@QAE_NPAMM0@Z"
+        },
+        {
+          "name": "CIdealWorld::FindBotLedgeDropPath",
+          "va": "0x100daad0",
+          "end_va": "0x100dbe41",
+          "symbol": "?FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z",
+          "eh": {
+            "code": "0x10154240",
+            "data": "0x101638f0"
+          }
         },
         {
           "name": "CIdealWorld::ApplyBotArrivalBraking",
@@ -85399,6 +85410,111 @@
         {
           "symbol": "__real@8@3ffee666666666666800",
           "va": "0x101565a8",
+          "size": 8
+        },
+        {
+          "symbol": "_?functionName@?1??FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z@4QBDB",
+          "va": "0x1015a888",
+          "size": 50
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "__real@4@4007fa00000000000000",
+          "va": "0x101566d0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4008fa00000000000000",
+          "va": "0x10156620",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4009fa00000000000000",
+          "va": "0x10157bc4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4009ed80000000000000",
+          "va": "0x10159a28",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006c800000000000000",
+          "va": "0x10156470",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4001a000000000000000",
+          "va": "0x101566a0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4005c800000000000000",
+          "va": "0x10156a0c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003a000000000000000",
+          "va": "0x1015646c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ff8a3d70a3d70a3e000",
+          "va": "0x1015abc0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffcccccccccccccd000",
+          "va": "0x10156458",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@bfff8000000000000000",
+          "va": "0x10156370",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40058000000000000000",
+          "va": "0x10156368",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@bffbccccccccccccd000",
+          "va": "0x101566b8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3fffc000000000000000",
+          "va": "0x10156a04",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4004a000000000000000",
+          "va": "0x101565d8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4007c800000000000000",
+          "va": "0x10157b18",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4019bebc200000000000",
+          "va": "0x1015abc8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffd8000000000000000",
+          "va": "0x10156490",
           "size": 8
         }
       ]

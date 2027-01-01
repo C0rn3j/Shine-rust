@@ -129,7 +129,7 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
    [`scripts/vc6_experiment.py`](scripts/vc6_experiment.py) with GDB and wibo:
 
    ```sh
-   python3 scripts/vc6_experiment.py run src/ShineEng/wip/ideal_bot_ledge_drop_wip.cpp \
+   python3 scripts/vc6_experiment.py run scripts/fixtures/ideal_bot_ledge_drop_wip.cpp \
      --ledge --va 0x100daad0 --branch 0x69e --min-tuples 1000 --label 905 --out build/ledge-test
    python3 scripts/vc6_experiment.py compare build/ledge-test/0.jsonl build/ledge-test/1.jsonl --limit 3
    ```

@@ -9,7 +9,7 @@ import try_match as tm
 from vc6_trace import FLAGS, ROOT
 
 
-PRIMARY = ROOT / "src/ShineEng/wip/ideal_bot_ledge_drop_wip.cpp"
+PRIMARY = ROOT / "scripts/fixtures/ideal_bot_ledge_drop_wip.cpp"
 TRIAL = ROOT.parent.parent / "NMG-archive/Trial-LT/Bin/ShineEng.dll"
 TRIAL_HASH = "5641f939ba9288c59ec4a1a7422bd3f292087d742352b87f9c81db8d9adcba96"
 ENTRY = 0x100b39a0

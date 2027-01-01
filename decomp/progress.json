@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "685df0d5d9107446d94891c4027e5168c8332624",
+  "revision": "6a5b59b1ada6b5362fe41a02b37eb4a10b249b17",
   "targets": [
     {
       "name": "RendOGL",
@@ -90898,7 +90898,8 @@
             "/c",
             "/O2",
             "/G5",
-            "/GX"
+            "/GX",
+            "/EHc-"
           ],
           "functions": [
             {
@@ -90934,6 +90935,18 @@
               "raw_matched_bytes": 244,
               "masked_matched_bytes": 280,
               "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::FindBotLedgeDropPath",
+              "va": "0x100daad0",
+              "end_va": "0x100dbe41",
+              "orig_bytes": 4977,
+              "comp_bytes": 4977,
+              "raw_matched_bytes": 4454,
+              "masked_matched_bytes": 4977,
+              "reloc_bytes": 560,
               "exact": true,
               "status": "match"
             },
