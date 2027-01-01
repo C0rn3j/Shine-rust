@@ -87,6 +87,4933 @@
           "end_va": "0x20002939"
         }
       ]
+    },
+    {
+      "source": "src/RendD3D8/proc_base.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ClearProcedureRegistryTexturePointers",
+          "va": "0x20002ae0",
+          "end_va": "0x20002b07"
+        },
+        {
+          "name": "OGLTextureProcedure::InitTextureProcedureDimensions",
+          "symbol": "?InitTextureProcedureDimensions@OGLTextureProcedure@@UAEXXZ",
+          "va": "0x20003400",
+          "end_va": "0x2000349e"
+        },
+        {
+          "name": "OGLTextureProcedure::StepTextureProcedureOnSchedule",
+          "symbol": "?StepTextureProcedureOnSchedule@OGLTextureProcedure@@UAEXM@Z",
+          "va": "0x20003580",
+          "end_va": "0x200036c6"
+        },
+        {
+          "name": "InitProcedureSharedLookupTables",
+          "symbol": "?InitProcedureSharedLookupTables@OGLAnimatedProcedure@@QAEXXZ",
+          "va": "0x200037c0",
+          "end_va": "0x20003886"
+        },
+        {
+          "name": "DispatchWaterSimulationKernel",
+          "va": "0x20005940",
+          "end_va": "0x2000599f"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/color_quantize.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "InitializeColorQuantizationHistogram",
+          "va": "0x2006dd20",
+          "end_va": "0x2006dd55"
+        },
+        {
+          "name": "FreeColorQuantizationBuffers",
+          "va": "0x2006dd60",
+          "end_va": "0x2006dda5"
+        },
+        {
+          "name": "AccumulateRgb565ColorHistogram",
+          "va": "0x2006ddb0",
+          "end_va": "0x2006de85"
+        },
+        {
+          "name": "ComputeQuantizationBoxWeightedExtent",
+          "symbol": "@ComputeQuantizationBoxWeightedExtent@4",
+          "va": "0x2006eb70",
+          "end_va": "0x2006ebd5"
+        },
+        {
+          "name": "CountQuantizationBoxHistogram",
+          "symbol": "@CountQuantizationBoxHistogram@4",
+          "va": "0x2006ebe0",
+          "end_va": "0x2006ec9b"
+        },
+        {
+          "name": "OGLQuantizationBox::TrimQuantizationBoxRedMinimum",
+          "symbol": "?TrimQuantizationBoxRedMinimum@OGLQuantizationBox@@QAEHXZ",
+          "va": "0x2006eca0",
+          "end_va": "0x2006ed6e"
+        },
+        {
+          "name": "OGLQuantizationBox::TrimQuantizationBoxRedMaximum",
+          "symbol": "?TrimQuantizationBoxRedMaximum@OGLQuantizationBox@@QAEHXZ",
+          "va": "0x2006ed70",
+          "end_va": "0x2006ee43"
+        },
+        {
+          "name": "OGLQuantizationBox::TrimQuantizationBoxGreenMinimum",
+          "symbol": "?TrimQuantizationBoxGreenMinimum@OGLQuantizationBox@@QAEHXZ",
+          "va": "0x2006ee50",
+          "end_va": "0x2006ef23"
+        },
+        {
+          "name": "OGLQuantizationBox::TrimQuantizationBoxGreenMaximum",
+          "symbol": "?TrimQuantizationBoxGreenMaximum@OGLQuantizationBox@@QAEHXZ",
+          "va": "0x2006ef30",
+          "end_va": "0x2006f003"
+        },
+        {
+          "name": "OGLQuantizationBox::TrimQuantizationBoxBlueMinimum",
+          "symbol": "?TrimQuantizationBoxBlueMinimum@OGLQuantizationBox@@QAEHXZ",
+          "va": "0x2006f010",
+          "end_va": "0x2006f0e5"
+        },
+        {
+          "name": "OGLQuantizationBox::TrimQuantizationBoxBlueMaximum",
+          "symbol": "?TrimQuantizationBoxBlueMaximum@OGLQuantizationBox@@QAEHXZ",
+          "va": "0x2006f0f0",
+          "end_va": "0x2006f1c5"
+        },
+        {
+          "name": "OGLQuantizationBox::ComputeQuantizationBoxAverageColor",
+          "symbol": "?ComputeQuantizationBoxAverageColor@OGLQuantizationBox@@QAEXPAUOGLByteRGBA@@@Z",
+          "va": "0x2006f1d0",
+          "end_va": "0x2006f365"
+        },
+        {
+          "name": "MapPixelsToQuantizedPalette",
+          "va": "0x2006f3b0",
+          "end_va": "0x2006f5c0"
+        },
+        {
+          "name": "QuantizeImagePixels",
+          "va": "0x2006f960",
+          "end_va": "0x2006f9d6"
+        },
+        {
+          "name": "OGLByteRGBA::SetRgbColorOpaque",
+          "symbol": "?SetRgbColorOpaque@OGLByteRGBA@@QAEAAU1@EEE@Z",
+          "va": "0x2006f9f0",
+          "end_va": "0x2006fa0d"
+        },
+        {
+          "name": "InitializePaletteDistanceGrid",
+          "va": "0x20072910",
+          "end_va": "0x2007292e"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/names.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "AllocateInternedNameEntry",
+          "va": "0x2006d3f0",
+          "end_va": "0x2006d45c"
+        },
+        {
+          "name": "OGLInternedNameHandle::FindOrInternName",
+          "symbol": "??0OGLInternedNameHandle@@QAE@PBDH@Z",
+          "va": "0x2006d460",
+          "end_va": "0x2006d6d5"
+        },
+        {
+          "name": "InitializeInternedNameTable",
+          "symbol": "?InitializeInternedNameTable@OGLInternedNameHandle@@QAEXXZ",
+          "va": "0x2006d6e0",
+          "end_va": "0x2006d71a"
+        },
+        {
+          "name": "RegisterInternedNameEntry",
+          "symbol": "?RegisterInternedNameEntry@OGLInternedNameHandle@@QAEXPAUOGLNameEntry@@@Z",
+          "va": "0x2006d720",
+          "end_va": "0x2006d826"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/resource_file.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "InitializeResourceCacheEntryArray",
+          "symbol": "_$E1",
+          "va": "0x2006c160",
+          "end_va": "0x2006c17c"
+        },
+        {
+          "name": "OGLResourceCacheEntry::DestructResourceCacheEntry",
+          "symbol": "??1OGLResourceCacheEntry@@QAE@XZ",
+          "va": "0x2006c1d0",
+          "end_va": "0x2006c201"
+        },
+        {
+          "name": "OGLResourceFileHandle::OGLResourceFileHandle",
+          "symbol": "??0OGLResourceFileHandle@@QAE@PAD@Z",
+          "va": "0x2006c210",
+          "end_va": "0x2006c348"
+        },
+        {
+          "name": "OGLResourceFileHandle::ReleaseResourceFileHandle",
+          "symbol": "?ReleaseResourceFileHandle@OGLResourceFileHandle@@QAEXXZ",
+          "va": "0x2006c350",
+          "end_va": "0x2006c39d"
+        },
+        {
+          "name": "ClearResourceFileCache",
+          "va": "0x2006c3a0",
+          "end_va": "0x2006c421"
+        },
+        {
+          "name": "OGLResourceFileHandle::GetResourceFileError",
+          "symbol": "?GetResourceFileError@OGLResourceFileHandle@@QAEPBDXZ",
+          "va": "0x2006c4b0",
+          "end_va": "0x2006c4bd"
+        },
+        {
+          "name": "OGLResourceFileHandle::GetResourceFileCacheEntry",
+          "symbol": "?GetResourceFileCacheEntry@OGLResourceFileHandle@@QAEPAUOGLResourceCacheEntry@@XZ",
+          "va": "0x2006c4c0",
+          "end_va": "0x2006c4d2"
+        },
+        {
+          "name": "CloseResourceFileCacheEntry",
+          "symbol": "@CloseResourceFileCacheEntry@4",
+          "va": "0x2006c840",
+          "end_va": "0x2006c8e0"
+        },
+        {
+          "name": "OGLResourceFileHandle::FindResourceEntryOrSetError",
+          "symbol": "?FindResourceEntryOrSetError@OGLResourceFileHandle@@QAEHPBD@Z",
+          "va": "0x2006c8e0",
+          "end_va": "0x2006c95d"
+        },
+        {
+          "name": "OGLResourceFileHandle::FindResourceEntry",
+          "symbol": "?FindResourceEntry@OGLResourceFileHandle@@QAEHPBD@Z",
+          "va": "0x2006c960",
+          "end_va": "0x2006c9c2"
+        },
+        {
+          "name": "OGLResourceFileHandle::LoadResourceEntryToCache",
+          "symbol": "?LoadResourceEntryToCache@OGLResourceFileHandle@@QAEIH@Z",
+          "va": "0x2006c9d0",
+          "end_va": "0x2006cc34"
+        },
+        {
+          "name": "OGLResourceFileHandle::LoadResourceEntryByName",
+          "symbol": "?LoadResourceEntryByName@OGLResourceFileHandle@@QAEIPBD@Z",
+          "va": "0x2006cc40",
+          "end_va": "0x2006cc59"
+        },
+        {
+          "name": "OGLResourceFileHandle::ReadResourceEntryIntoBuffer",
+          "symbol": "?ReadResourceEntryIntoBuffer@OGLResourceFileHandle@@QAEIHPAX@Z",
+          "va": "0x2006cc60",
+          "end_va": "0x2006ce74"
+        },
+        {
+          "name": "OGLResourceFileHandle::ReadResourceEntryByNameIntoBuffer",
+          "symbol": "?ReadResourceEntryByNameIntoBuffer@OGLResourceFileHandle@@QAEIPBDPAX@Z",
+          "va": "0x2006ce80",
+          "end_va": "0x2006cea0"
+        },
+        {
+          "name": "OGLResourceFileHandle::ReadResourceEntryChunkAllocated",
+          "symbol": "?ReadResourceEntryChunkAllocated@OGLResourceFileHandle@@QAEIHI@Z",
+          "va": "0x2006cea0",
+          "end_va": "0x2006d00e"
+        },
+        {
+          "name": "OGLResourceFileHandle::ReadResourceEntryChunkByName",
+          "symbol": "?ReadResourceEntryChunkByName@OGLResourceFileHandle@@QAEIPBDI@Z",
+          "va": "0x2006d010",
+          "end_va": "0x2006d030"
+        },
+        {
+          "name": "OGLResourceFileHandle::GetCachedResourceEntryBuffer",
+          "symbol": "?GetCachedResourceEntryBuffer@OGLResourceFileHandle@@QAEPAXH@Z",
+          "va": "0x2006d030",
+          "end_va": "0x2006d080"
+        },
+        {
+          "name": "OGLResourceFileHandle::GetCachedResourceEntryBufferByName",
+          "symbol": "?GetCachedResourceEntryBufferByName@OGLResourceFileHandle@@QAEPAXPBD@Z",
+          "va": "0x2006d080",
+          "end_va": "0x2006d099"
+        },
+        {
+          "name": "OGLResourceFileHandle::GetResourceEntryLength",
+          "symbol": "?GetResourceEntryLength@OGLResourceFileHandle@@QAEIH@Z",
+          "va": "0x2006d0a0",
+          "end_va": "0x2006d0f9"
+        },
+        {
+          "name": "OGLResourceFileHandle::GetResourceEntryLengthByName",
+          "symbol": "?GetResourceEntryLengthByName@OGLResourceFileHandle@@QAEIPBD@Z",
+          "va": "0x2006d100",
+          "end_va": "0x2006d119"
+        },
+        {
+          "name": "DecompressResourceLzssSharedState",
+          "va": "0x2006d120",
+          "end_va": "0x2006d294"
+        },
+        {
+          "name": "DecompressResourceLzss",
+          "va": "0x2006d2a0",
+          "end_va": "0x2006d2cc"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/shader_eval.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "EvaluateEffectorWaveformAtGlobalTime",
+          "va": "0x20041db0",
+          "end_va": "0x20041fc4"
+        },
+        {
+          "name": "ComputeVertexSpecularAlpha",
+          "va": "0x200423e0",
+          "end_va": "0x20042584"
+        },
+        {
+          "name": "ComputeVertexSpecularAlphaWithPointLights",
+          "va": "0x20042590",
+          "end_va": "0x200427b3"
+        },
+        {
+          "name": "ComputeDirectionalVertexColor",
+          "va": "0x20042bf0",
+          "end_va": "0x20042d61"
+        },
+        {
+          "name": "ComputeDirectionalVertexColorVariant",
+          "va": "0x20042d70",
+          "end_va": "0x20042ee1"
+        },
+        {
+          "name": "ApplyPositionWaveToTexcoords",
+          "va": "0x20043e50",
+          "end_va": "0x20043f1d"
+        },
+        {
+          "name": "OffsetVertexTexcoords",
+          "va": "0x20044020",
+          "end_va": "0x2004407a"
+        },
+        {
+          "name": "GenerateFogVertexTexcoords",
+          "va": "0x20044600",
+          "end_va": "0x2004488c"
+        },
+        {
+          "name": "AttenuateVertexRgbByFog",
+          "va": "0x20044890",
+          "end_va": "0x20044a9b"
+        },
+        {
+          "name": "AttenuateVertexAlphaByFog",
+          "va": "0x20044aa0",
+          "end_va": "0x20044c24"
+        },
+        {
+          "name": "AttenuateVertexRgbaByFog",
+          "va": "0x20044c30",
+          "end_va": "0x20044e7b"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_util.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "TrimTArrayStride4",
+          "symbol": "?Shrink@?$OGLTArray@UOGLStride4@@@@QAEXXZ",
+          "va": "0x2001c570",
+          "end_va": "0x2001c5c8"
+        },
+        {
+          "name": "OGLTArrayHeader::AppendTArrayStride4Word",
+          "symbol": "?Append@?$OGLTArray@I@@QAEXI@Z",
+          "va": "0x2001c5d0",
+          "end_va": "0x2001c627"
+        },
+        {
+          "name": "TrimTArrayStride16",
+          "symbol": "?Shrink@?$OGLTArray@UOGLStride16@@@@QAEXXZ",
+          "va": "0x2001c660",
+          "end_va": "0x2001c6b8"
+        },
+        {
+          "name": "TrimTArrayStride32",
+          "symbol": "?Shrink@?$OGLTArray@UOGLStride32@@@@QAEXXZ",
+          "va": "0x2001c6c0",
+          "end_va": "0x2001c718"
+        },
+        {
+          "name": "OGLTArrayHeader::AppendTArrayStride32SevenWords",
+          "symbol": "?Append@?$OGLTArray@UOGLSmdVertex@@@@QAEXUOGLSmdVertex@@@Z",
+          "va": "0x2001c720",
+          "end_va": "0x2001c7c4"
+        },
+        {
+          "name": "OGLTArrayHeader::AppendTArrayStride8TwoWords",
+          "symbol": "?Append@?$OGLTArray@UOGLSmdTexCoord@@@@QAEXUOGLSmdTexCoord@@@Z",
+          "va": "0x2001c7d0",
+          "end_va": "0x2001c84e"
+        },
+        {
+          "name": "OGLTArrayHeader::ReallocateTArrayStride44",
+          "symbol": "?Realloc@?$OGLTArray@UOGLStride44@@@@QAEXXZ",
+          "va": "0x2001c850",
+          "end_va": "0x2001c879"
+        },
+        {
+          "name": "OGLTArrayHeader::ReallocateTArrayStride12",
+          "symbol": "?Realloc@?$OGLTArray@UOGLStride12@@@@QAEXXZ",
+          "va": "0x2001c880",
+          "end_va": "0x2001c8a6"
+        },
+        {
+          "name": "OGLTArrayHeader::GrowTArrayStride12Count",
+          "symbol": "?Grow@?$OGLTArray@UOGLStride12@@@@QAEXH@Z",
+          "va": "0x2001c8b0",
+          "end_va": "0x2001c8f6"
+        },
+        {
+          "name": "InitializeSmdRenderElementBase",
+          "symbol": "??0OGLRenderElementBase@@QAE@XZ",
+          "va": "0x2001c900",
+          "end_va": "0x2001c914"
+        },
+        {
+          "name": "OGLTArrayHeader::ReallocateTArrayStride2",
+          "symbol": "?Realloc@?$OGLTArray@UOGLStride2@@@@QAEXXZ",
+          "va": "0x2001c920",
+          "end_va": "0x2001c942"
+        },
+        {
+          "name": "QueuePackedRenderEntry",
+          "va": "0x2001c950",
+          "end_va": "0x2001c991"
+        },
+        {
+          "name": "OGLTArrayHeader::ReallocateTArrayStride8",
+          "symbol": "?Realloc@?$OGLTArray@UOGLStride8@@@@QAEXXZ",
+          "va": "0x2001c9a0",
+          "end_va": "0x2001c9c3"
+        },
+        {
+          "name": "OGLTArrayHeader::ReallocateTArrayStride4",
+          "symbol": "?Realloc@?$OGLTArray@UOGLStride4@@@@QAEXXZ",
+          "va": "0x2001c9d0",
+          "end_va": "0x2001c9f3"
+        },
+        {
+          "name": "OGLTArrayHeader::ReallocateTArrayStride14",
+          "symbol": "?Realloc@?$OGLTArray@UOGLStride14@@@@QAEXXZ",
+          "va": "0x2001ca00",
+          "end_va": "0x2001ca2b"
+        },
+        {
+          "name": "OGLTArrayHeader::GrowTArrayStride14Count",
+          "symbol": "?Grow@?$OGLTArray@UOGLStride14@@@@QAEXH@Z",
+          "va": "0x2001ca30",
+          "end_va": "0x2001ca7b"
+        },
+        {
+          "name": "OGLTArrayHeader::ReallocateTArrayStride68",
+          "symbol": "?Realloc@?$OGLTArray@UOGLStride68@@@@QAEXXZ",
+          "va": "0x2001ca80",
+          "end_va": "0x2001caaa"
+        },
+        {
+          "name": "ConvertSmdVectorCoordinates",
+          "va": "0x2001cb00",
+          "end_va": "0x2001cb1b"
+        },
+        {
+          "name": "NegateVector3XZ",
+          "va": "0x2001cb20",
+          "end_va": "0x2001cb39"
+        },
+        {
+          "name": "OrderVector3Bounds",
+          "va": "0x2001cb40",
+          "end_va": "0x2001cb6e"
+        },
+        {
+          "name": "QueueSmdBoneSelectedRenderEntry",
+          "symbol": "_QueueSmdBoneSelectedRenderEntry@12",
+          "va": "0x2001cb70",
+          "end_va": "0x2001cc36"
+        },
+        {
+          "name": "OGLTArrayHeader::AppendTArrayStride12ThreeWords",
+          "symbol": "?Append@?$OGLTArray@UOGLVec3@@@@QAEXUOGLVec3@@@Z",
+          "va": "0x200226e0",
+          "end_va": "0x2002273f"
+        },
+        {
+          "name": "OGLTArrayHeader::AppendTArrayStride8TwoWordsProcedural",
+          "symbol": "?Append@?$OGLTArray@UOGLStride8@@@@QAEXUOGLStride8@@@Z",
+          "va": "0x20022740",
+          "end_va": "0x20022791"
+        },
+        {
+          "name": "OGLTArrayHeader::GrowTArrayStride8Count",
+          "symbol": "?Grow@?$OGLTArray@UOGLStride8@@@@QAEXH@Z",
+          "va": "0x200227a0",
+          "end_va": "0x200227e3"
+        },
+        {
+          "name": "ReallocateTArrayStride24",
+          "symbol": "?Realloc@?$OGLTArray@UOGLStride24@@@@QAEXXZ",
+          "va": "0x20028d20",
+          "end_va": "0x20028d46"
+        },
+        {
+          "name": "ReallocateTArrayStride56",
+          "symbol": "?Realloc@?$OGLTArray@UOGLStride56@@@@QAEXXZ",
+          "va": "0x20040f00",
+          "end_va": "0x20040f2c"
+        },
+        {
+          "name": "OGLTArrayHeader::GrowTArrayStride4Count",
+          "symbol": "?Grow@?$OGLTArray@UOGLStride4@@@@QAEXH@Z",
+          "va": "0x200411f0",
+          "end_va": "0x20041233"
+        },
+        {
+          "name": "OGLTArrayHeader::ReallocateTArrayStride32",
+          "symbol": "?Realloc@?$OGLTArray@UOGLStride32@@@@QAEXXZ",
+          "va": "0x20041240",
+          "end_va": "0x20041263"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/allocator.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "RendererAllocIfNonzero",
+          "symbol": "??2@YAPAXI@Z",
+          "va": "0x20001000",
+          "end_va": "0x20001096"
+        },
+        {
+          "name": "RendererFreeIfNonNull",
+          "symbol": "??3@YAXPAX@Z",
+          "va": "0x200010a0",
+          "end_va": "0x20001121"
+        },
+        {
+          "name": "FreeProcedurePixelsIfNonNull",
+          "symbol": "??_V@YAXPAX@Z",
+          "va": "0x20004880",
+          "end_va": "0x20004901"
+        },
+        {
+          "name": "AllocateProcedurePixelsIfNonzero",
+          "symbol": "??_U@YAPAXI@Z",
+          "va": "0x20004a40",
+          "end_va": "0x20004ad6"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/color.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ClampFloatToRange",
+          "va": "0x2002f260",
+          "end_va": "0x2002f28d"
+        },
+        {
+          "name": "OGLColorRGBA::AddFourFloatComponents",
+          "symbol": "??HOGLColorRGBA@@QBE?AU0@ABU0@@Z",
+          "va": "0x2002f2b0",
+          "end_va": "0x2002f2dc"
+        },
+        {
+          "name": "OGLColorRGBA::SubtractFourFloatComponents",
+          "symbol": "??GOGLColorRGBA@@QBE?AU0@ABU0@@Z",
+          "va": "0x2002f2e0",
+          "end_va": "0x2002f30c"
+        },
+        {
+          "name": "OGLColorRGBA::DivideFourFloatComponents",
+          "symbol": "??KOGLColorRGBA@@QBE?AU0@M@Z",
+          "va": "0x2002f310",
+          "end_va": "0x2002f347"
+        },
+        {
+          "name": "OGLColorRGBA::AddAndCopyFourFloatComponents",
+          "symbol": "??YOGLColorRGBA@@QAE?AU0@ABU0@@Z",
+          "va": "0x2002f390",
+          "end_va": "0x2002f3d6"
+        },
+        {
+          "name": "OGLColorRGBA::ClampFourFloatComponentsInPlace",
+          "symbol": "?Clamp@OGLColorRGBA@@QAEXMM@Z",
+          "va": "0x2002f3e0",
+          "end_va": "0x2002f493"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/script_values.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "OGLColorRGBA::InitializeColorRGBA",
+          "symbol": "??0OGLColorRGBA@@QAE@MMMM@Z",
+          "va": "0x2002f290",
+          "end_va": "0x2002f2b0"
+        },
+        {
+          "name": "OGLColorRGBA::CopyColorRGBA",
+          "symbol": "??4OGLColorRGBA@@QAE?AU0@ABU0@@Z",
+          "va": "0x2002f350",
+          "end_va": "0x2002f38b"
+        },
+        {
+          "name": "IsTrueScriptString",
+          "va": "0x2006ad40",
+          "end_va": "0x2006adde"
+        },
+        {
+          "name": "ParseScriptFloat",
+          "va": "0x2006ade0",
+          "end_va": "0x2006adfd"
+        },
+        {
+          "name": "ParseScriptInteger",
+          "va": "0x2006ae00",
+          "end_va": "0x2006ae1d"
+        },
+        {
+          "name": "ParseThreeFloats",
+          "va": "0x2006ae20",
+          "end_va": "0x2006ae41"
+        },
+        {
+          "name": "OGLNamedColor::InitializeNamedColorEntry",
+          "symbol": "??0OGLNamedColor@@QAE@PADABUOGLColorRGBA@@@Z",
+          "va": "0x2006bdf0",
+          "end_va": "0x2006be16"
+        },
+        {
+          "name": "ParseNamedOrNumericColor",
+          "va": "0x2006be20",
+          "end_va": "0x2006c13c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/path_util.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "FindLastForwardSlashBasename",
+          "va": "0x20041c30",
+          "end_va": "0x20041c4d"
+        },
+        {
+          "name": "CopyPathWithForwardSlashes",
+          "va": "0x20041c50",
+          "end_va": "0x20041c7d"
+        },
+        {
+          "name": "FormatIntoSharedStringBuffer",
+          "va": "0x20041c80",
+          "end_va": "0x20041c9e"
+        },
+        {
+          "name": "CopyPathWithBackslashes",
+          "va": "0x20041ca0",
+          "end_va": "0x20041ccd"
+        },
+        {
+          "name": "CopyPathBeforeExtensionLikeDot",
+          "symbol": "?CopyPathBeforeExtensionLikeDot@@YAXPBDPAD@Z",
+          "va": "0x20041cd0",
+          "end_va": "0x20041d0d"
+        },
+        {
+          "name": "AppendExtensionIfMissing",
+          "symbol": "?AppendExtensionIfMissing@@YAXPADPBD@Z",
+          "va": "0x20041d10",
+          "end_va": "0x20041d70"
+        },
+        {
+          "name": "GetFileLengthPreservePosition",
+          "va": "0x20041d70",
+          "end_va": "0x20041da5"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/gl_driver.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "WriteRendererLogIfEnabled",
+          "va": "0x2004c4f0",
+          "end_va": "0x2004c513"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_pool.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ClearSmdBoneRenderElementPool",
+          "symbol": "_$E2",
+          "va": "0x20013530",
+          "end_va": "0x2001356d"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/random_tree.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "InitializeProceduralRandomTreeNode",
+          "symbol": "??0OGLProceduralRandomTreeNode@@QAE@XZ",
+          "va": "0x20021fe0",
+          "end_va": "0x20021ffb"
+        },
+        {
+          "name": "DestroyProceduralRandomTree",
+          "symbol": "??1OGLProceduralRandomTreeNode@@QAE@XZ",
+          "va": "0x20022000",
+          "end_va": "0x20022035"
+        },
+        {
+          "name": "GetProceduralRandomTreeChild0",
+          "symbol": "?Child0@OGLProceduralRandomTreeNode@@QAEPAU1@XZ",
+          "va": "0x20022040",
+          "end_va": "0x200220d8"
+        },
+        {
+          "name": "GetProceduralRandomTreeChild1",
+          "symbol": "?Child1@OGLProceduralRandomTreeNode@@QAEPAU1@XZ",
+          "va": "0x200220e0",
+          "end_va": "0x20022178"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/random_fraction.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "NextProceduralRandomFraction",
+          "symbol": "?Next@OGLProceduralRandom@@QAENXZ",
+          "va": "0x200228a0",
+          "end_va": "0x200228de"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_sector.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "DestructTerrainSector",
+          "symbol": "??1OGLTerrainSector@@QAE@XZ",
+          "va": "0x200248a0",
+          "end_va": "0x200249d0"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_load.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "LoadTerrainHeightField",
+          "symbol": "?LoadTerrainHeightField@OGLTerrain@@QAEHXZ",
+          "va": "0x20024010",
+          "end_va": "0x20024220"
+        },
+        {
+          "name": "LoadTerrainAuxiliaryTextures",
+          "symbol": "?LoadTerrainAuxiliaryTextures@OGLTerrain@@QAEXXZ",
+          "va": "0x20024670",
+          "end_va": "0x2002489c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/fan_3d.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CloneRenderElementType7",
+          "symbol": "?CloneRenderElementType7@@YIPAUOGLQueuedFan3D@@PAU1@@Z",
+          "va": "0x20029300",
+          "end_va": "0x200293ad"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/fan_2d.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CloneRenderElementType8",
+          "symbol": "?CloneRenderElementType8@@YIPAUOGLQueuedFan2D@@PAU1@@Z",
+          "va": "0x200297e0",
+          "end_va": "0x2002988d"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/temp_layers.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "FreeRendererDynamicArray",
+          "symbol": "??1OGLEffectorLayer@@QAE@XZ",
+          "va": "0x2001c630",
+          "end_va": "0x2001c653"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/curve_grid.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "AverageCurveVertexComponents",
+          "symbol": "_AverageCurveVertexComponents@12",
+          "va": "0x2004c530",
+          "end_va": "0x2004c5d2"
+        },
+        {
+          "name": "TransposeCurveGrid65Stride",
+          "symbol": "_TransposeCurveGrid65Stride@12",
+          "va": "0x2004c5e0",
+          "end_va": "0x2004c739"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/image.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "ConstructImageBase",
+          "symbol": "??0OGLImage@@QAE@XZ",
+          "va": "0x2006d830",
+          "end_va": "0x2006d85f"
+        },
+        {
+          "name": "OGLImage::DestructImageBase",
+          "symbol": "??1OGLImage@@UAE@XZ",
+          "va": "0x2006d880",
+          "end_va": "0x2006d8c2"
+        },
+        {
+          "name": "OGLImage::AllocateImagePixelBuffers",
+          "symbol": "?AllocateImagePixelBuffers@OGLImage@@QAEXHH@Z",
+          "va": "0x2006d8d0",
+          "end_va": "0x2006d948"
+        },
+        {
+          "name": "OGLImage::FreeImageColorHashTable",
+          "symbol": "?FreeImageColorHashTable@OGLImage@@QAEXXZ",
+          "va": "0x2006d950",
+          "end_va": "0x2006d9a2"
+        },
+        {
+          "name": "SetImageLoaderStatus",
+          "va": "0x2006d9b0",
+          "end_va": "0x2006d9f6"
+        },
+        {
+          "name": "LoadImageFromFilePath",
+          "va": "0x2006da00",
+          "end_va": "0x2006da57"
+        },
+        {
+          "name": "LoadImageFromFileStream",
+          "va": "0x2006da60",
+          "end_va": "0x2006dab4"
+        },
+        {
+          "name": "LoadImageFromMemoryByFormatProbe",
+          "symbol": "?LoadImageFromMemoryByFormatProbe@@YAPAUOGLImage@@PAEH@Z",
+          "va": "0x2006dac0",
+          "end_va": "0x2006dd13"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/targa.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "ReadTargaHeader",
+          "va": "0x2006ffb0",
+          "end_va": "0x20070096"
+        },
+        {
+          "name": "ReadTargaPaletteColor",
+          "va": "0x200700a0",
+          "end_va": "0x20070195"
+        },
+        {
+          "name": "ReadTargaPixel",
+          "va": "0x200701a0",
+          "end_va": "0x2007038d"
+        },
+        {
+          "name": "ReadByteAdvanceCursor",
+          "va": "0x20070390",
+          "end_va": "0x2007039c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/image_formats.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLImage::ConstructTiffImageFromCurrentPath",
+          "symbol": "??0OGLTiffImage@@QAE@PAEH@Z",
+          "va": "0x2006fa10",
+          "end_va": "0x2006fb3b"
+        },
+        {
+          "name": "OGLImage::ConstructBmpImageFromMemory",
+          "symbol": "??0OGLBmpImage@@QAE@PAEH@Z",
+          "va": "0x20070d70",
+          "end_va": "0x20070e0f"
+        },
+        {
+          "name": "OGLImage::ConstructDdsImageFromMemory",
+          "symbol": "??0OGLDdsImage@@QAE@PAEH@Z",
+          "va": "0x20070e40",
+          "end_va": "0x20070ffb"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/pcx.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLImage::ConstructPcxImageFromMemory",
+          "symbol": "??0OGLPcxImage@@QAE@PAEH@Z",
+          "va": "0x200706b0",
+          "end_va": "0x2007091d"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/jpeg.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLImage::ConstructJpegImageWithIntelLibrary",
+          "symbol": "??0OGLJpegImage@@QAE@PAEH@Z",
+          "va": "0x200703d0",
+          "end_va": "0x2007067f"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/factory.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "OpenDefaultShineResourceFallback",
+          "va": "0x2006c430",
+          "end_va": "0x2006c4a8"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/proc_trig.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "AcquireProceduralTrigTables",
+          "symbol": "??0OGLProceduralTrigTables@@QAE@XZ",
+          "va": "0x200237e0",
+          "end_va": "0x200238bc"
+        },
+        {
+          "name": "LookupProceduralSinCosQuadrant",
+          "symbol": "?LookupProceduralSinCosQuadrant@@YA?AUOGLTrigPair@@H@Z",
+          "va": "0x20023950",
+          "end_va": "0x20023a80"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/byte_array.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "FreeTArrayStorageAndReset",
+          "symbol": "??1OGLByteStorage@@QAE@XZ",
+          "va": "0x20025b20",
+          "end_va": "0x20025ba8"
+        },
+        {
+          "name": "OGLTArrayHeader::InitializeByteArraySized",
+          "symbol": "??0OGLByteArray@@QAE@H@Z",
+          "va": "0x200288e0",
+          "end_va": "0x2002890e"
+        },
+        {
+          "name": "OGLTArrayHeader::GetByteArrayOffsetCheckedMutable",
+          "symbol": "??ROGLByteArray@@QAEAAEH@Z",
+          "va": "0x200289c0",
+          "end_va": "0x20028ab2"
+        },
+        {
+          "name": "OGLTArrayHeader::GetByteArrayOffsetCheckedConst",
+          "symbol": "??ROGLByteArray@@QBEABEH@Z",
+          "va": "0x20028ac0",
+          "end_va": "0x20028bb2"
+        },
+        {
+          "name": "OGLTArrayHeader::ClearByteArrayAndReserve",
+          "symbol": "?ClearByteArrayAndReserve@OGLByteArray@@QAEXH@Z",
+          "va": "0x20028bc0",
+          "end_va": "0x20028c3b"
+        },
+        {
+          "name": "OGLTArrayHeader::ClearTArrayAndReserveByStride",
+          "symbol": "?ClearTArrayAndReserveByStride@OGLByteStorage@@QAEXHH@Z",
+          "va": "0x20028c40",
+          "end_va": "0x20028cdb"
+        },
+        {
+          "name": "OGLTArrayHeader::RemoveByteArrayRange",
+          "symbol": "?RemoveByteArrayRange@OGLByteArray@@QAEXHH@Z",
+          "va": "0x20028ce0",
+          "end_va": "0x20028d17"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/renderer_core.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTArrayHeader::DestroyByteArrayChecked",
+          "symbol": "??1OGLByteArray@@QAE@XZ",
+          "va": "0x20028910",
+          "end_va": "0x200289b6"
+        },
+        {
+          "name": "DestructRendererCore",
+          "symbol": "??1OGLRenderer@@UAE@XZ",
+          "va": "0x20066d50",
+          "end_va": "0x20066e27"
+        },
+        {
+          "name": "DestructRendererCoreBase",
+          "symbol": "??1OGLRendererBase@@UAE@XZ",
+          "va": "0x2006a850",
+          "end_va": "0x2006a90e"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/renderer_effector.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLRenderer::ResolveMaterialAndDispatchDraw8c",
+          "symbol": "?ResolveMaterialAndDispatchDraw8c@OGLRendererBase@@UAEXPADHHHHPAM@Z",
+          "va": "0x2004b8f0",
+          "end_va": "0x2004b930"
+        },
+        {
+          "name": "OGLRenderer::ResolveMaterialAndDispatchDraw98",
+          "symbol": "?ResolveMaterialAndDispatchDraw98@OGLRendererBase@@UAEXPADPAUOGLRectXYWH@@1PAM@Z",
+          "va": "0x2004b9d0",
+          "end_va": "0x2004ba0a"
+        },
+        {
+          "name": "ParseNamedEffectorScriptFromRegistry",
+          "symbol": "?ParseNamedEffectorScriptFromRegistry@OGLRendererBase@@UAEHPADH@Z",
+          "va": "0x2004bf00",
+          "end_va": "0x2004bfcd"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/texture_pixels.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "ApplyTextureColorLookupTables",
+          "va": "0x2005f2f0",
+          "end_va": "0x2005f403"
+        },
+        {
+          "name": "DownsampleIndexedTextureInPlace",
+          "va": "0x2005f960",
+          "end_va": "0x2005faa6"
+        },
+        {
+          "name": "RoundTextureDimensionToPowerOfTwo",
+          "va": "0x200615d0",
+          "end_va": "0x2006162d"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/light_styles.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "QueueLightmapIfStylesChanged",
+          "symbol": "?QueueLightmapIfStylesChanged@CLightOGL@@QAEXPAUOGLBspSurfaceLightmap@@@Z",
+          "va": "0x20045dc0",
+          "end_va": "0x20045ebf"
+        },
+        {
+          "name": "ResetLightmapStylesAndRefresh",
+          "symbol": "_ResetLightmapStylesAndRefresh@4",
+          "va": "0x20045ec0",
+          "end_va": "0x200460a9"
+        },
+        {
+          "name": "SetCachedRendererEffectOverride",
+          "symbol": "@SetCachedRendererEffectOverride@4",
+          "va": "0x20046170",
+          "end_va": "0x20046191"
+        },
+        {
+          "name": "ClearCachedRendererEffectOverride",
+          "va": "0x200461a0",
+          "end_va": "0x200461c6"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/material_lookup.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLLightMaterial::InitializeLightMaterialColors",
+          "symbol": "??0OGLLightMaterialColors@@QAE@XZ",
+          "va": "0x200460b0",
+          "end_va": "0x200460f6"
+        },
+        {
+          "name": "FindOrAddLightMaterial",
+          "va": "0x200461d0",
+          "end_va": "0x2004647e"
+        },
+        {
+          "name": "FindLightMaterialByName",
+          "va": "0x20046480",
+          "end_va": "0x2004656a"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/viewport.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "TransformPointToClipCoordinates",
+          "va": "0x20048e10",
+          "end_va": "0x20048e88"
+        },
+        {
+          "name": "ProjectClipPointToViewport",
+          "va": "0x20048e90",
+          "end_va": "0x20048f5a"
+        },
+        {
+          "name": "QueueTriangleFanFromVertices",
+          "symbol": "?QueueTriangleFanFromVertices@OGLRendererBase@@QAEXHHPAUOGLFanInputVertex2D@@@Z",
+          "va": "0x20049030",
+          "end_va": "0x200490e6"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/scene_queues.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLRenderer::ResetSceneRenderQueues",
+          "symbol": "?ResetSceneRenderQueues@OGLRenderer@@QAEXXZ",
+          "va": "0x20049b80",
+          "end_va": "0x20049c63"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/world_fog.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLRenderer::ConfigureWorldFogAndResetLightmaps",
+          "symbol": "?ConfigureWorldFogAndResetLightmaps@OGLRenderer@@UAEXPAUOGLWorldFogConfig@@@Z",
+          "va": "0x2006a3e0",
+          "end_va": "0x2006a4dc"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/render_view.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "RenderSecondaryViewWithSavedState",
+          "symbol": "?RenderSecondaryViewWithSavedState@OGLRenderer@@QAEXXZ",
+          "va": "0x20068630",
+          "end_va": "0x20068731"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/frustum.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "BuildViewFrustumSidePlanes",
+          "symbol": "?BuildViewFrustumSidePlanes@OGLRenderer@@QAEXXZ",
+          "va": "0x20048aa0",
+          "end_va": "0x20048bc6"
+        },
+        {
+          "name": "IsBoundsOutsideViewFrustum",
+          "va": "0x20048bd0",
+          "end_va": "0x20048c13"
+        },
+        {
+          "name": "ClassifySphereAgainstViewFrustum",
+          "va": "0x20048c20",
+          "end_va": "0x20048c95"
+        },
+        {
+          "name": "ClassifyTransformedBoundsAgainstFrustum",
+          "va": "0x20048ca0",
+          "end_va": "0x20048e05"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/world_transform.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ResetWorldTransformAndViewState",
+          "symbol": "?ResetWorldTransformAndViewState@OGLRenderer@@QAEXXZ",
+          "va": "0x200476c0",
+          "end_va": "0x20047846"
+        },
+        {
+          "name": "CopyDynamicLightsToWorldSpace",
+          "va": "0x20047850",
+          "end_va": "0x200478a4"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/fan_visibility.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CountAndTestBoundsOutsideFrustum",
+          "symbol": "?CountAndTestBoundsOutsideFrustum@OGLQueuedFan3D@@QAEHPAM0@Z",
+          "va": "0x20029180",
+          "end_va": "0x200291a8"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/portal_groups.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "GroupRenderSurfacesByKeyAndEntity",
+          "symbol": "_GroupRenderSurfacesByKeyAndEntity@12",
+          "va": "0x2004afb0",
+          "end_va": "0x2004b051"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_leaf.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "SubmitBspLeafSurfacesWithLightMask",
+          "symbol": "?SubmitBspLeafSurfacesWithLightMask@OGLRenderer@@QAEXPAUOGLBspTraversalNode@@I@Z",
+          "va": "0x20047dd0",
+          "end_va": "0x20047e4c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_walk.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "TraverseVisibleBspWithDynamicLights",
+          "symbol": "?TraverseVisibleBspWithDynamicLights@OGLRenderer@@QAEXPAUOGLBspTraversalNode@@II@Z",
+          "va": "0x20047e50",
+          "end_va": "0x2004807d"
+        },
+        {
+          "name": "TraverseVisibleBspWithoutDynamicLights",
+          "symbol": "?TraverseVisibleBspWithoutDynamicLights@OGLRenderer@@QAEXPAUOGLBspTraversalNode@@I@Z",
+          "va": "0x20048080",
+          "end_va": "0x20048231"
+        },
+        {
+          "name": "TraverseVisibleBspAlternatePass",
+          "symbol": "?TraverseVisibleBspAlternatePass@OGLRenderer@@QAEXPAUOGLBspTraversalNode@@I@Z",
+          "va": "0x20048240",
+          "end_va": "0x200483e7"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/shader_dispatch.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ApplyEffectorVertexDeformations",
+          "va": "0x20049c70",
+          "end_va": "0x20049d10"
+        },
+        {
+          "name": "DispatchConditionalDefaultEffectorCallback",
+          "va": "0x20049f70",
+          "end_va": "0x20049f8c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_world.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLRenderer::OccludeBspWorld",
+          "symbol": "?OccludeBspWorld@OGLRenderer@@QAEXXZ",
+          "va": "0x200486c0",
+          "end_va": "0x20048904"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/script_tokens.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "SkipScriptComments",
+          "va": "0x2006a960",
+          "end_va": "0x2006aa73"
+        },
+        {
+          "name": "ParseScriptNamedToken",
+          "va": "0x2006aa80",
+          "end_va": "0x2006ac1b"
+        },
+        {
+          "name": "SkipScriptWhitespaceAndDelimiters",
+          "va": "0x2006ac20",
+          "end_va": "0x2006ac60"
+        },
+        {
+          "name": "ExtractScriptDelimitedText",
+          "va": "0x2006ac60",
+          "end_va": "0x2006acc6"
+        },
+        {
+          "name": "ExtractScriptAssignmentValue",
+          "va": "0x2006acd0",
+          "end_va": "0x2006ad36"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/effector_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "UnregisterAndDeleteEffector",
+          "va": "0x20036520",
+          "end_va": "0x2003654b"
+        },
+        {
+          "name": "ClearEffectorRegistry",
+          "va": "0x20036550",
+          "end_va": "0x20036678"
+        },
+        {
+          "name": "CloneEffectorPreservingRegistryIndex",
+          "symbol": "?CloneEffectorPreservingRegistryIndex@OGLEffectorManager@@QAEPAUOGLEffector@@PAU2@@Z",
+          "va": "0x20036680",
+          "end_va": "0x200366ae"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/effector_init.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLEffectorManagerHeader::EffectorsInitialize",
+          "symbol": "?EffectorsInitialize@OGLEffectorManager@@QAEXXZ",
+          "va": "0x200366b0",
+          "end_va": "0x2003686d"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/element_checks.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLCurveRenderElement::AccumulateCurveIntersectingLightMask",
+          "symbol": "?AccumulateCurveIntersectingLightMask@OGLCurveRenderElement@@QAEXI@Z",
+          "va": "0x20029c70",
+          "end_va": "0x20029d28"
+        },
+        {
+          "name": "OGLFaceRenderElement::AccumulatePlaneIntersectingLightMask",
+          "symbol": "?AccumulatePlaneIntersectingLightMask@OGLFaceRenderElement@@QAEXI@Z",
+          "va": "0x20030ea0",
+          "end_va": "0x20030f2f"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/effector_allocate.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "EffectorAllocate",
+          "symbol": "?EffectorAllocate@OGLEffectorManager@@QAEPAUOGLEffector@@HH@Z",
+          "va": "0x20038f30",
+          "end_va": "0x200390ae"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/wave_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ParseEffectorWaveform",
+          "symbol": "?ParseEffectorWaveform@OGLEffectorManager@@QAEXPAUOGLEffectorWaveform@@PAD@Z",
+          "va": "0x20039910",
+          "end_va": "0x20039ae4"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/effector_parameters.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLEffectorManagerHeader::ParseEffectorVertexDeform",
+          "symbol": "?ParseEffectorVertexDeform@OGLEffectorManager@@QAEXPAUOGLEffector@@PAD1@Z",
+          "va": "0x20039af0",
+          "end_va": "0x20039cb8"
+        },
+        {
+          "name": "OGLEffectorManagerHeader::EffectorCompileLightStyle",
+          "symbol": "?EffectorCompileLightStyle@OGLEffectorManager@@QAEHPAUOGLEffector@@HPAD@Z",
+          "va": "0x20039cc0",
+          "end_va": "0x20039da8"
+        },
+        {
+          "name": "ParseEffectorSideMaterial",
+          "symbol": "?ParseEffectorSideMaterial@OGLEffectorManager@@QAEXPAUOGLEffector@@PADPAUOGLLightMaterialColors@@1@Z",
+          "va": "0x20039db0",
+          "end_va": "0x20039fc8"
+        },
+        {
+          "name": "OGLEffectorManagerHeader::EffectorCompileDeclaredLightMaterial",
+          "symbol": "?EffectorCompileDeclaredLightMaterial@OGLEffectorManager@@QAEHPAUOGLEffector@@PAD1@Z",
+          "va": "0x20039fd0",
+          "end_va": "0x2003a2a0"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/texcoord_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "EffectorCompileTexCoordTurbulence",
+          "symbol": "?EffectorCompileTexCoordTurbulence@OGLEffectorManager@@QAEHPAUOGLTexCoordWave@@PAUOGLEffector@@PAD@Z",
+          "va": "0x2003bb80",
+          "end_va": "0x2003bd00"
+        },
+        {
+          "name": "EffectorCompileTexCoordScale",
+          "symbol": "?EffectorCompileTexCoordScale@OGLEffectorManager@@QAEHPAUOGLTexCoordPair@@PAUOGLEffector@@PAD@Z",
+          "va": "0x2003bd00",
+          "end_va": "0x2003be33"
+        },
+        {
+          "name": "EffectorCompileTexCoordScroll",
+          "symbol": "?EffectorCompileTexCoordScroll@OGLEffectorManager@@QAEHPAUOGLTexCoordPair@@PAUOGLEffector@@PADH@Z",
+          "va": "0x2003be40",
+          "end_va": "0x2003bf72"
+        },
+        {
+          "name": "EffectorCompileTexCoordStretch",
+          "symbol": "?EffectorCompileTexCoordStretch@OGLEffectorManager@@QAEHPAUOGLTexCoordWave@@PAUOGLEffector@@PAD@Z",
+          "va": "0x2003bf80",
+          "end_va": "0x2003c110"
+        },
+        {
+          "name": "EffectorCompileTexCoordTransform",
+          "symbol": "?EffectorCompileTexCoordTransform@OGLEffectorManager@@QAEHPAUOGLTexCoordTransform@@PAUOGLEffector@@PAD@Z",
+          "va": "0x2003c110",
+          "end_va": "0x2003c268"
+        },
+        {
+          "name": "EffectorCompileTexCoordRotate",
+          "symbol": "?EffectorCompileTexCoordRotate@OGLEffectorManager@@QAEHPAUOGLTexCoordPair@@PAUOGLEffector@@PAD@Z",
+          "va": "0x2003c270",
+          "end_va": "0x2003c3a3"
+        },
+        {
+          "name": "ParseEffectorTextureCoordinateModifiers",
+          "symbol": "?ParseEffectorTextureCoordinateModifiers@OGLEffectorManager@@QAEXPAUOGLEffector@@PAUOGLEffectorLayer@@PADPAUOGLTextureLayer@@@Z",
+          "va": "0x2003c3b0",
+          "end_va": "0x2003c940"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/font_load.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "LoadRendererFontsAndGlyphMetrics",
+          "symbol": "?LoadRendererFontsAndGlyphMetrics@OGLRendererBase@@QAEHXZ",
+          "va": "0x20044e80",
+          "end_va": "0x2004513a"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/effector_copy.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "OGLEffector::CopyEffectorDeep",
+          "symbol": "?CopyEffectorDeep@OGLEffector@@QAEPAU1@PAU1@@Z",
+          "va": "0x200361c0",
+          "end_va": "0x2003651d"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/surface_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "ParseEffectorBlendFactors",
+          "va": "0x2003e770",
+          "end_va": "0x2003ead4"
+        },
+        {
+          "name": "EffectorCompileOrient",
+          "symbol": "?EffectorCompileOrient@OGLEffectorManager@@QAEXPAUOGLEffector@@HPAD@Z",
+          "va": "0x2003eae0",
+          "end_va": "0x2003ecf1"
+        },
+        {
+          "name": "ParseEffectorSurfaceAndLightSettings",
+          "symbol": "?ParseEffectorSurfaceAndLightSettings@OGLEffectorManager@@QAEXPAUOGLEffector@@PAD@Z",
+          "va": "0x2003ed00",
+          "end_va": "0x2003f124"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/word_map.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "InitializeWordKeyHashMap",
+          "symbol": "??0OGLWordHashMap@@QAE@XZ",
+          "va": "0x20040f30",
+          "end_va": "0x20040fbe"
+        },
+        {
+          "name": "OGLWordHashMap::SetWordKeyHashMapValue",
+          "symbol": "?SetWordKeyHashMapValue@OGLWordHashMap@@QAEAAPAUOGLEffectorScriptIndexEntry@@ABIABQAU2@@Z",
+          "va": "0x20040fc0",
+          "end_va": "0x2004109c"
+        },
+        {
+          "name": "OGLWordHashMap::FindWordKeyHashMapValue",
+          "symbol": "?FindWordKeyHashMapValue@OGLWordHashMap@@QAEPAUOGLEffectorScriptIndexEntry@@ABI@Z",
+          "va": "0x20041120",
+          "end_va": "0x200411e2"
+        },
+        {
+          "name": "RebuildWordKeyHashBuckets",
+          "symbol": "?RebuildWordKeyHashBuckets@OGLWordHashMap@@QAEXXZ",
+          "va": "0x20041270",
+          "end_va": "0x200413e2"
+        },
+        {
+          "name": "RendererAllocTaggedWithExceptionFrame",
+          "va": "0x200413f0",
+          "end_va": "0x20041485"
+        },
+        {
+          "name": "OGLWordHashMap::InsertWordKeyHashMapEntry",
+          "symbol": "?InsertWordKeyHashMapEntry@OGLWordHashMap@@QAEAAPAUOGLEffectorScriptIndexEntry@@ABIABQAU2@@Z",
+          "va": "0x20041580",
+          "end_va": "0x200416f3"
+        },
+        {
+          "name": "OGLTArrayHeader::DestroyArrayStride12Checked",
+          "symbol": "??1OGLWordHashArray@@QAE@XZ",
+          "va": "0x20041700",
+          "end_va": "0x200417a6"
+        },
+        {
+          "name": "OGLTArrayHeader::GetArrayStride12OffsetChecked",
+          "symbol": "?GetArrayStride12OffsetChecked@OGLWordHashArray@@QAEAAUOGLWordHashEntry@@H@Z",
+          "va": "0x200417b0",
+          "end_va": "0x200418a6"
+        },
+        {
+          "name": "OGLTArrayHeader::RemoveArrayStride12Range",
+          "symbol": "?RemoveArrayStride12Range@OGLWordHashArray@@QAEXHH@Z",
+          "va": "0x200419a0",
+          "end_va": "0x200419e9"
+        },
+        {
+          "name": "AppendArrayStride12AndGetPointer",
+          "symbol": "??2@YAPAXIAAUOGLWordHashArray@@@Z",
+          "va": "0x200419f0",
+          "end_va": "0x20041a72"
+        },
+        {
+          "name": "OGLTArrayHeader::AppendArrayStride12Count",
+          "symbol": "?AppendArrayStride12Count@OGLWordHashArray@@QAEHH@Z",
+          "va": "0x20041a80",
+          "end_va": "0x20041afb"
+        },
+        {
+          "name": "OGLTArrayHeader::AppendUninitializedArrayByStride",
+          "symbol": "?AppendUninitializedArrayByStride@OGLByteStorage@@QAEHHH@Z",
+          "va": "0x20041b00",
+          "end_va": "0x20041c2f"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/script_lookup.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLEffectorManagerHeader::EffectorFindScriptText",
+          "symbol": "?EffectorFindScriptText@OGLEffectorManager@@QAEPADPAD@Z",
+          "va": "0x20039600",
+          "end_va": "0x20039794"
+        },
+        {
+          "name": "EffectorLoadAndCompileByName",
+          "symbol": "?EffectorLoadAndCompileByName@OGLEffectorManager@@QAEPAUOGLEffector@@PADPAU2@@Z",
+          "va": "0x200397a0",
+          "end_va": "0x20039902"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/script_index.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "RendererAllocTaggedIfNonzero",
+          "va": "0x20038660",
+          "end_va": "0x2003867c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/map_name.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTArrayHeader::AssignByteArray",
+          "symbol": "??4OGLMapName@@QAEAAU0@ABU0@@Z",
+          "va": "0x200265e0",
+          "end_va": "0x2002670e"
+        },
+        {
+          "name": "InitializeThreeWordHeader",
+          "symbol": "??0OGLMapName@@QAE@XZ",
+          "va": "0x20040a50",
+          "end_va": "0x20040a5d"
+        },
+        {
+          "name": "OGLEffectorTextureSequence::AssignTextureLayerAnimationData",
+          "symbol": "??4OGLEffectorTextureSequence@@QAEAAU0@ABU0@@Z",
+          "va": "0x20040a60",
+          "end_va": "0x20040bac"
+        },
+        {
+          "name": "OGLTArrayHeader::InitializePointerArraySized",
+          "symbol": "?InitializeSized@?$OGLTArray@PAUOGLTextureLayer@@@@QAEXH@Z",
+          "va": "0x20040cb0",
+          "end_va": "0x20040cdf"
+        },
+        {
+          "name": "OGLTArrayHeader::InitializeArrayStride60Sized",
+          "symbol": "?InitializeSized@?$OGLTArray@UOGLEffectorHardwarePassEntry@@@@QAEXH@Z",
+          "va": "0x20040e10",
+          "end_va": "0x20040e45"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/texture_layers.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "DestructTextureLayer",
+          "symbol": "??1OGLTextureLayer@@QAE@XZ",
+          "va": "0x20040760",
+          "end_va": "0x2004089b"
+        },
+        {
+          "name": "OGLEffectorHardwarePassEntry::CopyEffectorLayerGroupEntry",
+          "symbol": "??4OGLEffectorHardwarePassEntry@@QAEAAU0@ABU0@@Z",
+          "va": "0x20040e50",
+          "end_va": "0x20040eff"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/texture_layer_allocate.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTArrayHeader::AppendNewTextureLayers",
+          "symbol": "?AppendNewTextureLayers@OGLTextureLayerArray@@QAEXH@Z",
+          "va": "0x20040bb0",
+          "end_va": "0x20040c94"
+        },
+        {
+          "name": "OGLTextureLayer::InitializeTextureLayerModifiers",
+          "symbol": "??0OGLTextureLayer@@QAE@XZ",
+          "va": "0x20040ca0",
+          "end_va": "0x20040cae"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/flare_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "ParseSystemFlareEntry",
+          "symbol": "?ParseSystemFlareEntry@OGLEffectorManager@@QAEHPAUOGLEffector@@PAUOGLSystemFlareEntry@@PAD@Z",
+          "va": "0x200401c0",
+          "end_va": "0x200403b8"
+        },
+        {
+          "name": "ParseAndRegisterSystemFlare",
+          "symbol": "?ParseAndRegisterSystemFlare@OGLEffectorManager@@QAEHPAUOGLEffector@@PAD1@Z",
+          "va": "0x200403c0",
+          "end_va": "0x200405a5"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/material_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "ParseSkyLightningSettings",
+          "symbol": "?ParseSkyLightningSettings@OGLEffectorManager@@QAEXPAUOGLEffector@@PAD@Z",
+          "va": "0x2003a720",
+          "end_va": "0x2003aa0c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/hw_effector_layer.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ParseHardwareEffectorLayer",
+          "symbol": "?ParseHardwareEffectorLayer@OGLEffectorManager@@QAEHPAUOGLEffector@@PADPAUOGLHardwarePass@@@Z",
+          "va": "0x2004d5d0",
+          "end_va": "0x2004d76a"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/effector_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLEffectorManagerHeader::EffectorCompileScript",
+          "symbol": "?EffectorCompileScript@OGLEffectorManager@@QAEPAUOGLEffector@@PAU2@PAD@Z",
+          "va": "0x2003f130",
+          "end_va": "0x2003f734"
+        },
+        {
+          "name": "InitializeRenderElementBase",
+          "symbol": "??0OGLLightFlareElement@@QAE@XZ",
+          "va": "0x2004c4b0",
+          "end_va": "0x2004c4e0"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/texture_sequence.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "LoadWildcardTextureSequence",
+          "symbol": "?LoadWildcardTextureSequence@OGLEffectorManager@@QAEHPAUOGLEffector@@PAUOGLTextureLayer@@PAPAUOGLTextureInfo@@PAD@Z",
+          "va": "0x2003fa20",
+          "end_va": "0x2003fd70"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/element_base.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLSkyZoneRenderElement::CloneRenderElementBase",
+          "symbol": "?CloneRenderElementBase@OGLClientEffect@@UAEPAU1@XZ",
+          "va": "0x2000e250",
+          "end_va": "0x2000e296"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/model_base.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ConstructInlineBrushModel",
+          "symbol": "??0OGLInlineBrushModel@@QAE@XZ",
+          "va": "0x2000c0c0",
+          "end_va": "0x2000c10f"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/element_math.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "SetMatrix4x4IdentitySmd",
+          "va": "0x20016940",
+          "end_va": "0x20016962"
+        },
+        {
+          "name": "Vector3LengthProcedural",
+          "symbol": "?Vector3LengthProcedural@OGLVec3@@QBEMXZ",
+          "va": "0x20021b10",
+          "end_va": "0x20021b31"
+        },
+        {
+          "name": "OGLVec3::CopyThreeWordsProcedural",
+          "symbol": "?CopyThreeWordsProcedural@OGLVec3@@QAEAAU1@ABU1@@Z",
+          "va": "0x200227f0",
+          "end_va": "0x20022809"
+        },
+        {
+          "name": "ScaleVector3Procedural",
+          "va": "0x20022870",
+          "end_va": "0x20022895"
+        },
+        {
+          "name": "OGLTArrayHeader::ReallocateTArrayByStride",
+          "symbol": "?ReallocateTArrayByStride@OGLByteStorage@@QAEXH@Z",
+          "va": "0x200264d0",
+          "end_va": "0x200264f7"
+        },
+        {
+          "name": "OGLTArrayHeader::InitializeTArraySizedByStride",
+          "symbol": "??0OGLByteStorage@@QAE@HH@Z",
+          "va": "0x20026500",
+          "end_va": "0x20026533"
+        },
+        {
+          "name": "OGLTextureLayer::DeleteTextureLayer",
+          "symbol": "?DeleteTextureLayer@OGLTextureLayer@@QAEPAXE@Z",
+          "va": "0x2004dad0",
+          "end_va": "0x2004daee"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/heightmap.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "MsvcConstructArrayUnchecked",
+          "symbol": "??_H@YGXPAXIHP6EX0@Z@Z",
+          "va": "0x2001cad0",
+          "end_va": "0x2001cafa"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_actions.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLSmdBone::FindBoneMaterialIndexByName",
+          "symbol": "?FindBoneMaterialIndexByName@OGLSmdBone@@QAEHPAD@Z",
+          "va": "0x20013eb0",
+          "end_va": "0x20013f01"
+        },
+        {
+          "name": "OGLSmdAnimationResource::SetSmdActionParameterByName",
+          "symbol": "?SetSmdActionParameterByName@OGLSmdAnimationResource@@QAEHPAUOGLSmdActionParameter@@PAUOGLSmdActionSlot@@@Z",
+          "va": "0x2001f9d0",
+          "end_va": "0x2001fa4b"
+        },
+        {
+          "name": "OGLSmdAnimationResource::InitializeSmdActionFrameRange",
+          "symbol": "?InitializeSmdActionFrameRange@OGLSmdAnimationResource@@QAEHPAMH@Z",
+          "va": "0x2001fa50",
+          "end_va": "0x2001fb3a"
+        },
+        {
+          "name": "OGLSmdAnimationResource::StartSmdAnimationActionSlot",
+          "symbol": "?StartSmdAnimationActionSlot@OGLSmdAnimationResource@@QAEHPAMPAUOGLSmdActionSlot@@M@Z",
+          "va": "0x2001fb40",
+          "end_va": "0x2001fbb9"
+        },
+        {
+          "name": "OGLSmdAnimationResource::ApplySmdActionBoneTracks",
+          "symbol": "?ApplySmdActionBoneTracks@OGLSmdAnimationResource@@QAEXXZ",
+          "va": "0x2001fbc0",
+          "end_va": "0x2001fc2c"
+        },
+        {
+          "name": "OGLSmdAnimationResource::ApplySmdActionTracksAndClearUnanimatedBones",
+          "symbol": "?ApplySmdActionTracksAndClearUnanimatedBones@OGLSmdAnimationResource@@QAEXXZ",
+          "va": "0x2001fc30",
+          "end_va": "0x2001fd50"
+        },
+        {
+          "name": "OGLSmdAnimationResource::SaveSmdActionSlotState",
+          "symbol": "?SaveSmdActionSlotState@OGLSmdAnimationResource@@QAEHPAUOGLSmdModelAnimState@@M@Z",
+          "va": "0x2001fd50",
+          "end_va": "0x2001fe12"
+        },
+        {
+          "name": "OGLSmdAnimationResource::BindSmdActionSlotsAndApplyTracks",
+          "symbol": "?BindSmdActionSlotsAndApplyTracks@OGLSmdAnimationResource@@QAEHPAUOGLSmdModelAnimState@@H@Z",
+          "va": "0x2001fe20",
+          "end_va": "0x2001fe76"
+        },
+        {
+          "name": "OGLSmdAnimationResource::BindSmdActionSlotsAndApplyPose",
+          "symbol": "?BindSmdActionSlotsAndApplyPose@OGLSmdAnimationResource@@QAEHPAUOGLSmdModelAnimState@@HM@Z",
+          "va": "0x2001fe80",
+          "end_va": "0x2001ff02"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_update.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLSmdAnimationResource::UpdateSmdAnimationActionSlots",
+          "symbol": "?UpdateSmdAnimationActionSlots@OGLSmdAnimationResource@@QAEHMPAXPAM@Z",
+          "va": "0x2001f340",
+          "end_va": "0x2001f516"
+        },
+        {
+          "name": "DestructSmdAnimationBoneTrack",
+          "symbol": "??1OGLSmdBoneTrack@@QAE@XZ",
+          "va": "0x2001ff30",
+          "end_va": "0x2001ffa5"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedure_input.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLWaterProcedure::HandleWaterDropInput",
+          "symbol": "?HandleWaterDropInput@OGLWaterProcedure@@QAEXHHI@Z",
+          "va": "0x20003b40",
+          "end_va": "0x20003c44"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedure_drop.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLWaterProcedure::AppendWaterDropAtPosition",
+          "symbol": "?AppendWaterDropAtPosition@OGLWaterProcedure@@QAEXHH@Z",
+          "va": "0x20003c80",
+          "end_va": "0x20003f27"
+        },
+        {
+          "name": "NextProcedureRandomWord",
+          "va": "0x2000c080",
+          "end_va": "0x2000c0b2"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedure_frame.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLWaterProcedure::StepAndWarpWaterProcedure",
+          "symbol": "?StepFixedTimestep@OGLWaterWarpProcedure@@UAEXH@Z",
+          "va": "0x20005860",
+          "end_va": "0x2000593a"
+        },
+        {
+          "name": "OGLWaterPhongProcedure::StepAndMaybeWarpWaterPhong",
+          "symbol": "?StepFixedTimestep@OGLWaterPhongProcedure@@UAEXH@Z",
+          "va": "0x20006430",
+          "end_va": "0x20006514"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/water_phong_lut.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "BuildWaterPhongLookupTable",
+          "symbol": "?BuildWaterPhongLookupTable@OGLWaterPhongProcedure@@QAEXXZ",
+          "va": "0x20005b00",
+          "end_va": "0x20005c64"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedure_warp.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLTextureProcedure::UploadOrBindProcedureTexture",
+          "symbol": "?UploadOrBind@OGLTextureProcedure@@UAEXH@Z",
+          "va": "0x200031c0",
+          "end_va": "0x200032e8"
+        },
+        {
+          "name": "OGLWaterWarpProcedure::WarpWaterSourceTexture",
+          "symbol": "?WarpWaterSourceTexture@OGLWaterWarpProcedure@@QAEXXZ",
+          "va": "0x200056e0",
+          "end_va": "0x2000585e"
+        },
+        {
+          "name": "OGLWaterPhongProcedure::WarpWaterPhongSourceTexture",
+          "symbol": "?WarpWaterPhongSourceTexture@OGLWaterPhongProcedure@@QAEXXZ",
+          "va": "0x200062b0",
+          "end_va": "0x2000642e"
+        },
+        {
+          "name": "OGLGlassProcedure::WarpGlassTextureStaticOffsets",
+          "symbol": "?WarpGlassTextureStaticOffsets@OGLGlassProcedure@@QAEXXZ",
+          "va": "0x2000b370",
+          "end_va": "0x2000b4d7"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedure_spark_input.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLSparksProcedure::AppendSparksAlongLine",
+          "symbol": "?AppendSparksAlongLine@OGLSparksProcedure@@QAEXHHHHH@Z",
+          "va": "0x20006d60",
+          "end_va": "0x20006e6d"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedure_sparks.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "InitSparkLimitsAndHeatLookup",
+          "symbol": "?InitTextureProcedureDimensions@OGLSparksProcedure@@UAEXXZ",
+          "va": "0x20007d20",
+          "end_va": "0x20007f93"
+        },
+        {
+          "name": "UpdateSparkType22PixelOverrides",
+          "symbol": "?UpdateSparkType22PixelOverrides@OGLSparksProcedure@@QAEXXZ",
+          "va": "0x2000ada0",
+          "end_va": "0x2000ae1a"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedure_glass.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLGlassProcedure::UpdateGlassPanningAndWarp",
+          "symbol": "?UpdateGlassPanningAndWarp@OGLGlassProcedure@@QAEXM@Z",
+          "va": "0x2000b030",
+          "end_va": "0x2000b110"
+        },
+        {
+          "name": "OGLGlassProcedure::AdvanceGlassPanning",
+          "symbol": "?AdvanceGlassPanning@OGLGlassProcedure@@QAEXM@Z",
+          "va": "0x2000b110",
+          "end_va": "0x2000b36c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedure_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLTextureProcedure::InitTextureProcedureBase",
+          "symbol": "??0OGLTextureProcedure@@QAE@XZ",
+          "va": "0x20003190",
+          "end_va": "0x200031bc"
+        },
+        {
+          "name": "ConstructWaterProcedureBase",
+          "symbol": "??0OGLAnimatedProcedure@@QAE@XZ",
+          "va": "0x200036f0",
+          "end_va": "0x20003764"
+        },
+        {
+          "name": "DestructWaterBaseProcedure",
+          "symbol": "??1OGLWaterProcedure@@UAE@XZ",
+          "va": "0x20003970",
+          "end_va": "0x200039c7"
+        },
+        {
+          "name": "DestructWaterProcedure",
+          "symbol": "??1OGLWaterWarpProcedure@@UAE@XZ",
+          "va": "0x200047f0",
+          "end_va": "0x20004872"
+        },
+        {
+          "name": "DestructWaterPhongProcedure",
+          "symbol": "??1OGLWaterPhongProcedure@@UAE@XZ",
+          "va": "0x200059c0",
+          "end_va": "0x20005a42"
+        },
+        {
+          "name": "DestructSparksProcedure",
+          "symbol": "??1OGLSparksProcedure@@UAE@XZ",
+          "va": "0x200071d0",
+          "end_va": "0x20007239"
+        },
+        {
+          "name": "DestructGlassProcedure",
+          "symbol": "??1OGLGlassProcedure@@UAE@XZ",
+          "va": "0x2000af70",
+          "end_va": "0x2000afce"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedure_init.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ConstructWaterBaseProcedure",
+          "symbol": "??0OGLWaterProcedure@@QAE@XZ",
+          "va": "0x20003890",
+          "end_va": "0x20003945"
+        },
+        {
+          "name": "ConstructSparksProcedure",
+          "symbol": "??0OGLSparksProcedure@@QAE@XZ",
+          "va": "0x20007260",
+          "end_va": "0x20007331"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedure_buffers.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "InitWaterProcedureBuffer",
+          "symbol": "?InitTextureProcedureDimensions@OGLWaterProcedure@@UAEXXZ",
+          "va": "0x20003a00",
+          "end_va": "0x20003a75"
+        },
+        {
+          "name": "InitWaterPhongBuffers",
+          "symbol": "?InitTextureProcedureDimensions@OGLWaterPhongProcedure@@UAEXXZ",
+          "va": "0x20005a50",
+          "end_va": "0x20005af8"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedure_parse.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLWaterProcedure::ParseWaterProcedureSettings",
+          "symbol": "?ParseSettings@OGLWaterWarpProcedure@@UAEXPBD@Z",
+          "va": "0x20005320",
+          "end_va": "0x200056d4"
+        },
+        {
+          "name": "OGLWaterPhongProcedure::ParseWaterPhongProcedureSettings",
+          "symbol": "?ParseSettings@OGLWaterPhongProcedure@@UAEXPBD@Z",
+          "va": "0x20005c70",
+          "end_va": "0x200062a8"
+        },
+        {
+          "name": "OGLSparksProcedure::ParseSparksProcedureSettings",
+          "symbol": "?ParseSettings@OGLSparksProcedure@@UAEXPBD@Z",
+          "va": "0x20007890",
+          "end_va": "0x20007d1c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedure_update.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "DestroyProcedurePointerArray",
+          "va": "0x200029b0",
+          "end_va": "0x20002a5a"
+        },
+        {
+          "name": "DestroyGlobalProcedureRegistry",
+          "va": "0x20002a60",
+          "end_va": "0x20002adb"
+        },
+        {
+          "name": "OGLTextureProcedure::UpdateAndApplyTextureProcedure",
+          "symbol": "?UpdateAndApplyTextureProcedure@OGLTextureProcedure@@QAEXNPAUOGLTextureLayer@@H@Z",
+          "va": "0x200032f0",
+          "end_va": "0x200033fc"
+        },
+        {
+          "name": "OGLTextureProcedure::UpdateTextureProcedureTime",
+          "symbol": "?UpdateTextureProcedureTime@OGLTextureProcedure@@UAEXNH@Z",
+          "va": "0x200034a0",
+          "end_va": "0x2000357a"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/particle_defaults.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "InitializeParticleSprayDefaults",
+          "symbol": "_InitializeParticleSprayDefaults@4",
+          "va": "0x2002c810",
+          "end_va": "0x2002c82e"
+        },
+        {
+          "name": "InitializeParticleStageDefaults",
+          "symbol": "_InitializeParticleStageDefaults@4",
+          "va": "0x2002c830",
+          "end_va": "0x2002c901"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/sma_records.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "LoadSmaActionParameter",
+          "symbol": "?LoadSmaActionParameter@OGLSmdAnimationResource@@QAEXHPAUOGLSmdAction@@@Z",
+          "va": "0x2001ffb0",
+          "end_va": "0x20020102"
+        },
+        {
+          "name": "OGLSmdAnimationResource::LoadSmaBoneKeyFrame",
+          "symbol": "?LoadSmaBoneKeyFrame@OGLSmdAnimationResource@@QAEXHPAUOGLSmdBoneTrack@@PAUOGLSmdAction@@@Z",
+          "va": "0x20020110",
+          "end_va": "0x200202a5"
+        },
+        {
+          "name": "OGLSmdAnimationResource::LoadSmaActionBoneTrack",
+          "symbol": "?LoadSmaActionBoneTrack@OGLSmdAnimationResource@@QAEXHPAUOGLSmdAction@@@Z",
+          "va": "0x200202b0",
+          "end_va": "0x200204a0"
+        },
+        {
+          "name": "OGLSmdAnimationResource::LoadSmaAnimationAction",
+          "symbol": "?LoadSmaAnimationAction@OGLSmdAnimationResource@@QAEXH@Z",
+          "va": "0x200204a0",
+          "end_va": "0x200205a0"
+        },
+        {
+          "name": "OGLSmdAnimationResource::LoadSmaBoneAliasGroup",
+          "symbol": "?LoadSmaBoneAliasGroup@OGLSmdAnimationResource@@QAEXH@Z",
+          "va": "0x200205a0",
+          "end_va": "0x200207dd"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_bones.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "ExtractMatrix4x4AffineColumnsSmd",
+          "va": "0x20016b30",
+          "end_va": "0x20016b7f"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_model_actions.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLSmdModel::StartSmdAnimationActionWithFrameRanges",
+          "symbol": "?StartSmdAnimationActionWithFrameRanges@OGLSmdModel@@UAEHPAUOGLSmdModelAnimState@@PADIHHHHPAUOGLSmdActionFrameEvent@@P6AXPAX@ZMH@Z",
+          "va": "0x2001b430",
+          "end_va": "0x2001b55a"
+        },
+        {
+          "name": "OGLSmdModel::UpdateSmdActionsWithEventTiming",
+          "symbol": "?UpdateSmdActionsWithEventTiming@OGLSmdModel@@UAEHPAUOGLSmdModelAnimState@@PAXM@Z",
+          "va": "0x2001b560",
+          "end_va": "0x2001b5c7"
+        },
+        {
+          "name": "OGLSmdModel::UpdateSmdActionsWithoutEventTimingWrite",
+          "symbol": "?UpdateSmdActionsWithoutEventTimingWrite@OGLSmdModel@@UAEHPAUOGLSmdModelAnimState@@PAXM@Z",
+          "va": "0x2001b5d0",
+          "end_va": "0x2001b637"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_events.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLSmdAnimationResource::InterpolateSmdRootTranslation",
+          "symbol": "?InterpolateSmdRootTranslation@OGLSmdAnimationResource@@QAEXPAUOGLSmdBoneTrack@@MH@Z",
+          "va": "0x2001ddb0",
+          "end_va": "0x2001de33"
+        },
+        {
+          "name": "OGLSmdAnimationResource::DispatchSmdActionFrameEvents",
+          "symbol": "?DispatchSmdActionFrameEvents@OGLSmdAnimationResource@@QAEHHPAM@Z",
+          "va": "0x2001e8b0",
+          "end_va": "0x2001eb64"
+        },
+        {
+          "name": "OGLSmdAnimationResource::ClearSmdAnimationActionSlots",
+          "symbol": "?ClearSmdAnimationActionSlots@OGLSmdAnimationResource@@QAEHXZ",
+          "va": "0x2001f990",
+          "end_va": "0x2001f9cc"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_advance.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLSmdAnimationResource::AdvanceSmdActionForward",
+          "symbol": "?AdvanceSmdActionForward@OGLSmdAnimationResource@@QAEHPAUOGLSmdBoneTrack@@PAM@Z",
+          "va": "0x2001eb70",
+          "end_va": "0x2001ef5c"
+        },
+        {
+          "name": "OGLSmdAnimationResource::AdvanceSmdActionReverse",
+          "symbol": "?AdvanceSmdActionReverse@OGLSmdAnimationResource@@QAEHPAUOGLSmdBoneTrack@@PAM@Z",
+          "va": "0x2001ef60",
+          "end_va": "0x2001f340"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_matrix.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "MultiplyMatrix4x4TranslationSmd",
+          "va": "0x20016970",
+          "end_va": "0x200169d1"
+        },
+        {
+          "name": "MultiplyMatrix4x4RotateX_Smd",
+          "va": "0x200169e0",
+          "end_va": "0x20016a4d"
+        },
+        {
+          "name": "MultiplyMatrix4x4RotateY_Smd",
+          "va": "0x20016a50",
+          "end_va": "0x20016abf"
+        },
+        {
+          "name": "MultiplyMatrix4x4RotateZ_Smd",
+          "va": "0x20016ac0",
+          "end_va": "0x20016b2d"
+        },
+        {
+          "name": "ExpandAffine12ToMatrix4x4",
+          "va": "0x20019a70",
+          "end_va": "0x20019ad3"
+        },
+        {
+          "name": "MultiplyAffine12Transforms",
+          "va": "0x20019ae0",
+          "end_va": "0x20019ba5"
+        },
+        {
+          "name": "TransformPointMatrix4x4Smd",
+          "va": "0x2001a620",
+          "end_va": "0x2001a67c"
+        },
+        {
+          "name": "TransformPointAffine12Smd",
+          "va": "0x2001a680",
+          "end_va": "0x2001a6dc"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_visibility.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLSmdModel::CullAndQueueInlineBrushModel",
+          "symbol": "?CullAndQueueInlineBrushModel@OGLSmdModel@@UAEXXZ",
+          "va": "0x2001b260",
+          "end_va": "0x2001b389"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedural_matrix.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLMatrix4x4::SetMatrix4x4Words",
+          "symbol": "?SetMatrix4x4Words@OGLMatrix4x4@@QAEAAU1@MMMMMMMMMMMMMMMM@Z",
+          "va": "0x20021b40",
+          "end_va": "0x20021bb4"
+        },
+        {
+          "name": "MultiplyMatrix4x4Procedural",
+          "va": "0x20021bc0",
+          "end_va": "0x20021c3e"
+        },
+        {
+          "name": "OGLMatrix4x4::TransformPointMatrix4x4Procedural",
+          "symbol": "?TransformPointMatrix4x4Procedural@OGLMatrix4x4@@QBE?AUOGLVec3@@ABU2@@Z",
+          "va": "0x20022810",
+          "end_va": "0x2002286a"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_visibility.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLBspModel::FindBspLeafContainingPoint",
+          "symbol": "?FindBspLeafContainingPoint@OGLBspModel@@UAEPAUOGLBspLeaf@@PAM@Z",
+          "va": "0x20013060",
+          "end_va": "0x200130c5"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_bone_load.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "LoadSmdBonesRecord124",
+          "symbol": "?LoadSmdBonesRecord124@OGLSmdModel@@QAEXXZ",
+          "va": "0x20014a70",
+          "end_va": "0x20015142"
+        },
+        {
+          "name": "LoadSmdBonesRecord144",
+          "symbol": "?LoadSmdBonesRecord144@OGLSmdModel@@QAEXXZ",
+          "va": "0x20015150",
+          "end_va": "0x2001583c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_material.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLSmdModel::ApplySmdMaterialSelections",
+          "symbol": "?ApplySmdMaterialSelections@OGLSmdModel@@QAEXPAUOGLSmdModelAnimState@@PAUOGLModelEntityState@@@Z",
+          "va": "0x20014150",
+          "end_va": "0x200143ad"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_coordinates.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "FinalizeSmdModelCoordinates",
+          "symbol": "?FinalizeSmdModelCoordinates@OGLSmdModel@@QAEXXZ",
+          "va": "0x200161f0",
+          "end_va": "0x20016932"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_model.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "LoadSmdSkeletalModel",
+          "symbol": "?LoadModel@OGLSmdModel@@UAEXXZ",
+          "va": "0x200170e0",
+          "end_va": "0x20017755"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_resource.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "FindOrCreateAnimationResource",
+          "symbol": "?FindOrCreateAnimationResource@OGLSmdModel@@QAEPAUOGLSmdAnimationResource@@PAD@Z",
+          "va": "0x20013a70",
+          "end_va": "0x20013b5a"
+        },
+        {
+          "name": "LoadTemporarySmdAnimationResource",
+          "symbol": "?LoadTemporarySmdAnimationResource@OGLSmdModel@@QAEXPAD@Z",
+          "va": "0x20015c20",
+          "end_va": "0x20015d2d"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_sections.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "AppendSmdSectionStride32Records",
+          "symbol": "?AppendSmdSectionStride32Records@OGLSmdModel@@QAEXXZ",
+          "va": "0x20014070",
+          "end_va": "0x20014149"
+        },
+        {
+          "name": "LinkSmdBoneHierarchy",
+          "symbol": "?LinkSmdBoneHierarchy@OGLSmdModel@@QAEXXZ",
+          "va": "0x20015a90",
+          "end_va": "0x20015b44"
+        },
+        {
+          "name": "LoadSmdDefaultMaterial",
+          "symbol": "?LoadSmdDefaultMaterial@OGLSmdModel@@QAEXXZ",
+          "va": "0x20015b50",
+          "end_va": "0x20015c13"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_joints.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "LoadSmdJointsAndWeights",
+          "symbol": "?LoadSmdJointsAndWeights@OGLSmdModel@@QAEXXZ",
+          "va": "0x20015840",
+          "end_va": "0x20015a90"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "InitializeSmdModel",
+          "symbol": "??0OGLSmdModel@@QAE@XZ",
+          "va": "0x200135c0",
+          "end_va": "0x2001368e"
+        },
+        {
+          "name": "DestructSmdModel",
+          "symbol": "??1OGLSmdModel@@UAE@XZ",
+          "va": "0x200136b0",
+          "end_va": "0x200139e8"
+        },
+        {
+          "name": "DestructSmdBone",
+          "symbol": "??1OGLSmdBone@@QAE@XZ",
+          "va": "0x20013b60",
+          "end_va": "0x20013eb0"
+        },
+        {
+          "name": "DestructSmdJoint",
+          "symbol": "??1OGLSmdJoint@@QAE@XZ",
+          "va": "0x20013f10",
+          "end_va": "0x20013f98"
+        },
+        {
+          "name": "ReleaseSmdBoneRenderData",
+          "symbol": "?ReleaseSmdBoneRenderData@OGLSmdModel@@QAEXXZ",
+          "va": "0x20017760",
+          "end_va": "0x20017811"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/model_factory.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "FindOrCreateModelByName",
+          "symbol": "_FindOrCreateModelByName",
+          "va": "0x2000e9f0",
+          "end_va": "0x2000ef63"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/model_lods.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "LoadModelAndRelatedLods",
+          "symbol": "?LoadModelAndRelatedLods@OGLModelBase@@QAEPAU1@H@Z",
+          "va": "0x2000f100",
+          "end_va": "0x2000f8a0"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/model_load.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "FindAndLoadModelByName",
+          "va": "0x2000ef70",
+          "end_va": "0x2000f012"
+        },
+        {
+          "name": "DestroyModelRegistry",
+          "va": "0x2000f020",
+          "end_va": "0x2000f0e0"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smd_text.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ParseSmdActionParameters",
+          "symbol": "?ParseSmdActionParameters@OGLSmdAnimationResource@@QAEHPAUOGLSmdAction@@PAD@Z",
+          "va": "0x2001cdf0",
+          "end_va": "0x2001d050"
+        },
+        {
+          "name": "OGLSmdAnimationResource::ParseSmdBoneKeyFrame",
+          "symbol": "?ParseSmdBoneKeyFrame@OGLSmdAnimationResource@@QAEHPAUOGLSmdBoneTrack@@HPAD@Z",
+          "va": "0x2001d050",
+          "end_va": "0x2001d470"
+        },
+        {
+          "name": "OGLSmdAnimationResource::ParseSmdBoneAliases",
+          "symbol": "?ParseSmdBoneAliases@OGLSmdAnimationResource@@QAEHPAD@Z",
+          "va": "0x2001d690",
+          "end_va": "0x2001d847"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/build_entry.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLLightmapBuildEntry::ConstructSixteenStride120Entries",
+          "symbol": "??0OGLLightmapBuildEntry@@QAE@XZ",
+          "va": "0x20036870",
+          "end_va": "0x2003688e"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smm_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLSmmModel::ConstructSmmMeshModel",
+          "symbol": "??0OGLSmmModel@@QAE@XZ",
+          "va": "0x2000c670",
+          "end_va": "0x2000c701"
+        },
+        {
+          "name": "DestructSmmMeshModel",
+          "symbol": "??1OGLSmmModel@@UAE@XZ",
+          "va": "0x2000c730",
+          "end_va": "0x2000c871"
+        },
+        {
+          "name": "DestructSmmMeshRenderElement",
+          "symbol": "??1OGLSmmMeshRenderElement@@UAE@XZ",
+          "va": "0x2000c880",
+          "end_va": "0x2000c901"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smm_blend.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLSmmMeshRenderElement::BlendCompressedMeshVertexPositions",
+          "symbol": "?BlendCompressedMeshVertexPositions@OGLSmmMeshRenderElement@@QAEXHPAUOGLSmmVertex@@00PAM111@Z",
+          "va": "0x2000d510",
+          "end_va": "0x2000d5ec"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/smm_visibility.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLSmmModel::CullMeshModelAgainstFrustum",
+          "symbol": "?CullMeshModelAgainstFrustum@OGLSmmModel@@QAEHPAY02MPAUOGLSceneRenderEntry@@@Z",
+          "va": "0x2000d2c0",
+          "end_va": "0x2000d50f"
+        },
+        {
+          "name": "OGLSmmModel::SelectCullAndQueueMeshModel",
+          "symbol": "?CullAndQueueInlineBrushModel@OGLSmmModel@@UAEXXZ",
+          "va": "0x2000e070",
+          "end_va": "0x2000e1ec"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/surface_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CloneRenderElementType1",
+          "symbol": "?CloneRenderElementBase@OGLFaceRenderElement@@UAEPAUOGLClientEffect@@XZ",
+          "va": "0x20013250",
+          "end_va": "0x200132e8"
+        },
+        {
+          "name": "DestructRenderElementType1",
+          "symbol": "??1OGLFaceRenderElement@@UAE@XZ",
+          "va": "0x20013330",
+          "end_va": "0x200133a1"
+        },
+        {
+          "name": "DestructCurveRenderElement",
+          "symbol": "??1OGLCurveRenderElement@@UAE@XZ",
+          "va": "0x20029890",
+          "end_va": "0x20029945"
+        },
+        {
+          "name": "CloneCurveRenderElementShallow",
+          "symbol": "?CloneRenderElementBase@OGLCurveRenderElement@@UAEPAUOGLClientEffect@@XZ",
+          "va": "0x2002b7c0",
+          "end_va": "0x2002b8c2"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/surface_queue.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLCurveRenderElement::TestCurveBoundsVisibility",
+          "symbol": "?TestCurveBoundsVisibility@OGLCurveRenderElement@@QAEHXZ",
+          "va": "0x200299b0",
+          "end_va": "0x20029a4d"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/world_elements.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CloneRenderElementType10",
+          "symbol": "?CloneRenderElementBase@OGLWorldModelRenderElement@@UAEPAUOGLClientEffect@@XZ",
+          "va": "0x200133b0",
+          "end_va": "0x20013475"
+        },
+        {
+          "name": "DestructRenderElementType10",
+          "symbol": "??1OGLWorldModelRenderElement@@UAE@XZ",
+          "va": "0x200134a0",
+          "end_va": "0x20013521"
+        },
+        {
+          "name": "OGLSkyZoneRenderElement::DestructSkyZoneRenderElement",
+          "symbol": "??1OGLSkyZoneRenderElement@@UAE@XZ",
+          "va": "0x200410c0",
+          "end_va": "0x20041111"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "DestructBspModel",
+          "symbol": "??1OGLBspModel@@UAE@XZ",
+          "va": "0x2000e3a0",
+          "end_va": "0x2000e9e1"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_lighting.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLBspModel::LoadAndConvertBspStaticLightmaps",
+          "symbol": "?LoadAndConvertBspStaticLightmaps@OGLBspModel@@QAEXXZ",
+          "va": "0x200104c0",
+          "end_va": "0x200108b8"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_grid.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLBspModel::LoadBspLightGrid",
+          "symbol": "?LoadBspLightGrid@OGLBspModel@@QAEXXZ",
+          "va": "0x2000fcd0",
+          "end_va": "0x2000ffde"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_model.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "LoadSlvBspModel",
+          "symbol": "?LoadModel@OGLBspModel@@UAEXXZ",
+          "va": "0x20012d70",
+          "end_va": "0x2001305a"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_texture.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "LoadBspTextureInfo",
+          "symbol": "?LoadBspTextureInfo@OGLBspModel@@QAEXXZ",
+          "va": "0x20010180",
+          "end_va": "0x200103ef"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_load.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "LoadBspPlanes",
+          "symbol": "?LoadBspPlanes@OGLBspModel@@QAEXXZ",
+          "va": "0x2000ffe0",
+          "end_va": "0x20010173"
+        },
+        {
+          "name": "LoadBspLeafFaces",
+          "symbol": "?LoadBspLeafFaces@OGLBspModel@@QAEXXZ",
+          "va": "0x20011a20",
+          "end_va": "0x20011b1a"
+        },
+        {
+          "name": "LoadBspVisibility",
+          "symbol": "?LoadBspVisibility@OGLBspModel@@QAEXXZ",
+          "va": "0x20011b20",
+          "end_va": "0x20011bcd"
+        },
+        {
+          "name": "LoadBspBrushes",
+          "symbol": "?LoadBspBrushes@OGLBspModel@@QAEXXZ",
+          "va": "0x20012160",
+          "end_va": "0x20012274"
+        },
+        {
+          "name": "LoadBspBrushSides",
+          "symbol": "?LoadBspBrushSides@OGLBspModel@@QAEXXZ",
+          "va": "0x20012280",
+          "end_va": "0x200123d7"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_nodes.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "LoadBspLeaves",
+          "symbol": "?LoadBspLeaves@OGLBspModel@@QAEXXZ",
+          "va": "0x20011bd0",
+          "end_va": "0x20011ecf"
+        },
+        {
+          "name": "SetBspNodeParents",
+          "symbol": "?SetBspNodeParents@OGLBspModel@@QAEXPAUOGLBspTraversalNode@@0@Z",
+          "va": "0x20011ed0",
+          "end_va": "0x20011efe"
+        },
+        {
+          "name": "LoadBspNodes",
+          "symbol": "?LoadBspNodes@OGLBspModel@@QAEXXZ",
+          "va": "0x20011f00",
+          "end_va": "0x20012155"
+        },
+        {
+          "name": "LoadBspSubmodels",
+          "symbol": "?LoadBspSubmodels@OGLBspModel@@QAEXXZ",
+          "va": "0x200123e0",
+          "end_va": "0x20012624"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_atlas.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLBspModel::UploadBspStaticLightmaps",
+          "symbol": "?UploadBspStaticLightmaps@OGLBspModel@@QAEXXZ",
+          "va": "0x200103f0",
+          "end_va": "0x200104bf"
+        },
+        {
+          "name": "AllocateLightmapAtlasRectangle",
+          "va": "0x20010cc0",
+          "end_va": "0x20010d60"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/bsp_postload.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "AllocateBspFaceVertexAuxiliaryArrays",
+          "symbol": "?AllocateBspFaceVertexAuxiliaryArrays@OGLBspModel@@QAEXXZ",
+          "va": "0x20012c50",
+          "end_va": "0x20012cdd"
+        },
+        {
+          "name": "PrepareBspSurfaceMaterials",
+          "symbol": "?PrepareBspSurfaceMaterials@OGLBspModel@@QAEXXZ",
+          "va": "0x20012ce0",
+          "end_va": "0x20012d65"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/patch_grid.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CCurvWorld::TransposePatchCollisionGrid",
+          "symbol": "?TransposePatchCollisionGrid@CCurvWorld@@QAEXPAUOGLPatchGrid@@@Z",
+          "va": "0x200329c0",
+          "end_va": "0x20032b6d"
+        },
+        {
+          "name": "CCurvWorld::ComparePatchPlanesWithFlip",
+          "symbol": "?ComparePatchPlanesWithFlip@CCurvWorld@@QAEHPAM0PAH@Z",
+          "va": "0x20033870",
+          "end_va": "0x2003396d"
+        },
+        {
+          "name": "CCurvWorld::ComputeWindingBounds",
+          "symbol": "?ComputeWindingBounds@CCurvWorld@@QAEXPAUOGLWinding@@PAM1@Z",
+          "va": "0x20035af0",
+          "end_va": "0x20035b78"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/renderer_crt_start.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O1",
+        "/G5",
+        "/Gy"
+      ],
+      "functions": [
+        {
+          "name": "MsvcRegisterOnExitCallback",
+          "symbol": "_RegisterDllExit",
+          "va": "0x2007b41c",
+          "end_va": "0x2007b448"
+        },
+        {
+          "name": "MsvcAtExit",
+          "symbol": "_atexit",
+          "va": "0x2007b448",
+          "end_va": "0x2007b45a"
+        },
+        {
+          "name": "MsvcDllCrtAttachDetach",
+          "symbol": "__CRT_INIT@12",
+          "va": "0x2007b61e",
+          "end_va": "0x2007b6c9"
+        },
+        {
+          "name": "entry",
+          "symbol": "__DllMainCRTStartup@12",
+          "va": "0x2007b6c9",
+          "end_va": "0x2007b766"
+        },
+        {
+          "name": "DllDisableThreadNotificationsOnAttach",
+          "symbol": "_DllMain@12",
+          "va": "0x2007b7ec",
+          "end_va": "0x2007b80c",
+          "align_next": 16
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/particle_movement.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLParticleSpray::ParseParticleWaveMovement",
+          "symbol": "?ParseParticleWaveMovement@OGLParticleSpray@@QAEHPAUOGLEffector@@PAUOGLParticleMovementStage@@PAD@Z",
+          "va": "0x2002e6d0",
+          "end_va": "0x2002e77c"
+        },
+        {
+          "name": "OGLParticleSpray::ParseParticleWhirlMovement",
+          "symbol": "?ParseParticleWhirlMovement@OGLParticleSpray@@QAEHPAUOGLEffector@@PAUOGLParticleMovementStage@@PAD@Z",
+          "va": "0x2002e780",
+          "end_va": "0x2002e82c"
+        },
+        {
+          "name": "OGLParticleSpray::ParseParticleSqueezeMovement",
+          "symbol": "?ParseParticleSqueezeMovement@OGLParticleSpray@@QAEHPAUOGLEffector@@PAUOGLParticleMovementStage@@PAD@Z",
+          "va": "0x2002e830",
+          "end_va": "0x2002e8dc"
+        },
+        {
+          "name": "OGLParticleSpray::ParseParticleMovementStage",
+          "symbol": "?ParseParticleMovementStage@OGLParticleSpray@@QAEHPAUOGLEffector@@PAUOGLParticleMovementStage@@PAUOGLParticleMotionConfig@@PAD@Z",
+          "va": "0x2002e8e0",
+          "end_va": "0x2002eaba"
+        },
+        {
+          "name": "OGLParticleSpray::ParseParticleCollisionParameters",
+          "symbol": "?ParseParticleCollisionParameters@OGLParticleSpray@@QAEXPAUOGLEffector@@PAUOGLParticleSprayData@@PAD2@Z",
+          "va": "0x2002eac0",
+          "end_va": "0x2002ecc4"
+        },
+        {
+          "name": "OGLParticleSpray::ParseParticleStageParameters",
+          "symbol": "?ParseParticleStageParameters@OGLParticleSpray@@QAEXPAUOGLEffector@@PAUOGLParticleMotionConfig@@PAD@Z",
+          "va": "0x2002ecd0",
+          "end_va": "0x2002f098"
+        },
+        {
+          "name": "OGLParticleSpray::ParseParticleSprayParameters",
+          "symbol": "?ParseParameters@OGLParticleSpray@@UAEHPAUOGLEffector@@PAD@Z",
+          "va": "0x2002f0a0",
+          "end_va": "0x2002f25c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/particle_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLParticleSprayRenderElement::DestructParticleSpray",
+          "symbol": "??1OGLParticleSpray@@UAE@XZ",
+          "va": "0x2002c3b0",
+          "end_va": "0x2002c417"
+        },
+        {
+          "name": "OGLParticleSpray::InitializeParticleSprayPools",
+          "symbol": "?InitializeParticleSprayPools@OGLParticleSpray@@QAEHXZ",
+          "va": "0x2002c640",
+          "end_va": "0x2002c803"
+        },
+        {
+          "name": "OGLParticleSpray::AllocateParticleSprayClone",
+          "symbol": "?CloneRenderElementBase@OGLParticleSpray@@UAEPAUOGLClientEffect@@XZ",
+          "va": "0x2002f4a0",
+          "end_va": "0x2002f500"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/particle_update.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ApplyParticleMovementStages",
+          "va": "0x2002d1f0",
+          "end_va": "0x2002d2ff"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/particle_collision.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "OGLParticleSpray::UpdateParticleAndHandleCollision",
+          "symbol": "?UpdateParticleAndHandleCollision@OGLParticleSpray@@QAEHPAUOGLParticle@@PAUOGLParticleSprayData@@@Z",
+          "va": "0x2002cb20",
+          "end_va": "0x2002cecc"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/procedural_mesh.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLStripMesh::AppendProceduralMeshVertex",
+          "symbol": "?AppendProceduralMeshVertex@OGLStripMesh@@QAEHABUOGLVec3@@ABUOGLMeshUV@@0M@Z",
+          "va": "0x20021d60",
+          "end_va": "0x20021ee3"
+        },
+        {
+          "name": "OGLStripMesh::AppendProceduralMeshIndex",
+          "symbol": "?AppendProceduralMeshIndex@OGLStripMesh@@QAEXH@Z",
+          "va": "0x20021ef0",
+          "end_va": "0x20021f4a"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/branch_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2",
+        "/EHsc-"
+      ],
+      "functions": [
+        {
+          "name": "OGLMeshBranch::DestroyProceduralMeshBranch",
+          "symbol": "??1OGLMeshBranch@@QAE@XZ",
+          "va": "0x20021ac0",
+          "end_va": "0x20021b09"
+        },
+        {
+          "name": "OGLProceduralBranch::DestructProceduralBranchObject",
+          "symbol": "??1OGLProceduralBranch@@UAE@XZ",
+          "va": "0x20022f60",
+          "end_va": "0x20022fd4"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/scene_status.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "DrawModelStatusOverlay",
+          "va": "0x200192d0",
+          "end_va": "0x20019419"
+        },
+        {
+          "name": "DrawTerrainStatusOverlay",
+          "va": "0x20026c80",
+          "end_va": "0x20026da9"
+        },
+        {
+          "name": "DrawClientPolygonStatusOverlay",
+          "va": "0x200291b0",
+          "end_va": "0x200292c2"
+        },
+        {
+          "name": "DrawCurveStatusOverlay",
+          "va": "0x2002b560",
+          "end_va": "0x2002b7bc"
+        },
+        {
+          "name": "DrawParticleStatusOverlay",
+          "va": "0x2002e580",
+          "end_va": "0x2002e6c9"
+        },
+        {
+          "name": "DrawBlendedPolygonStatusOverlay",
+          "va": "0x20030850",
+          "end_va": "0x200309d0"
+        },
+        {
+          "name": "DrawPolygonDetailStatusOverlay",
+          "va": "0x20031f70",
+          "end_va": "0x200320f0"
+        },
+        {
+          "name": "DrawTriangleMeshStatusOverlay",
+          "va": "0x200328a0",
+          "end_va": "0x200329b2"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/poly_blend_clone.cpp",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CloneBlendedPolygonRenderElement",
+          "symbol": "?CloneBlendedPolygonRenderElement@@YIPAUOGLPolyBlendRE@@PAU1@@Z",
+          "va": "0x20041490",
+          "end_va": "0x20041571"
+        },
+        {
+          "name": "CloneAnimatedBlendedPolygonRenderElement",
+          "symbol": "?CloneAnimatedBlendedPolygonRenderElement@@YIPAUOGLAnimPolyBlendRE@@PAU1@@Z",
+          "va": "0x200418b0",
+          "end_va": "0x20041997"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_spatial.cpp",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTerrain::TraverseTerrainSpatialTreeVisible",
+          "symbol": "?TraverseTerrainSpatialTreeVisible@OGLTerrain@@QAEXPAUOGLTerrainSpatialNode@@I@Z",
+          "va": "0x20026950",
+          "end_va": "0x20026a2a"
+        },
+        {
+          "name": "OGLTerrainSector::PropagateTerrainNeighborLod",
+          "symbol": "?PropagateTerrainNeighborLod@OGLTerrainSector@@QAEXE@Z",
+          "va": "0x20026a30",
+          "end_va": "0x20026b27"
+        },
+        {
+          "name": "OGLTerrain::AdjustVisibleTerrainNeighborLods",
+          "symbol": "?AdjustVisibleTerrainNeighborLods@OGLTerrain@@QAEXXZ",
+          "va": "0x20026b30",
+          "end_va": "0x20026c0e"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/byte_array_destroy.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTArrayHeader::DestroyByteArrayWithRangeClear",
+          "symbol": "??1OGLByteArrayDestroy@@QAE@XZ",
+          "va": "0x20025a60",
+          "end_va": "0x20025b15"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/map_name_extra.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTArrayHeader::InitializeByteArrayFromCString",
+          "symbol": "??0OGLMapNameExtra@@QAE@PBD@Z",
+          "va": "0x20026540",
+          "end_va": "0x200265dc"
+        },
+        {
+          "name": "GetByteArrayDataOrEmpty",
+          "symbol": "?GetDataOrEmpty@OGLMapNameExtra@@QBEPBDXZ",
+          "va": "0x20026710",
+          "end_va": "0x20026781"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_ctor.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTerrain::OGLTerrain",
+          "symbol": "??0OGLTerrain@@QAE@XZ",
+          "va": "0x20023d00",
+          "end_va": "0x20023df9"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_array_count.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "GetTArrayCheckedCount",
+          "symbol": "?GetCheckedCount@OGLCheckedArray@@QAEHXZ",
+          "va": "0x20026470",
+          "end_va": "0x200264cd"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_tree.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTerrain::BuildTerrainSpatialNodesRecursive",
+          "symbol": "?BuildTerrainSpatialNodesRecursive@OGLTerrain@@QAEHHPAM0@Z",
+          "va": "0x200258c0",
+          "end_va": "0x20025a55"
+        },
+        {
+          "name": "BuildTerrainSpatialTree",
+          "symbol": "?BuildTerrainSpatialTree@OGLTerrain@@QAEXXZ",
+          "va": "0x20025bb0",
+          "end_va": "0x20025d52"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_build.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "BuildTerrainSectors",
+          "symbol": "?BuildTerrainSectors@OGLTerrain@@QAEHXZ",
+          "va": "0x20025670",
+          "end_va": "0x200258b7"
+        },
+        {
+          "name": "LoadAndBuildTerrain",
+          "symbol": "?LoadAndBuildTerrain@OGLTerrain@@UAEHXZ",
+          "va": "0x20025d60",
+          "end_va": "0x20025e7d"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_collision.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ClipLineAgainstSixTerrainPlanes",
+          "symbol": "_ClipLineAgainstSixTerrainPlanes",
+          "va": "0x20026db0",
+          "end_va": "0x20026f13"
+        },
+        {
+          "name": "FindOrAddTerrainPlaneFromTriangle",
+          "symbol": "_FindOrAddTerrainPlaneFromTriangle",
+          "va": "0x200274d0",
+          "end_va": "0x200275ca"
+        },
+        {
+          "name": "FindOrAddTerrainCollisionPlane",
+          "symbol": "_FindOrAddTerrainCollisionPlane",
+          "va": "0x200275d0",
+          "end_va": "0x20027795"
+        },
+        {
+          "name": "BuildTerrainCollisionEdgePlane",
+          "symbol": "_BuildTerrainCollisionEdgePlane",
+          "va": "0x200277a0",
+          "end_va": "0x200278b9"
+        },
+        {
+          "name": "OGLTerrainSector::TraceTerrainSectorCollision",
+          "symbol": "?TraceTerrainSectorCollision@OGLTerrainSector@@QAEHPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@H@Z",
+          "va": "0x20027b80",
+          "end_va": "0x20027dfe"
+        },
+        {
+          "name": "OGLTraceClipper::ClipTraceIntervalAgainstPlane",
+          "symbol": "?ClipTraceIntervalAgainstPlane@OGLTraceClipper@@QAEHPAM0000PAH@Z",
+          "va": "0x200350c0",
+          "end_va": "0x20035204"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/effector_orient.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ParseEffectorOrientIndices",
+          "symbol": "_ParseEffectorOrientIndices@16",
+          "va": "0x200309d0",
+          "end_va": "0x20030b79"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/patch_winding.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CCurvWorld::ValidatePatchFacetWinding",
+          "symbol": "?ValidatePatchFacetWinding@CCurvWorld@@QAEHPAUOGLPatchCollisionFacet@@@Z",
+          "va": "0x200342c0",
+          "end_va": "0x2003444f"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_link.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTerrainSector::LinkTerrainSectorToSpatialNode",
+          "symbol": "?LinkTerrainSectorToSpatialNode@OGLTerrainSector@@QAEXXZ",
+          "va": "0x200250a0",
+          "end_va": "0x2002513f"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_collect.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTerrain::CollectVisibleTerrainNodeSectors",
+          "symbol": "?CollectVisibleTerrainNodeSectors@OGLTerrain@@QAEXPAUOGLTerrainSpatialNode@@@Z",
+          "va": "0x20026790",
+          "end_va": "0x2002694d"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_neighbors.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "BuildRoundedCenterAndNeighborPoints",
+          "symbol": "_BuildRoundedCenterAndNeighborPoints",
+          "va": "0x200283a0",
+          "end_va": "0x200284cb"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/object_lights.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "TransformDynamicLightsToObjectSpace",
+          "symbol": "_TransformDynamicLightsToObjectSpace",
+          "va": "0x200478b0",
+          "end_va": "0x2004796e"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/object_transform.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "SetObjectTransformAndLocalView",
+          "symbol": "?SetObjectTransformAndLocalView@OGLObjectTransformRenderer@@QAEXPAM0@Z",
+          "va": "0x20047440",
+          "end_va": "0x200476be"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_dtor.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "DestructTerrainObject",
+          "symbol": "??1OGLTerrain@@UAE@XZ",
+          "va": "0x20023a80",
+          "end_va": "0x20023cd3"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_smooth.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "LoadAndSmoothTerrainMaps",
+          "symbol": "?LoadAndSmoothTerrainMaps@OGLTerrain@@QAEHXZ",
+          "va": "0x20024490",
+          "end_va": "0x20024669"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_matmap.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "LoadTerrainMaterialIndexMap",
+          "symbol": "?LoadTerrainMaterialIndexMap@OGLTerrain@@QAEHXZ",
+          "va": "0x20024220",
+          "end_va": "0x20024484"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/terrain_trace.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTerrainSector::TraceTerrainSectorPlanesCached",
+          "symbol": "?TraceTerrainSectorPlanesCached@OGLTerrainSector@@QAEHPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@@Z",
+          "va": "0x200278c0",
+          "end_va": "0x20027b76"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/palette_red.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "UpdateNearestPaletteLookupRedAxis",
+          "va": "0x200722b0",
+          "end_va": "0x20072471"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/palette_green.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "UpdateNearestPaletteLookupGreenAxis",
+          "va": "0x20072480",
+          "end_va": "0x20072742"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/patch_planes.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "FindOrAddPatchPlaneFromTriangle",
+          "symbol": "?FindOrAddPatchPlaneFromTriangle@CCurvWorld@@QAEHPAM00@Z",
+          "va": "0x20034450",
+          "end_va": "0x200346d7"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/patch_edge.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "FindPatchGridEdgePlane",
+          "symbol": "?FindPatchGridEdgePlane@CCurvWorld@@QAEHPAUOGLPatchGrid@@QAY1IB@1HHHH@Z",
+          "va": "0x200346e0",
+          "end_va": "0x20034a80"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/curve_grid_create.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CreateCurveRenderElementFromGrid",
+          "symbol": "_CreateCurveRenderElementFromGrid@16",
+          "va": "0x2004cb90",
+          "end_va": "0x2004cde9"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/wave_deform.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "DeformVerticesAlongNormalsWave",
+          "va": "0x20043280",
+          "end_va": "0x2004378c"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/patch_facets.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CCurvWorld::BuildPatchCollisionFacets",
+          "symbol": "?BuildPatchCollisionFacets@CCurvWorld@@QAEXPAUOGLPatchGrid@@PAUOGLPatchCollisionMesh@@@Z",
+          "va": "0x20032ff0",
+          "end_va": "0x20033595"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/patch_bevel.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CCurvWorld::SetPatchFacetBorderOrientation",
+          "symbol": "?SetPatchFacetBorderOrientation@CCurvWorld@@QAEXPAUOGLPatchCollisionFacet@@PAUOGLPatchGrid@@QAY1IB@1HHHH@Z",
+          "va": "0x200335a0",
+          "end_va": "0x20033863"
+        },
+        {
+          "name": "CCurvWorld::AddPatchFacetBevelPlanes",
+          "symbol": "?AddPatchFacetBevelPlanes@CCurvWorld@@QAEXPAUOGLPatchCollisionFacet@@@Z",
+          "va": "0x20033970",
+          "end_va": "0x200342b4"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/patch_base_winding.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CCurvWorld::CreateBaseWindingForPlane",
+          "symbol": "?CreateBaseWindingForPlane@CCurvWorld@@QAEPAUOGLWinding@@PAMM@Z",
+          "va": "0x20035800",
+          "end_va": "0x20035ae5"
+        }
+      ]
+    },
+    {
+      "source": "src/RendD3D8/patch_trace.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CCurvWorld::TracePatchFacetsCached",
+          "symbol": "?TracePatchFacetsCached@CCurvWorld@@QAEXPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@PAUOGLPatchCollisionMesh@@@Z",
+          "va": "0x20034e10",
+          "end_va": "0x200350b7"
+        },
+        {
+          "name": "CCurvWorld::TracePatchCollisionFacets",
+          "symbol": "?TracePatchCollisionFacets@CCurvWorld@@QAEXPAUOGLTerrainTraceWork@@PAM1PAUOGLTraceResult@@PAUOGLPatchCollisionMesh@@H@Z",
+          "va": "0x20035210",
+          "end_va": "0x200354c5"
+        },
+        {
+          "name": "CCurvWorld::TestBoxAgainstPatchCollision",
+          "symbol": "?TestBoxAgainstPatchCollision@CCurvWorld@@QAEHPAUOGLTerrainTraceWork@@PAMPAUOGLPatchCollisionMesh@@PAPAUOGLPlane@@1@Z",
+          "va": "0x200354d0",
+          "end_va": "0x200357fe"
+        }
+      ]
     }
   ]
 }

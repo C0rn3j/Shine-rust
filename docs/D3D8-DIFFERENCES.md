@@ -4,6 +4,22 @@ Both DLLs are built from the same `shine2\RenderDll` codebase and share nearly
 identical effector, procedure, and scene logic. Below are the verified
 D3D8-specific subsystems and behavioral differences.
 
+### Shared renderer code
+
+The [D3D8 decompilation](../decomp/README.md#shared-renderer-functions) reuses
+RendOGL code for resource files, image decoding, procedural textures, model
+animation, BSP loading, terrain and patch collision. Addresses can move even
+within a shared group: `RotateVectorAroundAxis` starts at `0x20001a80` in
+both DLLs, but D3D8 places `AnglesToDirectionVectors` immediately after it.
+This shifts `ClassifyBoundsAgainstPlane` from `0x20001f40` to `0x20002030`.
+
+Matching instructions can hide different string operands. D3D8 `0x200675c0`
+references `CRender3DD3D::mfUnRegisterVariables` where RendOGL's
+`VisitRendererConfigurationWithEngineCallbacks` uses `CRender3DOpenGL::mfUnRegisterVariables`.
+Likewise, D3D8 `0x2004d770` uses `CEffector::mfCompileHW` where RendOGL's
+`ParseHardwareEffectorSection` uses `CEffector::mfCompile`. Both are excluded
+from the shared function list.
+
 ## 1. Bump Mapping (EMBM vs DOT3)
 See [BUMP_MAPPING.md](BUMP_MAPPING.md) for full details:
 - `RendD3D8.dll` implements **EMBM** (`D3DTOP_BUMPENVMAP` + `BumpU8V8`/`BumpU5V5L6`)

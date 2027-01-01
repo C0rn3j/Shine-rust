@@ -17,7 +17,13 @@ Experimental 1:1 matching C++ reconstruction harness. Targets (each configured i
 | `ShineMap_v50` | `Shine-archive/tools/ShineTools_extracted/ShineMap.exe` | `de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0` |
 | `ShineMap_v51` | `Bin/srad/ShineRadiant/ShineMap.exe` | `3d07660b6ff2bed62339d51d4eab8c3173e5e79d486fd9b25e2df6d6035dac02` |
 
-Initial units: `src/ShineEng/net_msg.cpp` (CNet bit-packed message read/write, 20/20 matched after relocation masking) and `src/RendD3D8/math_util.cpp` (same math cluster as RendOGL, 11/14 matched; `RotateVectorAroundAxis`, `ClassifyBoundsAgainstPlane`, `InvertMatrix4x4` WIP). Objects are built to `build/<Target>/<unit>.obj`.
+Objects are built to `build/<Target>/<unit>.obj`. `src/ShineEng/net_msg.cpp` covers CNet bit-packed message I/O. `src/RendD3D8/math_util.cpp` matches 13 of 14 functions after relocation masking; `InvertMatrix4x4` remains unfinished.
+
+### Shared renderer functions
+
+`src/RendD3D8/` includes the corresponding `../RendOGL/*.cpp` units where the two DLLs share code. This preserves the VC6 compilation context and gives D3D8 its own objects and dependency stamps. Only the functions listed in [rendd3d8_symbols.json](config/rendd3d8_symbols.json) are assigned D3D8 addresses. Other functions and data emitted by those includes can be OpenGL-specific. Rebuild and diff **both** targets when editing a shared unit.
+
+The D3D8 totals in `progress.json` measure the selected function ranges after COFF relocation masking. D3D8 has no independent PE linker or standalone operand verifier. See [renderer differences](../docs/D3D8-DIFFERENCES.md) for examples of shared code and differing operands.
 
 Both ShineMap targets cover brush geometry, winding helpers, curve vertex UVs and BSP portal traversal. The versioned units share geometry code in `src/ShineMap/`; v51 includes the v50 curve and portal implementations with its own BSP node layout. See [compiler notes](../docs/ShineMap-compiler.md#winding-geometry) and `progress.json` for the individual matches.
 
