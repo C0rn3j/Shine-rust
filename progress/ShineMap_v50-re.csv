@@ -132,7 +132,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 0042f290,AddAxialBrushBevels,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042f570,ApplyEffectorToTextureInfo,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042f6a0,ParseMapPatch,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0042f9b0,ParseBrushSides,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0042f9b0,ParseBrushSides,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042fcd0,ValidateBrushPlanes,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042fda0,ParseMapBrush,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00430050,ParseMapObject,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -171,7 +171,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00433e30,UnreadScriptToken,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00433e40,ReadScriptToken,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00434460,HasTokenOnLine,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-004344b0,ParseFloatVector,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+004344b0,ParseFloatVector,unclassified,False,unknown,none,,named,unknown,unknown,verified,unknown,unknown,unknown,unknown,[],"{""parameters_typed"":""0042f9b0 passes count 3 and a float buffer for each of the three plane points""}"
 004345a0,CacheStxTextureMetadata,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00434850,SelectTextureAxisFromNormal,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004348f0,FindOrCreateSlvTextureInfo,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

@@ -287,7 +287,6 @@ register-or-stack,0042d3d0,in_stack_00003820
 register-or-stack,0042d820,unaff_EBP unaff_EDI
 register-or-stack,0042da20,in_stack_00001030 in_stack_00001034 in_stack_00001038 in_stack_0000103c in_stack_00001040
 register-or-stack,0042e200,extraout_EAX
-register-or-stack,0042f9b0,unaff_EDI unaff_ESI
 register-or-stack,00430050,unaff_EDI unaff_ESI
 register-or-stack,00430b80,extraout_EAX
 register-or-stack,004319c0,extraout_EAX

@@ -171,7 +171,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 00433e30,33e30,UnreadScriptToken,/void,,Makes the current token available to the next read.,unknown,unknown,unknown,,,
 00433e40,33e40,ReadScriptToken,/int,/int crossLine,Reads shared token buffer 01d1e7f4; handles $include and line boundaries. Argument controls whether crossing a line is allowed.,candidate,unverified,native_scaffold,shinemap/src/map/lexer.rs::read_token; shinemap/src/map/source.rs::read_source,,
 00434460,34460,HasTokenOnLine,/int,,Looks ahead in current script without consuming another token.,unknown,unknown,unknown,,,
-004344b0,344b0,ParseFloatVector,/void,"/int crossline, /int count, /int dummy, /float *32 outVec",Reads a parenthesized vector. Brush sides use three calls for three plane points.,unknown,unknown,unknown,,,
+004344b0,344b0,ParseFloatVector,/void,"/int count, /float * outVec",Reads a parenthesized vector. Brush sides use three calls for three plane points.,unknown,unknown,unknown,,,
 004345a0,345a0,CacheStxTextureMetadata,/int,/char *32 name,,candidate,unverified,native_scaffold,shinemap/src/slv/materials.rs::load,,
 00434850,34850,SelectTextureAxisFromNormal,/void,"/float *32 normal, /float *32 outU, /float *32 outV",,candidate,unverified,native_scaffold,shinemap/src/slv/draw.rs::projection,,
 004348f0,348f0,FindOrCreateSlvTextureInfo,/int,"/float *32 normal, /float *32 uAxis, /float *32 vAxis, /float *32 shifts, /char *32 name",,candidate,unverified,native_scaffold,shinemap/src/slv/draw.rs::projection; shinemap/src/slv/draw.rs::texture,,

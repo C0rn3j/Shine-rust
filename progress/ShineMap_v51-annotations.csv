@@ -373,7 +373,6 @@ register-or-stack,0042f560,extraout_EAX
 register-or-stack,0042fc80,unaff_EBP unaff_EBX
 register-or-stack,00431480,unaff_EDI unaff_ESI
 register-or-stack,00431c10,unaff_EDI unaff_ESI
-register-or-stack,00432280,extraout_EAX
 register-or-stack,00432b10,extraout_EAX
 register-or-stack,00435a60,extraout_EAX extraout_EAX_00 unaff_EDI
 register-or-stack,00436510,unaff_EDI

@@ -1,4 +1,8 @@
 program,address,name,milestone,evidence
+ShineMap_v50,004344b0,ParseFloatVector,parameters_typed,0042f9b0 passes count 3 and a float buffer for each of the three plane points
+ShineMap_v51,00436cf0,ParseFloatVector,parameters_typed,00431480 passes count 3 and a float buffer for each of the three plane points
+ShineMap_v51,00436510,OpenMapScript,return_verified,00432297 tests EAX and returns on zero after the call at 0043228f
+ShineMap_v51,0042d390,PartitionBspFaces,behavior_understood,0042d44f pushes 0.2f and 0042d484 through 0042d491 copy priority and hint to the front fragment
 ShineMap_v50,0042eb40,CreatePlanePair,parameters_typed,Matched plane.inl takes a normal pointer and distance as passed by 0042edb0
 ShineMap_v51,0042ff00,CreatePlanePair,parameters_typed,Matched plane.inl takes a normal pointer and distance as passed by 00430170
 ShineMap_v50,00401260,ComputeBrushVolume,return_verified,Matched brush_geometry.inl returns volume in ST0 consumed by SplitBrushByPlane at 00401570

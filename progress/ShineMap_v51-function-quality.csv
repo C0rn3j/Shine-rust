@@ -143,7 +143,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00431970,31970,ParseMapBrush,661,__cdecl,False,True,decompiler-warning,
 00431c10,31c10,TranslateInlineModelToOrigin,653,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EDI unaff_ESI
 00431ea0,31ea0,ParseMapObject,978,__cdecl,False,True,decompiler-warning,
-00432280,32280,LoadMapFile,714,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_EAX
+00432280,32280,LoadMapFile,714,__cdecl,False,True,decompiler-warning,
 00432550,32550,ExpandBrushesForDebug,589,__cdecl,False,True,decompiler-warning,
 004327a0,327a0,FreeBspPortal,47,__cdecl,False,True,,
 004327d0,327d0,CanFloodThroughPortal,72,__cdecl,False,True,,

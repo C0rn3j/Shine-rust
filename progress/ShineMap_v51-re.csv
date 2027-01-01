@@ -108,7 +108,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 0042d0b0,EmitAlternateFaceGeometry,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042d1f0,AllocateBspTree,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""0042d1f0 requests 0x84 bytes and 0042d202-0042d219 set bounds after the embedded 104-byte outside node""}"
 0042d220,SelectBspSplitPlane,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0042d390,PartitionBspFaces,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0042d390,PartitionBspFaces,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""0042d44f pushes 0.2f and 0042d484 through 0042d491 copy priority and hint to the front fragment""}"
 0042d5c0,BuildFaceBsp,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042d730,CollectStructuralDrawFaces,unclassified,False,unknown,none,,named,unknown,unknown,verified,unknown,unknown,unknown,unknown,[],"{""parameters_typed"":""Matched bsp.cpp traverses non-detail MapBrush records and copies original windings at side +8""}"
 0042d7f0,CollectStructuralFaces,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""Second pass copies visible windings at side +12 into split face +20 and sets the hint at +12""}"
@@ -143,7 +143,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00431970,ParseMapBrush,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00431c10,TranslateInlineModelToOrigin,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00431ea0,ParseMapObject,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00432280,LoadMapFile,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00432280,LoadMapFile,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00432550,ExpandBrushesForDebug,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004327a0,FreeBspPortal,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004327d0,CanFloodThroughPortal,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -176,12 +176,12 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00435950,LookupIniInteger,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00435990,ReadIniBoolSetting,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00435a60,RunShineMapCompiler,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00436510,OpenMapScript,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00436510,OpenMapScript,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,verified,unknown,unknown,unknown,[],"{""return_verified"":""00432297 tests EAX and returns on zero after the call at 0043228f""}"
 004365d0,OpenMemoryScript,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00436660,UnreadScriptToken,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00436670,ReadScriptToken,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00436ca0,HasTokenOnLine,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00436cf0,ParseFloatVector,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00436cf0,ParseFloatVector,unclassified,False,unknown,none,,named,unknown,unknown,verified,unknown,unknown,unknown,unknown,[],"{""parameters_typed"":""00431480 passes count 3 and a float buffer for each of the three plane points""}"
 00436de0,LoadAlphaMap,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00436ed0,CalcTerrainSize,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00437070,EmitTerrainDrawSurface,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

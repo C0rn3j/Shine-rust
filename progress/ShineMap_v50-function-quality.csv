@@ -132,7 +132,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0042f290,2f290,AddAxialBrushBevels,722,__cdecl,False,True,decompiler-warning,
 0042f570,2f570,ApplyEffectorToTextureInfo,295,__cdecl,False,True,decompiler-warning,
 0042f6a0,2f6a0,ParseMapPatch,778,__cdecl,False,True,,
-0042f9b0,2f9b0,ParseBrushSides,793,__stdcall,False,True,register-or-stack,unaff_EDI unaff_ESI
+0042f9b0,2f9b0,ParseBrushSides,793,__stdcall,False,True,,
 0042fcd0,2fcd0,ValidateBrushPlanes,207,__cdecl,False,True,,
 0042fda0,2fda0,ParseMapBrush,688,__cdecl,False,True,decompiler-warning,
 00430050,30050,ParseMapObject,1337,__stdcall,False,True,decompiler-warning|register-or-stack,unaff_EDI unaff_ESI
