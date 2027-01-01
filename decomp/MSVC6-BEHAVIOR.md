@@ -354,6 +354,15 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Layout-preserving header edits can change unrelated instructions**
+  (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/effector_draw.cpp`). Flattening
+  `OGLRenderer::GLStrings` into four direct pointer fields preserves all
+  offsets but changes two bytes at `DrawEffectorFogPass+0x21` and `+0x22`
+  (`0x20073090`). The first color pointer sum changes from `add ecx,eax;
+  push ecx` to `add eax,ecx; push eax`. This function never reads the GL
+  strings. Rebuilding with just the nested declaration restored gives
+  364/364 bytes again. Recheck all dependent units after layout edits.
+
 - **Integer square sums can be reordered before lowering** (SP4 `/O2 /G5`,
   `src/RendOGL/wip/inv_cmap_wip.cpp`, `0x2008ac70`). In the palette
   builder, permuting the three terms leaves the same green, red, blue

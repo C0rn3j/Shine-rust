@@ -111,19 +111,28 @@ struct OGLRenderer : OGLRendererBase {
 #undef OGL_GL
 #undef OGL_DESTRUCTOR
     struct WindowsDisplay {
-        int unknown_00, driver_kind;
+        int fullscreen, driver_kind;
         int allow_generic_renderer;
-        uchar rest[0x10];
+        int desktop_bits, desktop_width, desktop_height;
+        int unknown_18;
     } windows_display;
     char driver_path[80];
     void* gl_library;
     void* gdi_library;
-    uchar context[0x68];
+    struct GLStrings {
+        const char* renderer;
+        const char* vendor;
+        const char* version;
+        const char* extensions;
+    } gl_strings;
+    char window_title[80];
+    void* window_instance;
+    void* window_proc;
     int libraries_loaded;
     int unknown_447c;
     void* device_context;
     void* rendering_context;
-    uchar context_tail[4];
+    void* window_handle;
     uchar gamma_table[256], identity_table[256];
     unsigned short saved_device_ramp[3][256];
     int filter_enums[2];
@@ -197,6 +206,9 @@ struct OGLRenderer : OGLRendererBase {
     void CaptureAndValidateDeviceGammaRamp();
     void SetDeviceGammaRampFromByteTables(uchar* red, uchar* green, uchar* blue);
     void UpdateRendererGammaTables();
+    int SetConfiguredVideoModeWithFallback();
+    int SetWindowsDisplayModeAndCreateWindow(int fullscreen, int width, int height);
+    int CreateWindowsRendererWindowAndContext(int client_width, int client_height, int fullscreen);
     void DestroyWindowsRendererWindowAndContext();
     void ReloadTextureRegistryAfterContextReset();
 };

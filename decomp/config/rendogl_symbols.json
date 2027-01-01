@@ -12713,7 +12713,7 @@
       "functions": [
         {
           "name": "SetConfiguredVideoModeWithFallback",
-          "symbol": "?SetConfiguredVideoModeWithFallback@OGLVideoModeRenderer@@QAEHXZ",
+          "symbol": "?SetConfiguredVideoModeWithFallback@OGLRenderer@@QAEHXZ",
           "va": "0x2007ae10",
           "end_va": "0x2007b04f"
         }
@@ -12819,7 +12819,7 @@
       "functions": [
         {
           "name": "OGLRenderer::CreateWindowsRendererWindowAndContext",
-          "symbol": "?CreateWindowsRendererWindowAndContext@OGLWindowCreateRenderer@@QAEHHHH@Z",
+          "symbol": "?CreateWindowsRendererWindowAndContext@OGLRenderer@@QAEHHHH@Z",
           "va": "0x2007a4c0",
           "end_va": "0x2007a71a"
         }

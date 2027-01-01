@@ -138,7 +138,7 @@
         "/G5",
         "/GX"
       ],
-      "symbol": "?SetWindowsDisplayModeAndCreateWindow@OGLWindowModeRenderer@@QAEHHII@Z",
+      "symbol": "?SetWindowsDisplayModeAndCreateWindow@OGLRenderer@@QAEHHHH@Z",
       "primary": true,
       "baseline_diffs": 532,
       "notes": "1768/1768B (69.9%, 97.8% structural); includes alignment and two seven-entry jump tables at 0x2007add0 and 0x2007adec. Inline LogCDSError, 148-byte DEVMODEA and fullscreen retry loop recover the layout. First structural difference +0x1cf; ChangeDisplaySettingsA still called via memory instead of EBX."

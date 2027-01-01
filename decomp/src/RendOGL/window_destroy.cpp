@@ -23,18 +23,18 @@ void OGLRenderer::DestroyWindowsRendererWindowAndContext() {
             rendering_context = 0;
         }
         if (device_context) {
-            if (!ReleaseDC(*(void**)context_tail, device_context))
+            if (!ReleaseDC(window_handle, device_context))
                 g_pEngine_import->methods->log(g_pEngine_import, 7, "WARNING: DestroyWindow - ReleaseDC failed\n");
             device_context = 0;
         }
-        if (*(void**)context_tail) {
-            DestroyWindow(*(void**)context_tail);
-            *(void**)context_tail = 0;
+        if (window_handle) {
+            DestroyWindow(window_handle);
+            window_handle = 0;
         }
-        UnregisterClassA(g_szWindow_class_name, *(void**)((uchar*)this + 0x4470));
-        if (windows_display.unknown_00) {
+        UnregisterClassA(g_szWindow_class_name, window_instance);
+        if (windows_display.fullscreen) {
             ChangeDisplaySettingsA(0, 0);
-            windows_display.unknown_00 = 0;
+            windows_display.fullscreen = 0;
         }
     } OGL_CATCH("CRender3DOpenGL::mfDestroyWindow")
 }

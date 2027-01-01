@@ -453,6 +453,7 @@ original 32-bit Windows object and are not portable Rust handle layouts:
 | 0x43a0 | Driver classification: 0 for a name containing `opengl32`, 2 for `3dfxogl`/`3dfxvgl`, otherwise 1, on the inspected context path. |
 | 0x43a4 | Governs acceptance of a `gdi generic` renderer; on the standard driver path it is derived from the chosen pixel-format flags or `gl_AllowSoftware`. Other paths need checking. |
 | 0x43a8–0x43b3 | Desktop color bits, width and height from `GetDeviceCaps`. |
+| 0x4420–0x446f | Window title buffer, written by `window_open.cpp` and passed to `CreateWindowExA` in `window_create.cpp`. The next field bounds the inferred 80-byte array. |
 | 0x4470, 0x4474 | Engine-provided instance handle and window procedure. |
 | 0x4478, 0x447c | A fullscreen-related word of unresolved meaning and a legacy Windows-version flag, respectively. |
 | 0x4480, 0x4484, 0x4488 | Renderer device context, GL rendering context and window handles. |

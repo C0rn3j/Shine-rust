@@ -7,12 +7,7 @@ extern ShineConsoleVariable* (__cdecl *g_pfnCvar_find)(const char*);
 extern void (__cdecl *g_pfnSet_cvar_string)(const char*, const char*);
 }
 
-struct OGLVideoModeRenderer : OGLRenderer {
-    int SetWindowsDisplayModeAndCreateWindow(int fullscreen, int width, int height);
-    int SetConfiguredVideoModeWithFallback();
-};
-
-int OGLVideoModeRenderer::SetConfiguredVideoModeWithFallback() {
+int OGLRenderer::SetConfiguredVideoModeWithFallback() {
     ShineConsoleVariable* vid_fullscreen = g_pfnCvar_find("vid_fullscreen");
     ShineConsoleVariable* vid_height = g_pfnCvar_find("vid_height");
     ShineConsoleVariable* vid_width = g_pfnCvar_find("vid_width");
@@ -34,7 +29,7 @@ int OGLVideoModeRenderer::SetConfiguredVideoModeWithFallback() {
             int fs = vid_fullscreen->integer_value;
             int err = SetWindowsDisplayModeAndCreateWindow(fs, w, h);
             if (err == 0) {
-                g_pfnSet_cvar_string("vid_fullscreen", windows_display.unknown_00 ? "1" : "0");
+                g_pfnSet_cvar_string("vid_fullscreen", windows_display.fullscreen ? "1" : "0");
                 return 1;
             }
             if (vid_alphadepth->integer_value != 0) {

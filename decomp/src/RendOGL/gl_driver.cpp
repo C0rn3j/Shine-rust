@@ -199,7 +199,7 @@ int OGLRenderer::InitializeWindowsOpenGLContext() {
             g_pEngine_import->methods->log(g_pEngine_import, 4,
                 "CRender3DOpenGL::mfInitGLContext - non-NULL DC exist\n");
 
-        device_context = GetDC(*(void**)context_tail);
+        device_context = GetDC(window_handle);
         if (!device_context) {
             g_pEngine_import->methods->log(g_pEngine_import, 4,
                 "CRender3DOpenGL::mfInitGLContext - GetDC failed\n");
@@ -313,7 +313,7 @@ int OGLRenderer::InitializeWindowsOpenGLContext() {
                 rendering_context = 0;
             }
             if (device_context)
-                ReleaseDC(*(void**)context_tail, device_context);
+                ReleaseDC(window_handle, device_context);
             device_context = 0;
             return 0;
         }

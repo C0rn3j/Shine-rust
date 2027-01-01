@@ -76,14 +76,8 @@ static inline void LogCDSError(long result) {
     }
 }
 
-struct OGLWindowModeRenderer : OGLRenderer {
-    void DestroyWindowsRendererWindowAndContext();
-    int CreateWindowsRendererWindowAndContext(uint width, uint height, int fullscreen);
-    int SetWindowsDisplayModeAndCreateWindow(int fullscreen, uint width, uint height);
-};
-
 // 0x2007a720: CRender3DOpenGL::mfCreateWindow (Q2 VID_CreateWindow / Q3 GLW_SetMode + PrintCDSError)
-int OGLWindowModeRenderer::SetWindowsDisplayModeAndCreateWindow(int fullscreen, uint width, uint height) {
+int OGLRenderer::SetWindowsDisplayModeAndCreateWindow(int fullscreen, int width, int height) {
     try {
         ShineConsoleVariable* vid_colordepth = g_pfnCvar_find("vid_colordepth");
         ShineConsoleVariable* vid_alphadepth = g_pfnCvar_find("vid_alphadepth");
@@ -96,13 +90,13 @@ int OGLWindowModeRenderer::SetWindowsDisplayModeAndCreateWindow(int fullscreen, 
                 width, height, "Windowed");
 
         void* hdc = GetDC(GetDesktopWindow());
-        *(int*)((uchar*)this + 0x43a8) = GetDeviceCaps(hdc, 12);
-        *(int*)((uchar*)this + 0x43ac) = GetDeviceCaps(hdc, 8);
-        *(int*)((uchar*)this + 0x43b0) = GetDeviceCaps(hdc, 10);
+        windows_display.desktop_bits = GetDeviceCaps(hdc, 12);
+        windows_display.desktop_width = GetDeviceCaps(hdc, 8);
+        windows_display.desktop_height = GetDeviceCaps(hdc, 10);
         ReleaseDC(GetDesktopWindow(), hdc);
 
         if (windows_display.driver_kind != 2 &&
-            (*(int*)((uchar*)this + 0x43a8) < 15 || *(int*)((uchar*)this + 0x43a8) == 24)) {
+            (windows_display.desktop_bits < 15 || windows_display.desktop_bits == 24)) {
             if (vid_colordepth->integer_value == 0 || (!fullscreen && vid_colordepth->integer_value >= 15)) {
                 int r = MessageBoxA(0,
                     "It is highly unlikely that a correct\nwindowed display can be initialized with\nthe current desktop display depth.  Select\n'Ok' to try any way.  Press 'Cancel' if you have a 3Dfx Voodoo, Voodoo-2, or Voodoo Rush\n3D accelerator installed, or if you otherwise\nwish to quit.",
@@ -123,7 +117,7 @@ int OGLWindowModeRenderer::SetWindowsDisplayModeAndCreateWindow(int fullscreen, 
                 g_saved_display_mode.dmDisplayFrequency = g_cvar_r_displayRefresh.integer_value;
                 g_saved_display_mode.dmFields = 0x580000;
             }
-            if (*(void**)((uchar*)this + 0x4488))
+            if (window_handle)
                 DestroyWindowsRendererWindowAndContext();
 
             if (vid_colordepth->integer_value != 0) {
@@ -133,16 +127,16 @@ int OGLWindowModeRenderer::SetWindowsDisplayModeAndCreateWindow(int fullscreen, 
                     "...attempting to use colorsbits: %d\n", vid_colordepth->integer_value);
             } else {
                 g_saved_display_mode.dmFields = 0x1c0000;
-                g_saved_display_mode.dmBitsPerPel = *(int*)((uchar*)this + 0x43a8);
+                g_saved_display_mode.dmBitsPerPel = windows_display.desktop_bits;
                 g_pEngine_import->methods->log(g_pEngine_import, 4,
-                    "...attempting to use desktop display depth of %d\n", *(int*)((uchar*)this + 0x43a8));
+                    "...attempting to use desktop display depth of %d\n", windows_display.desktop_bits);
             }
             g_pEngine_import->methods->log(g_pEngine_import, 4,
                 "...attempting to use alphabits: %d\n", vid_alphadepth->integer_value);
             g_pEngine_import->methods->log(g_pEngine_import, 4, "...calling CDS\n");
             long res = ChangeDisplaySettingsA(&g_saved_display_mode, 4);
             if (res == 0) {
-                windows_display.unknown_00 = 1;
+                windows_display.fullscreen = 1;
                 g_pEngine_import->methods->log(g_pEngine_import, 4, "...ok\n");
                 return CreateWindowsRendererWindowAndContext(width, height, fullscreen) ? 0 : 2;
             }
@@ -165,12 +159,12 @@ int OGLWindowModeRenderer::SetWindowsDisplayModeAndCreateWindow(int fullscreen, 
                     LogCDSError(res);
                     return 1;
                 }
-                if (*(void**)((uchar*)this + 0x4488))
+                if (window_handle)
                     DestroyWindowsRendererWindowAndContext();
                 res = ChangeDisplaySettingsA(&dm, 4);
                 if (res != 0)
                     continue;
-                windows_display.unknown_00 = 1;
+                windows_display.fullscreen = 1;
                 g_pEngine_import->methods->log(g_pEngine_import, 4,
                     "...ok (%d x %d x %d)\n", dm.dmPelsWidth, dm.dmPelsHeight, dm.dmBitsPerPel);
                 if (CreateWindowsRendererWindowAndContext(dm.dmPelsWidth, dm.dmPelsHeight, fullscreen))

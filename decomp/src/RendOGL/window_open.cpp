@@ -55,7 +55,7 @@ int OGLWindowOpenRenderer::InitializeRendererWithDriverFallback(char* title) {
         g_pEngine_import->methods->log(g_pEngine_import, 4, "OpenGL driver is opening...\n");
         g_pEngine_import->methods->log(g_pEngine_import, 4,
             "\nShine OpenGL driver version %4.2f (%s <%s>).\n", 3.0, "Nov 16 2001", "16:09:01");
-        strcpy((char*)this + 0x4420, title);
+        strcpy(window_title, title);
 
         for (int A = 0; A < 256; A++) {
             for (int B = 0; B <= A; B++) {

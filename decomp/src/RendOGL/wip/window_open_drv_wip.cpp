@@ -38,7 +38,6 @@ typedef const char* (__stdcall *GlGetString)(uint);
 typedef void (__stdcall *GlGetIntegerv)(uint, int*);
 
 struct OGLOpenDrvRenderer : OGLRenderer {
-    int SetConfiguredVideoModeWithFallback();
     int InitializeWindowsOpenGLRenderer(const char* title);
 };
 
@@ -83,8 +82,8 @@ int OGLOpenDrvRenderer::InitializeWindowsOpenGLRenderer(const char* title) {
             (vinfo.dwMajorVersion > 4 || (vinfo.dwMajorVersion == 4 && vinfo.dwMinorVersion > 0)))
             ? 1 : 0;
 
-        *(void**)((uchar*)this + 0x4470) = hinst;
-        *(void**)((uchar*)this + 0x4474) = wndproc;
+        window_instance = hinst;
+        window_proc = wndproc;
         feature_flags = 0;
 
         if (!SetConfiguredVideoModeWithFallback()) {
@@ -117,26 +116,17 @@ int OGLOpenDrvRenderer::InitializeWindowsOpenGLRenderer(const char* title) {
         g_pEngine_import->methods->log(g_pEngine_import, 4, "****** OpenGL Driver Stats ******\n");
         g_pEngine_import->methods->log(g_pEngine_import, 4, "Driver: %s\n", driver_path);
 
-        const char** gl_renderer;
-        const char** gl_vendor;
-        const char** gl_version;
-        const char** gl_extensions;
-        gl_renderer = (const char**)((uchar*)this + 0x4410);
-        gl_vendor = (const char**)((uchar*)this + 0x4414);
-        gl_version = (const char**)((uchar*)this + 0x4418);
-        gl_extensions = (const char**)((uchar*)this + 0x441c);
-
-        *gl_vendor = ((GlGetString)g_pfnActive_LogGlGetString)(0x1f00);
-        g_pEngine_import->methods->log(g_pEngine_import, 4, "GL_VENDOR: %s\n", *gl_vendor);
-        *gl_renderer = ((GlGetString)g_pfnActive_LogGlGetString)(0x1f01);
-        g_pEngine_import->methods->log(g_pEngine_import, 4, "GL_RENDERER: %s\n", *gl_renderer);
-        *gl_version = ((GlGetString)g_pfnActive_LogGlGetString)(0x1f02);
-        g_pEngine_import->methods->log(g_pEngine_import, 4, "GL_VERSION: %s\n", *gl_version);
-        *gl_extensions = ((GlGetString)g_pfnActive_LogGlGetString)(0x1f03);
+        gl_strings.vendor = ((GlGetString)g_pfnActive_LogGlGetString)(0x1f00);
+        g_pEngine_import->methods->log(g_pEngine_import, 4, "GL_VENDOR: %s\n", gl_strings.vendor);
+        gl_strings.renderer = ((GlGetString)g_pfnActive_LogGlGetString)(0x1f01);
+        g_pEngine_import->methods->log(g_pEngine_import, 4, "GL_RENDERER: %s\n", gl_strings.renderer);
+        gl_strings.version = ((GlGetString)g_pfnActive_LogGlGetString)(0x1f02);
+        g_pEngine_import->methods->log(g_pEngine_import, 4, "GL_VERSION: %s\n", gl_strings.version);
+        gl_strings.extensions = ((GlGetString)g_pfnActive_LogGlGetString)(0x1f03);
         g_pEngine_import->methods->log(g_pEngine_import, 4, "GL_EXTENSIONS:\n");
 
         char ext_buf[4096];
-        strcpy(ext_buf, *gl_extensions);
+        strcpy(ext_buf, gl_strings.extensions);
         char* tok;
         tok = strtok(ext_buf, " ");
         while (tok) {
@@ -184,7 +174,7 @@ int OGLOpenDrvRenderer::InitializeWindowsOpenGLRenderer(const char* title) {
             g_pEngine_import->methods->log(g_pEngine_import, 4, " Hardware Effectors not supported\n");
 
         char rend_lower[128];
-        strcpy(rend_lower, *gl_renderer);
+        strcpy(rend_lower, gl_strings.renderer);
         _strlwr(rend_lower);
         uint chip;
         if (strstr(rend_lower, "voodoo") || strstr(rend_lower, "3dfx") || strstr(rend_lower, "glide")) {

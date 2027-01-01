@@ -25,7 +25,7 @@ struct OGLShutdownRenderer : OGLRenderer {
 void OGLShutdownRenderer::ShutdownWindowsOpenGLRenderer(int bReleaseDevice) {
     try {
         FreeNvidiaRenderBuffers();
-        if (!windows_gl_initialized && *(void**)context_tail) {
+        if (!windows_gl_initialized && window_handle) {
             DestroyWindowsRendererWindowAndContext();
             UnloadOpenGLLibrariesAndClearFunctions();
             return;
