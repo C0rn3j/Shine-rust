@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the July ledge direction loop in the release function's calling context."""
+"""Verify July's direction loop and compare it with later ledge implementations."""
 import argparse
 import hashlib
 import struct
@@ -51,6 +51,35 @@ def verify_loop(result, image):
     if count != 37 or code != image[original:original+size]:
         raise ValueError(f"July loop mismatch ({count} relocations)")
     print(f"July +0x3ec..+0x8d1: {size} exact bytes after {count} literal relocations")
+
+
+def historical_stages():
+    """Keep the July search and vary only the thresholds and near-point handling."""
+    source = FIXTURE.read_text()
+    for thresholds, near in ((False, False), (True, False), (False, True), (True, True)):
+        text = source.replace("dy, project)", "dy, project, closeProject, threshold)")
+        limit = "-0.1" if thresholds else "0.2"
+        text = text.replace("if (alignment >= 0.2)", "if (alignment >= threshold)")
+        text = text.replace("if (alignment >= threshold)", f"if (alignment >= {limit})", 1)
+        for pair in ("1, 0", "-1, 0", "0, 1", "0, -1"):
+            project = "DIRECT()" if pair == "0, 1" else "PROJECT()"
+            far = "0.2" if pair == "-1, 0" else limit
+            text = text.replace(f"TRY_DROP({pair}, {project})",
+                                f"TRY_DROP({pair}, {project}, {project}, {far})")
+        if near:
+            text = text.replace("if (length >= 64) {", f"""if (length < 64) {{ \\
+            closeProject; \\
+            if (alignment >= {limit}) {{ CopyPoint(nearPoint, point); haveNear = true; }} \\
+        }} else {{""")
+            text = text.replace("        for (int slot", """        Point nearPoint;
+        bool haveNear = false;
+        for (int slot""")
+            text = text.replace("        if (best > 0) {", """        if (best < 0 && haveNear) {
+            best = 1;
+            CopyPoint(chosen, nearPoint);
+        }
+        if (best > 0) {""")
+        yield f"j{int(thresholds)}{int(near)}", text
 
 
 def sources():
@@ -139,6 +168,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--july", type=Path, default=JULY)
     parser.add_argument("--compiler", default="msvc6.0")
+    parser.add_argument("--stages", type=Path, help="write four trace inputs to a new directory")
     args = parser.parse_args()
     image = args.july.read_bytes()
     if hashlib.sha256(image).hexdigest() != JULY_HASH:
@@ -147,7 +177,7 @@ def main():
     data = image[offset:offset+0xd64]
     _, _, reference = loop(*dispatch(data))
     report("July DLL", data, reference)
-    variants = {"July_fixture": FIXTURE.read_text(), **dict(sources())}
+    variants = {"July_fixture": FIXTURE.read_text(), **dict(historical_stages()), **dict(sources())}
     spec = tm.resolve_target("ShineEng", va=0x100daad0)
     with tempfile.TemporaryDirectory() as tmp:
         results = tm.eval_variants(list(variants.items()), spec, compiler=args.compiler,
@@ -155,10 +185,14 @@ def main():
         for result in sorted(results, key=lambda r: list(variants).index(r.label)):
             if result.error:
                 raise RuntimeError(result.error)
-            if result.label == "July_fixture":
+            if result.label in ("July_fixture", "j00"):
                 verify_loop(result, image)
             obj = tm.diff_func.parse_obj_functions(Path(result.obj_path))[0][result.symbol]
             report(result.label, obj, reference)
+    if args.stages:
+        args.stages.mkdir(parents=True)
+        for label, text in historical_stages():
+            (args.stages / f"{label}.cpp").write_text(text)
 
 
 if __name__ == "__main__":
