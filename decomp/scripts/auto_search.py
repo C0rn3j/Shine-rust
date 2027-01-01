@@ -957,15 +957,19 @@ def _render_aim_neighbors(src: str, g: dict[str, str]) -> str:
         options = dict(profile.default_genome(), velocity=g["velocity"], vertical=g["vertical"],
                        index="byte", jump="local")
     src = _aim_side_initializer(profile.render_fn(src, options), g["side"])
+    return _aim_waypoint_offset(src, "following", g["offset"])
+
+
+def _aim_waypoint_offset(src: str, original: str, role: str) -> str:
     # Keep the four waypoint positions distinct; vary which one uses the
     # longer-lived offset vector from the descent and view calculations.
-    role = g["offset"]
-    if role != "following":
-        start = src.index("Vector3 current, previous, before;")
+    if role != original:
+        other = "previous" if original == "following" else "following"
+        start = src.index(f"Vector3 current, {other}, before;")
         end = src.index("if (view[2] > 0.3)", start)
-        names = {role: "offset", "offset": "following"}
+        names = {role: "offset", "offset": original}
         decl, body = src[start:end].split(";", 1)
-        decl = decl.replace(role, "following")
+        decl = decl.replace(role, original)
         body = re.sub(r"\b(?:offset|" + role + r")\b", lambda m: names[m[0]], body)
         src = src[:start] + decl + ";" + body + src[end:]
     return src
@@ -1273,6 +1277,17 @@ def _render_aim_water(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_travel(src: str, g: dict[str, str]) -> str:
+    water = PROFILES["ideal_bot_aim_water"]
+    src = water.render_fn(src, water.default_genome())
+    if g["vertical"] == "travel":
+        src = must_replace(src, "Vector3 offset;", "Vector3 offset, travel;")
+        src = must_replace(src, "Vector3 side, travel;", "Vector3 side;")
+        src = must_replace(src, "correction[2] = owner->velocity[2];", "travel[2] = owner->velocity[2];")
+        src = must_replace(src, "vertical = correction[2]", "vertical = travel[2]")
+    return _aim_waypoint_offset(src, "previous", g["offset"])
+
+
 def _render_aim_jump_slots(src: str, g: dict[str, str]) -> str:
     if g["distance"] == "range":
         products = PROFILES["ideal_bot_aim_products"]
@@ -1325,6 +1340,15 @@ def _render_aim_descriptor_prefix(src: str, g: dict[str, str]) -> str:
 
 
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_travel": TargetProfile(
+        key="ideal_bot_aim_travel",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Balance jump velocity and waypoint stack displacements before jump-table alignment",
+        axes=(Axis("vertical", ("travel", "correction")),
+              Axis("offset", ("following", "current", "previous", "before"))),
+        render_fn=_render_aim_travel,
+    ),
     "ideal_bot_aim_descriptor_prefix": TargetProfile(
         key="ideal_bot_aim_descriptor_prefix",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

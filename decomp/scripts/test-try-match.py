@@ -3,6 +3,7 @@
 
 from contextlib import redirect_stdout
 import io
+import json
 from pathlib import Path
 import re
 import shutil
@@ -17,6 +18,7 @@ import auto_search
 import diff_func
 import stack_slots
 import try_match
+import verify_shineeng
 
 
 def _insn(off: int, text: str, raw: bytes = b"\x90\x90") -> try_match.Insn:
@@ -748,6 +750,8 @@ class TryMatchTests(unittest.TestCase):
         base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
         variants = [(arg, profile.render_fn(base, dict(profile.default_genome(), water=arg)))
                     for arg in ("world", "entity")]
+        travel = auto_search.PROFILES["ideal_bot_aim_travel"]
+        variants.append(("travel", travel.render_fn(base, travel.default_genome())))
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
 
         def direct_jumps(code, end):
@@ -761,7 +765,8 @@ class TryMatchTests(unittest.TestCase):
                                               compiler="msvc6.4", score_mode="stack", work_dir=Path(td))
             self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.struct_first_diff, r.masked_diffs)
                               for r in results},
-                             {"entity": (None, -8, 34, 0x1952, 6324), "world": (None, -8, 1, 0x3553, 5759)})
+                             {"entity": (None, -8, 34, 0x1952, 6324), "world": (None, -8, 1, 0x3553, 5759),
+                              "travel": (None, 0, 0, None, 7572)})
             world = next(r for r in results if r.label == "world")
             code = diff_func.parse_obj_functions(Path(world.obj_path))[0][world.symbol]
             release = try_match.load_target_bytes(target)
@@ -770,6 +775,27 @@ class TryMatchTests(unittest.TestCase):
             jumps = direct_jumps(release, 0x3553)
             self.assertEqual(len(jumps), 408)
             self.assertEqual(direct_jumps(code, 0x354a), jumps)
+            # Stack normalization masks branch targets and skips the jump tables.
+            # Verify each dispatch operand and all 18 table entries independently.
+            result = next(r for r in results if r.label == "travel")
+            sections, symbols = verify_shineeng.read_coff(Path(result.obj_path))
+            section, = [sec for name, sec, pos in symbols.values() if name == result.symbol and pos == 0]
+            code, records = sections[section]
+            self.assertEqual(code[0x3553], 0x90)
+            self.assertEqual(direct_jumps(code, 0x3553), jumps)
+            local = {pos: target.va + symbols[index][2] + int.from_bytes(code[pos:pos+4], "little")
+                     for pos, index, kind in records if kind == 6 and symbols[index][1] == section}
+            positions = [0x120, 0x2e5, 0x3413, *range(0x3554, 0x359c, 4)]
+            self.assertEqual(local, {pos: int.from_bytes(release[pos:pos+4], "little") for pos in positions})
+            image = target.dll_path.read_bytes()
+            fn = dict(symbol=result.symbol, va="100ce580", eh={"code": "10154210", "data": "101637b8"})
+            config = try_match.DECOMP_ROOT / "config"
+            known = verify_shineeng.global_addresses(
+                json.loads((config / "shineeng_symbols.json").read_text()),
+                json.loads((config / "shineeng_addresses.json").read_text()))
+            self.assertEqual(verify_shineeng.verify_unwind(
+                fn, (sections, symbols), known, image, target.image_base,
+                verify_shineeng.highlow_sites(image, target.image_base)), (10, 104))
 
     def test_aim_descriptor_prefix(self):
         profile = auto_search.PROFILES["ideal_bot_aim_descriptor_prefix"]
