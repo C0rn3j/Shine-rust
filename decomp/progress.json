@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "c3821d4cdf17d4b3638beb1ef9e47c0e2e73049a",
+  "revision": "673b72ae0197b64baa2be9795a7188f797a7570d",
   "targets": [
     {
       "name": "RendOGL",
@@ -105241,6 +105241,30 @@
           ],
           "functions": [
             {
+              "name": "UpdateConsoleBspStats",
+              "va": "0x0044cde0",
+              "end_va": "0x0044cfa5",
+              "orig_bytes": 453,
+              "comp_bytes": 453,
+              "raw_matched_bytes": 280,
+              "masked_matched_bytes": 453,
+              "reloc_bytes": 236,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseObjectKeyValue",
+              "va": "0x0044cfb0",
+              "end_va": "0x0044d081",
+              "orig_bytes": 209,
+              "comp_bytes": 209,
+              "raw_matched_bytes": 173,
+              "masked_matched_bytes": 209,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "SetObjectKeyValue",
               "va": "0x0044d490",
               "end_va": "0x0044d528",
@@ -106502,6 +106526,394 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/util.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "GetTimerSeconds",
+              "va": "0x0044e090",
+              "end_va": "0x0044e0a3",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 17,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExpandGameRelativePath",
+              "va": "0x0044e430",
+              "end_va": "0x0044e47a",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 48,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "StripExtensionInPlace",
+              "va": "0x0044e570",
+              "end_va": "0x0044e5a5",
+              "orig_bytes": 53,
+              "comp_bytes": 53,
+              "raw_matched_bytes": 53,
+              "masked_matched_bytes": 53,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExtractFileName",
+              "va": "0x0044e5b0",
+              "end_va": "0x0044e602",
+              "orig_bytes": 82,
+              "comp_bytes": 82,
+              "raw_matched_bytes": 70,
+              "masked_matched_bytes": 82,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AbortCompilerFormatted",
+              "va": "0x0044e610",
+              "end_va": "0x0044e63e",
+              "orig_bytes": 46,
+              "comp_bytes": 46,
+              "raw_matched_bytes": 43,
+              "masked_matched_bytes": 46,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PrintCompilerDiagnostic",
+              "va": "0x0044e640",
+              "end_va": "0x0044e694",
+              "orig_bytes": 84,
+              "comp_bytes": 84,
+              "raw_matched_bytes": 78,
+              "masked_matched_bytes": 84,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AbortCompiler",
+              "va": "0x0044e6a0",
+              "end_va": "0x0044e74b",
+              "orig_bytes": 171,
+              "comp_bytes": 171,
+              "raw_matched_bytes": 107,
+              "masked_matched_bytes": 171,
+              "reloc_bytes": 92,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LittleShortIdentity",
+              "va": "0x0044e750",
+              "end_va": "0x0044e756",
+              "orig_bytes": 6,
+              "comp_bytes": 6,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 6,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LittleLongIdentity",
+              "va": "0x0044e760",
+              "end_va": "0x0044e765",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LittleFloatIdentity",
+              "va": "0x0044e770",
+              "end_va": "0x0044e775",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConvertBackslashesToSlashes",
+              "va": "0x0044e780",
+              "end_va": "0x0044e7ad",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 45,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConvertSlashesToBackslashes",
+              "va": "0x0044e7b0",
+              "end_va": "0x0044e7dd",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 45,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExtractFileBaseName",
+              "va": "0x0044e7e0",
+              "end_va": "0x0044e7fd",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 29,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "StripFileExtension",
+              "va": "0x0044e800",
+              "end_va": "0x0044e83d",
+              "orig_bytes": 61,
+              "comp_bytes": 61,
+              "raw_matched_bytes": 61,
+              "masked_matched_bytes": 61,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetDefaultFileExtension",
+              "va": "0x0044e840",
+              "end_va": "0x0044e89f",
+              "orig_bytes": 95,
+              "comp_bytes": 95,
+              "raw_matched_bytes": 95,
+              "masked_matched_bytes": 95,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/memory.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "AllocateCompilerMemory",
+              "va": "0x0044e8a0",
+              "end_va": "0x0044e967",
+              "orig_bytes": 199,
+              "comp_bytes": 199,
+              "raw_matched_bytes": 155,
+              "masked_matched_bytes": 199,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReallocateCompilerMemory",
+              "va": "0x0044e970",
+              "end_va": "0x0044e983",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 18,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeCompilerMemory",
+              "va": "0x0044ea70",
+              "end_va": "0x0044eafe",
+              "orig_bytes": 142,
+              "comp_bytes": 142,
+              "raw_matched_bytes": 109,
+              "masked_matched_bytes": 142,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DuplicateCompilerString",
+              "va": "0x0044eb00",
+              "end_va": "0x0044ebf6",
+              "orig_bytes": 246,
+              "comp_bytes": 246,
+              "raw_matched_bytes": 202,
+              "masked_matched_bytes": 246,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/collection.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CCollection::CCollection_Initialize",
+              "va": "0x0044f440",
+              "end_va": "0x0044f473",
+              "orig_bytes": 51,
+              "comp_bytes": 51,
+              "raw_matched_bytes": 44,
+              "masked_matched_bytes": 51,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CCollection::CCollection_Delete",
+              "va": "0x0044f480",
+              "end_va": "0x0044f513",
+              "orig_bytes": 147,
+              "comp_bytes": 147,
+              "raw_matched_bytes": 134,
+              "masked_matched_bytes": 147,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CCollection_Destroy",
+              "va": "0x0044f520",
+              "end_va": "0x0044f59f",
+              "orig_bytes": 127,
+              "comp_bytes": 127,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 127,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CCollection::CCollection_EnsureCapacity",
+              "va": "0x0044f5a0",
+              "end_va": "0x0044f5ed",
+              "orig_bytes": 77,
+              "comp_bytes": 77,
+              "raw_matched_bytes": 73,
+              "masked_matched_bytes": 77,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CCollection_FreeItemNoOp",
+              "va": "0x0044f5f0",
+              "end_va": "0x0044f5f3",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/threads.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "RunIndexedWorkerLoop",
+              "va": "0x00453250",
+              "end_va": "0x00453394",
+              "orig_bytes": 324,
+              "comp_bytes": 324,
+              "raw_matched_bytes": 188,
+              "masked_matched_bytes": 324,
+              "reloc_bytes": 144,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DispatchIndexedJobs",
+              "va": "0x004533a0",
+              "end_va": "0x00453424",
+              "orig_bytes": 132,
+              "comp_bytes": 132,
+              "raw_matched_bytes": 91,
+              "masked_matched_bytes": 132,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DetectWorkerThreadCount",
+              "va": "0x00453430",
+              "end_va": "0x00453474",
+              "orig_bytes": 68,
+              "comp_bytes": 68,
+              "raw_matched_bytes": 51,
+              "masked_matched_bytes": 68,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RunWorkerThreads",
+              "va": "0x00453480",
+              "end_va": "0x004535a8",
+              "orig_bytes": 296,
+              "comp_bytes": 296,
+              "raw_matched_bytes": 212,
+              "masked_matched_bytes": 296,
+              "reloc_bytes": 100,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -107525,6 +107937,30 @@
               "raw_matched_bytes": 62,
               "masked_matched_bytes": 87,
               "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UpdateConsoleBspStats",
+              "va": "0x004681c0",
+              "end_va": "0x004683b5",
+              "orig_bytes": 501,
+              "comp_bytes": 501,
+              "raw_matched_bytes": 326,
+              "masked_matched_bytes": 501,
+              "reloc_bytes": 236,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseObjectKeyValue",
+              "va": "0x004683c0",
+              "end_va": "0x00468491",
+              "orig_bytes": 209,
+              "comp_bytes": 209,
+              "raw_matched_bytes": 173,
+              "masked_matched_bytes": 209,
+              "reloc_bytes": 48,
               "exact": true,
               "status": "match"
             },
@@ -108918,6 +109354,394 @@
               "raw_matched_bytes": 154,
               "masked_matched_bytes": 336,
               "reloc_bytes": 212,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/util.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "GetTimerSeconds",
+              "va": "0x00469550",
+              "end_va": "0x00469563",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 17,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExpandGameRelativePath",
+              "va": "0x00469cc0",
+              "end_va": "0x00469d0a",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 48,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetDefaultFileExtension",
+              "va": "0x00469ed0",
+              "end_va": "0x00469f2f",
+              "orig_bytes": 95,
+              "comp_bytes": 95,
+              "raw_matched_bytes": 95,
+              "masked_matched_bytes": 95,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "StripExtensionInPlace",
+              "va": "0x00469f30",
+              "end_va": "0x00469f65",
+              "orig_bytes": 53,
+              "comp_bytes": 53,
+              "raw_matched_bytes": 53,
+              "masked_matched_bytes": 53,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExtractFileName",
+              "va": "0x00469f70",
+              "end_va": "0x00469fc2",
+              "orig_bytes": 82,
+              "comp_bytes": 82,
+              "raw_matched_bytes": 70,
+              "masked_matched_bytes": 82,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AbortCompilerFormatted",
+              "va": "0x00469fd0",
+              "end_va": "0x0046a001",
+              "orig_bytes": 49,
+              "comp_bytes": 49,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 49,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PrintCompilerDiagnostic",
+              "va": "0x0046a010",
+              "end_va": "0x0046a064",
+              "orig_bytes": 84,
+              "comp_bytes": 84,
+              "raw_matched_bytes": 78,
+              "masked_matched_bytes": 84,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AbortCompiler",
+              "va": "0x0046a070",
+              "end_va": "0x0046a12a",
+              "orig_bytes": 186,
+              "comp_bytes": 186,
+              "raw_matched_bytes": 122,
+              "masked_matched_bytes": 186,
+              "reloc_bytes": 92,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LittleShortIdentity",
+              "va": "0x0046a130",
+              "end_va": "0x0046a136",
+              "orig_bytes": 6,
+              "comp_bytes": 6,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 6,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LittleLongIdentity",
+              "va": "0x0046a140",
+              "end_va": "0x0046a145",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LittleFloatIdentity",
+              "va": "0x0046a150",
+              "end_va": "0x0046a155",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConvertBackslashesToSlashes",
+              "va": "0x0046a160",
+              "end_va": "0x0046a18d",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 45,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConvertSlashesToBackslashes",
+              "va": "0x0046a190",
+              "end_va": "0x0046a1bd",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 45,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExtractFileBaseName",
+              "va": "0x0046a1c0",
+              "end_va": "0x0046a1dd",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 29,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "StripFileExtension",
+              "va": "0x0046a1e0",
+              "end_va": "0x0046a21d",
+              "orig_bytes": 61,
+              "comp_bytes": 61,
+              "raw_matched_bytes": 61,
+              "masked_matched_bytes": 61,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/memory.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "AllocateCompilerMemory",
+              "va": "0x0046a220",
+              "end_va": "0x0046a2ea",
+              "orig_bytes": 202,
+              "comp_bytes": 202,
+              "raw_matched_bytes": 158,
+              "masked_matched_bytes": 202,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReallocateCompilerMemory",
+              "va": "0x0046a2f0",
+              "end_va": "0x0046a303",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 18,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeCompilerMemory",
+              "va": "0x0046a3f0",
+              "end_va": "0x0046a481",
+              "orig_bytes": 145,
+              "comp_bytes": 145,
+              "raw_matched_bytes": 112,
+              "masked_matched_bytes": 145,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DuplicateCompilerString",
+              "va": "0x0046a490",
+              "end_va": "0x0046a589",
+              "orig_bytes": 249,
+              "comp_bytes": 249,
+              "raw_matched_bytes": 205,
+              "masked_matched_bytes": 249,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/collection.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CCollection::CCollection_Initialize",
+              "va": "0x0046add0",
+              "end_va": "0x0046ae03",
+              "orig_bytes": 51,
+              "comp_bytes": 51,
+              "raw_matched_bytes": 44,
+              "masked_matched_bytes": 51,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CCollection::CCollection_Delete",
+              "va": "0x0046ae10",
+              "end_va": "0x0046aea3",
+              "orig_bytes": 147,
+              "comp_bytes": 147,
+              "raw_matched_bytes": 132,
+              "masked_matched_bytes": 147,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CCollection_Destroy",
+              "va": "0x0046aeb0",
+              "end_va": "0x0046af2f",
+              "orig_bytes": 127,
+              "comp_bytes": 127,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 127,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CCollection::CCollection_EnsureCapacity",
+              "va": "0x0046af30",
+              "end_va": "0x0046af7d",
+              "orig_bytes": 77,
+              "comp_bytes": 77,
+              "raw_matched_bytes": 73,
+              "masked_matched_bytes": 77,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CCollection_FreeItemNoOp",
+              "va": "0x0046af80",
+              "end_va": "0x0046af83",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/threads.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "RunIndexedWorkerLoop",
+              "va": "0x0046f010",
+              "end_va": "0x0046f157",
+              "orig_bytes": 327,
+              "comp_bytes": 327,
+              "raw_matched_bytes": 189,
+              "masked_matched_bytes": 327,
+              "reloc_bytes": 144,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DispatchIndexedJobs",
+              "va": "0x0046f160",
+              "end_va": "0x0046f1e7",
+              "orig_bytes": 135,
+              "comp_bytes": 135,
+              "raw_matched_bytes": 93,
+              "masked_matched_bytes": 135,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DetectWorkerThreadCount",
+              "va": "0x0046f1f0",
+              "end_va": "0x0046f234",
+              "orig_bytes": 68,
+              "comp_bytes": 68,
+              "raw_matched_bytes": 49,
+              "masked_matched_bytes": 68,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RunWorkerThreads",
+              "va": "0x0046f240",
+              "end_va": "0x0046f368",
+              "orig_bytes": 296,
+              "comp_bytes": 296,
+              "raw_matched_bytes": 208,
+              "masked_matched_bytes": 296,
+              "reloc_bytes": 100,
               "exact": true,
               "status": "match"
             }

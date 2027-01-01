@@ -482,6 +482,16 @@
       ],
       "functions": [
         {
+          "name": "UpdateConsoleBspStats",
+          "va": "0x0044cde0",
+          "end_va": "0x0044cfa5"
+        },
+        {
+          "name": "ParseObjectKeyValue",
+          "va": "0x0044cfb0",
+          "end_va": "0x0044d081"
+        },
+        {
           "name": "SetObjectKeyValue",
           "va": "0x0044d490",
           "end_va": "0x0044d528"
@@ -1106,6 +1116,203 @@
           "name": "BakeWorldLighting",
           "va": "0x0043d180",
           "end_va": "0x0043d294"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/util.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "GetTimerSeconds",
+          "va": "0x0044e090",
+          "end_va": "0x0044e0a3"
+        },
+        {
+          "name": "ExpandGameRelativePath",
+          "va": "0x0044e430",
+          "end_va": "0x0044e47a"
+        },
+        {
+          "name": "StripExtensionInPlace",
+          "va": "0x0044e570",
+          "end_va": "0x0044e5a5"
+        },
+        {
+          "name": "ExtractFileName",
+          "va": "0x0044e5b0",
+          "end_va": "0x0044e602"
+        },
+        {
+          "name": "AbortCompilerFormatted",
+          "va": "0x0044e610",
+          "end_va": "0x0044e63e"
+        },
+        {
+          "name": "PrintCompilerDiagnostic",
+          "va": "0x0044e640",
+          "end_va": "0x0044e694"
+        },
+        {
+          "name": "AbortCompiler",
+          "va": "0x0044e6a0",
+          "end_va": "0x0044e74b"
+        },
+        {
+          "name": "LittleShortIdentity",
+          "va": "0x0044e750",
+          "end_va": "0x0044e756"
+        },
+        {
+          "name": "LittleLongIdentity",
+          "va": "0x0044e760",
+          "end_va": "0x0044e765"
+        },
+        {
+          "name": "LittleFloatIdentity",
+          "va": "0x0044e770",
+          "end_va": "0x0044e775"
+        },
+        {
+          "name": "ConvertBackslashesToSlashes",
+          "va": "0x0044e780",
+          "end_va": "0x0044e7ad"
+        },
+        {
+          "name": "ConvertSlashesToBackslashes",
+          "va": "0x0044e7b0",
+          "end_va": "0x0044e7dd"
+        },
+        {
+          "name": "ExtractFileBaseName",
+          "va": "0x0044e7e0",
+          "end_va": "0x0044e7fd"
+        },
+        {
+          "name": "StripFileExtension",
+          "va": "0x0044e800",
+          "end_va": "0x0044e83d"
+        },
+        {
+          "name": "SetDefaultFileExtension",
+          "va": "0x0044e840",
+          "end_va": "0x0044e89f"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/memory.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "AllocateCompilerMemory",
+          "va": "0x0044e8a0",
+          "end_va": "0x0044e967"
+        },
+        {
+          "name": "ReallocateCompilerMemory",
+          "va": "0x0044e970",
+          "end_va": "0x0044e983"
+        },
+        {
+          "name": "FreeCompilerMemory",
+          "va": "0x0044ea70",
+          "end_va": "0x0044eafe"
+        },
+        {
+          "name": "DuplicateCompilerString",
+          "va": "0x0044eb00",
+          "end_va": "0x0044ebf6"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/collection.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CCollection::CCollection_Initialize",
+          "symbol": "??0CCollection@@QAE@HH@Z",
+          "va": "0x0044f440",
+          "end_va": "0x0044f473"
+        },
+        {
+          "name": "CCollection::CCollection_Delete",
+          "symbol": "??_GCCollection@@UAEPAXI@Z",
+          "va": "0x0044f480",
+          "end_va": "0x0044f513"
+        },
+        {
+          "name": "CCollection_Destroy",
+          "symbol": "??1CCollection@@UAE@XZ",
+          "va": "0x0044f520",
+          "end_va": "0x0044f59f"
+        },
+        {
+          "name": "CCollection::CCollection_EnsureCapacity",
+          "symbol": "?SetCount@CCollection@@QAEXH@Z",
+          "va": "0x0044f5a0",
+          "end_va": "0x0044f5ed"
+        },
+        {
+          "name": "CCollection_FreeItemNoOp",
+          "symbol": "?FreeItem@CCollection@@UAEXPAX@Z",
+          "va": "0x0044f5f0",
+          "end_va": "0x0044f5f3"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/threads.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "RunIndexedWorkerLoop",
+          "va": "0x00453250",
+          "end_va": "0x00453394"
+        },
+        {
+          "name": "DispatchIndexedJobs",
+          "va": "0x004533a0",
+          "end_va": "0x00453424"
+        },
+        {
+          "name": "DetectWorkerThreadCount",
+          "va": "0x00453430",
+          "end_va": "0x00453474"
+        },
+        {
+          "name": "RunWorkerThreads",
+          "va": "0x00453480",
+          "end_va": "0x004535a8"
         }
       ]
     }
