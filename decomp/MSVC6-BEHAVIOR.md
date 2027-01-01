@@ -147,6 +147,12 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
   bytes). Removing the unused face tally's initialization and increment
   affects much more: 1,097 instead of 1,098 bytes, first difference
   at `+0xfc`, even though the matched loop emits no tally increment.
+  An unused implicit `this` can also change the result. The `__stdcall`
+  version matched with a separate `int count`; changing to a `CTess`
+  member reversed the `fld` and `fmul` memory operands at `+0x30d`
+  (four bytes). Reusing `x` for the tally after its last coordinate use
+  restores the original order. Check callers for `ECX` setup even when
+  the callee never reads `this` and the stack cleanup is identical.
 
 - **Inlining a switch at two call sites** (SP4 `/O2 /G5 /GX`,
   `src/RendOGL/wip/window_mode_wip.cpp`, `0x2007a720`). Marking the

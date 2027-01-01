@@ -137,10 +137,10 @@
         "/GX",
         "/Ob2"
       ],
-      "symbol": "_SubdivideCurvePatchToRenderElement@12",
+      "symbol": "?SubdivideCurvePatchToRenderElement@CTess@@QAEPAUOGLCurveRenderElement@@HHPAUOGLCurveVertex@@@Z",
       "primary": true,
-      "baseline_diffs": 1812,
-      "notes": "1861/2014B (-153B, 10.0%); Q3 tr_curve.c R_SubdividePatchToGrid; includes dual OGL_CATCH handlers; initial WIP extraction."
+      "baseline_diffs": 1682,
+      "notes": "1958/2014B (-56B, 81.0% structural); CTess receiver, midpoint error indexing, row reversal and both handlers recovered. Frame 0x2993c vs 0x29940; loop code and register allocation still differ."
     },
     {
       "source": "window_mode_wip.cpp",

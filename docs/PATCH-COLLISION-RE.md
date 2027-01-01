@@ -9,6 +9,11 @@ Static observations against the selected `Bin/` DLLs (SHA-256 identities in
   `0x70`. The element's virtual methods at `20029ae0` and `20029b10`
   dispatch to `TracePatchCollisionFacets` (`20035260`) and
   `TestBoxAgainstPatchCollision` (`20035520`) respectively.
+- Render subdivision (`CTess::mfTessCurve`, `2004d330`) passes the same
+  receiver from `[ebp-0x18]` to vertex averaging, transposition, normal
+  calculation and grid creation. When the grid is taller than it is wide,
+  the final transpose also reverses each resulting row and the corresponding
+  error sequence, preserving orientation.
 - The render grid has a separate normal calculation. `2004d330` calls
   `ComputeCurveGridVertexNormals` (`2004cc80`) on a grid with a 65-vertex
   row stride. Each axis wraps if all corresponding endpoint pairs are at

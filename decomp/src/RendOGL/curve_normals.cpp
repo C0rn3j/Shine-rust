@@ -1,4 +1,4 @@
-#include "ogl_surface_elements.h"
+#include "ogl_tess.h"
 #include "ogl_curve_math.h"
 
 // 0x200a58c0: Q3 tr_curve.c neighbors[8][2]
@@ -6,13 +6,11 @@ static const int g_curveNeighbors[8][2] = {
     {0, 1}, {1, 1}, {1, 0}, {1, -1}, {0, -1}, {-1, -1}, {-1, 0}, {-1, 1}
 };
 
-extern "C" {
 // 0x2004cc80: MakeMeshNormals (Q3 tr_curve.c)
-void __stdcall ComputeCurveGridVertexNormals(int width, int height, OGLCurveVertex grid[65][65]) {
+void CTess::ComputeCurveGridVertexNormals(int width, int height, OGLCurveVertex grid[65][65]) {
     int i, j, k, dist;
     float normal[3];
     float sum[3];
-    int count; // VC6 eliminates the tally, but removing it changes the loop code.
     float base[3];
     float delta[3];
     int x, y;
@@ -45,7 +43,6 @@ void __stdcall ComputeCurveGridVertexNormals(int width, int height, OGLCurveVert
 
     for (i = 0; i < width; i++) {
         for (j = 0; j < height; j++) {
-            count = 0;
             OGLCurveVertex* dv = &grid[j][i];
             base[0] = grid[j][i].components[0];
             base[1] = grid[j][i].components[1];
@@ -79,6 +76,9 @@ void __stdcall ComputeCurveGridVertexNormals(int width, int height, OGLCurveVert
                 }
             }
 
+            // Reuse the finished neighbor coordinate as the face count.
+            // VC6 drops the tally, but a separate local changes x87 load order.
+            x = 0;
             sum[0] = sum[1] = sum[2] = 0.0f;
             for (k = 0; k < 8; k++) {
                 if (!good[k] || !good[(k + 1) & 7])
@@ -93,7 +93,7 @@ void __stdcall ComputeCurveGridVertexNormals(int width, int height, OGLCurveVert
                 sum[0] += normal[0];
                 sum[1] += normal[1];
                 sum[2] += normal[2];
-                count++;
+                x++;
             }
             float* dst = grid[j][i].components + 7;
             len = (float)sqrt(sum[0] * sum[0] + sum[1] * sum[1] + sum[2] * sum[2]);
@@ -107,6 +107,4 @@ void __stdcall ComputeCurveGridVertexNormals(int width, int height, OGLCurveVert
             }
         }
     }
-}
-
 }

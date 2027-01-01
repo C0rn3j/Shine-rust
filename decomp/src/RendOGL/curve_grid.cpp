@@ -1,4 +1,4 @@
-#include "ogl_surface_elements.h"
+#include "ogl_tess.h"
 
 struct OGLBspSurfaceLoader {
     int state;
@@ -7,7 +7,7 @@ struct OGLBspSurfaceLoader {
 
 OGLBspSurfaceLoader g_bspSurfaceLoader;
 
-extern "C" void __stdcall AverageCurveVertexComponents(float* left, float* right, float* result) {
+void CTess::AverageCurveVertexComponents(float* left, float* right, float* result) {
     result[0] = (left[0] + right[0]) * 0.5;
     result[1] = (left[1] + right[1]) * 0.5;
     result[2] = (left[2] + right[2]) * 0.5;
@@ -22,7 +22,7 @@ extern "C" void __stdcall AverageCurveVertexComponents(float* left, float* right
 
 // Transpose the square overlap, then copy the remaining rows or columns
 // into the unused part of the 65-by-65 scratch grid.
-extern "C" void __stdcall TransposeCurveGrid65Stride(int width, int height, OGLCurveVertex grid[65][65]) {
+void CTess::TransposeCurveGrid65Stride(int width, int height, OGLCurveVertex grid[65][65]) {
     int i, j;
     OGLCurveVertex temp;
     if (width > height) {

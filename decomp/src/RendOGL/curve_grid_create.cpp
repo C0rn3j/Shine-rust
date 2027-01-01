@@ -1,12 +1,13 @@
-#include "ogl_surface_elements.h"
+#include "ogl_tess.h"
 
 extern "C" {
 void* __cdecl memcpy(void*, const void*, uint);
 double __cdecl sqrt(double);
 #pragma intrinsic(memcpy, sqrt)
+}
 
 // 0x2004d0d0: R_CreateSurfaceGridMesh (Q3 tr_curve.c)
-OGLCurveRenderElement* __stdcall CreateCurveRenderElementFromGrid(
+OGLCurveRenderElement* CTess::CreateCurveRenderElementFromGrid(
     int width, int height, OGLCurveVertex ctrl[65][65], float errorTable[2][65]) {
     try {
         OGLCurveRenderElement* grid = new OGLCurveRenderElement();
@@ -49,5 +50,4 @@ OGLCurveRenderElement* __stdcall CreateCurveRenderElementFromGrid(
         grid->center_copy[2] = grid->center[2];
         return grid;
     } OGL_CATCH("CTess::mfCreateRE")
-}
 }

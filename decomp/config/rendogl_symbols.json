@@ -4975,13 +4975,13 @@
         },
         {
           "name": "AverageCurveVertexComponents",
-          "symbol": "_AverageCurveVertexComponents@12",
+          "symbol": "?AverageCurveVertexComponents@CTess@@QAEXPAM00@Z",
           "va": "0x2004ca70",
           "end_va": "0x2004cb12"
         },
         {
           "name": "TransposeCurveGrid65Stride",
-          "symbol": "_TransposeCurveGrid65Stride@12",
+          "symbol": "?TransposeCurveGrid65Stride@CTess@@QAEXHHQAY0EB@UOGLCurveVertex@@@Z",
           "va": "0x2004cb20",
           "end_va": "0x2004cc79"
         }
@@ -13026,7 +13026,7 @@
       "functions": [
         {
           "name": "ComputeCurveGridVertexNormals",
-          "symbol": "_ComputeCurveGridVertexNormals@12",
+          "symbol": "?ComputeCurveGridVertexNormals@CTess@@QAEXHHQAY0EB@UOGLCurveVertex@@@Z",
           "va": "0x2004cc80",
           "end_va": "0x2004d0ca"
         }
@@ -13039,7 +13039,7 @@
       "functions": [
         {
           "name": "CreateCurveRenderElementFromGrid",
-          "symbol": "_CreateCurveRenderElementFromGrid@16",
+          "symbol": "?CreateCurveRenderElementFromGrid@CTess@@QAEPAUOGLCurveRenderElement@@HHQAY0EB@UOGLCurveVertex@@QAY0EB@M@Z",
           "va": "0x2004d0d0",
           "end_va": "0x2004d329"
         }
