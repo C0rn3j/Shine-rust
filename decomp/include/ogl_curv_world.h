@@ -9,6 +9,18 @@ typedef int PatchGridPlanes[129][129][2];
 struct CCurvWorld : OGLTraceClipper {
     int winding_points, active_windings, winding_allocs, peak_windings;
     int patch_blocks;
+    int has_mismatch;
+    float mismatch_quad[12];
+    void TransposePatchCollisionGrid(OGLPatchGrid*);
+    void SubdividePatchCollisionGridRows(OGLPatchGrid*);
+    void RemoveCoincidentPatchGridRows(OGLPatchGrid*);
+    OGLPatchCollisionMesh* BuildPatchCollisionMesh(int width, int height, float* points);
+    void BuildPatchCollisionFacets(OGLPatchGrid*, OGLPatchCollisionMesh*);
+    void SetPatchFacetBorderOrientation(OGLPatchCollisionFacet*, OGLPatchGrid*, PatchGridPlanes, int, int, int);
+    void AddPatchFacetBevelPlanes(OGLPatchCollisionFacet*);
+    int ComparePatchPlanesWithFlip(float*, float*, int*);
+    int FindBevelPlane(OGLTerrainCollisionPlane&, int*);
+    OGLWinding* CopyWinding(OGLWinding*);
     void TracePatchFacetsCached(OGLTerrainTraceWork*, float*, float*, OGLTraceResult*, OGLPatchCollisionMesh*);
     void TracePatchCollisionFacets(OGLTerrainTraceWork*, float*, float*, OGLTraceResult*, OGLPatchCollisionMesh*, int);
     int TestBoxAgainstPatchCollision(OGLTerrainTraceWork*, float*, OGLPatchCollisionMesh*, OGLPlane**, float*);

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "c0840e3312e3fd467761ff1790f6926d938cc681",
+  "revision": "263356a30e41ad86311cfdbe86a96cfd52acfe1e",
   "targets": [
     {
       "name": "RendOGL",
@@ -20000,7 +20000,7 @@
           ],
           "functions": [
             {
-              "name": "TransposePatchCollisionGrid",
+              "name": "CCurvWorld::TransposePatchCollisionGrid",
               "va": "0x20032b60",
               "end_va": "0x20032d0d",
               "orig_bytes": 429,
@@ -20012,19 +20012,19 @@
               "status": "match"
             },
             {
-              "name": "SubdividePatchCollisionGridRows",
+              "name": "CCurvWorld::SubdividePatchCollisionGridRows",
               "va": "0x20032d10",
               "end_va": "0x20032f92",
               "orig_bytes": 642,
               "comp_bytes": 640,
-              "raw_matched_bytes": 51,
-              "masked_matched_bytes": 74,
+              "raw_matched_bytes": 50,
+              "masked_matched_bytes": 73,
               "reloc_bytes": 24,
               "exact": false,
               "status": "diff"
             },
             {
-              "name": "RemoveCoincidentPatchGridRows",
+              "name": "CCurvWorld::RemoveCoincidentPatchGridRows",
               "va": "0x20032fa0",
               "end_va": "0x20033183",
               "orig_bytes": 483,
@@ -20036,7 +20036,7 @@
               "status": "diff"
             },
             {
-              "name": "ComparePatchPlanesWithFlip",
+              "name": "CCurvWorld::ComparePatchPlanesWithFlip",
               "va": "0x20033a10",
               "end_va": "0x20033b0d",
               "orig_bytes": 253,
@@ -20048,7 +20048,7 @@
               "status": "match"
             },
             {
-              "name": "ComputeWindingBounds",
+              "name": "CCurvWorld::ComputeWindingBounds",
               "va": "0x20035b40",
               "end_va": "0x20035bc8",
               "orig_bytes": 136,
@@ -22723,6 +22723,44 @@
               "comp_bytes": 1292,
               "raw_matched_bytes": 1014,
               "masked_matched_bytes": 1292,
+              "reloc_bytes": 288,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/patch_bevel.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CCurvWorld::SetPatchFacetBorderOrientation",
+              "va": "0x20033740",
+              "end_va": "0x20033a03",
+              "orig_bytes": 707,
+              "comp_bytes": 707,
+              "raw_matched_bytes": 667,
+              "masked_matched_bytes": 707,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CCurvWorld::AddPatchFacetBevelPlanes",
+              "va": "0x20033b10",
+              "end_va": "0x20034454",
+              "orig_bytes": 2372,
+              "comp_bytes": 2372,
+              "raw_matched_bytes": 2092,
+              "masked_matched_bytes": 2372,
               "reloc_bytes": 288,
               "exact": true,
               "status": "match"

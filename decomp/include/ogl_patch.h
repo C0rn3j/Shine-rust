@@ -13,12 +13,4 @@ struct OGLWinding {
     float points[1][3]; // Allocation extends to the requested point capacity.
 };
 
-extern "C" {
-void __stdcall TransposePatchCollisionGrid(OGLPatchGrid*);
-void __stdcall SubdividePatchCollisionGridRows(OGLPatchGrid*);
-void __stdcall RemoveCoincidentPatchGridRows(OGLPatchGrid*);
-int __stdcall ComparePatchPlanesWithFlip(float*, float*, int*);
-void __stdcall ComputeWindingBounds(OGLWinding*, float*, float*);
-}
-
 #endif

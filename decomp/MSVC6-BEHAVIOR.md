@@ -122,6 +122,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Returning zero from an inline vector normalization helper** (SP4
+  `/O2 /G5 /GX /Ob2`, `src/RendOGL/patch_bevel.cpp`, `0x20033b10`).
+  `if (length == 0) return 0;` emits `fstp st(0); fld [zero]` and a
+  jump to the caller's threshold comparison. Returning `length` on that
+  branch lets C2 retain the square root on the x87 stack instead, saving
+  ten bytes at each of two call sites (2352 vs 2372 bytes). Check the
+  zero-length return expression when the nonzero scaling code matches.
+
 - **Duplicating an x87 value for comparison** (SP4 `/O2 /G5 /GX /Ob2`,
   `src/RendOGL/patch_base_winding.cpp`, `0x20035850`). With a `double`
   initialized from `(float)fabs(input)`, an inline `Greater(float, float)`

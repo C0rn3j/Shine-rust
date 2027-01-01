@@ -967,7 +967,6 @@ def addresses(config):
         "_g_aPatch_planes": 0x20440778,
         "_g_aVec3_zero": 0x200EE744,
         "?ClipWindingAgainstPlane@CCurvWorld@@QAEXPAPAUOGLWinding@@PAMMM@Z": 0x20035BD0,
-        "?ComputeWindingBounds@CCurvWorld@@QAEXPAUOGLWinding@@PAM1@Z": 0x20035B40,
         "_g_pfnActive_LogWglSetDeviceGammaRamp3DFX": 0x204BE5A0,
         "_g_dwStencil_shadow_probe_flags": 0x204BDEE4,
         "_g_nStencil_shadow_probe_count": 0x204BDEE0,

@@ -11236,32 +11236,32 @@
       ],
       "functions": [
         {
-          "name": "TransposePatchCollisionGrid",
-          "symbol": "_TransposePatchCollisionGrid@4",
+          "name": "CCurvWorld::TransposePatchCollisionGrid",
+          "symbol": "?TransposePatchCollisionGrid@CCurvWorld@@QAEXPAUOGLPatchGrid@@@Z",
           "va": "0x20032b60",
           "end_va": "0x20032d0d"
         },
         {
-          "name": "SubdividePatchCollisionGridRows",
-          "symbol": "_SubdividePatchCollisionGridRows@4",
+          "name": "CCurvWorld::SubdividePatchCollisionGridRows",
+          "symbol": "?SubdividePatchCollisionGridRows@CCurvWorld@@QAEXPAUOGLPatchGrid@@@Z",
           "va": "0x20032d10",
           "end_va": "0x20032f92"
         },
         {
-          "name": "RemoveCoincidentPatchGridRows",
-          "symbol": "_RemoveCoincidentPatchGridRows@4",
+          "name": "CCurvWorld::RemoveCoincidentPatchGridRows",
+          "symbol": "?RemoveCoincidentPatchGridRows@CCurvWorld@@QAEXPAUOGLPatchGrid@@@Z",
           "va": "0x20032fa0",
           "end_va": "0x20033183"
         },
         {
-          "name": "ComparePatchPlanesWithFlip",
-          "symbol": "_ComparePatchPlanesWithFlip@12",
+          "name": "CCurvWorld::ComparePatchPlanesWithFlip",
+          "symbol": "?ComparePatchPlanesWithFlip@CCurvWorld@@QAEHPAM0PAH@Z",
           "va": "0x20033a10",
           "end_va": "0x20033b0d"
         },
         {
-          "name": "ComputeWindingBounds",
-          "symbol": "_ComputeWindingBounds@12",
+          "name": "CCurvWorld::ComputeWindingBounds",
+          "symbol": "?ComputeWindingBounds@CCurvWorld@@QAEXPAUOGLWinding@@PAM1@Z",
           "va": "0x20035b40",
           "end_va": "0x20035bc8"
         }
@@ -12979,6 +12979,25 @@
           "name": "DeformVerticesAlongNormalsWave",
           "va": "0x200432f0",
           "end_va": "0x200437fc"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/patch_bevel.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "CCurvWorld::SetPatchFacetBorderOrientation",
+          "symbol": "?SetPatchFacetBorderOrientation@CCurvWorld@@QAEXPAUOGLPatchCollisionFacet@@PAUOGLPatchGrid@@QAY1IB@1HHHH@Z",
+          "va": "0x20033740",
+          "end_va": "0x20033a03"
+        },
+        {
+          "name": "CCurvWorld::AddPatchFacetBevelPlanes",
+          "symbol": "?AddPatchFacetBevelPlanes@CCurvWorld@@QAEXPAUOGLPatchCollisionFacet@@@Z",
+          "va": "0x20033b10",
+          "end_va": "0x20034454"
         }
       ]
     },

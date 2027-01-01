@@ -126,42 +126,6 @@
     },
     {
       "source": "patch_collide_wip.cpp",
-      "name": "CCurvWorld::SetPatchFacetBorderOrientation",
-      "va": "0x20033740",
-      "end_va": "0x20033a03",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "?SetPatchFacetBorderOrientation@CCurvWorld@@QAEXPAUOGLPatchCollisionFacet@@PAUOGLPatchGrid@@QAY1IB@1HHHH@Z",
-      "primary": false,
-      "baseline_diffs": 595,
-      "notes": "688/707B (-19B, 15.8%); Q3 cm_patch.c CM_SetBorderInward (CCurvWorld::mfSetBorderInward); initial WIP extraction."
-    },
-    {
-      "source": "patch_collide_wip.cpp",
-      "name": "CCurvWorld::AddPatchFacetBevelPlanes",
-      "va": "0x20033b10",
-      "end_va": "0x20034454",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "symbol": "?AddPatchFacetBevelPlanes@CCurvWorld@@QAEXPAUOGLPatchCollisionFacet@@@Z",
-      "primary": false,
-      "baseline_diffs": 2107,
-      "notes": "2008/2372B (-364B); member calls, full plane copies and separate winding copy allocation. Forcing both AddPlaneToFacet calls inline overshoots."
-    },
-    {
-      "source": "patch_collide_wip.cpp",
       "name": "BuildPatchCollisionFacets",
       "va": "0x20033190",
       "end_va": "0x20033735",
@@ -191,7 +155,7 @@
         "/GX",
         "/Ob2"
       ],
-      "symbol": "?BuildPatchCollisionMesh@OGLPatchCollideOwner@@QAEPAUOGLPatchCollisionMesh@@HHPAM@Z",
+      "symbol": "?BuildPatchCollisionMesh@CCurvWorld@@QAEPAUOGLPatchCollisionMesh@@HHPAM@Z",
       "primary": false,
       "baseline_diffs": 10,
       "notes": "898/898B (98.9%); mfCreatePatchFacets uses original dimensions and only X after transpose. Remaining height reloads at +0x173 and +0x209. Reconcile grid helper member symbols on promotion."

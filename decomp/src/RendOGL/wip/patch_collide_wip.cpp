@@ -1,440 +1,94 @@
-#include "ogl_patch.h"
-#include "ogl_surface_elements.h"
-#include "ogl_trace.h"
-
-struct PatchWinding {
-    int numpoints;
-    float p[4][3];
-};
-
-struct OGLPatchPlaneTable {
-    float normal[3];
-    float dist;
-    uint signbits;
-    int type;
-};
-typedef char CheckPatchPlaneTableSize[sizeof(OGLPatchPlaneTable) == 24 ? 1 : -1];
+#include "ogl_curv_world.h"
+#include "../patch_alloc.inl"
 
 extern "C" {
-extern OGLPatchPlaneTable g_aPatch_planes[2048];
+extern OGLTerrainCollisionPlane g_aPatch_planes[2048];
 extern int DAT_2044c778;
 extern int DAT_2049c794;
 extern OGLPatchCollisionFacet g_aPatch_facets[1024];
-extern float g_aVec3_zero[3];
-
-void* __cdecl memset(void*, int, uint);
 void* __cdecl memcpy(void*, const void*, uint);
-#pragma intrinsic(memset, memcpy)
-double __cdecl sqrt(double);
-double __cdecl fabs(double);
-#pragma intrinsic(sqrt, fabs)
-}
-
-static inline void* AllocatePatchCopy(uint size) {
-    if (!size) return 0;
-    return g_ppMemory_allocator->allocate(size, "malloc");
-}
-static inline void* PatchAllocZero(uint size) {
-    void* p = !size ? 0 : g_ppMemory_allocator->allocate(size, "malloc");
-    memset(p, 0, size);
-    return p;
+#pragma intrinsic(memcpy)
 }
 
 struct PatchMesh : OGLPatchCollisionMesh {
     PatchMesh() { planes = 0; facets = 0; }
 };
 
-struct CCurvWorld {
-    int c_winding_points;
-    int c_active_windings;
-    int c_winding_allocs;
-    int c_peak_windings;
-    int patch_blocks;
-    int has_mismatch;
-    float mismatch_quad[12];
+// 0x20035bd0: ChopWindingInPlace (Q3 cm_polylib.c)
+void CCurvWorld::ClipWindingAgainstPlane(OGLWinding** inout, float* normal, float dist, float epsilon) {
+    OGLWinding* in = *inout;
+    float dists[68];
+    int sides[68];
+    int counts[3];
+    counts[2] = 0;
+    counts[1] = 0;
+    counts[0] = 0;
+    int i;
 
-    OGLWinding* AllocWinding(int points) {
-        c_winding_allocs++;
-        c_winding_points += points + 4;
-        c_active_windings++;
-        if (c_active_windings > c_peak_windings)
-            c_peak_windings = c_active_windings;
-        return (OGLWinding*)PatchAllocZero(points * 12 + 0x34);
+    for (i = 0; i < in->point_count; i++) {
+        float dot = in->points[i][0] * normal[0] + in->points[i][1] * normal[1] + in->points[i][2] * normal[2] - dist;
+        dists[i] = dot;
+        if (dot > epsilon)
+            sides[i] = 0;
+        else if (dot < -epsilon)
+            sides[i] = 1;
+        else
+            sides[i] = 2;
+        counts[sides[i]]++;
     }
+    sides[i] = sides[0];
+    dists[i] = dists[0];
 
-    void FreeWinding(OGLWinding* w) {
-        if (w->point_count == -0x21522153) {
-            g_pEngine_import->methods->log(g_pEngine_import, 3, "mfFreeWinding: freed a freed winding\n");
-            return;
-        }
-        w->point_count = -0x21522153;
-        c_active_windings--;
-        if (w) g_ppMemory_allocator->free_allocation(w);
+    if (!counts[0]) {
+        FreeWinding(in);
+        *inout = 0;
+        return;
     }
+    if (!counts[1])
+        return;
 
-    int FindOrAddPatchPlaneFromTriangle(float*, float*, float*);
-    void BuildPatchCollisionFacets(OGLPatchGrid*, OGLPatchCollisionMesh*);
-    int FindPatchGridEdgePlane(OGLPatchGrid*, int [129][129][2], int, int, int);
-    void ComputeWindingBounds(OGLWinding*, float*, float*);
-    int ComparePatchPlanesWithFlip(float*, float*, int*);
-    int ValidatePatchFacetWinding(OGLPatchCollisionFacet* facet);
-    OGLWinding* CreateBaseWindingForPlane(float* normal, float dist);
-    void ClipWindingAgainstPlane(OGLWinding** inout, float* normal, float dist, float epsilon);
-    void SetPatchFacetBorderOrientation(OGLPatchCollisionFacet* facet, OGLPatchGrid* grid,
-                                        int gridPlanes[129][129][2], int i, int j, int which);
-    int AddPlaneToFacet(OGLPatchCollisionFacet* facet, float* plane);
-    void AddPatchFacetBevelPlanes(OGLPatchCollisionFacet* facet);
-
-};
-
-    // 0x20035bd0: ChopWindingInPlace (Q3 cm_polylib.c)
-    void CCurvWorld::ClipWindingAgainstPlane(OGLWinding** inout, float* normal, float dist, float epsilon) {
-        OGLWinding* in = *inout;
-        float dists[68];
-        int sides[68];
-        int counts[3];
-        counts[2] = 0;
-        counts[1] = 0;
-        counts[0] = 0;
-        int i;
-
-        for (i = 0; i < in->point_count; i++) {
-            float dot = in->points[i][0] * normal[0] + in->points[i][1] * normal[1] + in->points[i][2] * normal[2] - dist;
-            dists[i] = dot;
-            if (dot > epsilon)
-                sides[i] = 0;
-            else if (dot < -epsilon)
-                sides[i] = 1;
-            else
-                sides[i] = 2;
-            counts[sides[i]]++;
+    int maxpts = in->point_count + 4;
+    OGLWinding* f = AllocWinding(maxpts);
+    for (i = 0; i < in->point_count; i++) {
+        float* p1 = in->points[i];
+        if (sides[i] == 2) {
+            f->points[f->point_count][0] = p1[0];
+            f->points[f->point_count][1] = p1[1];
+            f->points[f->point_count][2] = p1[2];
+            f->point_count++;
+            continue;
         }
-        sides[i] = sides[0];
-        dists[i] = dists[0];
-
-        if (!counts[0]) {
-            FreeWinding(in);
-            *inout = 0;
-            return;
-        }
-        if (!counts[1])
-            return;
-
-        int maxpts = in->point_count + 4;
-        OGLWinding* f = AllocWinding(maxpts);
-        for (i = 0; i < in->point_count; i++) {
-            float* p1 = in->points[i];
-            if (sides[i] == 2) {
-                f->points[f->point_count][0] = p1[0];
-                f->points[f->point_count][1] = p1[1];
-                f->points[f->point_count][2] = p1[2];
-                f->point_count++;
-                continue;
-            }
-            if (sides[i] == 0) {
-                f->points[f->point_count][0] = p1[0];
-                f->points[f->point_count][1] = p1[1];
-                f->points[f->point_count][2] = p1[2];
-                f->point_count++;
-            }
-            if (sides[i + 1] == 2 || sides[i + 1] == sides[i])
-                continue;
-            float* p2 = in->points[(i + 1) % in->point_count];
-            float dot = dists[i] / (dists[i] - dists[i + 1]);
-            float mid[3];
-            for (int j = 0; j < 3; j++) {
-                if (normal[j] == 1.0f)
-                    mid[j] = dist;
-                else if (normal[j] == -1.0f)
-                    mid[j] = -dist;
-                else
-                    mid[j] = p1[j] + dot * (p2[j] - p1[j]);
-            }
-            f->points[f->point_count][0] = mid[0];
-            f->points[f->point_count][1] = mid[1];
-            f->points[f->point_count][2] = mid[2];
+        if (sides[i] == 0) {
+            f->points[f->point_count][0] = p1[0];
+            f->points[f->point_count][1] = p1[1];
+            f->points[f->point_count][2] = p1[2];
             f->point_count++;
         }
-        if (f->point_count > maxpts)
-            g_pEngine_import->methods->fatal(g_pEngine_import, "CCurvWorld::mfClipWinding: points exceeded estimate");
-        if (f->point_count > 64)
-            g_pEngine_import->methods->fatal(g_pEngine_import, "CCurvWorld::mfClipWinding: MAX_POINTS_ON_WINDING");
-        FreeWinding(in);
-        *inout = f;
+        if (sides[i + 1] == 2 || sides[i + 1] == sides[i])
+            continue;
+        float* p2 = in->points[(i + 1) % in->point_count];
+        float dot = dists[i] / (dists[i] - dists[i + 1]);
+        float mid[3];
+        for (int j = 0; j < 3; j++) {
+            if (normal[j] == 1.0f)
+                mid[j] = dist;
+            else if (normal[j] == -1.0f)
+                mid[j] = -dist;
+            else
+                mid[j] = p1[j] + dot * (p2[j] - p1[j]);
+        }
+        f->points[f->point_count][0] = mid[0];
+        f->points[f->point_count][1] = mid[1];
+        f->points[f->point_count][2] = mid[2];
+        f->point_count++;
     }
-
-    // 0x20033740: CM_SetBorderInward (Q3 cm_patch.c)
-    void CCurvWorld::SetPatchFacetBorderOrientation(OGLPatchCollisionFacet* facet, OGLPatchGrid* grid,
-                                        int gridPlanes[129][129][2], int i, int j, int which) {
-        int k, l;
-        float* points[4];
-        int numPoints;
-
-        switch (which) {
-        case -1:
-            points[0] = grid->points[i][j];
-            points[1] = grid->points[i + 1][j];
-            points[2] = grid->points[i + 1][j + 1];
-            points[3] = grid->points[i][j + 1];
-            numPoints = 4;
-            break;
-        case 0:
-            points[0] = grid->points[i][j];
-            points[1] = grid->points[i + 1][j];
-            points[2] = grid->points[i + 1][j + 1];
-            numPoints = 3;
-            break;
-        case 1:
-            points[0] = grid->points[i + 1][j + 1];
-            points[1] = grid->points[i][j + 1];
-            points[2] = grid->points[i][j];
-            numPoints = 3;
-            break;
-        default:
-            g_pEngine_import->methods->fatal(g_pEngine_import, "CCurvWorld::mfSetBorderInward: bad parameter %i", which);
-            numPoints = 0;
-            break;
-        }
-
-        for (k = 0; k < facet->border_count; k++) {
-            int front = 0, back = 0;
-            for (l = 0; l < numPoints; l++) {
-                int pi = facet->border_planes[k];
-                if (pi != -1) {
-                    float d = g_aPatch_planes[pi].normal[0] * points[l][0]
-                            + g_aPatch_planes[pi].normal[1] * points[l][1]
-                            + g_aPatch_planes[pi].normal[2] * points[l][2]
-                            - g_aPatch_planes[pi].dist;
-                    if (d > 0.1f) front++;
-                    else if (d < -0.1f) back++;
-                }
-            }
-            facet->border_inward[k] = 1;
-            if (front && !back) {
-                facet->border_inward[k] = 1;
-            } else if (back && !front) {
-                facet->border_inward[k] = 0;
-            } else if (front && back) {
-                g_pEngine_import->methods->log(g_pEngine_import, 3, "CCurvWorld::mfSetBorderInward: mixed plane sides\n");
-                facet->border_inward[k] = 0;
-                if (!has_mismatch) {
-                    has_mismatch = 1;
-                    mismatch_quad[0] = grid->points[i][j][0];
-                    mismatch_quad[1] = grid->points[i][j][1];
-                    mismatch_quad[2] = grid->points[i][j][2];
-                    mismatch_quad[3] = grid->points[i + 1][j][0];
-                    mismatch_quad[4] = grid->points[i + 1][j][1];
-                    mismatch_quad[5] = grid->points[i + 1][j][2];
-                    mismatch_quad[6] = grid->points[i + 1][j + 1][0];
-                    mismatch_quad[7] = grid->points[i + 1][j + 1][1];
-                    mismatch_quad[8] = grid->points[i + 1][j + 1][2];
-                    mismatch_quad[9] = grid->points[i][j + 1][0];
-                    mismatch_quad[10] = grid->points[i][j + 1][1];
-                    mismatch_quad[11] = grid->points[i][j + 1][2];
-                } else {
-                    facet->border_inward[k] = 1;
-                }
-            } else {
-                facet->border_inward[k] = -1;
-            }
-        }
-    }
-
-    int CCurvWorld::AddPlaneToFacet(OGLPatchCollisionFacet* facet, float* plane) {
-        int j;
-        int flipped;
-        if (ComparePatchPlanesWithFlip(g_aPatch_planes[facet->surface_plane_index].normal, plane, &flipped))
-            return facet->surface_plane_index;
-        for (j = 0; j < facet->border_count; j++) {
-            if (ComparePatchPlanesWithFlip(g_aPatch_planes[facet->border_planes[j]].normal, plane, &flipped))
-                return facet->border_planes[j];
-        }
-        if (facet->border_count > 26)
-            g_pEngine_import->methods->fatal(g_pEngine_import, "CCurvWorld::mfAddFacetBevels: too many borders");
-        for (j = 0; j < DAT_2044c778; j++) {
-            if (ComparePatchPlanesWithFlip(g_aPatch_planes[j].normal, plane, &flipped))
-                break;
-        }
-        if (j == DAT_2044c778) {
-            if (j == 2048)
-                g_pEngine_import->methods->fatal(g_pEngine_import, "MAX_PATCH_PLANES");
-            g_aPatch_planes[j].normal[0] = plane[0];
-            g_aPatch_planes[j].normal[1] = plane[1];
-            g_aPatch_planes[j].normal[2] = plane[2];
-            g_aPatch_planes[j].dist = plane[3];
-            uint mask = 0;
-            for (int k = 0; k < 3; k++) {
-                if (plane[k] < 0.0f) mask |= 1 << k;
-            }
-            g_aPatch_planes[j].signbits = mask;
-            DAT_2044c778++;
-            flipped = 0;
-        }
-        facet->border_planes[facet->border_count] = j;
-        facet->border_flags[facet->border_count] = 0;
-        facet->border_inward[facet->border_count] = flipped;
-        facet->border_count++;
-        return j;
-    }
-
-    // 0x20033b10: CM_AddFacetBevels (Q3 cm_patch.c)
-    void CCurvWorld::AddPatchFacetBevelPlanes(OGLPatchCollisionFacet* facet) {
-        int i, j, k, l;
-        int axis, dir, order, flipped;
-        float plane[4], d, newplane[4];
-        OGLWinding* w;
-        OGLWinding* w2;
-        float mins[3], maxs[3];
-        float vec[3], vec2[3];
-
-        OGLPatchPlaneTable base = g_aPatch_planes[facet->surface_plane_index];
-        OGLPatchPlaneTable* p = &base;
-        plane[0] = p->normal[0];
-        plane[1] = p->normal[1];
-        plane[2] = p->normal[2];
-        plane[3] = p->dist;
-        w = CreateBaseWindingForPlane(plane, plane[3]);
-        for (j = 0; j < facet->border_count && w; j++) {
-            if (facet->border_planes[j] == facet->surface_plane_index)
-                continue;
-            OGLPatchPlaneTable border = g_aPatch_planes[facet->border_planes[j]];
-            OGLPatchPlaneTable* bp = &border;
-            plane[0] = bp->normal[0];
-            plane[1] = bp->normal[1];
-            plane[2] = bp->normal[2];
-            plane[3] = bp->dist;
-            if (!facet->border_inward[j]) {
-                plane[0] = g_aVec3_zero[0] - plane[0];
-                plane[1] = g_aVec3_zero[1] - plane[1];
-                plane[2] = g_aVec3_zero[2] - plane[2];
-                plane[3] = -plane[3];
-            }
-            ClipWindingAgainstPlane(&w, plane, plane[3], 0.1f);
-        }
-        if (!w) return;
-
-        ComputeWindingBounds(w, mins, maxs);
-
-        for (axis = 0; axis < 3; axis++) {
-            for (dir = -1; dir <= 1; dir += 2) {
-                plane[0] = plane[1] = plane[2] = 0.0f;
-                plane[axis] = (float)dir;
-                plane[3] = (dir == 1) ? maxs[axis] : -mins[axis];
-                if (ComparePatchPlanesWithFlip(g_aPatch_planes[facet->surface_plane_index].normal, plane, &flipped))
-                    continue;
-                for (j = 0; j < facet->border_count; j++) {
-                    if (ComparePatchPlanesWithFlip(g_aPatch_planes[facet->border_planes[j]].normal, plane, &flipped))
-                        break;
-                }
-                if (j < facet->border_count)
-                    continue;
-                AddPlaneToFacet(facet, plane);
-            }
-        }
-
-        for (i = 0; i < w->point_count; i++) {
-            j = (i + 1) % w->point_count;
-            vec[0] = w->points[i][0] - w->points[j][0];
-            vec[1] = w->points[i][1] - w->points[j][1];
-            vec[2] = w->points[i][2] - w->points[j][2];
-            float len = (float)sqrt(vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2]);
-            if (len != 0.0f) {
-                float inv = 1.0f / len;
-                vec[0] *= inv;
-                vec[1] *= inv;
-                vec[2] *= inv;
-            }
-            if (len < 0.5f)
-                continue;
-            for (j = 0; j < 3; j++) {
-                if (fabs(vec[j] - 1.0f) < 0.0001f) {
-                    vec[0] = vec[1] = vec[2] = 0.0f;
-                    vec[j] = 1.0f;
-                    break;
-                }
-                if (fabs(vec[j] + 1.0f) < 0.0001f) {
-                    vec[0] = vec[1] = vec[2] = 0.0f;
-                    vec[j] = -1.0f;
-                    break;
-                }
-            }
-            for (j = 0; j < 3; j++) {
-                if (vec[j] == -1.0f || vec[j] == 1.0f)
-                    break;
-            }
-            if (j < 3)
-                continue;
-
-            for (axis = 0; axis < 3; axis++) {
-                for (dir = -1; dir <= 1; dir += 2) {
-                    vec2[0] = vec2[1] = vec2[2] = 0.0f;
-                    vec2[axis] = (float)dir;
-                    plane[0] = vec2[1] * vec[2] - vec2[2] * vec[1];
-                    plane[1] = vec2[2] * vec[0] - vec2[0] * vec[2];
-                    plane[2] = vec2[0] * vec[1] - vec2[1] * vec[0];
-                    float plen = (float)sqrt(plane[0] * plane[0] + plane[1] * plane[1] + plane[2] * plane[2]);
-                    if (plen != 0.0f) {
-                        float inv = 1.0f / plen;
-                        plane[0] *= inv;
-                        plane[1] *= inv;
-                        plane[2] *= inv;
-                    }
-                    if (plen < 0.5f)
-                        continue;
-                    plane[3] = plane[0] * w->points[i][0] + plane[1] * w->points[i][1] + plane[2] * w->points[i][2];
-                    for (k = 0; k < w->point_count; k++) {
-                        d = plane[0] * w->points[k][0] + plane[1] * w->points[k][1] + plane[2] * w->points[k][2] - plane[3];
-                        if (d > 0.1f) break;
-                    }
-                    if (k < w->point_count)
-                        continue;
-                    if (ComparePatchPlanesWithFlip(g_aPatch_planes[facet->surface_plane_index].normal, plane, &flipped))
-                        continue;
-                    for (l = 0; l < facet->border_count; l++) {
-                        if (ComparePatchPlanesWithFlip(g_aPatch_planes[facet->border_planes[l]].normal, plane, &flipped))
-                            break;
-                    }
-                    if (l < facet->border_count)
-                        continue;
-                    int idx = AddPlaneToFacet(facet, plane);
-                    for (order = 0; order < facet->border_count - 1; order++) {
-                        if (facet->border_planes[order] == idx)
-                            g_pEngine_import->methods->log(g_pEngine_import, 3, "bevel plane already used\n");
-                    }
-                    c_winding_allocs++;
-                    c_winding_points += w->point_count;
-                    c_active_windings++;
-                    if (c_active_windings > c_peak_windings)
-                        c_peak_windings = c_active_windings;
-                    w2 = (OGLWinding*)AllocatePatchCopy(w->point_count * 12 + 0x34);
-                    memcpy(w2, w, w->point_count * 12 + 0x34);
-                    OGLPatchPlaneTable copy = g_aPatch_planes[idx];
-                    OGLPatchPlaneTable* bp = &copy;
-                    newplane[0] = bp->normal[0];
-                    newplane[1] = bp->normal[1];
-                    newplane[2] = bp->normal[2];
-                    newplane[3] = bp->dist;
-                    if (!facet->border_inward[facet->border_count - 1]) {
-                        newplane[0] = g_aVec3_zero[0] - newplane[0];
-                        newplane[1] = g_aVec3_zero[1] - newplane[1];
-                        newplane[2] = g_aVec3_zero[2] - newplane[2];
-                        newplane[3] = -newplane[3];
-                    }
-                    ClipWindingAgainstPlane(&w2, newplane, newplane[3], 0.1f);
-                    if (!w2)
-                        g_pEngine_import->methods->log(g_pEngine_import, 9, "CCurvWorld::mfAddFacetBevels: invalid bevel\n");
-                    else
-                        FreeWinding(w2);
-                }
-            }
-        }
-
-        FreeWinding(w);
-        facet->border_planes[facet->border_count] = facet->surface_plane_index;
-        facet->border_flags[facet->border_count] = 0;
-        facet->border_inward[facet->border_count] = 1;
-        facet->border_count++;
-    }
+    if (f->point_count > maxpts)
+        g_pEngine_import->methods->fatal(g_pEngine_import, "CCurvWorld::mfClipWinding: points exceeded estimate");
+    if (f->point_count > 64)
+        g_pEngine_import->methods->fatal(g_pEngine_import, "CCurvWorld::mfClipWinding: MAX_POINTS_ON_WINDING");
+    FreeWinding(in);
+    *inout = f;
+}
 
 // 0x20033190: CM_PatchCollideFromGrid (Q3 cm_patch.c)
 void CCurvWorld::BuildPatchCollisionFacets(OGLPatchGrid* grid, OGLPatchCollisionMesh* pf) {
@@ -562,15 +216,8 @@ void CCurvWorld::BuildPatchCollisionFacets(OGLPatchGrid* grid, OGLPatchCollision
     memcpy(pf->planes, g_aPatch_planes, DAT_2044c778 * sizeof(OGLTerrainCollisionPlane));
 }
 
-struct OGLPatchCollideOwner : CCurvWorld {
-    void SubdividePatchCollisionGridRows(OGLPatchGrid*);
-    void RemoveCoincidentPatchGridRows(OGLPatchGrid*);
-    void TransposePatchCollisionGrid(OGLPatchGrid*);
-    OGLPatchCollisionMesh* BuildPatchCollisionMesh(int width, int height, float* points);
-};
-
 // 0x20034c20: CM_GeneratePatchCollide (Q3 cm_patch.c)
-OGLPatchCollisionMesh* OGLPatchCollideOwner::BuildPatchCollisionMesh(int width, int height, float* points) {
+OGLPatchCollisionMesh* CCurvWorld::BuildPatchCollisionMesh(int width, int height, float* points) {
         try {
             if (width <= 2 || height <= 2 || !points)
                 g_pEngine_import->methods->fatal(g_pEngine_import, "CCurvWorld::mfCreatePatchFacets: bad parameters (%i %i)\n", width, height);

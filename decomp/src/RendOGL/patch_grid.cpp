@@ -1,4 +1,4 @@
-#include "ogl_patch.h"
+#include "ogl_curv_world.h"
 
 extern "C" double __cdecl sqrt(double);
 extern "C" double __cdecl fabs(double);
@@ -6,7 +6,7 @@ extern "C" double __cdecl fabs(double);
 // Keep the full grid subscripts visible to VC6 for each component.
 #define CopyPoint(from, to) { (to)[0] = (from)[0]; (to)[1] = (from)[1]; (to)[2] = (from)[2]; }
 
-void __stdcall TransposePatchCollisionGrid(OGLPatchGrid* grid) {
+void CCurvWorld::TransposePatchCollisionGrid(OGLPatchGrid* grid) {
     int i, j;
     float temp[3];
     if (grid->width > grid->height) {
@@ -50,7 +50,7 @@ static inline void Subdivide(float* a, float* b, float* c, float* left, float* m
     }
 }
 
-void __stdcall SubdividePatchCollisionGridRows(OGLPatchGrid* grid) {
+void CCurvWorld::SubdividePatchCollisionGridRows(OGLPatchGrid* grid) {
     float a[3], b[3], c[3];
     int i, j, k;
     for (i = 0; i < grid->width - 2; ) {
@@ -86,7 +86,7 @@ void __stdcall SubdividePatchCollisionGridRows(OGLPatchGrid* grid) {
     }
 }
 
-void __stdcall RemoveCoincidentPatchGridRows(OGLPatchGrid* grid) {
+void CCurvWorld::RemoveCoincidentPatchGridRows(OGLPatchGrid* grid) {
     for (int i = 0; i < grid->width - 1; ++i) {
         for (int j = 0; j < grid->height; ++j) {
             float x = grid->points[i][j][0] - grid->points[i+1][j][0];
@@ -106,7 +106,7 @@ void __stdcall RemoveCoincidentPatchGridRows(OGLPatchGrid* grid) {
     }
 }
 
-int __stdcall ComparePatchPlanesWithFlip(float* a, float* b, int* flipped) {
+int CCurvWorld::ComparePatchPlanesWithFlip(float* a, float* b, int* flipped) {
     if (fabs(a[0] - b[0]) < 0.0001 && fabs(a[1] - b[1]) < 0.0001 &&
         fabs(a[2] - b[2]) < 0.0001 && fabs(a[3] - b[3]) < 0.02) {
         *flipped = 0;
@@ -124,7 +124,7 @@ int __stdcall ComparePatchPlanesWithFlip(float* a, float* b, int* flipped) {
     return 0;
 }
 
-void __stdcall ComputeWindingBounds(OGLWinding* winding, float* mins, float* maxs) {
+void CCurvWorld::ComputeWindingBounds(OGLWinding* winding, float* mins, float* maxs) {
     mins[0] = mins[1] = mins[2] = 99999;
     maxs[0] = maxs[1] = maxs[2] = -99999;
     for (int i = 0; i < winding->point_count; ++i) {
