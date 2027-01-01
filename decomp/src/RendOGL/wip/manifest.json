@@ -349,22 +349,6 @@
       "primary": true,
       "baseline_diffs": 230,
       "notes": "857/865B (-8B, 73.4%, 89.1% structural); re-read grid dimensions, use countdown loops and per-row index count. Stack offsets differ from +0x1a; first non-stack difference +0x256 after vertex emission. VC6 hoists index count across rows."
-    },
-    {
-      "source": "poly_blend_anim_wip.cpp",
-      "name": "PrepareAnimatedBlendedPolygonRenderElement",
-      "va": "0x20030670",
-      "end_va": "0x200309e1",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5"
-      ],
-      "symbol": "?PrepareAnimatedBlendedPolygonRenderElement@OGLPolyBlendSelf@@QAEXXZ",
-      "primary": true,
-      "baseline_diffs": 538,
-      "notes": "868/881B (-13B, 38.9%, 90.7% structural); per-layer bucket cursor, indexed bucket write and reordered record stores preserve the 0x50 frame. A 525-difference variant lost the frame and reduced structural agreement."
     }
   ]
 }

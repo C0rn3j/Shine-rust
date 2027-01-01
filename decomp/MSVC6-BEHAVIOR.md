@@ -131,6 +131,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Indexed bucket reads and writes** (SP4 `/O2 /G5`,
+  `src/RendOGL/poly_blend_anim.cpp`, `0x20030670`). Repeating the
+  `layer_idx * 32 + b` subscript lets C2 maintain two induction variables:
+  the layer offset advances by 32 elements and the read pointer by 128
+  bytes. Binding a reference to the slot for all three accesses shrinks
+  the 881-byte function to 852 bytes. In a separate control, dropping
+  `volatile` from the two vertex-count reads yields 866 bytes.
+
 - **Partial color copies and x87 spills** (SP4 `/O2 /G5 /GX /Ob2`,
   `src/RendOGL/wip/poly_blend_sprite_wip.cpp`, `0x2002f6d0`). With
   four byte-to-float conversions, scalar stores for red/green and an

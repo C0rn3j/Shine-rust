@@ -2,6 +2,7 @@
 #include "ogl_texture.h"
 #include "ogl_cvars.h"
 #include "ogl_shader_eval.h"
+#include "ogl_poly_blend.h"
 
 struct OGLMeshDebug {
     uchar pad_00[0x0c];
@@ -240,13 +241,6 @@ extern "C" void __cdecl EffectorDrawCb_20072800(OGLEffectorLayer* layer) {
         layer->texture_layers[0]->DisableTextureLayerTexgen(-1);
     }
 }
-
-// Animated quads reuse the fourth word of four consecutive normal slots
-// for vertex count, first index, index count and next quad's vertex offset.
-struct OGLAnimBlendSpan {
-    float normal[3];
-    int value;
-};
 
 extern "C" void __cdecl EffectorDrawCb_20072930(OGLEffectorLayer* layer) {
     int bucket = g_anim_poly_blend_layer;

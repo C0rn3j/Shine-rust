@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "c18ab5088dc24e56ea95c6ba79a1f0a55f11cf1d",
+  "revision": "07ed36371abca3fc8c32e10f60804fa07b8807bb",
   "targets": [
     {
       "name": "RendOGL",
@@ -22543,6 +22543,30 @@
               "raw_matched_bytes": 289,
               "masked_matched_bytes": 440,
               "reloc_bytes": 156,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/poly_blend_anim.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "PrepareAnimatedBlendedPolygonRenderElement",
+              "va": "0x20030670",
+              "end_va": "0x200309e1",
+              "orig_bytes": 881,
+              "comp_bytes": 881,
+              "raw_matched_bytes": 676,
+              "masked_matched_bytes": 881,
+              "reloc_bytes": 212,
               "exact": true,
               "status": "match"
             }

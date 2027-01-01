@@ -12893,6 +12893,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/poly_blend_anim.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        {
+          "name": "PrepareAnimatedBlendedPolygonRenderElement",
+          "symbol": "?PrepareAnimatedBlendedPolygonRenderElement@OGLPolyBlendSelf@@QAEXXZ",
+          "va": "0x20030670",
+          "end_va": "0x200309e1"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/terrain_test.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],

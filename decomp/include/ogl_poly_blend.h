@@ -4,6 +4,15 @@
 #include "ogl_types.h"
 
 struct OGLSpriteOrientBasis;
+
+// Animated quads reuse the fourth word of four consecutive normal slots
+// for vertex count, first index, index count and next quad's vertex offset.
+struct OGLAnimBlendSpan {
+    float normal[3];
+    int value;
+};
+typedef char CheckAnimBlendSpanSize[sizeof(OGLAnimBlendSpan) == 16 ? 1 : -1];
+
 struct OGLPolyBlendSelf {
     uchar pad_00[0x18];
     float width, height;
