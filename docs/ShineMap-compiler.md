@@ -2590,6 +2590,16 @@ test at `00439d64` uses **segment length times radius** as the upper
 bound on the center projection. `shadow_sphere_uses_original_projection_product`
 checks the boundary.
 
+Patch tracing walks columns first. Each cell tries a quad in top-left,
+bottom-left, bottom-right, top-right order. On failure it splits along
+the top-left to bottom-right diagonal. v50 `BuildPatchFacets` (`004394c0`)
+subdivides with `(8, 9999)` and counts both triangle attempts. v51
+`BuildPatchLightingFacets` (`0043ddf0`) uses `(8, 999)`, smooths corners,
+computes normals and reduces the mesh. It advances the output count
+only on successful triangle returns (`0043df8b`, `0043dfc3`).
+The indexed paths (`00439300` / `0043dc30`) both count every triangle
+fallback, including a failed construction with zero edges.
+
 `ComputePlaneFromTriangle` (`0044f730` / `0046b4b0`) stores only X and Y
 of `c-a` before crossing it with `b-a`. In legacy classic lighting this can
 give a repeated corner a nonzero normal. In recovered `blade` surface 529,

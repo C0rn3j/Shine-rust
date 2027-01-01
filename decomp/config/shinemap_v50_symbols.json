@@ -1010,6 +1010,11 @@
           "end_va": "0x004392fb"
         },
         {
+          "name": "BuildPatchFacets",
+          "va": "0x004394c0",
+          "end_va": "0x00439675"
+        },
+        {
           "name": "NormalizeLightingVector",
           "va": "0x00439680",
           "end_va": "0x004396ed"

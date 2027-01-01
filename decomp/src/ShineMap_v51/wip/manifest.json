@@ -2,6 +2,45 @@
   "target": "ShineMap_v51",
   "entries": [
     {
+      "source": "triangle_facet_wip.cpp",
+      "name": "BuildTriangleFacet",
+      "va": "0x0043d7e0",
+      "end_va": "0x0043d9cd",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
+      "symbol": "_BuildTriangleFacet",
+      "primary": true,
+      "include_dirs": ["../../ShineMap", "../../ShineMap_v50/wip"],
+      "baseline_diffs": 8,
+      "notes": "493 B. Two x87 load/multiply pairs reversed at +0xda and +0x181. Tried dot permutations, pointer aliases, scalar staging and inline helpers."
+    },
+    {
+      "source": "indexed_facets_wip.cpp",
+      "name": "BuildIndexedSurfaceFacets",
+      "va": "0x0043dc30",
+      "end_va": "0x0043ddec",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
+      "symbol": "_BuildIndexedSurfaceFacets",
+      "primary": true,
+      "include_dirs": ["../../ShineMap", "../../ShineMap_v50/wip"],
+      "baseline_diffs": 265,
+      "notes": "450/444 B. Original keeps i*3 in EAX across the backedge. Tried explicit induction, base offsets, pointer order, continue and nested quad tests."
+    },
+    {
+      "source": "patch_facets_wip.cpp",
+      "name": "BuildPatchLightingFacets",
+      "va": "0x0043ddf0",
+      "end_va": "0x0043e027",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
+      "symbol": "_BuildPatchLightingFacets",
+      "primary": true,
+      "include_dirs": ["../../ShineMap"],
+      "baseline_diffs": 372,
+      "notes": "567 B. Reduced mesh register differs at +0x81 and loop strength reduction diverges. Tried mesh copies, local dimensions, corner pointer order and index factoring."
+    },
+    {
       "source": "select_plane_wip.cpp",
       "name": "SelectBspSplitPlane",
       "va": "0x0042d220",

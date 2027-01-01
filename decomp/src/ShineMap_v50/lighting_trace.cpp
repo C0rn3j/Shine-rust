@@ -1,4 +1,6 @@
 #include "../ShineMap/slv_tree.h"
+#include "../ShineMap/facet.h"
+#include "../ShineMap/lighting_vectors.inl"
 
 struct BakeTraceNode {
     int type;
@@ -12,31 +14,10 @@ extern BakeTraceNode *g_pBakeTraceNodes, *g_pNextTraceNode;
 extern int ClassifyPlaneNormal(float*);
 extern void* AllocateCompilerMemory(int);
 extern void BuildLightingFacets();
-extern double sqrt(double);
 extern double ceil(double), floor(double);
 extern float g_aGridSpacing[3], g_aGridOrigin[3];
 extern int g_aGridDimensions[3], g_nSlvGridPoints;
 extern void PrintVerboseMessage(const char*, ...);
-#pragma intrinsic(sqrt)
-
-void CrossLightingVectors(float* a, float* b, float* out) {
-    out[0] = a[1]*b[2] - a[2]*b[1];
-    out[1] = a[2]*b[0] - a[0]*b[2];
-    out[2] = a[0]*b[1] - a[1]*b[0];
-}
-
-float NormalizeLightingVector(float* v, float* out) {
-    double length = sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
-    if (length == 0.0) {
-        out[0] = out[1] = out[2] = 0;
-        return 0;
-    }
-    double scale = 1.0 / length;
-    out[0] = v[0]*scale;
-    out[1] = v[1]*scale;
-    out[2] = v[2]*scale;
-    return length;
-}
 
 void BuildLightingTraceNode(int index) {
     BakeTraceNode* node = g_pNextTraceNode++;
@@ -189,26 +170,53 @@ int TraceLightingBspSegment(int ref, float* start, float* end, BakeTraceScratch*
     return TraceLightingBspSegment(node->children[!side], mid, end, scratch);
 }
 
-struct BakeFacet {
-    float normal[3], distance;
-    int edgeCount;
-    float edges[4][4], vertices[4][3], s[4], t[4];
-};
-struct BakeEffector {
-#ifdef SHINEMAP_V51
-    unsigned char field00[0x2190];
+#ifndef SHINEMAP_V51
+extern BakeMesh SubdivideBakeMesh(BakeMesh, float, float);
+void BuildPatchFacets(SlvDiskSurface* surface, BakeEffector* material, BakeTraceSurface* out) {
+    BakeMesh patch;
+    patch.width = surface->patchWidth;
+    patch.height = surface->patchHeight;
+    patch.vertices = &g_aSlvVertexes[surface->firstVertex];
+    BakeMesh mesh = SubdivideBakeMesh(patch, 8, 9999);
+    out->isPatch = 1;
+    out->facetCount = (mesh.width - 1) * (mesh.height - 1) * 2;
+    out->facets = (BakeFacet*)AllocateCompilerMemory(out->facetCount * sizeof(BakeFacet));
+    out->material = material;
+    int count = 0;
+    for (int x = 0; x < mesh.width - 1; x++) {
+        for (int y = 0; y < mesh.height - 1; y++) {
+            MapDrawVertex* a = &mesh.vertices[y*mesh.width + x];
+            MapDrawVertex* b = &mesh.vertices[(y+1)*mesh.width + x];
+            MapDrawVertex* c = &mesh.vertices[(y+1)*mesh.width + x+1];
+            MapDrawVertex* d = &mesh.vertices[y*mesh.width + x+1];
+            if (BuildQuadFacet(&out->facets[count], a, b, c, d, surface, material)) {
+                count++;
+            } else {
+                BuildTriangleFacet(&out->facets[count], a, b, c, surface, material);
+                count++;
+                BuildTriangleFacet(&out->facets[count], a, c, d, surface, material);
+                count++;
+            }
+        }
+    }
+    out->facetCount = count;
+}
 #else
-    unsigned char field00[0x2150];
+void ProcTree_FacetHelper(float* mins, float* maxs, float* center, float* radius) {
+    center[0] = mins[0] + maxs[0];
+    center[1] = mins[1] + maxs[1];
+    center[2] = mins[2] + maxs[2];
+    center[0] *= 0.5f;
+    center[1] *= 0.5f;
+    center[2] *= 0.5f;
+    float delta[3];
+    delta[0] = maxs[0] - center[0];
+    delta[1] = maxs[1] - center[1];
+    delta[2] = maxs[2] - center[2];
+    *radius = Length(delta);
+}
 #endif
-    int lightFlowType;
-    unsigned char tail[28];
-};
-struct BakeTraceSurface {
-    float mins[3], maxs[3], center[3], radius;
-    int isPatch, facetCount;
-    BakeFacet* facets;
-    BakeEffector* material;
-};
+
 extern void ApplyFacetTransmission(BakeTraceScratch*, BakeEffector*, BakeFacet*, float*);
 
 void IntersectLightingFacet(BakeTraceScratch* scratch, BakeEffector* material, BakeFacet* facet) {

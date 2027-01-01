@@ -1095,6 +1095,11 @@
           "end_va": "0x0043e06b"
         },
         {
+          "name": "ProcTree_FacetHelper",
+          "va": "0x0043e070",
+          "end_va": "0x0043e0ed"
+        },
+        {
           "name": "NormalizeLightingVector",
           "va": "0x0043e0f0",
           "end_va": "0x0043e15d"

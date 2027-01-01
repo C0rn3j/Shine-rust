@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "23fe7634a5e3c718a82f7bf314deab232fbdefb8",
+  "revision": "b230c5aac5d4c3e56b0734f335e977e67d05b1f1",
   "targets": [
     {
       "name": "RendOGL",
@@ -106260,6 +106260,18 @@
               "status": "match"
             },
             {
+              "name": "BuildPatchFacets",
+              "va": "0x004394c0",
+              "end_va": "0x00439675",
+              "orig_bytes": 437,
+              "comp_bytes": 437,
+              "raw_matched_bytes": 414,
+              "masked_matched_bytes": 437,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "NormalizeLightingVector",
               "va": "0x00439680",
               "end_va": "0x004396ed",
@@ -108615,6 +108627,18 @@
               "raw_matched_bytes": 59,
               "masked_matched_bytes": 59,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_FacetHelper",
+              "va": "0x0043e070",
+              "end_va": "0x0043e0ed",
+              "orig_bytes": 125,
+              "comp_bytes": 125,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 125,
+              "reloc_bytes": 12,
               "exact": true,
               "status": "match"
             },

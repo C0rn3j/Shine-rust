@@ -2,6 +2,32 @@
   "target": "ShineMap_v50",
   "entries": [
     {
+      "source": "triangle_facet_wip.cpp",
+      "name": "BuildTriangleFacet",
+      "va": "0x00438e70",
+      "end_va": "0x0043905d",
+      "compiler": "msvc6.0",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
+      "symbol": "_BuildTriangleFacet",
+      "primary": true,
+      "include_dirs": ["../../ShineMap"],
+      "baseline_diffs": 8,
+      "notes": "493 B. Two x87 load/multiply pairs reversed at +0xda and +0x181. Tried dot permutations, pointer aliases, scalar staging and inline helpers."
+    },
+    {
+      "source": "indexed_facets_wip.cpp",
+      "name": "BuildIndexedSurfaceFacets",
+      "va": "0x00439300",
+      "end_va": "0x004394bc",
+      "compiler": "msvc6.0",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
+      "symbol": "_BuildIndexedSurfaceFacets",
+      "primary": true,
+      "include_dirs": ["../../ShineMap"],
+      "baseline_diffs": 265,
+      "notes": "450/444 B. Original keeps i*3 in EAX across the backedge. Tried explicit induction, base offsets, pointer order, continue and nested quad tests."
+    },
+    {
       "source": "select_plane_wip.cpp",
       "name": "SelectBspSplitPlane",
       "va": "0x0042bc60",
