@@ -17,9 +17,17 @@ extern int g_nOutsideLeaves;
 extern int g_nSolidLeaves;
 extern int g_nInsideLeaves;
 extern int g_nPeakPortals, g_nTinyPortals;
+extern int g_nMapObjects;
+extern MapObject g_aMapObjects[];
+extern void GetObjectVector(MapObject* object, const char* key, float* out);
+extern char* GetObjectString(MapObject* object, const char* key);
+extern int CompareStringsIgnoreCase(const char*, const char*);
+extern double fabs(double);
+#pragma intrinsic(fabs)
 extern void* memset(void*, int, unsigned);
 extern int CheckWindingTiny(MapWinding* winding);
-extern void SplitNodePortals(BspBuildNode* node);
+extern void SplitWindingByPlane(MapWinding* w, float* normal, float dist, float epsilon,
+                                MapWinding** outFront, MapWinding** outBack);
 
 BspBuildTree* __cdecl AllocateBspTree() {
     return NewBspTree();
@@ -183,6 +191,86 @@ void CreateNodeSplitPortal(BspBuildNode* node) {
     LinkPortal(portal, node->pFront, node->pBack);
 }
 
+#ifdef SHINEMAP_V51
+#define RECORD_TINY_PORTAL(child, winding) do { \
+    if (!(child)->nTinyPortalCount) { \
+        (child)->aFirstTinyPortalPoint[0] = (winding)->p[0][0]; \
+        (child)->aFirstTinyPortalPoint[1] = (winding)->p[0][1]; \
+        (child)->aFirstTinyPortalPoint[2] = (winding)->p[0][2]; \
+    } \
+    (child)->nTinyPortalCount++; \
+} while (0)
+#endif
+
+// v50 0x00430d20, v51 0x00432cb0
+void SplitNodePortals(BspBuildNode* node) {
+    MapPlane* plane = &g_aMapPlanes[node->nPlaneIndex];
+    BspBuildNode* front = node->pFront;
+    BspBuildNode* back = node->pBack;
+    BspBuildPortal* next;
+    int side;
+    MapWinding *fw, *bw;
+    for (BspBuildPortal* p = node->pPortals; p; p = next) {
+        if (p->nodes[0] == node) side = 0;
+        else if (p->nodes[1] == node) side = 1;
+        else AbortCompiler("CutNodePortals_r: mislinked portal");
+
+        next = p->next[side];
+        BspBuildNode* other = p->nodes[!side];
+        RemovePortalFromNode(p, p->nodes[0]);
+        RemovePortalFromNode(p, p->nodes[1]);
+        SplitWindingByPlane(p->pWinding, plane->aNormal, plane->flDistance, 0.001f, &fw, &bw);
+        if (fw && CheckWindingTiny(fw)) {
+#ifdef SHINEMAP_V51
+            RECORD_TINY_PORTAL(front, fw);
+            RECORD_TINY_PORTAL(other, fw);
+#endif
+            FreeWinding(fw);
+            fw = 0;
+            g_nTinyPortals++;
+        }
+        if (bw && CheckWindingTiny(bw)) {
+#ifdef SHINEMAP_V51
+            RECORD_TINY_PORTAL(back, bw);
+            RECORD_TINY_PORTAL(other, bw);
+#endif
+            FreeWinding(bw);
+            bw = 0;
+            g_nTinyPortals++;
+        }
+
+        // A one-sided split keeps the original winding.
+        if (!fw) {
+            if (!bw) continue;
+            FreeWinding(bw);
+            if (!side) LinkPortal(p, back, other);
+            else LinkPortal(p, other, back);
+            continue;
+        }
+        if (!bw) {
+            FreeWinding(fw);
+            if (!side) LinkPortal(p, front, other);
+            else LinkPortal(p, other, front);
+            continue;
+        }
+
+        BspBuildPortal* split = NewPortal();
+        *split = *p;
+        split->pWinding = bw;
+        FreeWinding(p->pWinding);
+        p->pWinding = fw;
+        if (!side) {
+            LinkPortal(p, front, other);
+            LinkPortal(split, back, other);
+        } else {
+            LinkPortal(p, other, front);
+            LinkPortal(split, other, back);
+        }
+    }
+    node->pPortals = 0;
+}
+#undef RECORD_TINY_PORTAL
+
 static inline void AddPortalPoint(float* point, float* mins, float* maxs) {
     for (int i = 0; i < 3; i++) {
         float value = point[i];
@@ -258,6 +346,61 @@ void __cdecl FloodConnectedLeaves(BspBuildNode* node, int depth) {
         side = portal->nodes[1] == node;
         FloodConnectedLeaves(portal->nodes[!side], depth + 1);
     }
+}
+
+static inline int SamePoint(float* a, float* b) {
+    for (int i = 0; i < 3; i++)
+        if (fabs(a[i] - b[i]) > 0.001) return 0;
+    return 1;
+}
+
+static inline int PlaceObject(BspBuildNode* node, float* point, MapObject* object) {
+    while (node->nPlaneIndex != -1) {
+        MapPlane* plane = &g_aMapPlanes[node->nPlaneIndex];
+        float distance = (point[0] * plane->aNormal[0] + point[1] * plane->aNormal[1]
+                          + point[2] * plane->aNormal[2]) - plane->flDistance;
+        if (distance >= 0) node = node->pFront;
+        else node = node->pBack;
+    }
+    if (node->nOpaque) return 0;
+    node->pOccupant = object;
+    FloodConnectedLeaves(node, 1);
+    return 1;
+}
+
+// v50 0x00431410, v51 0x00433330
+int FloodFromObjects(BspBuildTree* tree) {
+    BspBuildNode* root = tree->pRoot;
+    PrintVerboseMessage("----- FloodObjects -----\n");
+    int inside = 0;
+    tree->outside.nFloodDepth = 0;
+    g_nFloodedLeaves = 0;
+    int reported = 0;
+    float origin[3];
+    for (int i = 1; i < g_nMapObjects; i++) {
+        MapObject* object = &g_aMapObjects[i];
+        GetObjectVector(object, "origin", origin);
+        if (SamePoint(origin, g_vecOrigin)) continue;
+        char* classname = GetObjectString(object, "classname");
+        if (!CompareStringsIgnoreCase(classname, "planet")) continue;
+        origin[2] += 1;
+        if (PlaceObject(root, origin, object)) inside = 1;
+        if (tree->outside.nFloodDepth && !reported) {
+            reported = 1;
+            PrintCompilerWarning("object at (%i %i %i) is reached from outside\n",
+                                 (int)origin[0], (int)origin[1], (int)origin[2]);
+        }
+    }
+    PrintVerboseMessage("%5i flooded leafs\n", g_nFloodedLeaves);
+    if (!inside) {
+        PrintCompilerWarning("no objects in open -- no filling\n");
+        return 0;
+    }
+    if (tree->outside.nFloodDepth) {
+        PrintCompilerWarning("object(s) reached from outside -- no filling\n");
+        return 0;
+    }
+    return 1;
 }
 
 // v50 0x00431640, v51 0x00433560

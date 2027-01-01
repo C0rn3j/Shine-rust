@@ -242,6 +242,11 @@
           "end_va": "0x00430d18"
         },
         {
+          "name": "SplitNodePortals",
+          "va": "0x00430d20",
+          "end_va": "0x004310cd"
+        },
+        {
           "name": "PortalizeSubtree",
           "va": "0x004310d0",
           "end_va": "0x00431228"
@@ -255,6 +260,11 @@
           "name": "FloodConnectedLeaves",
           "va": "0x004313b0",
           "end_va": "0x00431410"
+        },
+        {
+          "name": "FloodFromObjects",
+          "va": "0x00431410",
+          "end_va": "0x00431633"
         },
         {
           "name": "FloodAreaNodeRecursive",

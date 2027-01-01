@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "263356a30e41ad86311cfdbe86a96cfd52acfe1e",
+  "revision": "b98be87bb57d5f10660d2c2bec8ba6afa7cb09cc",
   "targets": [
     {
       "name": "RendOGL",
@@ -96600,6 +96600,18 @@
               "status": "match"
             },
             {
+              "name": "SplitNodePortals",
+              "va": "0x00430d20",
+              "end_va": "0x004310cd",
+              "orig_bytes": 941,
+              "comp_bytes": 941,
+              "raw_matched_bytes": 813,
+              "masked_matched_bytes": 941,
+              "reloc_bytes": 156,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "PortalizeSubtree",
               "va": "0x004310d0",
               "end_va": "0x00431228",
@@ -96632,6 +96644,18 @@
               "raw_matched_bytes": 84,
               "masked_matched_bytes": 96,
               "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FloodFromObjects",
+              "va": "0x00431410",
+              "end_va": "0x00431633",
+              "orig_bytes": 547,
+              "comp_bytes": 547,
+              "raw_matched_bytes": 433,
+              "masked_matched_bytes": 547,
+              "reloc_bytes": 136,
               "exact": true,
               "status": "match"
             },
@@ -97737,6 +97761,18 @@
               "status": "match"
             },
             {
+              "name": "SplitNodePortals",
+              "va": "0x00432cb0",
+              "end_va": "0x004330fc",
+              "orig_bytes": 1100,
+              "comp_bytes": 1100,
+              "raw_matched_bytes": 981,
+              "masked_matched_bytes": 1100,
+              "reloc_bytes": 156,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "PortalizeSubtree",
               "va": "0x00433100",
               "end_va": "0x0043328b",
@@ -97769,6 +97805,18 @@
               "raw_matched_bytes": 86,
               "masked_matched_bytes": 96,
               "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FloodFromObjects",
+              "va": "0x00433330",
+              "end_va": "0x00433553",
+              "orig_bytes": 547,
+              "comp_bytes": 547,
+              "raw_matched_bytes": 440,
+              "masked_matched_bytes": 547,
+              "reloc_bytes": 136,
               "exact": true,
               "status": "match"
             },
