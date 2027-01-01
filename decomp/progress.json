@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "16680853deaaa114cd8c0755837c0f6b6e4d9c9b",
+  "revision": "2e2cb48e0d44d62f1ef68d24941bdebc3a472c66",
   "targets": [
     {
       "name": "RendOGL",
@@ -20462,11 +20462,11 @@
               "end_va": "0x2002c7c2",
               "orig_bytes": 530,
               "comp_bytes": 530,
-              "raw_matched_bytes": 487,
-              "masked_matched_bytes": 525,
+              "raw_matched_bytes": 492,
+              "masked_matched_bytes": 530,
               "reloc_bytes": 52,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLParticleSpray::InitializeParticleSprayPools",

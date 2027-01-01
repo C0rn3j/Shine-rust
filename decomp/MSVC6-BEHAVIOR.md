@@ -368,6 +368,16 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **A named local can preserve the register cursor across a field copy**
+  (SP4 `/O2 /G5 /GX /Ob2 /EHsc-`, `OGLParticleSpray` copy constructor,
+  `0x2002c5b0`). Both `active = source.active` and the two statements
+  `int enabled = source.active; active = enabled;` copy through EAX.
+  With the direct assignment, `--local` shows tuple 20 choosing EAX by
+  rotation. With `enabled`, tuple 20 already has EAX on entry to local
+  allocation. The scaled LEAs at tuples 24 and 26 consequently get EAX
+  and ECX instead of ECX and EDX, matching all five differing bytes.
+  Staging just the array capacity did not have this effect.
+
 - **Field references in one expression can affect later x87 additions**
   (SP4 `/O2 /G5 /GX`, `AdvanceParticleMotion`, `0x2002d060`).
   In the first beam offset, assigning Y and Z through local `float&`

@@ -13,7 +13,9 @@ OGLParticleSpray::~OGLParticleSpray() {
 
 OGLParticleSpray::OGLParticleSpray(const OGLParticleSpray& source) {
     kind = 9;
-    active = source.active;
+    // Staging this copy leaves EAX available for the allocation size on VC6.
+    int enabled = source.active;
+    active = enabled;
     last_frame = 0;
     pool = free_head = new OGLParticle[source.data.capacity];
     for (int i = 0; i < source.data.capacity - 1; ++i)
