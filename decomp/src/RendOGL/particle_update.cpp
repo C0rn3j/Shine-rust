@@ -59,7 +59,8 @@ int OGLParticleSpray::UpdateParticleSprayOncePerFrame(OGLParticleSprayData* spra
             UpdateParticleAndHandleCollision(p, spray);
             p = next;
         }
-        int count = spray->emits + (int)(spray->variation * ((rand() - 16383) * (1.0f / 16383)));
+        int sample = rand();
+        int count = spray->emits + (int)(spray->variation * ((sample - 16383) * (1.0f / 16383)));
         if (spray->duration < 0) {
             OGLSceneRenderEntry* entity = g_pCurrent_render_entity;
             if (entity->particle_emit_count + count < spray->capacity)

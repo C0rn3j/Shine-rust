@@ -368,6 +368,12 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Naming a call result can change immediate subtraction** (SP4
+  `/O2 /G5 /GX /Ob2`, `UpdateParticleSprayOncePerFrame`, `0x2002dc90`).
+  `rand() - 16383` and `rand() + (-16383)` both emit `sub eax,0x3fff`.
+  With `int sample = rand();` followed by `sample - 16383`, VC6 emits
+  `add eax,0xffffc001` at `+0x51`. Both encodings take five bytes.
+
 - **Case order in one switch can move shared code in another** (SP4
   `/O2 /G5`, `EvaluateEffectorWaveformAtInput`, `0x20042050`). Both
   eight-entry jump tables share the invalid-wave case. With that case
