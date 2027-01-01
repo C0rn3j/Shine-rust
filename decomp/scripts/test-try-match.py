@@ -708,11 +708,13 @@ class TryMatchTests(unittest.TestCase):
     def test_aim_distance_and_jump_slots(self):
         distance = auto_search.PROFILES["ideal_bot_aim_distance"]
         slots = auto_search.PROFILES["ideal_bot_aim_jump_slots"]
+        forward = auto_search.PROFILES["ideal_bot_aim_forward"]
         base = (auto_search.WIP_DIR / distance.manifest_source).read_text()
         scale = dict(distance.default_genome(), result="length", test="direct", view="scale")
         variants = [("distance", distance.render_fn(base, distance.default_genome())),
                     ("scale", distance.render_fn(base, scale)),
-                    ("slots", slots.render_fn(base, slots.default_genome()))]
+                    ("slots", slots.render_fn(base, slots.default_genome())),
+                    ("forward", forward.render_fn(base, forward.default_genome()))]
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
         release = try_match.load_target_bytes(target)
         with tempfile.TemporaryDirectory(prefix="test-aim-distance-") as td:
@@ -721,7 +723,7 @@ class TryMatchTests(unittest.TestCase):
             self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
                               for r in results},
                              {"distance": (None, -8, 3, 6448, 0x39), "scale": (None, 28, 3, 9724, 0x33),
-                              "slots": (None, 40, 120, 8124, 0x2db)})
+                              "slots": (None, 40, 120, 8124, 0x2db), "forward": (None, -8, 1, 6324, 0x39)})
             for r in results:
                 code = diff_func.parse_obj_functions(Path(r.obj_path))[0][r.symbol]
                 self.assertEqual(int.from_bytes(code[0x1a:0x1e], "little"), 0x124)
@@ -733,6 +735,11 @@ class TryMatchTests(unittest.TestCase):
                 zero, compare = (0xb82, 0xbaf) if r.label == "scale" else (0xb8b, 0xbbb)
                 self.assertEqual(code[zero:zero+2], release[0xb8b:0xb8d])
                 self.assertEqual(code[compare:compare+9], release[0xbbb:0xbc4])
+                if r.label == "forward":
+                    self.assertEqual((r.struct_first_diff, r.struct_hunks), (0x3553, 1))
+                    self.assertEqual(code[0x21e8:0x21ec], release[0x21d1:0x21d5])
+                    self.assertEqual(code[0x3549:0x354c], bytes.fromhex("8d 49 00"))
+                    self.assertEqual(release[0x3553], 0x90)
                 if r.label == "scale":
                     self.assertEqual(code[0x19e6:0x19e8], release[0x19dd:0x19df])
 

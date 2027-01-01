@@ -1206,6 +1206,61 @@ def _render_aim_distance(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_forward(src: str, g: dict[str, str]) -> str:
+    distance = PROFILES["ideal_bot_aim_distance"]
+    options = distance.default_genome()
+    if g["distance"] == "direct":
+        options.update(result="length", test="direct")
+    src = distance.render_fn(src, options)
+    if g["speed"] == "reuse":
+        src = must_replace(src, """float inv = 1 / length;
+                    velocity[0] *= inv;
+                    velocity[1] *= inv;
+                    velocity[2] *= inv;
+                    speed = length;""", """speed = length;
+                    length = 1 / length;
+                    velocity[0] *= length;
+                    velocity[1] *= length;
+                    velocity[2] *= length;""")
+    inv = "static __forceinline float InvSqrt("
+    src = must_replace(src, inv, """static __forceinline float FlatInvSqrt(float value) {
+    float y = value;
+    float half = y * 0.5f;
+    unsigned bits = 0x5f3759df - (*(unsigned*)&y >> 1);
+    float& scale = *(float*)&bits;
+    return scale * (1.5f - half * scale * scale);
+}
+""" + inv)
+    normalize = "static __forceinline float InvSqrtSq("
+    src = must_replace(src, normalize, """static __forceinline void NormalizeForward(float* v) {
+    v[2] = 0;
+    float inv = FlatInvSqrt(Dot(v, v));
+    if (inv) {
+        v[0] *= inv;
+        v[1] *= inv;
+        v[2] *= inv;
+    }
+}
+""" + normalize)
+    src = must_replace(src, "forward[2] = 0;\n        FastNormalize(forward);", "NormalizeForward(forward);")
+    if g["copy"] == "tail":
+        src = must_replace(src, "Copy(aim, forward);", """aim[0] = forward[0];
+        {
+            const float* yz = forward + 1;
+            aim[1] = yz[0];
+            aim[2] = yz[1];
+        }""")
+    if g["scale"] == "helper":
+        anchor = "static __forceinline bool BelowSpeed("
+        src = must_replace(src, anchor, """static __forceinline float ViewScale(float square) {
+    return square * 0.0001f * 0.8 + 0.2;
+}
+""" + anchor)
+        src = must_replace(src, "view[2] *= SquareXY(view) * 0.0001f * 0.8 + 0.2;",
+                           "view[2] = view[2] * ViewScale(SquareXY(view));")
+    return src
+
+
 def _render_aim_jump_slots(src: str, g: dict[str, str]) -> str:
     if g["distance"] == "range":
         products = PROFILES["ideal_bot_aim_products"]
@@ -1237,6 +1292,15 @@ def _render_aim_jump_slots(src: str, g: dict[str, str]) -> str:
 
 
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_forward": TargetProfile(
+        key="ideal_bot_aim_forward",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Separate forward reciprocal, aim copy and view scale before x87 lowering",
+        axes=(Axis("distance", ("local", "direct")), Axis("speed", ("reuse", "local")),
+              Axis("copy", ("tail", "full")), Axis("scale", ("helper", "direct"))),
+        render_fn=_render_aim_forward,
+    ),
     "ideal_bot_aim_jump_slots": TargetProfile(
         key="ideal_bot_aim_jump_slots",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",
