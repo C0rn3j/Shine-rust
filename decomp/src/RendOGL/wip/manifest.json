@@ -139,8 +139,8 @@
       ],
       "symbol": "?SubdivideCurvePatchToRenderElement@CTess@@QAEPAUOGLCurveRenderElement@@HHPAUOGLCurveVertex@@@Z",
       "primary": true,
-      "baseline_diffs": 1682,
-      "notes": "1958/2014B (-56B, 81.0% structural); CTess receiver, midpoint error indexing, row reversal and both handlers recovered. Frame 0x2993c vs 0x29940; loop code and register allocation still differ."
+      "baseline_diffs": 1664,
+      "notes": "1973/2014B (-41B, 87.5% structural); CTess receiver, 0x29940 frame, midpoint error indexing, row reversal and both handlers recovered. First structural difference +0xb8; register allocation and loop code still differ."
     },
     {
       "source": "window_mode_wip.cpp",

@@ -73,16 +73,19 @@ OGLCurveRenderElement* CTess::SubdivideCurvePatchToRenderElement(
                 }
                 errorTable[dir][j] = 1.0 / maxLen;
                 width += 2;
-                for (i = 0; i < height; i++) {
-                    AverageCurveVertexComponents(ctrl[i][j - 2].components, ctrl[i][j - 1].components, prev.components);
-                    AverageCurveVertexComponents(ctrl[i][j - 1].components, ctrl[i][j].components, next.components);
+                int row;
+                int after = j + 1;
+                int last = width - 1;
+                for (row = 0; row < height; row++) {
+                    AverageCurveVertexComponents(ctrl[row][j - 2].components, ctrl[row][j - 1].components, prev.components);
+                    AverageCurveVertexComponents(ctrl[row][j - 1].components, ctrl[row][j].components, next.components);
                     AverageCurveVertexComponents(prev.components, next.components, mid.components);
-                    for (k = width - 1; k > j + 1; k--) {
-                        ctrl[i][k] = ctrl[i][k - 2];
+                    for (k = last; k > after; k--) {
+                        ctrl[row][k] = ctrl[row][k - 2];
                     }
-                    ctrl[i][j - 1] = prev;
-                    ctrl[i][j] = mid;
-                    ctrl[i][j + 1] = next;
+                    ctrl[row][j - 1] = prev;
+                    ctrl[row][j] = mid;
+                    ctrl[row][j + 1] = next;
                 }
                 j -= 2;
             }
@@ -137,18 +140,18 @@ OGLCurveRenderElement* CTess::SubdivideCurvePatchToRenderElement(
             TransposeCurveGrid65Stride(width, height, ctrl);
             float copy[2][65];
             memcpy(copy, errorTable, sizeof(copy));
-            for (i = 0; i < width; i++)
-                errorTable[1][i] = copy[0][i];
-            for (i = 0; i < height; i++)
-                errorTable[0][i] = copy[1][height - 1 - i];
+            if (width > 0) memcpy(errorTable[1], copy[0], width * sizeof(float));
+            for (i = 0, j = height - 1; i < height; j--, i++)
+                errorTable[0][i] = copy[1][j];
             t = width;
             width = height;
             height = t;
             for (i = 0; i < height; i++) {
-                for (j = 0; j < width / 2; j++) {
+                int half = width / 2;
+                for (k = width - 1, j = 0; j < half; k--, j++) {
                     left = ctrl[i][j];
-                    ctrl[i][j] = ctrl[i][width - 1 - j];
-                    ctrl[i][width - 1 - j] = left;
+                    ctrl[i][j] = ctrl[i][k];
+                    ctrl[i][k] = left;
                 }
             }
         }

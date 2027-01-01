@@ -131,6 +131,16 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Paired induction variables in reverse copies** (SP4 `/O2 /G5 /GX /Ob2`,
+  `src/RendOGL/wip/curve_mesh_wip.cpp`, `0x2004d330`). In the final
+  transpose, decrementing the reverse index before incrementing the
+  forward index in both loops, and initializing `k` before `j` in the
+  row swap, reproduces the DLL's `dec ecx; inc ebx` at `+0x72b`.
+  Putting the forward index first in all three comma expressions emits
+  `inc ebx; dec eax` at the same function size. Both drafts spill the
+  reverse index at `[ebp-0x14]`; the DLL uses `[ebp-0x2c]`. Structural
+  comparison hides this remaining displacement difference.
+
 - **An inline pointer temporary can affect global loop traffic** (SP4
   `/O2 /G5 /GX /Ob2`, `src/RendOGL/wip/spark_line_wip.cpp`, `0x20007fb0`).
   With the heat accumulator initialized before the heat step, `uint* dst`
