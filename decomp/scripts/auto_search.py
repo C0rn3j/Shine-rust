@@ -1101,7 +1101,40 @@ def _render_aim_climbing(src: str, g: dict[str, str]) -> str:
             if ((climbing || ladder) && Dot(ladderDir, wish) > -0.05) {""")
 
 
+def _render_aim_velocity(src: str, g: dict[str, str]) -> str:
+    climbing = PROFILES["ideal_bot_aim_climbing"]
+    src = climbing.render_fn(src, dict(climbing.default_genome(), layout=g["layout"], vertical=g["vertical"],
+                                       basis=g["basis"]))
+    if g["jump"] == "direct":
+        src = must_replace(src, "float jumpSpeed = owner->GetEntityJumpSpeed();\n                    ", "")
+        src = must_replace(src, "correction[2] + jumpSpeed", "correction[2] + owner->GetEntityJumpSpeed()")
+    if g["cursor"] == "direct":
+        start = src.index("                        short cursor = path.cursor;")
+        end = src.index("g_nBotControlsDebugLine = 3267;", start)
+        body = src[src.index("\n", start)+1:end]
+        src = src[:start] + re.sub(r"\bcursor\b", "path.cursor", body) + src[end:]
+    return must_replace(src, "speed = Normalize(velocity);", """float length = FastSqrt(Dot(velocity, velocity));
+                if (length == 0) speed = 0;
+                else {
+                    float inv = 1 / length;
+                    velocity[0] *= inv;
+                    velocity[1] *= inv;
+                    velocity[2] *= inv;
+                    speed = length;
+                }""")
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_velocity": TargetProfile(
+        key="ideal_bot_aim_velocity",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Velocity normalization using a local reciprocal before the ladder check",
+        axes=(Axis("layout", ("previous", "current", "before", "following")),
+              Axis("vertical", ("original", "double")), Axis("basis", ("explicit", "helper")),
+              Axis("jump", ("direct", "local")), Axis("cursor", ("direct", "local"))),
+        render_fn=_render_aim_velocity,
+    ),
     "ideal_bot_aim_climbing": TargetProfile(
         key="ideal_bot_aim_climbing",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

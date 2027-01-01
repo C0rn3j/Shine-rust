@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import tempfile
 
@@ -247,7 +248,8 @@ def check_x87(event):
 
 
 def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=False, allocation=False,
-          globopt=False, reuse=False, frame=False, frame_refs=False, local=False, colors=False, x87=False):
+          globopt=False, reuse=False, frame=False, frame_refs=False, local=False, colors=False, x87=False,
+          flags=FLAGS):
     def win(p):
         return "Z:" + str(p.resolve()).replace("/", "\\")
 
@@ -255,7 +257,7 @@ def trace(path, obj, includes, minimum, watch, model=-1, phases=False, early=Fal
            "-ex", "handle SIGSEGV nostop noprint pass", "-ex", "starti",
            "-ex", "source scripts/vc6_trace_gdb.py", "-ex", "continue",
            "-ex", "quit $_exitcode", "--args", "wibo", str(BIN / "CL.EXE"),
-           *FLAGS, *("/I" + win(p) for p in includes), "/Fo" + win(obj), win(path)]
+           *flags, *("/I" + win(p) for p in includes), "/Fo" + win(obj), win(path)]
     proc = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, timeout=120,
                           env=dict(os.environ, C2_MIN=str(minimum), C2_WATCH=str(watch),
@@ -279,6 +281,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sources", nargs="+", type=Path)
     parser.add_argument("--target", default="ShineEng")
+    parser.add_argument("--flags", type=shlex.split, default=FLAGS,
+                        help="replace all SP4 flags for ranking and tracing (default: %(default)s)")
     parser.add_argument("--va", required=True, type=lambda s: int(s, 0))
     parser.add_argument("--top", type=int, default=1)
     parser.add_argument("--min-tuples", type=int, default=1)
@@ -300,6 +304,8 @@ def main():
     args = parser.parse_args()
     if args.top < 1 or args.min_tuples < 1:
         parser.error("--top and --min-tuples must be positive")
+    if not any(flag.lower() in ("/c", "-c") for flag in args.flags):
+        parser.error("--flags must include /c for an object-only compile")
     if hashlib.sha256((BIN / "c2.dll").read_bytes()).hexdigest() != C2_HASH:
         parser.error("unsupported c2.dll; trace addresses require the bundled VC6 SP4 build")
     spec = tm.resolve_target(args.target, va=args.va)
@@ -309,11 +315,11 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         # Match the debugger's include search, including sibling .cpp wrappers
         # that the matcher's header overlay deliberately leaves out.
-        flags = [*FLAGS, *("/I" + tm.build.win_path(p) for p in includes)]
+        flags = [*args.flags, *("/I" + tm.build.win_path(p) for p in includes)]
         results = tm.eval_variants([(key, text) for key, (_, text) in cases.items()], spec,
                                    flags=flags, compiler="msvc6.4", runner="wibo",
                                    work_dir=Path(tmp))
-        ranking = [dict(source=cases[r.label][0], sha256=r.label, diffs=r.masked_diffs,
+        ranking = [dict(source=cases[r.label][0], sha256=r.label, flags=args.flags, diffs=r.masked_diffs,
                         delta=r.len_delta, error=r.error) for r in results]
         (args.out / "ranking.json").write_text(json.dumps(ranking, indent=2) + "\n")
         for r in results:
@@ -326,7 +332,8 @@ def main():
             obj = Path(tmp) / f"traced{n}.obj"
             events = trace(src, obj, [*includes, ROOT / "include", ROOT / "src" / args.target],
                            args.min_tuples, args.watch, args.model_label, args.phases, args.early, args.allocation,
-                           args.globopt, args.reuse, args.frame, args.frame_refs, args.local, args.colors, args.x87)
+                           args.globopt, args.reuse, args.frame, args.frame_refs, args.local, args.colors, args.x87,
+                           flags=args.flags)
             def body(path):
                 return tm.diff_func.parse_obj_functions(Path(path))[0][result.symbol]
             if body(obj) != body(result.obj_path):

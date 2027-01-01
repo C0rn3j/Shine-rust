@@ -638,6 +638,9 @@ class TryMatchTests(unittest.TestCase):
         climbing = auto_search.PROFILES["ideal_bot_aim_climbing"]
         variants.extend(("climb-" + v, climbing.render_fn(base, dict(climbing.default_genome(), vertical=v)))
                         for v in ("double", "original"))
+        velocity = auto_search.PROFILES["ideal_bot_aim_velocity"]
+        variants.extend(("velocity-" + layout, velocity.render_fn(base, dict(velocity.default_genome(), layout=layout)))
+                        for layout in ("previous", "current"))
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
         release = try_match.load_target_bytes(target)
         with tempfile.TemporaryDirectory(prefix="test-aim-speed-") as td:
@@ -646,7 +649,9 @@ class TryMatchTests(unittest.TestCase):
             self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
                               for r in results},
                              {"double": (None, -16, 40, 10957, 0x39), "original": (None, -12, 41, 9446, 0x39),
-                              "climb-double": (None, 4, 34, 10967, 0x39), "climb-original": (None, 8, 35, 9445, 0x39)})
+                              "climb-double": (None, 4, 34, 10967, 0x39), "climb-original": (None, 8, 35, 9445, 0x39),
+                              "velocity-previous": (None, -8, 27, 9424, 0x39),
+                              "velocity-current": (None, -4, 28, 9455, 0x39)})
             for r in results:
                 funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
                 code = funcs[r.symbol]
@@ -662,6 +667,10 @@ class TryMatchTests(unittest.TestCase):
                     for pos in (0x2c82, 0x2c8a, 0x2c92, 0x2c9a):
                         start = pos + 0x19 + shift
                         self.assertEqual(code[start:start+4], release[pos:pos+4])
+                if r.label.startswith("velocity-"):
+                    shift = 0x19 if r.label == "velocity-previous" else 0x1c
+                    for start, end in ((0x29e3, 0x29eb), (0x29fa, 0x2a0e)):
+                        self.assertEqual(code[start+shift:end+shift], release[start:end])
 
     def test_aim_rocket_profile(self):
         profile = auto_search.PROFILES["ideal_bot_aim_rocket"]
