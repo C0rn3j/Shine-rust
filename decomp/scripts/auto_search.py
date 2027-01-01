@@ -1020,7 +1020,32 @@ def _render_aim_rocket(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_registers(src: str, g: dict[str, str]) -> str:
+    rocket = PROFILES["ideal_bot_aim_rocket"]
+    options = dict(rocket.default_genome(), layout=g["layout"], vertical=g["vertical"])
+    src = rocket.render_fn(src, options)
+    # Component copies change both the global live ranges and local scratch
+    # rotation before the descriptor switch. Leave the switch itself alone.
+    for helper, source in (("CopyEnt", "e->origin"), ("CopyNode", "n->origin"), ("CopyObjPt", "o->point")):
+        if g[helper] == "components":
+            start = src.index("{", src.index("void " + helper + "("))
+            end = src.index("}", start)
+            src = src[:start] + "{\n    Copy(out, " + source + ");\n" + src[end:]
+    return src
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_registers": TargetProfile(
+        key="ideal_bot_aim_registers",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Objective vector copies and waypoint switch register allocation",
+        axes=(Axis("layout", ("previous", "current", "before", "following")),
+              Axis("vertical", ("original", "double")),
+              Axis("CopyEnt", ("components", "original")), Axis("CopyNode", ("components", "original")),
+              Axis("CopyObjPt", ("original", "components"))),
+        render_fn=_render_aim_registers,
+    ),
     "ideal_bot_aim_rocket": TargetProfile(
         key="ideal_bot_aim_rocket",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

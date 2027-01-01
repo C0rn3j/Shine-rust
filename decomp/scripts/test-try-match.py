@@ -638,6 +638,10 @@ class TryMatchTests(unittest.TestCase):
         variants = [(label, profile.render_fn(base, g)) for label, g in [("best", best), ("prefix", prefix)]]
         variants.append(("staged", profile.render_fn(base, dict(best, layout="staged"))))
         variants.append(("horizontal", profile.render_fn(base, dict(prefix, layout="horizontal"))))
+        registers = auto_search.PROFILES["ideal_bot_aim_registers"]
+        defaults = registers.default_genome()
+        variants.append(("registers", registers.render_fn(base, defaults)))
+        variants.append(("slot", registers.render_fn(base, dict(defaults, layout="current", vertical="double"))))
         target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
         with tempfile.TemporaryDirectory(prefix="test-aim-rocket-") as td:
             results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
@@ -646,7 +650,9 @@ class TryMatchTests(unittest.TestCase):
                               for r in results},
                              {"best": (None, 28, 60, 11510, 0x33), "prefix": (None, 44, 101, 11336, 0xb1),
                               "staged": (None, 0, 67, 11178, 0x39),
-                              "horizontal": (None, 28, 95, 11308, 0xb1)})
+                              "horizontal": (None, 28, 95, 11308, 0xb1),
+                              "registers": (None, 48, 51, 11407, 0x33),
+                              "slot": (None, 36, 52, 10216, 0x33)})
             for r in results:
                 # Masked comparisons alone cannot detect swapped CVar operands.
                 symbols = subprocess.check_output(["objdump", "-r", r.obj_path], text=True)
@@ -656,6 +662,15 @@ class TryMatchTests(unittest.TestCase):
                                          "w_missile_size", "w_missile_speed"])
                 funcs, _ = diff_func.parse_obj_functions(Path(r.obj_path))
                 self.assertEqual(int.from_bytes(funcs[r.symbol][0x1a:0x1e], "little"), 0x124)
+                if r.label in ("registers", "slot"):
+                    code = funcs[r.symbol]
+                    release = try_match.load_target_bytes(target)
+                    # Check actual register encodings and displacements before relocations.
+                    end = 0x2dc if r.label == "slot" else 0x2d9
+                    self.assertEqual(code[0x2bc:end-4], release[0x2c0:end])
+                    self.assertEqual(code[0x45d:0x494], release[0x463:0x49a])
+                    if r.label == "slot":
+                        self.assertEqual(code[0x609:0x640], release[0x60f:0x646])
                 if r.label in ("prefix", "horizontal"):
                     stores = [i.text for i in try_match.disassemble_bytes(funcs[r.symbol], target.va)
                               if i.text.startswith("fstp QWORD PTR [ebp")]
