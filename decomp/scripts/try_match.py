@@ -1351,6 +1351,34 @@ def _classify_pair(orig_text: str, comp_text: str) -> tuple[str, list[tuple[str,
     return "codegen", []
 
 
+def _branch_diffs(orig, comp, opcodes, mask):
+    """Compare local jump destinations by aligned instruction, ignoring layout shifts."""
+    aligned = {}
+    for tag, i, end, j, stop in opcodes:
+        if tag == "equal" or (tag == "replace" and end - i == stop - j):
+            aligned.update((orig[k].offset, comp[j + k - i]) for k in range(i, end))
+    destinations = {i.offset for i in comp}
+    changes = []
+    for a in orig:
+        b = aligned.get(a.offset)
+        if not b or a.mnemonic != b.mnemonic or not a.mnemonic.startswith(("j", "loop")):
+            continue
+        if any(off in mask for off in range(b.offset, b.offset + len(b.raw))):
+            continue
+        if not all(re.fullmatch(r"0x[0-9a-fA-F]+", i.operands) for i in (a, b)):
+            continue
+        old, new = (int(i.operands, 16) - i.va + i.offset for i in (a, b))
+        if old in aligned and new in destinations and aligned[old].offset != new:
+            changes.append((a.offset, b.offset, a.mnemonic, old, new))
+    return changes
+
+
+def _percent(value: float) -> str:
+    if value < 100 and f"{value:.1f}" == "100.0":
+        return f"{value:.2f}%" if value < 99.995 else ">99.99%"
+    return f"{value:.1f}%"
+
+
 def classify_diff(
     orig_insns: list[Insn],
     comp_insns: list[Insn],
@@ -1466,6 +1494,7 @@ def classify_diff(
 
     out = {
         "counts": dict(counts),
+        "branch_diffs": _branch_diffs(orig_work, comp_work, opcodes, use_mask),
         "stack_slot_map": {f"{o} -> {c}": n for (o, c), n in slot_map.most_common()},
         "hunks": hunks,
     }
@@ -1482,10 +1511,19 @@ def format_diff_report(diff_info: dict, max_hunks: int = 20) -> str:
     lines: list[str] = []
     counts = diff_info["counts"]
     diff_mode = diff_info.get("diff_mode", "raw")
+    branches = diff_info.get("branch_diffs", [])
+    for src, dst, mnemonic, old, new in branches[:max_hunks]:
+        lines.append(f"Branch target: original +0x{src:x} {mnemonic} +0x{old:x}, "
+                     f"compiled +0x{dst:x} {mnemonic} +0x{new:x}")
+    if len(branches) > max_hunks:
+        lines.append(f"... ({len(branches) - max_hunks} more branch targets)")
     if not counts:
         if diff_mode != "raw":
-            return f"Instruction diff [{diff_mode}]: 0 hunks (100.0% structural match)"
-        return "Instruction diff: 0 hunks (exact masked match)"
+            detail = "targets normalized" if branches else "100.0% structural match"
+            lines.insert(0, f"Instruction diff [{diff_mode}]: 0 hunks ({detail})")
+        else:
+            lines.insert(0, "Instruction diff: 0 hunks (exact masked match)")
+        return "\n".join(lines)
     summary = ", ".join(f"{k}={v}" for k, v in sorted(counts.items()))
     if diff_mode != "raw":
         sd = diff_info.get("struct_diffs", 0)
@@ -1495,7 +1533,7 @@ def format_diff_report(diff_info: dict, max_hunks: int = 20) -> str:
         first_s = f"+0x{sf:x}" if sf is not None else "-"
         lines.append(
             f"Instruction diff [{diff_mode}]: {sum(counts.values())} hunk(s), "
-            f"{sd}/{st} insns ({sp:.1f}% match, first @{first_s}) ({summary})"
+            f"{sd}/{st} insns ({_percent(sp)} match, first @{first_s}) ({summary})"
         )
     else:
         lines.append(f"Instruction diff: {sum(counts.values())} hunk(s) ({summary})")
@@ -1901,13 +1939,13 @@ def _print_table(results: list[VariantResult], top: int, *, max_err_lines: int =
         if show_struct:
             sd_s = str(r.struct_diffs) if r.struct_diffs is not None else "-"
             sf_s = f"+0x{r.struct_first_diff:x}" if r.struct_first_diff is not None else "-"
-            sp_s = f"{r.struct_pct:>5.1f}%" if r.struct_pct is not None else "-"
+            sp_s = _percent(r.struct_pct) if r.struct_pct is not None else "-"
             print(
                 f"{idx:>4} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} "
-                f"{first_s:>7} {r.pct:>6.1f}% {sd_s:>7} {sf_s:>8} {sp_s:>6}  {r.label}"
+                f"{first_s:>7} {_percent(r.pct):>7} {sd_s:>7} {sf_s:>8} {sp_s:>6}  {r.label}"
             )
         else:
-            print(f"{idx:>4} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} {first_s:>7} {r.pct:>6.1f}%  {r.label}")
+            print(f"{idx:>4} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} {first_s:>7} {_percent(r.pct):>7}  {r.label}")
         if r.error:
             err_items.append((r.label, r.error))
     if len(results) > top:
@@ -1968,13 +2006,13 @@ def _print_wip_table(wip_results: list[WipEntryResult], *, max_err_lines: int = 
         if show_struct:
             sd_s = str(r.struct_diffs) if r.struct_diffs is not None else "-"
             sf_s = f"+0x{r.struct_first_diff:x}" if r.struct_first_diff is not None else "-"
-            sp_s = f"{r.struct_pct:>5.1f}%" if r.struct_pct is not None else "-"
+            sp_s = _percent(r.struct_pct) if r.struct_pct is not None else "-"
             print(
                 f"{idx:>3} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} {base_s:>6} "
-                f"{first_s:>7} {r.pct:>6.1f}% {sd_s:>7} {sf_s:>8} {sp_s:>6}  {w.source}{tag_s}"
+                f"{first_s:>7} {_percent(r.pct):>7} {sd_s:>7} {sf_s:>8} {sp_s:>6}  {w.source}{tag_s}"
             )
         else:
-            print(f"{idx:>3} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} {base_s:>6} {first_s:>7} {r.pct:>6.1f}%  {w.source}{tag_s}")
+            print(f"{idx:>3} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} {base_s:>6} {first_s:>7} {_percent(r.pct):>7}  {w.source}{tag_s}")
         if r.error:
             err_items.append((w.source, r.error))
     _print_error_block(err_items, max_err_lines)

@@ -33,6 +33,22 @@ def _insn(off: int, text: str, raw: bytes = b"\x90\x90") -> try_match.Insn:
 
 
 class TryMatchTests(unittest.TestCase):
+    def test_branch_report(self):
+        a = [_insn(0, "jmp 0x10001002"), _insn(2, "nop"), _insn(4, "ret")]
+        b = [_insn(0, "jmp 0x10001004"), *a[1:]]
+        for mode in ("raw", "stack", "struct"):
+            result = try_match.classify_diff(a, b, diff_mode=mode)
+            self.assertEqual(result["branch_diffs"], [(0, 0, "jmp", 2, 4)])
+            self.assertIn("compiled +0x0 jmp +0x4", try_match.format_diff_report(result))
+        self.assertFalse(try_match.classify_diff(a, b, {1}, diff_mode="struct")["branch_diffs"])
+        shifted = [b[0], _insn(2, "inc eax"), _insn(4, "nop"), _insn(6, "ret")]
+        self.assertFalse(try_match.classify_diff(a, shifted, diff_mode="struct")["branch_diffs"])
+
+    def test_percent(self):
+        self.assertEqual(try_match._percent(4975 / 4977 * 100), "99.96%")
+        self.assertEqual(try_match._percent(99.9999), ">99.99%")
+        self.assertEqual(try_match._percent(100), "100.0%")
+
     def test_target_list_profile_matches_draft_and_varies_each_axis(self):
         profile = auto_search.PROFILES["target_list"]
         draft = (SCRIPT_DIR.parent / "src/ShineEng/wip" / profile.manifest_source).read_text()
