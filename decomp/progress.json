@@ -96160,12 +96160,12 @@
               "va": "0x20002320",
               "end_va": "0x2000286a",
               "orig_bytes": 1354,
-              "comp_bytes": 1269,
-              "raw_matched_bytes": 63,
-              "masked_matched_bytes": 93,
+              "comp_bytes": 1354,
+              "raw_matched_bytes": 1318,
+              "masked_matched_bytes": 1354,
               "reloc_bytes": 36,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "MultiplyMatrix4x4",

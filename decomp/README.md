@@ -17,7 +17,7 @@ Experimental 1:1 matching C++ reconstruction harness. Targets (each configured i
 | `ShineMap_v50` | `Shine-archive/tools/ShineTools_extracted/ShineMap.exe` | `de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0` |
 | `ShineMap_v51` | `Bin/srad/ShineRadiant/ShineMap.exe` | `3d07660b6ff2bed62339d51d4eab8c3173e5e79d486fd9b25e2df6d6035dac02` |
 
-Objects are built to `build/<Target>/<unit>.obj`. `src/ShineEng/net_msg.cpp` covers CNet bit-packed message I/O. `src/RendD3D8/math_util.cpp` matches 13 of 14 functions after relocation masking; `InvertMatrix4x4` remains unfinished.
+Objects are built to `build/<Target>/<unit>.obj`. `src/ShineEng/net_msg.cpp` covers CNet bit-packed message I/O. `src/RendD3D8/math_util.cpp` shares all 14 functions with RendOGL, including `InvertMatrix4x4` at D3D8 `0x20002320`.
 
 ### Shared renderer functions
 
@@ -236,7 +236,7 @@ VC6 emits the named color initializer (`0x20083b30`) as `_$E1`. It inlines the f
 
 `gl_driver.cpp` uses `/GX` for VC6 exception handling. `ogl_driver.inc` supplies 36 groups and 500 export names in lookup order to both `OpenGLResolveCoreAndExtensionFunctions` (`0x2005b640`) and `UnloadOpenGLLibrariesAndClearFunctions` (`0x20059fc0`). Its wrapper names select the active slots shared with `qgl_log.cpp`, including distinct GDI and WGL exports. The loader calls the path helpers with C++ linkage; `CopyPathBeforeExtensionLikeDot` takes its source first.
 
-### `src/RendOGL/math_util.cpp` (13 / 14 matched — 2,576 / 3,930 B exact)
+### `src/RendOGL/math_util.cpp` (14 / 14 matched — 3,930 B)
 
 | Function | VA | Size | Result |
 |---|---:|---:|---|
@@ -250,7 +250,7 @@ VC6 emits the named color initializer (`0x20083b30`) as `_$E1`. It inlines the f
 | `FindPositiveUnitNormalAxis` | `0x20002170` | 71 B | **MATCH** (71/71 masked, 12B `dir32` relocs) |
 | `SetPlaneNormalSignBits` | `0x200021c0` | 51 B | **MATCH** (51/51 masked, 4B `dir32` reloc) |
 | `RoundUpPowerOfTwoPositive` | `0x20002200` | 41 B | **MATCH** (41/41 raw!) |
-| `InvertMatrix4x4` | `0x20002230` | 1354 B | 93/1354 B (6.9%) — WIP |
+| `InvertMatrix4x4` | `0x20002230` | 1354 B | **MATCH** (1354/1354 masked, 36 B reloc) |
 | `MultiplyMatrix4x4` | `0x20002780` | 168 B | **MATCH** (168/168 raw!) |
 | `OGLVec3::SetThreeWordComponents` | `0x20002830` | 25 B | **MATCH** (25/25 raw!) |
 | `AnglesToDirectionVectors` | `0x20002850` | 237 B | **MATCH** (237/237 masked, 20B reloc) |
