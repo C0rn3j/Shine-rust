@@ -107,6 +107,8 @@ Stack layout happens **before** `jump_optimize`, `cross_jump`, and `block_mover`
 
 ## Register Allocation, `/G5` Scheduling & x87
 
+- **Two reads of the same count can avoid a spill** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/hw_effector_layer.cpp`, `0x20058de0`). Initialize `index` and `old_count` separately from `pass->entries.count` before resizing. VC6 emits one load, computes the 60-byte entry offset for `memset`, then recomputes it for the entry pointer. Reusing `index` or initializing `old_count = index` keeps the offset live across `rep stos`, grows the stack reservation from `0x14` to `0x18`, and changes 299 bytes (412 vs 410).
+
 - **Vector assignment and pointer reuse can jointly trigger a spill** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/wip/smd_shadow_batch_wip.cpp`, `0x20019420`). With the model cached for both lookup and skinning, assigning the 12-byte `OGLVec3` as a unit spills the old index count to `[esp+0x10]` and produces 190 bytes. Three component assignments produce 179 bytes. Reading the model global again for the call gives 186 and 176 bytes respectively. The 186-byte variant matches the target length but misses its spill.
 
 - **A float temporary can change scheduling without adding a store** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/water_phong_lut.cpp`, `0x20005b60`). Staging `slope * (pi/2)` in `float numerator` keeps the product on the x87 stack and schedules `fdivp` before the `phong_range` byte load at +0x99. Inlining the product reverses those instructions (eight differing bytes, same 356-byte size). Earlier in this loop, initializing two floats independently from one `double raw` leaves one copy on the x87 stack and emits `fst` and a single-precision reload for the sign test.

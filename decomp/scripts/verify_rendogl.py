@@ -253,6 +253,7 @@ PROGRAM_TABLES = {
 # Each unit's keyword arrays are contiguous. Counts omit the final null
 # record. The parser's default delimiter is a single string pointer.
 SCRIPT_DATA = {
+    "hw_effector_layer": [(0x200A6ED0, 2)],
     "procedure_parse": [(0x2009CE28, 5), (0x2009CE58, 11), (0x2009CFE8, 8), (0x2009D030, 11)],
     "smd_script": [(0x2009EA38, 2)],
     "branch_script": [(0x2009F848, 12)],
@@ -522,6 +523,7 @@ HANDLERS = {
     0x200581A0: (0x2008D0C0, 0x200998D8),
     0x20058370: (0x2008D0D0, 0x20099940),
     0x20058CD0: (0x2008D0E0, 0x200999A8),
+    0x20058DE0: (0x2008D100, 0x200999D8),
     0x2005AC90: (0x2008D130, 0x20099AB8),
     0x2005B4C0: (0x2008D150, 0x20099B88),
     0x2005B550: (0x2008D160, 0x20099BF0),
@@ -780,6 +782,7 @@ def addresses(config):
         "?EffectorCompileParams@OGLEffectorManager@@QAEHPAUOGLEffector@@PAD@Z": 0x2003AB10,
         "?EffectorCompileLayer@OGLEffectorManager@@QAEHPAUOGLEffector@@HPADPAUOGLEffectorLayer@@@Z": 0x2003CED0,
         "?CreateClientEffectRenderElement@OGLEffectorManager@@QAEXPAUOGLEffector@@PAD1@Z": 0x2003FE70,
+        "_DAT_200a6ed0": 0x200A6ED0,
         "?ParseHardwareEffectorSection@OGLEffectorManager@@QAEPAUOGLHardwarePass@@PAUOGLEffector@@PAD@Z": 0x20058F80,
         "_g_trigUsers": 0x20214554,
         "_g_sinTable": 0x20214558,

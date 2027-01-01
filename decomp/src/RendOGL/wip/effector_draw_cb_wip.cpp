@@ -76,17 +76,17 @@ extern "C" void __cdecl EffectorDrawCb_20072930(OGLAnimBlendBatch* batch) {
         for (int i = 0; i < 32; i++) {
             OGLAnimBlendTex* tex = g_apAnim_poly_blend_texture_buckets[bucket * 32 + i];
             if (!tex) return;
-            OGLAnimBlendSpan* span = tex->head;
-            if (!span) continue;
+            if (!tex->head) continue;
             batch->layers[0]->texture = tex;
             if (!batch->layers[0]->BindTextureLayerAndApplyTexgen(0, -1))
                 continue;
             g_pActive_renderer->OpenGLApplyPackedRenderState(batch->state_flags);
-            while (span) {
+            OGLAnimBlendSpan* span = tex->head;
+            for (;;) {
                 uint* indices = g_render_batch_indices + span[1].value;
-                int base_idx = span - (OGLAnimBlendSpan*)g_pBatch_vertex_buffer_base;
                 int count = 0;
                 int verts = 0;
+                int base_idx = span - (OGLAnimBlendSpan*)g_pBatch_vertex_buffer_base;
                 OGLAnimBlendSpan* cur;
                 do {
                     cur = span + verts;

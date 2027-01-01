@@ -8691,6 +8691,19 @@
       ]
     },
     {
+      "source": "src/RendOGL/hw_effector_layer.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        {
+          "name": "ParseHardwareEffectorLayer",
+          "symbol": "?ParseHardwareEffectorLayer@OGLEffectorManager@@QAEHPAUOGLEffector@@PADPAUOGLHardwarePass@@@Z",
+          "va": "0x20058de0",
+          "end_va": "0x20058f7a"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/effector_script.cpp",
       "compiler": "msvc6.4",
       "flags": [

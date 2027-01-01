@@ -5,18 +5,10 @@
 #include "ogl_programs.h"
 
 extern "C" {
-void* __cdecl memset(void*, int, uint);
-#pragma intrinsic(memset)
 OGLPixelShader* __cdecl FindOrCreatePixelShader(char* name, int existing_only);
 OGLVertexProgram* __cdecl FindOrCreateVertexProgram(char* name, int existing_only);
 extern OGLRenderer* g_pRenderer;
 }
-
-static OGLScriptKeyword g_hwLayerKeywords[] = {
-    { 1, "Layer" },
-    { 2, "PShader" },
-    { 0, 0 }
-};
 
 static OGLScriptKeyword g_hwSectionKeywords[] = {
     { 1, "VProgram" },
@@ -75,46 +67,6 @@ struct OGLEffMgrHw : OGLEffectorManager {
     OGLHwPassInline* ParseHardwareEffectorSection(OGLEffector* effect, char* line);
 };
 
-// 0x20058de0: ParseHardwareEffectorLayer
-int OGLEffMgrHw::ParseHardwareEffectorLayer(OGLEffector* effect, char* line, OGLHwPassInline* pass) {
-    try {
-        int index = pass->entries.count;
-        pass->entries.capacity = index + 1;
-        pass->entries.count = index + 1;
-        pass->entries.Realloc();
-        memset(&pass->entries[index], 0, (pass->entries.count - index) * sizeof(OGLEffectorHardwarePassEntry));
-        OGLEffectorHardwarePassEntry* entry = &pass->entries[index];
-        entry->state_flags = 0x100;
-        char* name;
-        char* value;
-        int token;
-        while ((token = ParseScriptNamedToken(&line, g_hwLayerKeywords, &name, &value)) > 0) {
-            switch (token) {
-            case 1:
-                if (EffectorCompileLayer(effect, index, value, entry) && index > 0) {
-                    if (!(entry->state_flags & 0xff) && !(effect->flags & 1)) {
-                        g_pEngine_import->methods->log(g_pEngine_import, 3,
-                            "Effector '%s' has opaque maps defined after layer 0!!!\n", effect->name);
-                    }
-                    if ((entry->state_flags & 0x100) && !(effect->flags & 1)) {
-                        g_pEngine_import->methods->log(g_pEngine_import, 3,
-                            "Effector '%s' has depthmask enabled after layer 0!!!\n", effect->name);
-                    }
-                }
-                break;
-            case 2: {
-                OGLPixelShader* shader = FindOrCreatePixelShader(value, 1);
-                entry->pixel_shader = shader;
-                if (shader)
-                    shader->CompileAndUploadPixelShader();
-                break;
-            }
-            }
-        }
-        return 1;
-    } OGL_CATCH("CRender3DOpenGL::mfParseHardwareLayer")
-}
-
 // 0x20058f80: ParseHardwareEffectorSection
 OGLHwPassInline* OGLEffMgrHw::ParseHardwareEffectorSection(OGLEffector* effect, char* line) {
     try {
@@ -159,5 +111,5 @@ OGLHwPassInline* OGLEffMgrHw::ParseHardwareEffectorSection(OGLEffector* effect, 
             }
         }
         return pass;
-    } OGL_CATCH("CRender3DOpenGL::mfParseHardware")
+    } OGL_CATCH("CEffector::mfCompile")
 }

@@ -20,6 +20,28 @@ static const char* s_fontNames[] = {
     0
 };
 
+static inline OGLTextureInfo* FindFontTexture(OGLEffector* ef) {
+    int li, ti = -1;
+    int lcount = ef->layers.count;
+    for (li = 0; li < lcount; ++li) {
+        OGLEffectorLayer& layer = ef->layers[li];
+        for (ti = 0; ti < layer.texture_layers.count; ++ti) {
+            OGLTextureLayer* map = layer.texture_layers[ti];
+            if (ef->render_flags & 0x40) {
+                if (map->texgen[3]) goto found;
+            } else if (map->current_texture || (map->animation && !map->texgen[2])) {
+                goto found;
+            }
+        }
+    }
+found:
+    if (li == lcount || ti == ef->layers[li].texture_layers.count) return 0;
+    OGLTextureLayer* map = ef->layers[li].texture_layers[ti];
+    if (map->current_texture) return map->current_texture;
+    if (map->animation && !map->current_texture) return map->animation->first_texture;
+    return 0;
+}
+
 struct OGLFontLoaderOwner : OGLRendererBase {
     bool LoadRendererFontsAndGlyphMetrics();
 };
@@ -50,41 +72,14 @@ bool OGLFontLoaderOwner::LoadRendererFontsAndGlyphMetrics() {
             fclose(fp);
             continue;
         }
-        OGLEffector* ef = font->material;
-        int li, ti = -1;
-        int flags = ef->render_flags & 0x40;
-        int lcount = ef->layers.count;
-        for (li = 0; li < lcount; ++li) {
-            OGLEffectorLayer& layer = ef->layers[li];
-            for (ti = 0; ti < layer.texture_layers.count; ++ti) {
-                OGLTextureLayer* map = layer.texture_layers[ti];
-                if (flags) {
-                    if (map->texgen[3]) goto found;
-                } else if (map->current_texture || (map->animation && !map->texgen[2])) {
-                    goto found;
-                }
-            }
-        }
-    found:
+        OGLTextureInfo* tex = FindFontTexture(font->material);
         float w, h;
-        if (li == lcount || ti == font->material->layers[li].texture_layers.count) {
+        if (tex) {
+            w = (float)tex->source_width;
+            h = (float)tex->source_height;
+        } else {
             w = 256.0f;
             h = 256.0f;
-        } else {
-            OGLTextureLayer* map = font->material->layers[li].texture_layers[ti];
-            if (!map->current_texture && !map->animation) {
-                w = 256.0f;
-                h = 256.0f;
-            } else {
-                OGLTextureInfo* tex = map->current_texture ? map->current_texture : map->animation->first_texture;
-                if (!tex) {
-                    w = 256.0f;
-                    h = 256.0f;
-                } else {
-                    w = (float)tex->source_width;
-                    h = (float)tex->source_height;
-                }
-            }
         }
         font->texel_scale_x = (float)(1.0 / w);
         font->texel_scale_y = (float)(1.0 / h);

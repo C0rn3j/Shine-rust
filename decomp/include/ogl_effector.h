@@ -61,6 +61,7 @@ struct OGLEffectorManager {
     int EffectorCompileParams(OGLEffector*, char*);
     int EffectorCompileLayer(OGLEffector*, int, char*, struct OGLEffectorLayer*);
     void CreateClientEffectRenderElement(OGLEffector*, char*, char*);
+    int ParseHardwareEffectorLayer(OGLEffector*, char*, struct OGLHardwarePass*);
     struct OGLHardwarePass* ParseHardwareEffectorSection(OGLEffector*, char*);
     void ParseSkyLightningSettings(OGLEffector*, char*);
     void EffectorCompileOrient(OGLEffector*, int, char*);

@@ -99,6 +99,13 @@ center four times the weight of a corner. These are static findings.
 
 ### NVIDIA shader scripts and recorded commands
 
+`ParseHardwareEffectorLayer` (`0x20058de0`) appends a zeroed 60-byte pass
+entry and enables depth writes (`0x100`) before reading tokens. `Layer`
+compiles into that entry; `PShader` looks up an existing shader and uploads
+it if found. After a successful `Layer` beyond index zero, opaque maps and
+depth writes each produce a warning unless effector flag bit 0 is set.
+The parser returns 1 even if shader lookup fails.
+
 `ParseOrRecordNvShaderScript` (`0x20053910`) recognizes the seven-byte
 prefixes `!!RC1.0` and `!!TS1.0`. Both scanners read from a shared input
 cursor. For a non-null command array the parser temporarily replaces 12
