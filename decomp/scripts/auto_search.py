@@ -1281,6 +1281,10 @@ def _render_aim_jump_slots(src: str, g: dict[str, str]) -> str:
         distance = PROFILES["ideal_bot_aim_distance"]
         options = dict(distance.default_genome(), test=g["distance"], climbing="local")
         src = distance.render_fn(src, options)
+    return _aim_split_jump(src, g["start"], g["neighbor"])
+
+
+def _aim_split_jump(src: str, start_point: str, neighbor: str) -> str:
     src = must_replace(src, "                                float flat[2];\n", "")
     src = src.replace("Flat(flat,", "Flat(offset,")
     src = must_replace(src, """*(unsigned*)&y = 0x5f3759df - (*(unsigned*)&y >> 1);
@@ -1291,11 +1295,11 @@ def _render_aim_jump_slots(src: str, g: dict[str, str]) -> str:
     end = src.index("goto emitCommand;", start)
     jump = re.sub(r"\bcorrection\b", "jump", src[start:end])
     decl = "                Vector3 jump;\n"
-    if g["start"] == "local":
+    if start_point == "local":
         decl += "                Vector3 startPoint;\n"
         jump = re.sub(r"\boffset\b", "startPoint", jump)
     src = src[:start] + decl + jump + src[end:]
-    if g["neighbor"] == "local":
+    if neighbor == "local":
         start = src.index("                        Vector3 current, following, before;")
         end = src.index("if (view[2] > 0.3)", start)
         body = re.sub(r"\boffset\b", "previous", src[start:end])
@@ -1303,7 +1307,33 @@ def _render_aim_jump_slots(src: str, g: dict[str, str]) -> str:
     return src
 
 
+def _render_aim_descriptor_prefix(src: str, g: dict[str, str]) -> str:
+    water = PROFILES["ideal_bot_aim_water"]
+    src = water.render_fn(src, water.default_genome())
+    src = _aim_split_jump(src, "local", "local")
+    if g["vertical"] == "side":
+        src = must_replace(src, "Vector3 offset;", "Vector3 offset, side;")
+        src = must_replace(src, "Vector3 side, travel;", "Vector3 travel;")
+        src = must_replace(src, "jump[2] = owner->velocity[2];", "side[2] = owner->velocity[2];")
+        src = must_replace(src, "vertical = jump[2]", "vertical = side[2]")
+    start = src.index("static __forceinline float DirectionInvSqrt(")
+    end = src.index("static __forceinline void NormalizeForward(", start)
+    body = must_replace(src[start:end], "float half =", g["half"] + " half =")
+    if g["product"] == "square":
+        body = must_replace(body, "half * scale * scale", "scale * scale * half")
+    return src[:start] + body + src[end:]
+
+
 PROFILES: dict[str, TargetProfile] = {
+    "ideal_bot_aim_descriptor_prefix": TargetProfile(
+        key="ideal_bot_aim_descriptor_prefix",
+        manifest_source="ideal_bot_aim_exact_size_wip.cpp",
+        pch_stop="console_variables.h",
+        description="Track the descriptor home as direction reciprocal spills change frame packing",
+        axes=(Axis("half", ("double", "float")), Axis("product", ("square", "half")),
+              Axis("vertical", ("side", "jump"))),
+        render_fn=_render_aim_descriptor_prefix,
+    ),
     "ideal_bot_aim_water": TargetProfile(
         key="ideal_bot_aim_water",
         manifest_source="ideal_bot_aim_exact_size_wip.cpp",

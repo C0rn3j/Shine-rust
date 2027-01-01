@@ -771,6 +771,27 @@ class TryMatchTests(unittest.TestCase):
             self.assertEqual(len(jumps), 408)
             self.assertEqual(direct_jumps(code, 0x354a), jumps)
 
+    def test_aim_descriptor_prefix(self):
+        profile = auto_search.PROFILES["ideal_bot_aim_descriptor_prefix"]
+        base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
+        variants = [(half, profile.render_fn(base, dict(profile.default_genome(), half=half)))
+                    for half in ("double", "float")]
+        target = try_match.resolve_target("ShineEng", va=0x100ce580, end_va=0x100d1b1c)
+        with tempfile.TemporaryDirectory(prefix="test-aim-prefix-") as td:
+            results = try_match.eval_variants(variants, target, flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+                                              compiler="msvc6.4", score_mode="struct", work_dir=Path(td))
+            self.assertEqual({r.label: (r.error, r.len_delta, r.struct_diffs, r.masked_diffs, r.first_diff)
+                              for r in results},
+                             {"double": (None, 56, 144, 5700, 0x676), "float": (None, 44, 146, 5709, 0x2db)})
+            for r in results:
+                code = diff_func.parse_obj_functions(Path(r.obj_path))[0][r.symbol]
+                self.assertEqual(r.struct_first_diff, 0xc7b)
+                self.assertEqual(code[0x2db], 0xa8 if r.label == "double" else 0xac)
+                stores = [i.operands for i in try_match.disassemble_bytes(code, target.va)
+                          if i.text.startswith("fstp QWORD PTR [ebp")]
+                offsets = (0xd4, 0xd4, 0x3c, 0xd4) if r.label == "double" else (0x3c, 0xe0)
+                self.assertEqual(stores, [f"QWORD PTR [ebp-{off:#x}]" for off in offsets])
+
     def test_aim_rocket_profile(self):
         profile = auto_search.PROFILES["ideal_bot_aim_rocket"]
         base = (auto_search.WIP_DIR / profile.manifest_source).read_text()
