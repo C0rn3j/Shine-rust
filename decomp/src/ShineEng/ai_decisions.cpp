@@ -11,7 +11,7 @@
 #include "waypoint_ranges.h"
 #include "item_spawn_flags.h"
 #include "item_types.h"
-#include "bot_inventory.h"
+#include "bot_pickup_values.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -386,11 +386,7 @@ float ScoreBotItemGoalVariantA(int type, CEntity* owner, CIdealObject* obj, CEnt
     unsigned usable = GetEntityUsableWeaponsMask(owner);
     switch (type) {
     case Item::MedicalPack:
-        if (!ps->autoHealActive) {
-            score = 1500;
-            if (health < 75) score += (80 - health) * 15;
-        } else if (health < 75) score = 700 + (80 - health) * 15;
-        else score = -100;
+        ScoreMedicalPack(score, ps, health);
         break;
     case Item::SmallHealth: case Item::Health: case Item::LargeHealth:
         if (health < 25) score = 300;
@@ -464,24 +460,11 @@ float ScoreBotItemGoalVariantA(int type, CEntity* owner, CIdealObject* obj, CEnt
     }
     case Item::MachineGun:
         if (!usable) score = 580;
-        if (HasWeaponAndAmmo(ps, WeaponBit::HyperBlaster, Ammo::Cells, 80)) score -= 10;
-        else if (HasWeaponAndAmmo(ps, WeaponBit::GrenadeLauncher, Ammo::Grenades, 10))
-            score -= 20;
-        else if (HasWeaponAndAmmo(ps, WeaponBit::RocketLauncher, Ammo::Rockets, 5))
-            score -= 10;
-        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::MachineGun)) score += 110;
-        score += 100 - ps->ammo[Ammo::Bullets];
-        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Rifle)) score += 30;
+        ScoreMachineGunPickup(score, ps, 80);
         break;
     case Item::Shotgun:
         if (!usable) score = 400;
-        if (HasWeaponAndAmmo(ps, WeaponBit::HyperBlaster, Ammo::Cells, 40)) score += 10;
-        else if (HasWeaponAndAmmo(ps, WeaponBit::GrenadeLauncher, Ammo::Grenades, 5))
-            score += 10;
-        else if (HasWeaponAndAmmo(ps, WeaponBit::RocketLauncher, Ammo::Rockets, 5))
-            score += 10;
-        else if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Shotgun)) score += 60;
-        else score += 40 - ps->ammo[Ammo::Shells];
+        ScoreBasicWeapon(score, ps, WeaponBit::Shotgun, Ammo::Shells, 60, 40);
         break;
     case Item::GrenadeLauncher:
         if (!usable) score = 2120;
@@ -1869,11 +1852,7 @@ float ScoreBotItemGoalVariantB(int type, CEntity* owner, CIdealObject* obj, CEnt
     float score = 0;
     switch (type) {
     case Item::MedicalPack:
-        if (!ps->autoHealActive) {
-            score = 1500;
-            if (health < 75) score += (80 - health) * 15;
-        } else if (health < 84) score = 700 + (85 - health) * 15;
-        else score = -100;
+        ScoreMedicalPack(score, ps, health, 84, 85);
         break;
     case Item::SmallHealth: case Item::Health: case Item::LargeHealth:
         if (health < 25) score = 200;

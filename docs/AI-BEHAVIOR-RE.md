@@ -724,6 +724,14 @@ Age is the time in seconds since the last visit, capped at 150 with no
 lower bound. The waypoint lookup assumes a valid item even though the
 preceding dropped-item check accepts a null pointer.
 
+The [medical pack rule](../decomp/src/ShineEng/bot_pickup_values.h)
+starts at 1,500 when automatic healing is off and adds `(80 - health) * 15`
+below 75 health. With automatic healing active, the five profiles score
+−100 above their cutoff and at the cutoff itself. Below it, Mario uses
+`700 + (85 - health) * 15` with a cutoff of 84; the others use
+`700 + (80 - health) * 15` with a cutoff of 75. The generic scorer uses
+the latter formula but applies a −300 penalty at 75 health or more.
+
 The [shared scorer](../decomp/src/ShineEng/ai_item_scoring.cpp) sits alongside
 the usable-weapon mask and combat power estimates. The [Baster and Mario
 callbacks](../decomp/src/ShineEng/ai_decisions.cpp) also use profile-specific

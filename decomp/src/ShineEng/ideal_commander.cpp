@@ -3,7 +3,7 @@
 #include "bot_pickup_score.h"
 #include "entity_motion_flags.h"
 #include "item_types.h"
-#include "bot_inventory.h"
+#include "bot_pickup_values.h"
 
 extern "C" {
 unsigned __cdecl GetEntityUsableWeaponsMask(CEntity*);
@@ -28,11 +28,7 @@ float ScoreBotItemGoalVariantD(int type, CEntity* owner, CIdealObject* obj, CEnt
     unsigned usable = GetEntityUsableWeaponsMask(owner);
     switch (type) {
     case Item::MedicalPack:
-        if (!ps->autoHealActive) {
-            score = 1500;
-            if (health < 75) score += (80 - health) * 15;
-        } else if (health < 75) score = (80 - health) * 15 + 700;
-        else score = -100;
+        ScoreMedicalPack(score, ps, health);
         break;
     case Item::SmallHealth: case Item::Health: case Item::LargeHealth:
         if (health < 25) score += 200;
@@ -113,24 +109,11 @@ float ScoreBotItemGoalVariantD(int type, CEntity* owner, CIdealObject* obj, CEnt
         break;
     case Item::MachineGun:
         if (!usable) score += 480;
-        if (HasWeaponAndAmmo(ps, WeaponBit::HyperBlaster, Ammo::Cells, 40)) score -= 10;
-        else if (HasWeaponAndAmmo(ps, WeaponBit::GrenadeLauncher, Ammo::Grenades, 10))
-            score -= 20;
-        else if (HasWeaponAndAmmo(ps, WeaponBit::RocketLauncher, Ammo::Rockets, 5))
-            score -= 10;
-        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::MachineGun)) score += 110;
-        score += 100 - ps->ammo[Ammo::Bullets];
-        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Rifle)) score += 30;
+        ScoreMachineGunPickup(score, ps, 40);
         break;
     case Item::Shotgun:
         if (!usable) score += 300;
-        if (HasWeaponAndAmmo(ps, WeaponBit::HyperBlaster, Ammo::Cells, 40)) score += 10;
-        else if (HasWeaponAndAmmo(ps, WeaponBit::GrenadeLauncher, Ammo::Grenades, 5))
-            score += 10;
-        else if (HasWeaponAndAmmo(ps, WeaponBit::RocketLauncher, Ammo::Rockets, 5))
-            score += 10;
-        else if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Shotgun)) score += 60;
-        else score += 40 - ps->ammo[Ammo::Shells];
+        ScoreBasicWeapon(score, ps, WeaponBit::Shotgun, Ammo::Shells, 60, 40);
         break;
     case Item::GrenadeLauncher:
         if (!usable) score += 220;

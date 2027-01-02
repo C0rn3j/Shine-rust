@@ -1,5 +1,5 @@
 #include "ideal_actor_callbacks.h"
-#include "bot_inventory.h"
+#include "bot_pickup_values.h"
 #include "ideal_event_types.h"
 #include "enemy_ammo.h"
 #include "item_types.h"
@@ -119,15 +119,6 @@ unsigned GetEntityUsableWeaponsMask(CEntity* entity) {
     return mask;
 }
 
-static inline void ScoreBasicWeapon(float& score, const CPlayerState* ps, WeaponBit::Mask weapon,
-                                    Ammo::Slot slot, int missingBonus, int ammoGoal) {
-    if (HasWeaponAndAmmo(ps, WeaponBit::HyperBlaster, Ammo::Cells, 40)) score += 10;
-    else if (HasWeaponAndAmmo(ps, WeaponBit::GrenadeLauncher, Ammo::Grenades, 5)) score += 10;
-    else if (HasWeaponAndAmmo(ps, WeaponBit::RocketLauncher, Ammo::Rockets, 5)) score += 10;
-    else if (!(ps->stats[Stat::WeaponMask] & weapon)) score += missingBonus;
-    else score += ammoGoal - ps->ammo[slot];
-}
-
 float EvaluateBotItemGoalScore(int itemType, CEntity* bot) {
     if (!bot) return 0;
     CPlayerState* ps = bot->playerState;
@@ -135,11 +126,7 @@ float EvaluateBotItemGoalScore(int itemType, CEntity* bot) {
     float score = 0;
     switch (itemType) {
     case Item::MedicalPack:
-        if (!ps->autoHealActive) {
-            score = 1500;
-            if (hp < 75) score += (80 - hp) * 15;
-        } else if (hp < 75) score = (80 - hp) * 15 + 700;
-        else score = -300;
+        ScoreMedicalPack(score, ps, hp, 75, 80, 300);
         break;
     case Item::SmallHealth: case Item::Health: case Item::LargeHealth: case Item::MegaHealth:
         if (hp < 25) score = 200;
