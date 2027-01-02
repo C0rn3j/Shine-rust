@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "c4a7218f0f6683341458e912e148d7845ddc7201",
+  "revision": "54b01a09135bb829acaefc3088b4f60c3774ef59",
   "targets": [
     {
       "name": "RendOGL",
@@ -105067,6 +105067,54 @@
               "reloc_bytes": 12,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "ConvertSmdVecToShine",
+              "va": "0x00449440",
+              "end_va": "0x0044945b",
+              "orig_bytes": 27,
+              "comp_bytes": 27,
+              "raw_matched_bytes": 27,
+              "masked_matched_bytes": 27,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConvertSmdVecAltToShine",
+              "va": "0x00449460",
+              "end_va": "0x00449479",
+              "orig_bytes": 25,
+              "comp_bytes": 25,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 25,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NormalizeSmdBoneBounds",
+              "va": "0x00449480",
+              "end_va": "0x004494ae",
+              "orig_bytes": 46,
+              "comp_bytes": 46,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 46,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DecomposeMatrixTransform",
+              "va": "0x0044bbd0",
+              "end_va": "0x0044bc78",
+              "orig_bytes": 168,
+              "comp_bytes": 168,
+              "raw_matched_bytes": 161,
+              "masked_matched_bytes": 168,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -105296,6 +105344,30 @@
               "raw_matched_bytes": 192,
               "masked_matched_bytes": 201,
               "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseSlvObjectText",
+              "va": "0x0044d090",
+              "end_va": "0x0044d275",
+              "orig_bytes": 485,
+              "comp_bytes": 485,
+              "raw_matched_bytes": 381,
+              "masked_matched_bytes": 485,
+              "reloc_bytes": 128,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SerializeSlvObjectText",
+              "va": "0x0044d280",
+              "end_va": "0x0044d48a",
+              "orig_bytes": 522,
+              "comp_bytes": 522,
+              "raw_matched_bytes": 472,
+              "masked_matched_bytes": 522,
+              "reloc_bytes": 60,
               "exact": true,
               "status": "match"
             }
@@ -108268,6 +108340,336 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/smd_lifetime.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "InitializeSmdModelObject",
+              "va": "0x004469d0",
+              "end_va": "0x00446a75",
+              "orig_bytes": 165,
+              "comp_bytes": 165,
+              "raw_matched_bytes": 162,
+              "masked_matched_bytes": 165,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DeleteSmdModelObject",
+              "va": "0x00446a80",
+              "end_va": "0x00446a9e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 27,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroySmdModelObject",
+              "va": "0x00446aa0",
+              "end_va": "0x00446d50",
+              "orig_bytes": 688,
+              "comp_bytes": 688,
+              "raw_matched_bytes": 645,
+              "masked_matched_bytes": 688,
+              "reloc_bytes": 92,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSmdBase_ResetVtable",
+              "va": "0x00446d50",
+              "end_va": "0x00446d57",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSmdBase_NoOpStub",
+              "va": "0x00446d60",
+              "end_va": "0x00446d63",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSmdBase_Delete",
+              "va": "0x00446d70",
+              "end_va": "0x00446d90",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 27,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroySmdMesh",
+              "va": "0x00446d90",
+              "end_va": "0x00447085",
+              "orig_bytes": 757,
+              "comp_bytes": 757,
+              "raw_matched_bytes": 720,
+              "masked_matched_bytes": 757,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroySmdSubmesh",
+              "va": "0x00447090",
+              "end_va": "0x00447112",
+              "orig_bytes": 130,
+              "comp_bytes": 130,
+              "raw_matched_bytes": 118,
+              "masked_matched_bytes": 130,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitDynArray",
+              "va": "0x0044b130",
+              "end_va": "0x0044b13d",
+              "orig_bytes": 13,
+              "comp_bytes": 13,
+              "raw_matched_bytes": 13,
+              "masked_matched_bytes": 13,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdVertex",
+              "va": "0x0044b140",
+              "end_va": "0x0044b1d8",
+              "orig_bytes": 152,
+              "comp_bytes": 152,
+              "raw_matched_bytes": 144,
+              "masked_matched_bytes": 152,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdTexCoord",
+              "va": "0x0044b1e0",
+              "end_va": "0x0044b25d",
+              "orig_bytes": 125,
+              "comp_bytes": 125,
+              "raw_matched_bytes": 117,
+              "masked_matched_bytes": 125,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryA",
+              "va": "0x0044b260",
+              "end_va": "0x0044b27e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryB",
+              "va": "0x0044b280",
+              "end_va": "0x0044b29e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryC",
+              "va": "0x0044b2a0",
+              "end_va": "0x0044b2be",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryD",
+              "va": "0x0044b2c0",
+              "end_va": "0x0044b2e6",
+              "orig_bytes": 38,
+              "comp_bytes": 38,
+              "raw_matched_bytes": 33,
+              "masked_matched_bytes": 38,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryE",
+              "va": "0x0044b2f0",
+              "end_va": "0x0044b336",
+              "orig_bytes": 70,
+              "comp_bytes": 70,
+              "raw_matched_bytes": 65,
+              "masked_matched_bytes": 70,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryF",
+              "va": "0x0044b340",
+              "end_va": "0x0044b365",
+              "orig_bytes": 37,
+              "comp_bytes": 37,
+              "raw_matched_bytes": 32,
+              "masked_matched_bytes": 37,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryG",
+              "va": "0x0044b370",
+              "end_va": "0x0044b38e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/smd_load.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "LoadSmdNodes",
+              "va": "0x00447120",
+              "end_va": "0x004471e5",
+              "orig_bytes": 197,
+              "comp_bytes": 197,
+              "raw_matched_bytes": 180,
+              "masked_matched_bytes": 197,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadSmdLinks",
+              "va": "0x004471f0",
+              "end_va": "0x0044726e",
+              "orig_bytes": 126,
+              "comp_bytes": 126,
+              "raw_matched_bytes": 109,
+              "masked_matched_bytes": 126,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BindSmdModelSkin",
+              "va": "0x004473d0",
+              "end_va": "0x004474b0",
+              "orig_bytes": 224,
+              "comp_bytes": 224,
+              "raw_matched_bytes": 203,
+              "masked_matched_bytes": 224,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResolveSmdRootBone",
+              "va": "0x00448b40",
+              "end_va": "0x00448b81",
+              "orig_bytes": 65,
+              "comp_bytes": 65,
+              "raw_matched_bytes": 55,
+              "masked_matched_bytes": 65,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeSmdBoneArrays",
+              "va": "0x00448b90",
+              "end_va": "0x00448dd3",
+              "orig_bytes": 579,
+              "comp_bytes": 579,
+              "raw_matched_bytes": 531,
+              "masked_matched_bytes": 579,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LinkSmdBoneParentsAndChildren",
+              "va": "0x00448de0",
+              "end_va": "0x00448e94",
+              "orig_bytes": 180,
+              "comp_bytes": 180,
+              "raw_matched_bytes": 180,
+              "masked_matched_bytes": 180,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConvertSmdSpaceAndMatrices",
+              "va": "0x00448ea0",
+              "end_va": "0x00449436",
+              "orig_bytes": 1430,
+              "comp_bytes": 1430,
+              "raw_matched_bytes": 1221,
+              "masked_matched_bytes": 1430,
+              "reloc_bytes": 332,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -109122,6 +109524,54 @@
               "reloc_bytes": 12,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "ConvertSmdVecToShine",
+              "va": "0x00454230",
+              "end_va": "0x0045424b",
+              "orig_bytes": 27,
+              "comp_bytes": 27,
+              "raw_matched_bytes": 27,
+              "masked_matched_bytes": 27,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConvertSmdVecAltToShine",
+              "va": "0x00454250",
+              "end_va": "0x00454269",
+              "orig_bytes": 25,
+              "comp_bytes": 25,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 25,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NormalizeSmdBoneBounds",
+              "va": "0x00454270",
+              "end_va": "0x0045429e",
+              "orig_bytes": 46,
+              "comp_bytes": 46,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 46,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DecomposeMatrixTransform",
+              "va": "0x00466df0",
+              "end_va": "0x00466e98",
+              "orig_bytes": 168,
+              "comp_bytes": 168,
+              "raw_matched_bytes": 161,
+              "masked_matched_bytes": 168,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -109363,6 +109813,30 @@
               "raw_matched_bytes": 192,
               "masked_matched_bytes": 201,
               "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseSlvObjectText",
+              "va": "0x004684a0",
+              "end_va": "0x00468685",
+              "orig_bytes": 485,
+              "comp_bytes": 485,
+              "raw_matched_bytes": 380,
+              "masked_matched_bytes": 485,
+              "reloc_bytes": 128,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SerializeSlvObjectText",
+              "va": "0x00468690",
+              "end_va": "0x0046889a",
+              "orig_bytes": 522,
+              "comp_bytes": 522,
+              "raw_matched_bytes": 472,
+              "masked_matched_bytes": 522,
+              "reloc_bytes": 60,
               "exact": true,
               "status": "match"
             }
@@ -112391,6 +112865,363 @@
               "raw_matched_bytes": 491,
               "masked_matched_bytes": 526,
               "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/smd_lifetime.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "InitializeSmdModelObject",
+              "va": "0x00451110",
+              "end_va": "0x004511b5",
+              "orig_bytes": 165,
+              "comp_bytes": 165,
+              "raw_matched_bytes": 162,
+              "masked_matched_bytes": 165,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DeleteSmdModelObject",
+              "va": "0x004511c0",
+              "end_va": "0x004511de",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroySmdModelObject",
+              "va": "0x004511e0",
+              "end_va": "0x00451490",
+              "orig_bytes": 688,
+              "comp_bytes": 688,
+              "raw_matched_bytes": 630,
+              "masked_matched_bytes": 688,
+              "reloc_bytes": 92,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSmdBase_ResetVtable",
+              "va": "0x00450480",
+              "end_va": "0x00450487",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSmdBase_NoOpStub",
+              "va": "0x00450490",
+              "end_va": "0x00450493",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSmdBase_Delete",
+              "va": "0x004504a0",
+              "end_va": "0x004504c0",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroySmdMesh",
+              "va": "0x00451490",
+              "end_va": "0x00451785",
+              "orig_bytes": 757,
+              "comp_bytes": 757,
+              "raw_matched_bytes": 703,
+              "masked_matched_bytes": 757,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroySmdSubmesh",
+              "va": "0x004517e0",
+              "end_va": "0x00451862",
+              "orig_bytes": 130,
+              "comp_bytes": 130,
+              "raw_matched_bytes": 115,
+              "masked_matched_bytes": 130,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitDynArray",
+              "va": "0x004566a0",
+              "end_va": "0x004566ad",
+              "orig_bytes": 13,
+              "comp_bytes": 13,
+              "raw_matched_bytes": 13,
+              "masked_matched_bytes": 13,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdVertex",
+              "va": "0x004566b0",
+              "end_va": "0x00456748",
+              "orig_bytes": 152,
+              "comp_bytes": 152,
+              "raw_matched_bytes": 143,
+              "masked_matched_bytes": 152,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdTexCoord",
+              "va": "0x00456750",
+              "end_va": "0x004567cd",
+              "orig_bytes": 125,
+              "comp_bytes": 125,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 125,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryA",
+              "va": "0x004567d0",
+              "end_va": "0x004567ee",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryB",
+              "va": "0x004567f0",
+              "end_va": "0x0045680e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryC",
+              "va": "0x00456810",
+              "end_va": "0x0045682e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryD",
+              "va": "0x00456830",
+              "end_va": "0x00456856",
+              "orig_bytes": 38,
+              "comp_bytes": 38,
+              "raw_matched_bytes": 32,
+              "masked_matched_bytes": 38,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryE",
+              "va": "0x00456860",
+              "end_va": "0x004568a6",
+              "orig_bytes": 70,
+              "comp_bytes": 70,
+              "raw_matched_bytes": 64,
+              "masked_matched_bytes": 70,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryF",
+              "va": "0x004568b0",
+              "end_va": "0x004568d5",
+              "orig_bytes": 37,
+              "comp_bytes": 37,
+              "raw_matched_bytes": 31,
+              "masked_matched_bytes": 37,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendSmdArrayEntryG",
+              "va": "0x004568e0",
+              "end_va": "0x004568fe",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/smd_load.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "LoadSmdNodes",
+              "va": "0x00451940",
+              "end_va": "0x00451a05",
+              "orig_bytes": 197,
+              "comp_bytes": 197,
+              "raw_matched_bytes": 180,
+              "masked_matched_bytes": 197,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadSmdLinks",
+              "va": "0x00451a10",
+              "end_va": "0x00451a8e",
+              "orig_bytes": 126,
+              "comp_bytes": 126,
+              "raw_matched_bytes": 109,
+              "masked_matched_bytes": 126,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BindSmdModelSkin",
+              "va": "0x00451be0",
+              "end_va": "0x00451cc0",
+              "orig_bytes": 224,
+              "comp_bytes": 224,
+              "raw_matched_bytes": 202,
+              "masked_matched_bytes": 224,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResolveSmdRootBone",
+              "va": "0x00453340",
+              "end_va": "0x0045338a",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 63,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeSmdBoneArrays",
+              "va": "0x00453390",
+              "end_va": "0x004535de",
+              "orig_bytes": 590,
+              "comp_bytes": 590,
+              "raw_matched_bytes": 538,
+              "masked_matched_bytes": 590,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LinkSmdBoneParentsAndChildren",
+              "va": "0x004535e0",
+              "end_va": "0x00453694",
+              "orig_bytes": 180,
+              "comp_bytes": 180,
+              "raw_matched_bytes": 180,
+              "masked_matched_bytes": 180,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConvertSmdSpaceAndMatrices",
+              "va": "0x00453c90",
+              "end_va": "0x00454226",
+              "orig_bytes": 1430,
+              "comp_bytes": 1430,
+              "raw_matched_bytes": 1208,
+              "masked_matched_bytes": 1430,
+              "reloc_bytes": 332,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/smd_bones.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "ParseSmdModelArchive",
+              "va": "0x004548a0",
+              "end_va": "0x00454e1e",
+              "orig_bytes": 1406,
+              "comp_bytes": 1406,
+              "raw_matched_bytes": 851,
+              "masked_matched_bytes": 1406,
+              "reloc_bytes": 636,
               "exact": true,
               "status": "match"
             }

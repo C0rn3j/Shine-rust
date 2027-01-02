@@ -391,6 +391,26 @@
           "name": "RotateMatrix4x4Z",
           "va": "0x00449630",
           "end_va": "0x0044969d"
+        },
+        {
+          "name": "ConvertSmdVecToShine",
+          "va": "0x00449440",
+          "end_va": "0x0044945b"
+        },
+        {
+          "name": "ConvertSmdVecAltToShine",
+          "va": "0x00449460",
+          "end_va": "0x00449479"
+        },
+        {
+          "name": "NormalizeSmdBoneBounds",
+          "va": "0x00449480",
+          "end_va": "0x004494ae"
+        },
+        {
+          "name": "DecomposeMatrixTransform",
+          "va": "0x0044bbd0",
+          "end_va": "0x0044bc78"
         }
       ]
     },
@@ -510,6 +530,16 @@
           "name": "GetObjectVector",
           "va": "0x0044d620",
           "end_va": "0x0044d6e9"
+        },
+        {
+          "name": "ParseSlvObjectText",
+          "va": "0x0044d090",
+          "end_va": "0x0044d275"
+        },
+        {
+          "name": "SerializeSlvObjectText",
+          "va": "0x0044d280",
+          "end_va": "0x0044d48a"
         }
       ]
     },
@@ -2042,6 +2072,186 @@
           "va": "0x00443720",
           "end_va": "0x0044392e",
           "symbol": "?LoadEffectorSequenceTexture@BakeEffectorManager@@QAEHPAUBakeEffector@@PAUBakeLayer@@PAD@Z"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/smd_lifetime.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "InitializeSmdModelObject",
+          "symbol": "??0CSmdModel@@QAE@XZ",
+          "va": "0x004469d0",
+          "end_va": "0x00446a75"
+        },
+        {
+          "name": "DeleteSmdModelObject",
+          "symbol": "??_GCSmdModel@@UAEPAXI@Z",
+          "va": "0x00446a80",
+          "end_va": "0x00446a9e"
+        },
+        {
+          "name": "DestroySmdModelObject",
+          "symbol": "??1CSmdModel@@UAE@XZ",
+          "va": "0x00446aa0",
+          "end_va": "0x00446d50"
+        },
+        {
+          "name": "CSmdBase_ResetVtable",
+          "symbol": "??1CSmdBase@@UAE@XZ",
+          "va": "0x00446d50",
+          "end_va": "0x00446d57"
+        },
+        {
+          "name": "CSmdBase_NoOpStub",
+          "symbol": "?LoadModel@CSmdBase@@UAEXHH@Z",
+          "va": "0x00446d60",
+          "end_va": "0x00446d63"
+        },
+        {
+          "name": "CSmdBase_Delete",
+          "symbol": "??_GCSmdBase@@UAEPAXI@Z",
+          "va": "0x00446d70",
+          "end_va": "0x00446d90"
+        },
+        {
+          "name": "DestroySmdMesh",
+          "symbol": "??1CSmdBone@@QAE@XZ",
+          "va": "0x00446d90",
+          "end_va": "0x00447085"
+        },
+        {
+          "name": "DestroySmdSubmesh",
+          "symbol": "??1CSmdJoint@@QAE@XZ",
+          "va": "0x00447090",
+          "end_va": "0x00447112"
+        },
+        {
+          "name": "InitDynArray",
+          "symbol": "??0?$TArray@USmdWeight@@@@QAE@XZ",
+          "va": "0x0044b130",
+          "end_va": "0x0044b13d"
+        },
+        {
+          "name": "AppendSmdVertex",
+          "symbol": "?Append@?$TArray@USmdVertex@@@@QAEXUSmdVertex@@@Z",
+          "va": "0x0044b140",
+          "end_va": "0x0044b1d8"
+        },
+        {
+          "name": "AppendSmdTexCoord",
+          "symbol": "?Append@?$TArray@USmdTexCoord@@@@QAEXUSmdTexCoord@@@Z",
+          "va": "0x0044b1e0",
+          "end_va": "0x0044b25d"
+        },
+        {
+          "name": "AppendSmdArrayEntryA",
+          "symbol": "?Realloc@?$TArray@USmdFace@@@@QAEXXZ",
+          "va": "0x0044b260",
+          "end_va": "0x0044b27e"
+        },
+        {
+          "name": "AppendSmdArrayEntryB",
+          "symbol": "?Realloc@?$TArray@USmdDependencyGroup@@@@QAEXXZ",
+          "va": "0x0044b280",
+          "end_va": "0x0044b29e"
+        },
+        {
+          "name": "AppendSmdArrayEntryC",
+          "symbol": "?Realloc@?$TArray@USmdTexCoord@@@@QAEXXZ",
+          "va": "0x0044b2a0",
+          "end_va": "0x0044b2be"
+        },
+        {
+          "name": "AppendSmdArrayEntryD",
+          "symbol": "?Realloc@?$TArray@USmdDepend@@@@QAEXXZ",
+          "va": "0x0044b2c0",
+          "end_va": "0x0044b2e6"
+        },
+        {
+          "name": "AppendSmdArrayEntryE",
+          "symbol": "?Grow@?$TArray@USmdDepend@@@@QAEXH@Z",
+          "va": "0x0044b2f0",
+          "end_va": "0x0044b336"
+        },
+        {
+          "name": "AppendSmdArrayEntryF",
+          "symbol": "?Realloc@?$TArray@USmdAlias@@@@QAEXXZ",
+          "va": "0x0044b340",
+          "end_va": "0x0044b365"
+        },
+        {
+          "name": "AppendSmdArrayEntryG",
+          "symbol": "?Realloc@?$TArray@PAX@@QAEXXZ",
+          "va": "0x0044b370",
+          "end_va": "0x0044b38e"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/smd_load.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "LoadSmdNodes",
+          "symbol": "@LoadSmdNodes@4",
+          "va": "0x00447120",
+          "end_va": "0x004471e5"
+        },
+        {
+          "name": "LoadSmdLinks",
+          "symbol": "@LoadSmdLinks@4",
+          "va": "0x004471f0",
+          "end_va": "0x0044726e"
+        },
+        {
+          "name": "BindSmdModelSkin",
+          "symbol": "?BindSmdModelSkin@CSmdModel@@QAEXI@Z",
+          "va": "0x004473d0",
+          "end_va": "0x004474b0"
+        },
+        {
+          "name": "ResolveSmdRootBone",
+          "symbol": "@ResolveSmdRootBone@4",
+          "va": "0x00448b40",
+          "end_va": "0x00448b81"
+        },
+        {
+          "name": "InitializeSmdBoneArrays",
+          "symbol": "@InitializeSmdBoneArrays@4",
+          "va": "0x00448b90",
+          "end_va": "0x00448dd3"
+        },
+        {
+          "name": "LinkSmdBoneParentsAndChildren",
+          "symbol": "@LinkSmdBoneParentsAndChildren@4",
+          "va": "0x00448de0",
+          "end_va": "0x00448e94"
+        },
+        {
+          "name": "ConvertSmdSpaceAndMatrices",
+          "symbol": "@ConvertSmdSpaceAndMatrices@4",
+          "va": "0x00448ea0",
+          "end_va": "0x00449436"
         }
       ]
     }

@@ -13,9 +13,15 @@ extern void ConsoleStatsNoOp();
 extern void WriteColoredConsoleText(const char*, ...);
 extern void AbortCompiler(const char*, ...);
 extern int ReadScriptToken(int);
+extern void OpenMemoryScript(char*, int);
+extern int sprintf(char*, const char*, ...);
+extern char* strcpy(char*, const char*);
+extern char* strcat(char*, const char*);
 extern void* memset(void*, int, unsigned);
 extern unsigned strlen(const char*);
-#pragma intrinsic(memset, strlen)
+#pragma intrinsic(strcpy, strcat, memset, strlen)
+extern char g_aSlvObjectText[0x40000];
+extern MapObject g_aMapObjects[];
 extern int g_nSlvModels, g_nSlvBrushes, g_nSlvBrushSides, g_nSlvPlanes, g_nSlvFogs;
 extern int g_nSlvTexInfos, g_nMapObjects, g_nSlvObjectTextBytes, g_nSlvVertexes, g_nSlvIndexes, g_nSlvNodes;
 extern int g_nSlvSurfaces, g_nSlvLeaves, g_nSlvLeafFaces, g_nSlvLeafBrushes;
@@ -121,6 +127,58 @@ void GetObjectVector(MapObject* object, const char* key, float* out) {
     out[0] = x;
     out[1] = y;
     out[2] = z;
+}
+
+void ParseSlvObjectText() {
+    g_nMapObjects = 0;
+    OpenMemoryScript(g_aSlvObjectText, g_nSlvObjectTextBytes);
+    while (1) {
+        if (!ReadScriptToken(1))
+            return;
+        if (strcmp(g_szScriptToken, "{"))
+            AbortCompiler("ParseObject: { not found");
+        if (g_nMapObjects == 2048)
+            AbortCompiler("bsp_num_objects == MAX_MAP_OBJECTS");
+        MapObject* obj = &g_aMapObjects[g_nMapObjects];
+        g_nMapObjects++;
+        do {
+            if (!ReadScriptToken(1))
+                AbortCompiler("ParseObject: EOF without closing brace");
+            if (!strcmp(g_szScriptToken, "}"))
+                break;
+            MapKeyValue* pair = ParseObjectKeyValue();
+            pair->pNext = obj->pProperties;
+            obj->pProperties = pair;
+        } while (1);
+    }
+}
+
+void SerializeSlvObjectText() {
+    char line[2048];
+    char key[1024];
+    char value[1024];
+    char* out = g_aSlvObjectText;
+    out[0] = 0;
+    for (int i = 0; i < g_nMapObjects; i++) {
+        if (!g_aMapObjects[i].pProperties)
+            continue;
+        strcat(out, "{\n");
+        out += 2;
+        for (MapKeyValue* pair = g_aMapObjects[i].pProperties; pair; pair = pair->pNext) {
+            strcpy(key, pair->pKey);
+            StripTrailingObjectSpace(key);
+            strcpy(value, pair->pValue);
+            StripTrailingObjectSpace(value);
+            sprintf(line, "\"%s\" \"%s\"\n", key, value);
+            strcat(out, line);
+            out += strlen(line);
+        }
+        strcat(out, "}\n");
+        out += 2;
+        if (out > &g_aSlvObjectText[0x40000])
+            AbortCompiler("Object text too long");
+    }
+    g_nSlvObjectTextBytes = (int)(out - g_aSlvObjectText) + 1;
 }
 
 #ifdef SHINEMAP_V51
