@@ -27,14 +27,13 @@ static const char objectiveContext[] = "unguarded";
 static const char procedureContext[] = "unguarded";
 static const char ruleContext[] = "unguarded";
 
-typedef void (__cdecl *IdealCallback)(CIdealObject*, void*, CIdealProcedure*);
 void CIdealProcedure::Invoke(CIdealObject* caller, void* argument) {
     PROTECT(this);
     result = 0;
     text = 0;
     switch (procedureType) {
     case 1:
-        if (resolved) ((IdealCallback)resolved)(caller, argument, this);
+        if (callback) callback(caller, argument, this);
         break;
     }
     UNPROTECT(this, procedureContext, 49)
@@ -42,7 +41,7 @@ void CIdealProcedure::Invoke(CIdealObject* caller, void* argument) {
 
 void CIdealCircumstance::Calculate() {
     PROTECT(this);
-    if (calc) ((CIdealProcedure*)calc)->Invoke(this, 0);
+    if (calc) calc->Invoke(this, 0);
     UNPROTECT(this, circumstanceContext, 172)
 }
 
@@ -57,7 +56,7 @@ void CIdealCircumstance::Calculate() {
 void CIdealObject::Init() {
     SHINE_GUARD("CIdealObject::mfInit") {
         PROTECT(this);
-        if (initProcedure) ((CIdealProcedure*)initProcedure)->Invoke(this, 0);
+        if (initProcedure) initProcedure->Invoke(this, 0);
         UNPROTECT(this, functionName, 985)
     } OBJECT_UNGUARD(world->strings[initName])
 }
@@ -65,13 +64,13 @@ void CIdealObject::Init() {
 void CIdealObjective::RunFrameProcedure() {
     SHINE_GUARD("CIdeal_Objective_Object::mfGetTargetsFild") {
         PROTECT(this);
-        if (getTargets) ((CIdealProcedure*)getTargets)->Invoke(this, 0);
+        if (getTargets) getTargets->Invoke(this, 0);
         UNPROTECT(this, functionName, 322)
     } OBJECT_UNGUARD(getTargetsName)
 }
 
 void CIdealObjective::RunAutorun() {
-    if (autorun) ((CIdealProcedure*)autorun)->Invoke(this, 0);
+    if (autorun) autorun->Invoke(this, 0);
 }
 
 void CIdealObjective::RunActionStep(int command, void* data) {
@@ -81,7 +80,7 @@ void CIdealObjective::RunActionStep(int command, void* data) {
     event.subtype = 0;
     event.param = command;
     event.extraData = data;
-    if (child) ((CIdealProcedure*)child)->Invoke(this, &event);
+    if (child) child->Invoke(this, &event);
     event.extraData = 0; // The action borrows this buffer.
     UNPROTECT(this, objectiveContext, 390)
 }
@@ -111,7 +110,7 @@ void CIdealObjective::RunEvent(void* event, CIdealInstructionObject*) {
     SHINE_GUARD("CIdeal_Objective_Object::mfProcessingEvent") {
         PROTECT(this);
         if (event) {
-            if (eventEntry) ((CIdealProcedure*)eventEntry)->Invoke(this, event);
+            if (eventEntry) eventEntry->Invoke(this, event);
             UNPROTECT(this, functionName, 401)
         }
     } OBJECT_UNGUARD(eventName)
@@ -122,7 +121,7 @@ void CIdealRule::Evaluate(CIdealOperationEntry* candidate) {
         PROTECT(this);
         if (candidate) {
             operation = candidate;
-            if (evaluation) ((CIdealProcedure*)evaluation)->Invoke(this, 0);
+            if (evaluation) evaluation->Invoke(this, 0);
             UNPROTECT(this, functionName, 62)
         }
     } OBJECT_UNGUARD(evaluationName)
@@ -148,7 +147,7 @@ void CIdealObject::RunThink() {
         }
         nextThink = 0;
         g_idealThinkLine = 606;
-        ((CIdealProcedure*)thinkProcedure)->Invoke(this, 0);
+        thinkProcedure->Invoke(this, 0);
         if (!deleted && nextThink > 0) {
             g_idealThinkLine = 609;
             world->InsertIdealObjectThinkNodeSorted(this);
@@ -176,7 +175,7 @@ void CIdealInstructionObject::Dispatch(void* event) {
 void CIdealInstructionObject::Slot70() {
     for (int i = 0; i < 4; ++i) {
         if (sentenceNames[i]) {
-            sentences[i] = world->AllocateIdealObjectIndexedSlot(2);
+            sentences[i] = world->AllocateIdealObjectIndexedSlot(IdealKind::Sentence);
             if (sentences[i]) {
                 sentences[i]->name = world->strings[sentenceNames[i]];
                 world->InitializeIdealObjectFromTemplate(sentences[i]);
@@ -197,7 +196,7 @@ void CIdealInstructionObject::Slot70() {
 void CIdealObjective::Slot70() {
     for (int i = 0; i < 6; ++i) {
         if (instructionNames[i]) {
-            instructions[i] = world->AllocateIdealObjectIndexedSlot(1);
+            instructions[i] = world->AllocateIdealObjectIndexedSlot(IdealKind::Instruction);
             if (instructions[i]) {
                 instructions[i]->name = world->strings[instructionNames[i]];
                 world->InitializeIdealObjectFromTemplate(instructions[i]);
@@ -217,7 +216,7 @@ void CIdealObjective::Slot70() {
     }
     for (i = 0; i < 4; ++i) {
         if (ruleNames[i]) {
-            rules[i] = world->AllocateIdealObjectIndexedSlot(4);
+            rules[i] = world->AllocateIdealObjectIndexedSlot(IdealKind::Rule);
             if (rules[i]) {
                 rules[i]->name = world->strings[ruleNames[i]];
                 world->InitializeIdealObjectFromTemplate(rules[i]);
@@ -238,7 +237,7 @@ void CIdealObjective::Slot70() {
         if (circumstanceNames[i]) {
             CIdealObject* obj = world->FindIdealObjectByName(world->strings[circumstanceNames[i]], 0, 5);
             if (!obj) {
-                circumstances[i] = world->AllocateIdealObjectIndexedSlot(5);
+                circumstances[i] = world->AllocateIdealObjectIndexedSlot(IdealKind::Circumstance);
                 if (!circumstances[i]) continue;
                 circumstances[i]->name = world->strings[circumstanceNames[i]];
                 world->InitializeIdealObjectFromTemplate(circumstances[i]);
@@ -426,7 +425,7 @@ CIdealObject* CIdealObject::BuildCircumstanceChain(char* name) {
     first->chain = 0;
     CIdealObject* p = first;
     while (p) {
-        p->chain = world->FindIdealObjectInPoolByName(5, name, 0, p);
+        p->chain = world->FindIdealObjectInPoolByName(IdealKind::Circumstance, name, 0, p);
         p = p->chain;
     }
     return first;
@@ -435,7 +434,7 @@ CIdealObject* CIdealObject::BuildCircumstanceChain(char* name) {
 CIdealObject* CIdealObject::GetSentence(char* name) {
     CIdealObject* obj = LookupIdealObjectInBucket(name, 0, 2, true);
     if (!obj) {
-        obj = world->AllocateIdealObjectIndexedSlot(2);
+        obj = world->AllocateIdealObjectIndexedSlot(IdealKind::Sentence);
         if (!obj) return 0;
         obj->name = name;
         if (!world->InitializeIdealObjectFromTemplate(obj)) {
@@ -456,7 +455,7 @@ CIdealObject* CIdealObject::GetSentence(char* name) {
 CIdealObject* CIdealObject::GetCircumstance(char* name, CEntity* entity) {
     CIdealObject* obj = LookupIdealObjectInBucket(name, (int)entity, 5, true);
     if (!obj) {
-        obj = world->AllocateIdealObjectIndexedSlot(5);
+        obj = world->AllocateIdealObjectIndexedSlot(IdealKind::Circumstance);
         if (!obj) return 0;
         obj->name = name;
         if (!world->InitializeIdealObjectFromTemplate(obj)) {

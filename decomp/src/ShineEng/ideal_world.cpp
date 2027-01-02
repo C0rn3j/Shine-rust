@@ -229,26 +229,26 @@ CIdealObject* CIdealWorld::FindIdealOperationByNameAndType(char* name, int key, 
 }
 
 // The registered value and built-in table entries are procedure addresses.
-CIdealObject* CIdealWorld::ResolveIdealObjectClassOrTemplate(char* name) {
+IdealCallback CIdealWorld::ResolveIdealCallback(char* name) {
     ShineAiCallbackRegistration* registered = CIdeal_AI_WorldMetadata::registry.Find(name, -1, -1);
     if (registered)
-        return (CIdealObject*)registered->callback;
+        return (IdealCallback)registered->callback;
     unsigned char hash = NameHash(name);
     if (g_idealProcedureCache[hash] && g_idealProcedureCache[hash]->hash == hash &&
         !_stricmp(g_idealProcedureCache[hash]->name, name))
-        return (CIdealObject*)g_idealProcedureCache[hash]->callback;
+        return (IdealCallback)g_idealProcedureCache[hash]->callback;
     BuiltInAIProcedureEntry* entry;
     for (entry = g_aBuiltInAIProcedureTable; entry->name; ++entry) {
         if (hash == entry->hash && !_stricmp(entry->name, name)) {
             g_idealProcedureCache[hash] = entry;
-            return (CIdealObject*)entry->callback;
+            return (IdealCallback)entry->callback;
         }
     }
     for (entry = g_aBuiltInAIProcedureTable; entry->name; ++entry) {
         entry->hash = NameHash(entry->name);
         if (hash == entry->hash && !_stricmp(entry->name, name)) {
             g_idealProcedureCache[hash] = entry;
-            return (CIdealObject*)entry->callback;
+            return (IdealCallback)entry->callback;
         }
     }
     WriteIdealDebugLogFileFormatted(this, "AI procedure not found: %s\n", name);
@@ -257,19 +257,19 @@ CIdealObject* CIdealWorld::ResolveIdealObjectClassOrTemplate(char* name) {
 
 static const char worldContext[] = "unguarded";
 
-CIdealObject* CIdealWorld::FindOrCreateNamedAIProcedure(char* name, CIdealObject* parent) {
+CIdealProcedure* CIdealWorld::FindOrCreateNamedAIProcedure(char* name, CIdealObject* parent) {
     if (!name) return 0;
     unsigned char hash = NameHash(name);
-    CIdealProcedure* proc = (CIdealProcedure*)FindIdealObjectInHashBucket(name, 0, 8, hash);
+    CIdealProcedure* proc = (CIdealProcedure*)FindIdealObjectInHashBucket(name, 0, IdealKind::Procedure, hash);
     while (proc) {
         if (proc->sharing < 250 && !proc->key) break;
-        proc = (CIdealProcedure*)FindIdealObjectInPoolByName(8, name, 0, proc);
+        proc = (CIdealProcedure*)FindIdealObjectInPoolByName(IdealKind::Procedure, name, 0, proc);
     }
     if (proc) {
         ++proc->sharing;
         return proc;
     }
-    proc = (CIdealProcedure*)AllocateIdealObjectIndexedSlot(8);
+    proc = (CIdealProcedure*)AllocateIdealObjectIndexedSlot(IdealKind::Procedure);
     if (!proc) return 0;
     proc->name = name;
     proc->mode = NameHash(name);
@@ -286,31 +286,31 @@ CIdealObject* CIdealWorld::FindOrCreateNamedAIProcedure(char* name, CIdealObject
         return 0;
     }
     if (proc->calls) --proc->calls;
-    proc->resolved = 0;
+    proc->callback = 0;
     ShineAiCallbackRegistration* registered = CIdeal_AI_WorldMetadata::registry.Find(name, -1, -1);
     if (registered) {
-        proc->resolved = (CIdealObject*)registered->callback;
+        proc->callback = (IdealCallback)registered->callback;
     } else {
         BuiltInAIProcedureEntry** slot = &g_idealProcedureCache[hash];
         if (*slot && (*slot)->hash == hash && !_stricmp((*slot)->name, name)) {
             proc->name = name;
-            proc->resolved = (CIdealObject*)(*slot)->callback;
+            proc->callback = (IdealCallback)(*slot)->callback;
         }
-        if (!proc->resolved) {
+        if (!proc->callback) {
             for (BuiltInAIProcedureEntry* entry = g_aBuiltInAIProcedureTable; entry->name; ++entry) {
                 if (hash == entry->hash && !_stricmp(entry->name, name)) {
-                    proc->resolved = (CIdealObject*)entry->callback;
+                    proc->callback = (IdealCallback)entry->callback;
                     proc->name = entry->name;
                     *slot = entry;
                     break;
                 }
             }
         }
-        if (!proc->resolved) {
+        if (!proc->callback) {
             for (BuiltInAIProcedureEntry* entry = g_aBuiltInAIProcedureTable; entry->name; ++entry) {
                 entry->hash = NameHash(entry->name);
                 if (hash == entry->hash && !_stricmp(entry->name, name)) {
-                    proc->resolved = (CIdealObject*)entry->callback;
+                    proc->callback = (IdealCallback)entry->callback;
                     proc->name = entry->name;
                     *slot = entry;
                     break;
@@ -318,7 +318,7 @@ CIdealObject* CIdealWorld::FindOrCreateNamedAIProcedure(char* name, CIdealObject
             }
         }
     }
-    if (!proc->resolved) {
+    if (!proc->callback) {
         WriteIdealDebugLogFileFormatted(this, "AI procedure not found: %s\n", name);
         proc->UnlinkAndDestroy();
         return 0;

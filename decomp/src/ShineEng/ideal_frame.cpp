@@ -354,7 +354,7 @@ void CIdealSentence::RunSentence() {
                     LOG_HISTORY(world, (IdealOperationSlot*)operation)
                 }
             }
-            ((CIdealProcedure*)procedure)->Invoke(this, event);
+            procedure->Invoke(this, event);
             operation = 0;
         }
         if (calls) --calls;
@@ -375,14 +375,14 @@ int CIdealObjective::CheckCompletion() {
         if (check) {
             { CIdealObject* proc = check; PROTECT(proc) }
             g_idealCheckLine = 641;
-            ((CIdealProcedure*)check)->Invoke(this, 0);
+            check->Invoke(this, 0);
             g_idealCheckLine = 642;
-            result = ((CIdealProcedure*)check)->result;
+            result = check->result;
             if (result) {
                 if (g_cvar_ai_write_bot_log.integerValue && g_cvar_ai_objective_logout.integerValue) {
-                    if (((CIdealProcedure*)check)->text)
+                    if (check->text)
                         WriteIdealDebugLogFormatted(world, "Completion of the objective %s, result = %i (%s)\n",
-                                                    name, result, ((CIdealProcedure*)check)->text);
+                                                    name, result, check->text);
                     else
                         WriteIdealDebugLogFormatted(world, "Completion of the objective %s, result = %i\n", name, result);
                 }
@@ -564,7 +564,7 @@ CIdealObjective* CIdealWorld::AIFindOrCreateObjective(char* name, float priority
         }
     }
     if (!obj) {
-        obj = (CIdealObjective*)AllocateIdealObjectIndexedSlot(3);
+        obj = (CIdealObjective*)AllocateIdealObjectIndexedSlot(IdealKind::Objective);
         if (!obj) return 0;
         obj->name = name;
         if (!InitializeIdealObjectFromTemplate(obj)) {

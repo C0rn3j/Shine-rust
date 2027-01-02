@@ -12,6 +12,7 @@ typedef char CheckSlotHistoryOffset[IDEAL_OFFSET(IdealOperationSlot, history) ==
 typedef char CheckTraceNextOffset[IDEAL_OFFSET(IdealTraceEntry, next) == 8 ? 1 : -1];
 typedef char CheckTraceInputOffset[IDEAL_OFFSET(IdealTraceEntry, input) == 12 ? 1 : -1];
 typedef char CheckTraceOutputOffset[IDEAL_OFFSET(IdealTraceEntry, output) == 16 ? 1 : -1];
+typedef char CheckProcedureCallbackOffset[IDEAL_OFFSET(CIdealProcedure, callback) == 0x78 ? 1 : -1];
 #undef IDEAL_OFFSET
 
 extern "C" void* __cdecl memset(void*, int, unsigned);
@@ -55,7 +56,8 @@ CIdealObjective::CIdealObjective() {
     point[0] = point[1] = point[2] = 0;
     item = 0;
     value = time = 0;
-    autorun = prevGoal = parentGoal = 0;
+    prevGoal = parentGoal = 0;
+    autorun = 0;
     for (int i = 0; i < 6; ++i) {
         instructionNames[i] = 0;
         instructions[i] = 0;
@@ -154,7 +156,7 @@ void CIdealSentence::CopyTo(CIdealObject* object) {
 void CIdealProcedure::Slot18(int directory) {
     CIdealObject::Slot18(directory);
     if (!isTemplate && name && world)
-        resolved = world->ResolveIdealObjectClassOrTemplate(name);
+        callback = world->ResolveIdealCallback(name);
 }
 
 void CIdealSentence::ClearReferences(CIdealObject* other) {

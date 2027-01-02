@@ -1193,13 +1193,18 @@ distinct callback addresses have function entries in the ShineEng inventory.
 Each 12-byte record holds a name pointer, a callback pointer and a 16-bit
 hash initialized to zero, followed by two bytes of alignment.
 
-`ResolveIdealObjectClassOrTemplate` (`100e7210`) checks the dynamic registry,
+`ResolveIdealCallback` (`100e7210`) checks the dynamic registry,
 then the cached entry for the name's eight-bit hash, then the table.
 It checks both hash and case-insensitive name. If the first scan fails,
 it computes hashes as it walks the table again, stopping at the first
 match. `FindOrCreateNamedAIProcedure` (`100d2730`) also caches the matching
 entry. Matching the table verifies the pointers independently of the
-callback implementations.
+callback implementations. The resolver returns a code pointer, while
+`FindOrCreateNamedAIProcedure` returns a `CIdealProcedure` instance.
+`Invoke` (`0x100eb630`) clears the result and text, then calls the pointer
+at `+0x78` for procedure type 1 if present. It passes the caller, an
+optional argument and the procedure itself. Individual registered
+functions vary in how many arguments they consume.
 
 - **`0x1017d280..0x1017d657` — 82 per-bot AI callbacks** (`Baster`: 16, `Mario`: 17, `Lr300`: 17, `Ron`: 16, `Gregor`: 16):
   - `R_*_BaseGetItem`: `Baster` `0x100790a0`, `Mario` `0x1007f4e0`, `Lr300` `0x10085e60`, `Ron` `0x1008b4d0`, `Gregor` `0x10091190` *(all 5 created & saved in Ghidra; `Baster` and `Lr300` ported to `bot_logic.rs`)*.

@@ -1,6 +1,6 @@
-#include "bot_movement.h"
-#include "ideal_dump_helpers.h"
 #include "ideal_classes.h"
+#include "ideal_dump_helpers.h"
+#include "bot_movement.h"
 #include "bot_path.h"
 #include "startup.h"
 #include "entity_client.h"

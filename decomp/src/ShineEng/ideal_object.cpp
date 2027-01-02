@@ -1,4 +1,5 @@
 #include "ideal_cache.h"
+#include "ideal_classes.h"
 #include "guard.h"
 
 IdealNamedFloatEntry::IdealNamedFloatEntry() {
@@ -129,8 +130,8 @@ void CIdealObject::ClearReferences(CIdealObject* other) {
         other->parent = 0;
 }
 
-bool CIdealObject::DetachAndDestroy(CIdealObject** slot) {
-    CIdealObject* object = *slot;
+bool CIdealObject::DetachAndDestroy(CIdealProcedure** slot) {
+    CIdealProcedure* object = *slot;
     if (!object)
         return true;
     bool owned;

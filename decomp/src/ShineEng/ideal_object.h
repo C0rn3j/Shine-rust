@@ -20,6 +20,9 @@ namespace IdealKind {
 
 struct CIdealObject;
 struct CIdealObjective;
+struct CIdealProcedure;
+// Dispatch ABI: the calling object, optional argument and procedure result context.
+typedef void (__cdecl *IdealCallback)(CIdealObject*, void*, CIdealProcedure*);
 struct CEntity;
 struct CIdealOperationEntry {
     CEntity* target;
@@ -179,9 +182,9 @@ struct CIdealWorld : CShineObject {
     bool IsIdealObjectActiveInBucket(CIdealObject*, int);
     char* InternIdealStringWithEscapes(char*);
     CIdealObject* FindIdealObjectByUniqueId(int);
-    CIdealObject* ResolveIdealObjectClassOrTemplate(char*);
+    IdealCallback ResolveIdealCallback(char*);
     void UnlinkDestroyedBotObjective(CIdealObjective*);
-    CIdealObject* FindOrCreateNamedAIProcedure(char*, CIdealObject*);
+    CIdealProcedure* FindOrCreateNamedAIProcedure(char*, CIdealObject*);
     CIdealObject* AllocateIdealObjectIndexedSlot(unsigned);
     CIdealObject* AllocateIdealObjectByType(unsigned);
     CIdealObject* FindIdealObjectInHashBucket(char*, int, unsigned char, unsigned char);
@@ -334,10 +337,10 @@ struct CIdealObject : CShineObject {
     CIdealObject* chain;
     IdealStorageBlock* storage;
     ShineIntrusiveLink thinkList;
-    CIdealObject* thinkProcedure;
+    CIdealProcedure* thinkProcedure;
     ShineIntrusiveLink queue;
     float nextThink;
-    CIdealObject* initProcedure;
+    CIdealProcedure* initProcedure;
     CIdealExtendedData* extended;
 
     CIdealObject();
@@ -388,7 +391,7 @@ struct CIdealObject : CShineObject {
     unsigned ReadDword(int);
     bool WriteFloat(int, float);
     bool WriteDword(int, unsigned);
-    bool DetachAndDestroy(CIdealObject**);
+    bool DetachAndDestroy(CIdealProcedure**);
     bool FormatDebugDescription(char*);
     float GetIndexedFloat(int);
     void SetIndexedFloat(int, float);

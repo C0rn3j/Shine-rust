@@ -38,7 +38,7 @@ struct CIdealCircumstance : CIdealObject {
     unsigned short recalcFlags;
     float points[8][3];
     char* calcName;
-    CIdealObject* calc;
+    CIdealProcedure* calc;
     float minDistance, minAngle;
     float lastAttached[3], lastPosition[3], lastAngles[3];
     float lastValue, lastTime, minPause;
@@ -83,15 +83,16 @@ struct CIdealObjective : CIdealObject {
     void ValidateItem();
     void RunEvent(void*, CIdealInstructionObject*);
 
-    CIdealObject* eventEntry;
+    CIdealProcedure* eventEntry;
     short eventName, childName;
-    CIdealObject* child;
+    CIdealProcedure* child;
     unsigned char moveTo, usedFields, userFlags;
     float point[3], value, time;
     void *waypoint, *carrying, *enemy, *defended, *item;
-    CIdealObject *parentGoal, *prevGoal, *prevMainGoal, *getTargets;
+    CIdealObject *parentGoal, *prevGoal, *prevMainGoal;
+    CIdealProcedure* getTargets;
     short getTargetsName, autorunName;
-    CIdealObject *autorun, *check;
+    CIdealProcedure *autorun, *check;
     char* checkName;
     unsigned buildCounter : 8;
     unsigned inaccessibleCounter : 8;
@@ -116,7 +117,7 @@ struct CIdealProcedure : CIdealObject {
     short sharing;
     int result;
     char* text;
-    CIdealObject* resolved;
+    IdealCallback callback;
 };
 
 struct CIdealRule : CIdealObject {
@@ -129,7 +130,7 @@ struct CIdealRule : CIdealObject {
     void PrepareSubscriptions();
     void Evaluate(CIdealOperationEntry*);
 
-    CIdealObject* evaluation;
+    CIdealProcedure* evaluation;
     char* evaluationName;
     CIdealOperationEntry* operation;
     short sentenceCount;
@@ -149,7 +150,7 @@ struct CIdealSentence : CIdealObject {
     CIdealOperationEntry* operation;
     int flags;
     char* procedureName;
-    CIdealObject* procedure;
+    CIdealProcedure* procedure;
 };
 
 struct CIdealWorldSpawn : CIdealObject {

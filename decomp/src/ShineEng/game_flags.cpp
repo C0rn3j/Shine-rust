@@ -1,4 +1,5 @@
 // Include order affects the argument reloads in the CTF capture path on VC6.
+#include "registration_targets.h"
 #include "server_services.h"
 #include "game_flags.h"
 

@@ -24679,7 +24679,7 @@
           "name": "CIdealObject::DetachAndDestroyOwnedIdealObject",
           "va": "0x100ef2d0",
           "end_va": "0x100ef31c",
-          "symbol": "?DetachAndDestroy@CIdealObject@@QAE_NPAPAU1@@Z"
+          "symbol": "?DetachAndDestroy@CIdealObject@@QAE_NPAPAUCIdealProcedure@@@Z"
         },
         {
           "name": "CIdealObject::CIdealObjectClearReferencesToObject",
@@ -30182,7 +30182,7 @@
           "name": "CIdealWorld::FindOrCreateNamedAIProcedure",
           "va": "0x100d2730",
           "end_va": "0x100d2a11",
-          "symbol": "?FindOrCreateNamedAIProcedure@CIdealWorld@@QAEPAUCIdealObject@@PADPAU2@@Z"
+          "symbol": "?FindOrCreateNamedAIProcedure@CIdealWorld@@QAEPAUCIdealProcedure@@PADPAUCIdealObject@@@Z"
         },
         {
           "name": "CIdealWorld::FindIdealObjectInPoolByName",
@@ -30375,10 +30375,10 @@
           "symbol": "?CountActiveIdealObjects@CIdealWorld@@QAEXXZ"
         },
         {
-          "name": "CIdealWorld::ResolveIdealObjectClassOrTemplate",
+          "name": "CIdealWorld::ResolveIdealCallback",
           "va": "0x100e7210",
           "end_va": "0x100e736f",
-          "symbol": "?ResolveIdealObjectClassOrTemplate@CIdealWorld@@QAEPAUCIdealObject@@PAD@Z"
+          "symbol": "?ResolveIdealCallback@CIdealWorld@@QAEP6AXPAUCIdealObject@@PAXPAUCIdealProcedure@@@ZPAD@Z"
         }
       ],
       "data": [
