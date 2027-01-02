@@ -1,9 +1,46 @@
+// Include order affects the argument reloads in the CTF capture path on VC6.
+#include "server_services.h"
 #include "game_flags.h"
-// VC6 schedules the two argument reloads in the alternate capture path
-// in the original order with the client effects declarations in scope.
-#include "client_effects.h"
 
 extern "C" {
+
+enum {
+    ClassNameOffset = 0x8c,
+    TeamSlot = 1,
+    FlagPowerupValue = 1000000,
+    CaptureFragBonus = 5,
+    AssaultCaptureScore = 25,
+    AssaultDefenseScore = 10,
+    AssaultDefenseInterval = 60
+};
+
+static inline void ClearFlagPowerups(CPlayerState* ps) {
+    ps->powerups[FLAG_BLUE] = 0;
+    ps->powerups[FLAG_RED] = 0;
+}
+
+// Capturing refreshes the entity mask immediately. Dropping only clears the slots.
+static inline void ClearCapturedFlag(CEntity* player, CPlayerState* ps) {
+    ClearFlagPowerups(ps);
+    player->powerups = 0;
+    for (int i = 0; i < 16; ++i)
+        if (ps->powerups[i]) player->powerups |= 1 << i;
+}
+
+static inline void ScheduleFlagReturn(CEntity* flag, CEntity* owner) {
+    if (owner->health <= 0 && g_nMeans_of_death == MOD_TRIGGER_HURT)
+        flag->nextThinkTime = g_flServer_game_time + 1;
+    else
+        flag->nextThinkTime = g_flServer_game_time + 30;
+}
+
+static inline void FindFlagBase(CEntity** base, CEntity* dropped) {
+    char* name = (*base)->className;
+    *base = 0;
+    while ((*base = FindNextEntityByStringField(*base, ClassNameOffset, name)) != 0) {
+        if (*base != dropped && !((*base)->spawnFlags & DROPPED_ITEM)) break;
+    }
+}
 
 void __cdecl ResetGameModeFlagGlobals() {
     g_pAssault_blue_flag_entity = 0;
@@ -16,8 +53,8 @@ void __cdecl ResetGameModeFlagGlobals() {
 // visible Red flag awards the periodic ten points.
 void __cdecl StartCtfFlagReturnTimer(CEntity* flag) {
     if (flag == g_pAssault_red_flag_entity && !(flag->serverFlags & SVF_NOCLIENT)) {
-        g_cvar_sv_ScoreRed.ConsoleVariableSetFloatValue(g_cvar_sv_ScoreRed.numericValue + 10);
-        flag->nextThinkTime = g_flServer_game_time + 60;
+        g_cvar_sv_ScoreRed.ConsoleVariableSetFloatValue(g_cvar_sv_ScoreRed.numericValue + AssaultDefenseScore);
+        flag->nextThinkTime = g_flServer_game_time + AssaultDefenseInterval;
     }
 }
 
@@ -28,7 +65,7 @@ void __cdecl CtfInitializeTeamFlags(int team) {
     else return;
 
     CEntity* flag = 0;
-    while ((flag = FindNextEntityByStringField(flag, 0x8c, name)) != 0) {
+    while ((flag = FindNextEntityByStringField(flag, ClassNameOffset, name)) != 0) {
         if (flag->spawnFlags & DROPPED_ITEM) {
             flag->removedOrInvalid = 1;
             continue;
@@ -41,7 +78,7 @@ void __cdecl CtfInitializeTeamFlags(int team) {
             g_pAssault_red_flag_entity = flag;
         } else return;
         flag->think = StartCtfFlagReturnTimer;
-        flag->nextThinkTime = g_flServer_game_time + 60;
+        flag->nextThinkTime = g_flServer_game_time + AssaultDefenseInterval;
         flag->serverFlags &= ~SVF_NOCLIENT;
         flag->solidType = 1;
         flag->LinkToWorld();
@@ -91,17 +128,14 @@ int __cdecl CtfHandleFlagPickupOrCapture(CEntity* flag, CEntity* player) {
         g_pEngineHost->ErrorFormatted("ctf_flagpickup(): unknown team\n");
     }
     if (player->health < 1) return 0;
-    if (team == player->playerState->persistent[1]) {
+    if (team == player->playerState->persistent[TeamSlot]) {
         if (ps->powerups[otherPowerup]) {
-            ps->powerups[FLAG_BLUE] = 0;
-            ps->powerups[FLAG_RED] = 0;
-            player->powerups = 0;
-            for (int i = 0; i < 16; ++i)
-                if (ps->powerups[i]) player->powerups |= 1 << i;
+            ClearCapturedFlag(player, ps);
             CtfInitializeTeamFlags(otherTeam);
             if (team == TEAM_BLUE)
-                g_cvar_sv_ScoreBlue.ConsoleVariableSetFloatValue(g_cvar_sv_ScoreBlue.numericValue + 25);
-            player->playerState->frags += 5;
+                g_cvar_sv_ScoreBlue.ConsoleVariableSetFloatValue(
+                    g_cvar_sv_ScoreBlue.numericValue + AssaultCaptureScore);
+            player->playerState->frags += CaptureFragBonus;
             sprintf(message, FormatSharedBuffer("%s \n", FlagMessageText(NameHandle("CTF_FlagCaptured", 0))),
                     ps->netName, otherColor);
             ServerBroadcastFormattedPrint(&g_server, 1, 5, message);
@@ -110,7 +144,7 @@ int __cdecl CtfHandleFlagPickupOrCapture(CEntity* flag, CEntity* player) {
         return 0;
     }
     if (team == TEAM_RED) {
-        ps->powerups[powerup] = 1000000;
+        ps->powerups[powerup] = FlagPowerupValue;
         flag->serverFlags |= SVF_NOCLIENT;
         flag->solidType = 0;
         sprintf(message, FormatSharedBuffer("%s \n", FlagMessageText(NameHandle("CTF_FlagTaken", 0))),
@@ -170,23 +204,19 @@ void __cdecl AssaultFlagTouch(CEntity* flag, CEntity* other, ShineCollisionPlane
     } else {
         g_pEngineHost->ErrorFormatted("assault_flagtouch(): unknown team\n");
     }
-    if (team == other->playerState->persistent[1]) {
+    if (team == other->playerState->persistent[TeamSlot]) {
         sprintf(message, FormatSharedBuffer("%s \n", Localized(NameHandle("Assault_FlagReturnedBy", 0))),
                 other->playerState->netName, color);
         ServerBroadcastFormattedPrint(&g_server, 1, 5, message);
         ServerSpawnTemporaryEventWithParameter(RETURN_FLAG, g_vectorOrigin, team)->serverFlags = SVF_BROADCAST;
         CtfInitializeTeamFlags(team);
     } else {
-        ps->powerups[powerup] = 1000000;
+        ps->powerups[powerup] = FlagPowerupValue;
         sprintf(message, FormatSharedBuffer("%s \n", Localized(NameHandle("Assault_FlagTaken", 0))),
                 other->playerState->netName, color);
         ServerBroadcastFormattedPrint(&g_server, 1, 5, message);
         ServerCreateGlobalSoundEvent(-1, "teamplay/flagtake.wav", 0.9f);
-        char* name = (*base)->className;
-        *base = 0;
-        while ((*base = FindNextEntityByStringField(*base, 0x8c, name)) != 0) {
-            if (*base != flag && !((*base)->spawnFlags & DROPPED_ITEM)) break;
-        }
+        FindFlagBase(base, flag);
     }
     g_pAssault_dropped_flag_entity = 0;
     flag->removedOrInvalid = 1;
@@ -200,12 +230,8 @@ void __cdecl AssaultSpawnDroppedFlag(CEntity* owner, CItemDef* item) {
     flag->touch = AssaultFlagTouch;
     flag->think = AssaultReturnFlag;
     g_pAssault_dropped_flag_entity = flag;
-    if (owner->health <= 0 && g_nMeans_of_death == MOD_TRIGGER_HURT)
-        flag->nextThinkTime = g_flServer_game_time + 1;
-    else
-        flag->nextThinkTime = g_flServer_game_time + 30;
-    ps->powerups[FLAG_BLUE] = 0;
-    ps->powerups[FLAG_RED] = 0;
+    ScheduleFlagReturn(flag, owner);
+    ClearFlagPowerups(ps);
 }
 
 CEntity* __cdecl CtfSelectTeamSpawnPoint(CEntity* player) {
@@ -223,7 +249,7 @@ CEntity* __cdecl CtfSelectTeamSpawnPoint(CEntity* player) {
     // An unused spawn wins immediately, even before checking occupancy.
     CEntity *best = 0, *point = 0;
     float longest = 0;
-    while ((point = FindNextEntityByStringField(point, 0x8c, name)) != 0) {
+    while ((point = FindNextEntityByStringField(point, ClassNameOffset, name)) != 0) {
         if (!point->style) {
             best = point;
             break;
@@ -234,7 +260,7 @@ CEntity* __cdecl CtfSelectTeamSpawnPoint(CEntity* player) {
             longest = elapsed;
         }
     }
-    if (!best) best = FindNextEntityByStringField(0, 0x8c, name);
+    if (!best) best = FindNextEntityByStringField(0, ClassNameOffset, name);
     g_pCtf_spawn_point = best;
     if (!g_pCtf_spawn_point) {
         point = SelectFallbackPlayerSpawnPoint(1);
@@ -252,7 +278,7 @@ void __cdecl CtfRestoreTeamFlagEntities(int team) {
     else return;
 
     CEntity* flag = 0;
-    while ((flag = FindNextEntityByStringField(flag, 0x8c, name)) != 0) {
+    while ((flag = FindNextEntityByStringField(flag, ClassNameOffset, name)) != 0) {
         if (flag->spawnFlags & DROPPED_ITEM) {
             flag->removedOrInvalid = 1;
             continue;
@@ -294,19 +320,15 @@ int __cdecl CtfHandleFlagPickupOrCaptureAlternate(CEntity* flag, CEntity* player
         g_pEngineHost->ErrorFormatted("ctf_flagpickup(): unknown team\n");
     }
     if (player->health < 1) return 0;
-    if (team == player->playerState->persistent[1]) {
+    if (team == player->playerState->persistent[TeamSlot]) {
         if (ps->powerups[otherPowerup]) {
-            ps->powerups[FLAG_BLUE] = 0;
-            ps->powerups[FLAG_RED] = 0;
-            player->powerups = 0;
-            for (int i = 0; i < 16; ++i)
-                if (ps->powerups[i]) player->powerups |= 1 << i;
+            ClearCapturedFlag(player, ps);
             CtfRestoreTeamFlagEntities(otherTeam);
             if (team == TEAM_BLUE)
                 g_cvar_sv_ScoreBlue.ConsoleVariableSetFloatValue(g_cvar_sv_ScoreBlue.numericValue + 1);
             else
                 g_cvar_sv_ScoreRed.ConsoleVariableSetFloatValue(g_cvar_sv_ScoreRed.numericValue + 1);
-            player->playerState->frags += 5;
+            player->playerState->frags += CaptureFragBonus;
             sprintf(message, FormatSharedBuffer("%s \n", FlagMessageText(NameHandle("CTF_FlagCaptured", 0))),
                     ps->netName, otherColor);
             ServerBroadcastFormattedPrint(&g_server, 1, 5, message);
@@ -314,7 +336,7 @@ int __cdecl CtfHandleFlagPickupOrCaptureAlternate(CEntity* flag, CEntity* player
         }
         return 0;
     }
-    ps->powerups[powerup] = 1000000;
+    ps->powerups[powerup] = FlagPowerupValue;
     flag->serverFlags |= SVF_NOCLIENT;
     flag->solidType = 0;
     sprintf(message, FormatSharedBuffer("%s \n", FlagMessageText(NameHandle("CTF_FlagTaken", 0))),
@@ -374,23 +396,19 @@ void __cdecl CtfHandleDroppedFlagTouch(CEntity* flag, CEntity* other, ShineColli
     } else {
         g_pEngineHost->ErrorFormatted("ctf_flagtouch(): unknown team\n");
     }
-    if (team == other->playerState->persistent[1]) {
+    if (team == other->playerState->persistent[TeamSlot]) {
         sprintf(message, FormatSharedBuffer("%s \n", Localized(NameHandle("CTF_FlagReturnedBy", 0))),
                 other->playerState->netName, color);
         ServerBroadcastFormattedPrint(&g_server, 1, 5, message);
         ServerSpawnTemporaryEventWithParameter(RETURN_FLAG, g_vectorOrigin, team)->serverFlags = SVF_BROADCAST;
         CtfRestoreTeamFlagEntities(team);
     } else {
-        ps->powerups[powerup] = 1000000;
+        ps->powerups[powerup] = FlagPowerupValue;
         sprintf(message, FormatSharedBuffer("%s \n", Localized(NameHandle("CTF_FlagTaken", 0))),
                 other->playerState->netName, color);
         ServerBroadcastFormattedPrint(&g_server, 1, 5, message);
         ServerCreateGlobalSoundEvent(-1, "teamplay/flagtake.wav", 0.9f);
-        char* name = (*base)->className;
-        *base = 0;
-        while ((*base = FindNextEntityByStringField(*base, 0x8c, name)) != 0) {
-            if (*base != flag && !((*base)->spawnFlags & DROPPED_ITEM)) break;
-        }
+        FindFlagBase(base, flag);
     }
     flag->removedOrInvalid = 1;
 }
@@ -402,12 +420,8 @@ void __cdecl CtfSpawnDroppedFlag(CEntity* owner, CItemDef* item) {
     CPlayerState* ps = owner->playerState;
     flag->touch = CtfHandleDroppedFlagTouch;
     flag->think = CtfReturnDroppedFlag;
-    if (owner->health <= 0 && g_nMeans_of_death == MOD_TRIGGER_HURT)
-        flag->nextThinkTime = g_flServer_game_time + 1;
-    else
-        flag->nextThinkTime = g_flServer_game_time + 30;
-    ps->powerups[FLAG_BLUE] = 0;
-    ps->powerups[FLAG_RED] = 0;
+    ScheduleFlagReturn(flag, owner);
+    ClearFlagPowerups(ps);
 }
 
 void __cdecl TeamControlPointThink(CEntity* scheduled) {
