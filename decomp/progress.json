@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "cbed2baba36b9fda2e0dbe9fbb2f169084c2a9b4",
+  "revision": "ab6e5f726cbfeb94c66957df3bce07a71067649a",
   "targets": [
     {
       "name": "RendOGL",
@@ -107962,6 +107962,44 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/image_gif.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CImageFile::CImageGif_Delete",
+              "va": "0x0043e490",
+              "end_va": "0x0043e4ae",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageGif_Destroy",
+              "va": "0x0043e4b0",
+              "end_va": "0x0043e4bb",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 7,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -111780,6 +111818,44 @@
               "raw_matched_bytes": 625,
               "masked_matched_bytes": 701,
               "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/image_gif.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CImageFile::CImageGif_Delete",
+              "va": "0x00444850",
+              "end_va": "0x0044486e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageGif_Destroy",
+              "va": "0x00444870",
+              "end_va": "0x0044487b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 7,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
               "exact": true,
               "status": "match"
             }

@@ -1869,6 +1869,32 @@
           "end_va": "0x0043ec40"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v50/image_gif.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CImageFile::CImageGif_Delete",
+          "va": "0x0043e490",
+          "end_va": "0x0043e4ae",
+          "symbol": "??_GCImageGif@@UAEPAXI@Z"
+        },
+        {
+          "name": "CImageGif_Destroy",
+          "va": "0x0043e4b0",
+          "end_va": "0x0043e4bb",
+          "symbol": "??1CImageGif@@UAE@XZ"
+        }
+      ]
     }
   ]
 }
