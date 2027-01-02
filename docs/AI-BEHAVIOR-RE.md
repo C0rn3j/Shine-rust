@@ -383,6 +383,18 @@ each bot: `0x10082c40` for Lr300, `0x100886f0` for Ron and `0x1008dd40`
 for Gregor. Each evaluator can return a weapon and score separately for
 dueling, pursuit and evasion.
 
+All three evaluators use the enemy's current origin when visible. Otherwise
+they start with the last sighting and let `C_EnemyPredict` override it when
+extended prediction data is available. If neither source supplies a point,
+the original code leaves the position uninitialized. The normalized vector
+points from that position back to the bot, so a positive vertical component
+means the bot is higher.
+
+Each mode starts with the pistol and the same baseline rating. Weapon
+comparisons use the mode biases, and the score outputs return those biases
+even when a different weapon wins. The winning ratings stay local to the
+evaluator.
+
 The three controllers schedule their next check 0.5 seconds ahead.
 They skip target selection when the main objective is a child or
 grandchild of the controller. Otherwise they score nearby enemies using

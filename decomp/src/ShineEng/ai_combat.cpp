@@ -2295,20 +2295,11 @@ void AICallback_Gregor_FightingDuel_GetTargetsFild(Goal* goal) {
     }
 }
 
-void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDuelScore, int* outPursuitWeapon,
-                                     int* outPursuitScore, int* outEvasionWeapon, int* outEvasionScore) {
-    goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
-    if (!enemy) return;
-    int duelBias = 0, pursuitBias = 0, evasionBias = 0;
-    CEntity* bot = goal->world->owner;
-    int active = GetEntityActiveWeaponIndex(bot);
-    int weapons = bot->playerState->stats[Stat::WeaponMask];
-    bool loaded = HasEntityActiveWeaponAmmo(bot);
+// Return visibility. Prediction can replace the last sighting without making the enemy visible.
+static __forceinline bool GetCombatPosition(Goal* goal, CEntity* enemy, float* position) {
     State* state = EnemyState(goal, enemy);
     State* prediction = (State*)goal->GetCircumstance("C_EnemyPredict", enemy);
     // The DLL leaves position unset when neither state nor prediction supplies a point.
-    float position[3];
     bool visible = false;
     if (state && state->key) {
         if (state->lastValue != 0) {
@@ -2325,8 +2316,46 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
         ext->Dispatch(0);
         COPY(ext->vectors[0], position);
     }
-    float* delta = position;
-    SUB(bot->origin, position, position);
+    return visible;
+}
+
+static inline void SetPistolBaseline(float distance, float& score) {
+    if (g_cvar_w_max_lead_dist.numericValue < distance) {
+        score = -10000.0f;
+    } else {
+        score =
+            2048.0 / ((float)((g_cvar_w_pistol_vspread.numericValue * g_cvar_w_pistol_hspread.numericValue) *
+                              (distance * 4.0f) * 0.0001220703125) +
+                      1.0f);
+        if (score > 1.0f) {
+            score = 1.0f;
+        }
+        float limit = g_cvar_w_max_lead_dist.numericValue;
+        float value = 1.0f - distance / limit;
+        score = value * value * score * -2000.0f;
+    }
+    score -= 300.0f;
+}
+
+// The score outputs receive the mode biases used in the comparisons.
+static inline void WriteCombatChoice(int* outWeapon, int* outScore, int weapon, int bias) {
+    if (outWeapon) *outWeapon = weapon;
+    if (outScore) *outScore = bias;
+}
+
+void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDuelScore, int* outPursuitWeapon,
+                                     int* outPursuitScore, int* outEvasionWeapon, int* outEvasionScore) {
+    goal->ValidateEnemy();
+    CEntity* enemy = (CEntity*)goal->enemy;
+    if (!enemy) return;
+    int duelBias = 0, pursuitBias = 0, evasionBias = 0;
+    CEntity* bot = goal->world->owner;
+    int active = GetEntityActiveWeaponIndex(bot);
+    int weapons = bot->playerState->stats[Stat::WeaponMask];
+    bool loaded = HasEntityActiveWeaponAmmo(bot);
+    float delta[3];
+    bool visible = GetCombatPosition(goal, enemy, delta);
+    SUB(bot->origin, delta, delta);
     float distance = FastNormalize(delta);
     if (distance < 200) {
         pursuitBias = 100;
@@ -2354,22 +2383,7 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
     duel = WEAPON_PISTOL;
     evasion = WEAPON_PISTOL;
     pursuit = WEAPON_PISTOL;
-    // Pistol baseline for all three choices.
-    if (g_cvar_w_max_lead_dist.numericValue < distance) {
-        bestEvasion = -10000.0f;
-    } else {
-        bestEvasion =
-            2048.0 / ((float)((g_cvar_w_pistol_vspread.numericValue * g_cvar_w_pistol_hspread.numericValue) *
-                              (distance * 4.0f) * 0.0001220703125) +
-                      1.0f);
-        if (bestEvasion > 1.0f) {
-            bestEvasion = 1.0f;
-        }
-        float limit = g_cvar_w_max_lead_dist.numericValue;
-        value = 1.0f - distance / limit;
-        bestEvasion = value * value * bestEvasion * -2000.0f;
-    }
-    bestEvasion -= 300.0f;
+    SetPistolBaseline(distance, bestEvasion);
     bestPursuit = bestEvasion;
     bestDuel = bestEvasion;
     if (delta[2] > 0.0f) {
@@ -2830,26 +2844,9 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
         evasion = WEAPON_ELEKTRA;
     }
 writeChoices:
-    // The score outputs receive the mode biases used in the comparisons.
-    if (outDuelWeapon) {
-        *outDuelWeapon = duel;
-    }
-    if (outDuelScore) {
-        *outDuelScore = duelBias;
-    }
-    if (outPursuitWeapon) {
-        *outPursuitWeapon = pursuit;
-    }
-    if (outPursuitScore) {
-        *outPursuitScore = pursuitBias;
-    }
-    if (outEvasionWeapon) {
-        *outEvasionWeapon = evasion;
-    }
-    if (outEvasionScore) {
-        *outEvasionScore = evasionBias;
-    }
-    return;
+    WriteCombatChoice(outDuelWeapon, outDuelScore, duel, duelBias);
+    WriteCombatChoice(outPursuitWeapon, outPursuitScore, pursuit, pursuitBias);
+    WriteCombatChoice(outEvasionWeapon, outEvasionScore, evasion, evasionBias);
 }
 
 void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDuelScore, int* outPursuitWeapon,
@@ -2862,28 +2859,9 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
     int active = GetEntityActiveWeaponIndex(bot);
     int weapons = bot->playerState->stats[Stat::WeaponMask];
     bool loaded = HasEntityActiveWeaponAmmo(bot);
-    State* state = EnemyState(goal, enemy);
-    State* prediction = (State*)goal->GetCircumstance("C_EnemyPredict", enemy);
-    // The DLL leaves position unset when neither state nor prediction supplies a point.
-    float position[3];
-    bool visible = false;
-    if (state && state->key) {
-        if (state->lastValue != 0) {
-            visible = true;
-            COPY(enemy->origin, position);
-        } else {
-            COPY(state->points[0], position);
-            visible = false;
-        }
-    }
-    if (!visible && prediction && prediction->extended) {
-        CIdealExtendedData* ext = prediction->extended;
-        ext->values[0] = g_flServer_game_time;
-        ext->Dispatch(0);
-        COPY(ext->vectors[0], position);
-    }
-    float* delta = position;
-    SUB(bot->origin, position, position);
+    float delta[3];
+    bool visible = GetCombatPosition(goal, enemy, delta);
+    SUB(bot->origin, delta, delta);
     float distance = FastNormalize(delta);
     if (distance < 400) {
         pursuitBias = 100;
@@ -2905,22 +2883,7 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
     short ammo;
     float bestDuel, bestPursuit, bestEvasion, rating, pursuitScore, evasionScore, value, adjustment, bonus;
     duel = pursuit = evasion = WEAPON_PISTOL;
-    // Pistol baseline for all three choices.
-    if (g_cvar_w_max_lead_dist.numericValue < distance) {
-        bestEvasion = -10000.0f;
-    } else {
-        bestEvasion =
-            2048.0 / ((float)((g_cvar_w_pistol_vspread.numericValue * g_cvar_w_pistol_hspread.numericValue) *
-                              (distance * 4.0f) * 0.0001220703125) +
-                      1.0f);
-        if (bestEvasion > 1.0f) {
-            bestEvasion = 1.0f;
-        }
-        float limit = g_cvar_w_max_lead_dist.numericValue;
-        value = 1.0f - distance / limit;
-        bestEvasion = value * value * bestEvasion * -2000.0f;
-    }
-    bestEvasion -= 300.0f;
+    SetPistolBaseline(distance, bestEvasion);
     bestPursuit = bestEvasion;
     bestDuel = bestEvasion;
     if (delta[2] > 0.0f) {
@@ -3399,26 +3362,9 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
         evasion = WEAPON_ELEKTRA;
     }
 writeChoices:
-    // The score outputs receive the mode biases used in the comparisons.
-    if (outDuelWeapon) {
-        *outDuelWeapon = duel;
-    }
-    if (outDuelScore) {
-        *outDuelScore = duelBias;
-    }
-    if (outPursuitWeapon) {
-        *outPursuitWeapon = pursuit;
-    }
-    if (outPursuitScore) {
-        *outPursuitScore = pursuitBias;
-    }
-    if (outEvasionWeapon) {
-        *outEvasionWeapon = evasion;
-    }
-    if (outEvasionScore) {
-        *outEvasionScore = evasionBias;
-    }
-    return;
+    WriteCombatChoice(outDuelWeapon, outDuelScore, duel, duelBias);
+    WriteCombatChoice(outPursuitWeapon, outPursuitScore, pursuit, pursuitBias);
+    WriteCombatChoice(outEvasionWeapon, outEvasionScore, evasion, evasionBias);
 }
 
 void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDuelScore, int* outPursuitWeapon,
@@ -3431,28 +3377,9 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
     int active = GetEntityActiveWeaponIndex(bot);
     int weapons = bot->playerState->stats[Stat::WeaponMask];
 
-    State* state = EnemyState(goal, enemy);
-    State* prediction = (State*)goal->GetCircumstance("C_EnemyPredict", enemy);
-    // The DLL leaves position unset when neither state nor prediction supplies a point.
-    float position[3];
-    bool visible = false;
-    if (state && state->key) {
-        if (state->lastValue != 0) {
-            visible = true;
-            COPY(enemy->origin, position);
-        } else {
-            COPY(state->points[0], position);
-            visible = false;
-        }
-    }
-    if (!visible && prediction && prediction->extended) {
-        CIdealExtendedData* ext = prediction->extended;
-        ext->values[0] = g_flServer_game_time;
-        ext->Dispatch(0);
-        COPY(ext->vectors[0], position);
-    }
-    float* delta = position;
-    SUB(bot->origin, position, position);
+    float delta[3];
+    bool visible = GetCombatPosition(goal, enemy, delta);
+    SUB(bot->origin, delta, delta);
     float distance = FastNormalize(delta);
     if (distance < 200) {
         pursuitBias = 100;
@@ -3474,22 +3401,7 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
     short ammo;
     float bestDuel, bestPursuit, bestEvasion, rating, pursuitScore, evasionScore, value, adjustment, bonus;
     duel = pursuit = evasion = WEAPON_PISTOL;
-    // Pistol baseline for all three choices.
-    if (g_cvar_w_max_lead_dist.numericValue < distance) {
-        bestEvasion = -10000.0f;
-    } else {
-        bestEvasion =
-            2048.0 / ((float)((g_cvar_w_pistol_vspread.numericValue * g_cvar_w_pistol_hspread.numericValue) *
-                              (distance * 4.0f) * 0.0001220703125) +
-                      1.0f);
-        if (bestEvasion > 1.0f) {
-            bestEvasion = 1.0f;
-        }
-        float limit = g_cvar_w_max_lead_dist.numericValue;
-        value = 1.0f - distance / limit;
-        bestEvasion = value * value * bestEvasion * -2000.0f;
-    }
-    bestEvasion -= 300.0f;
+    SetPistolBaseline(distance, bestEvasion);
     bestPursuit = bestEvasion;
     bestDuel = bestEvasion;
     if (delta[2] > 0.0f) {
@@ -3985,26 +3897,9 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
         evasion = WEAPON_ELEKTRA;
     }
 writeChoices:
-    // The score outputs receive the mode biases used in the comparisons.
-    if (outDuelWeapon) {
-        *outDuelWeapon = duel;
-    }
-    if (outDuelScore) {
-        *outDuelScore = duelBias;
-    }
-    if (outPursuitWeapon) {
-        *outPursuitWeapon = pursuit;
-    }
-    if (outPursuitScore) {
-        *outPursuitScore = pursuitBias;
-    }
-    if (outEvasionWeapon) {
-        *outEvasionWeapon = evasion;
-    }
-    if (outEvasionScore) {
-        *outEvasionScore = evasionBias;
-    }
-    return;
+    WriteCombatChoice(outDuelWeapon, outDuelScore, duel, duelBias);
+    WriteCombatChoice(outPursuitWeapon, outPursuitScore, pursuit, pursuitBias);
+    WriteCombatChoice(outEvasionWeapon, outEvasionScore, evasion, evasionBias);
 }
 
 void AICallback_R_Lr300_Fighting(CIdealRule* rule) {
