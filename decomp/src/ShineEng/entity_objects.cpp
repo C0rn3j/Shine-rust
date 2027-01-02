@@ -913,7 +913,7 @@ void CSMGMCranObject::SetMoverDestinationDelta(float* dest) {
 void CSMGMCranObject::UpdateMoverStepThresholdState() {
     stepPending = 0;
     if (acceleration * 0.1 >= totalTravel) {
-        KranMoveTowardDestination(0);
+        KranMoveTowardDestination(Crane::ThroughCorner);
         return;
     }
     float rate = acceleration;
@@ -967,27 +967,37 @@ void CSMGMCranObject::KranDetachCargoFromHook(CEntity* cargo, CEntity* hook) {
     ++stack->boxCount;
 }
 
-#define CRANE_MOVE(method, nextState)                        \
-    void CSMGMCranObject::method() {                         \
-        nextThinkTime = g_flServer_game_time + 0.1;          \
-        switch (KranMoveTowardDestination(1)) {              \
-        case -1: return;                                     \
-        case 0: moveState = nextState; break;                \
-        case 1: return;                                      \
-        case 2: return;                                      \
-        }                                                    \
+static inline void AdvanceCraneOnArrival(CSMGMCranObject* crane, Crane::State nextState) {
+    crane->nextThinkTime = g_flServer_game_time + 0.1;
+    switch (crane->KranMoveTowardDestination(Crane::StopAtTarget)) {
+    case Crane::Reversed: return;
+    case Crane::Arrived: crane->moveState = nextState; break;
+    case Crane::InTransit: return;
+    case Crane::FinalStep: return;
     }
-CRANE_MOVE(KranAdvanceState5To6, Crane::AttachBox)
-CRANE_MOVE(KranAdvanceState11To12, Crane::SelectDelivery)
-CRANE_MOVE(KranAdvanceState16To17, Crane::ReleaseBox)
-CRANE_MOVE(KranAdvanceStateToIdle, Crane::SelectPickup)
-#undef CRANE_MOVE
+}
+
+void CSMGMCranObject::KranAdvanceState5To6() {
+    AdvanceCraneOnArrival(this, Crane::AttachBox);
+}
+
+void CSMGMCranObject::KranAdvanceState11To12() {
+    AdvanceCraneOnArrival(this, Crane::SelectDelivery);
+}
+
+void CSMGMCranObject::KranAdvanceState16To17() {
+    AdvanceCraneOnArrival(this, Crane::ReleaseBox);
+}
+
+void CSMGMCranObject::KranAdvanceStateToIdle() {
+    AdvanceCraneOnArrival(this, Crane::SelectPickup);
+}
 
 inline void CSMGMCranObject::MoveToCargo(int nextState, int speedIndex, bool center, bool stack) {
     nextThinkTime = g_flServer_game_time + 0.1;
-    switch (KranMoveTowardDestination(1)) {
-    case -1: return;
-    case 0: {
+    switch (KranMoveTowardDestination(Crane::StopAtTarget)) {
+    case Crane::Reversed: return;
+    case Crane::Arrived: {
         moveState = nextState;
         float dest[3];
         CEntity* target = stack ? targetStack : targetCorner;
@@ -1006,7 +1016,7 @@ inline void CSMGMCranObject::MoveToCargo(int nextState, int speedIndex, bool cen
             dest[0] -= size[0] * 0.5f;
             dest[1] -= size[1] * 0.5f;
             if (stack) {
-                int height = ((CSBoxStackObject*)target)->stackHeight;
+                int height = targetStack->stackHeight;
                 if (nextState == Crane::LowerForDelivery)
                     height += BoxStack::BoxHeight;
                 dest[2] += height - hookOffset;
@@ -1022,15 +1032,25 @@ inline void CSMGMCranObject::MoveToCargo(int nextState, int speedIndex, bool cen
         spawnFlags |= Crane::Active;
         break;
     }
-    case 1: return;
-    case 2: return;
+    case Crane::InTransit: return;
+    case Crane::FinalStep: return;
     }
 }
-void CSMGMCranObject::KranAdvanceState4To5() { MoveToCargo(Crane::LowerForPickup, Crane::TP2, true, true); }
-void CSMGMCranObject::KranAdvanceState7To8() { MoveToCargo(Crane::LiftLoaded, Crane::TP5, false, false); }
-void CSMGMCranObject::KranAdvanceState8To9() { MoveToCargo(Crane::ReturnLoadedToCorner, Crane::TP6, true, false); }
-void CSMGMCranObject::KranAdvanceState15To16() { MoveToCargo(Crane::LowerForDelivery, Crane::AP2, true, true); }
-void CSMGMCranObject::KranAdvanceState19To20() { MoveToCargo(Crane::ReturnEmptyToCorner, Crane::AP7, true, false); }
+void CSMGMCranObject::KranAdvanceState4To5() {
+    MoveToCargo(Crane::LowerForPickup, Crane::TP2, true, true);
+}
+void CSMGMCranObject::KranAdvanceState7To8() {
+    MoveToCargo(Crane::LiftLoaded, Crane::TP5, false, false);
+}
+void CSMGMCranObject::KranAdvanceState8To9() {
+    MoveToCargo(Crane::ReturnLoadedToCorner, Crane::TP6, true, false);
+}
+void CSMGMCranObject::KranAdvanceState15To16() {
+    MoveToCargo(Crane::LowerForDelivery, Crane::AP2, true, true);
+}
+void CSMGMCranObject::KranAdvanceState19To20() {
+    MoveToCargo(Crane::ReturnEmptyToCorner, Crane::AP7, true, false);
+}
 void CSMGMCranObject::KranAdvanceState6To7() {
     KranAttachCargoToHook(targetStack);
     nextThinkTime = g_flServer_game_time + 0.1;

@@ -31,6 +31,8 @@ namespace Crane {
         Full = 10, AP1 = 11, AP2 = 12, AP6 = 16, AP7 = 17
     };
     enum SpawnFlag { Active = 1, Toggle = 2 };
+    enum MoveMode { ThroughCorner = 0, StopAtTarget = 1 };
+    enum MoveResult { Reversed = -1, Arrived = 0, InTransit = 1, FinalStep = 2 };
 }
 
 #endif

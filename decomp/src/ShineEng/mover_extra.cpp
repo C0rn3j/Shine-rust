@@ -59,7 +59,7 @@ int CSMGMCranObject::KranMoveTowardDestination(int mode) {
         MoveLinearMoverAndAttachedChildren();
         nextThinkTime = g_flServer_game_time + 0.1;
         stepPending = 0;
-        return 0;
+        return Crane::Arrived;
     }
     float rate =
         (float)sqrt(velocity[0] * velocity[0] + velocity[1] * velocity[1] + velocity[2] * velocity[2]);
@@ -67,14 +67,14 @@ int CSMGMCranObject::KranMoveTowardDestination(int mode) {
     int steps = (int)(length / (rate * 0.1));
     if (steps >= 1.0 && !direction) {
         nextThinkTime = g_flServer_game_time + 0.1;
-        return 1;
+        return Crane::InTransit;
     }
-    if (!mode) {
+    if (mode == Crane::ThroughCorner) {
         MoverVelocity(travelDirection, acceleration, velocity);
         nextThinkTime = g_flServer_game_time + totalTravel / acceleration;
         if (direction == -1) {
             ReverseMover(velocity);
-            return -1;
+            return Crane::Reversed;
         }
     } else {
         stepPending = 1;
@@ -82,11 +82,11 @@ int CSMGMCranObject::KranMoveTowardDestination(int mode) {
         if (direction == -1) {
             ReverseMover(velocity);
             nextThinkTime = g_flServer_game_time + 0.1;
-            return -1;
+            return Crane::Reversed;
         }
         nextThinkTime = g_flServer_game_time + 0.1;
     }
-    return 2;
+    return Crane::FinalStep;
 }
 
 static inline void SetEndpoint(float* start, float travel, float* dir, float* end) {
@@ -578,6 +578,26 @@ void CSMGMCranObject::OnThink() {
     LinkToWorld();
 }
 
+static inline void CenterCraneAtCorner(CSMGMCranObject* crane, float* dest) {
+    crane->pos1[0] = crane->origin[0];
+    crane->pos1[1] = crane->origin[1];
+    crane->pos1[2] = crane->origin[2];
+    float size[3];
+    size[0] = crane->maxs[0] - crane->mins[0];
+    size[1] = crane->maxs[1] - crane->mins[1];
+    size[2] = crane->maxs[2] - crane->mins[2];
+    dest[0] -= size[0] * 0.5f;
+    dest[1] -= size[1] * 0.5f;
+}
+
+static inline void StartCraneMove(CSMGMCranObject* crane, float* dest) {
+    crane->pos2[0] = dest[0];
+    crane->pos2[1] = dest[1];
+    crane->pos2[2] = dest[2];
+    crane->SetMoverDestinationDelta(dest);
+    crane->spawnFlags |= Crane::Active;
+}
+
 int CSMGMCranObject::KranStartNextMoveOrWait() {
     if (!KranSelectPathToOccupiedTarget() && queueCount > 0) {
         moveState = Crane::FollowPickupPath;
@@ -586,20 +606,8 @@ int CSMGMCranObject::KranStartNextMoveOrWait() {
         dest[0] = queue[0]->origin[0] - mins[0];
         dest[1] = queue[0]->origin[1] - mins[1];
         dest[2] = queue[0]->origin[2] - mins[2];
-        pos1[0] = origin[0];
-        pos1[1] = origin[1];
-        pos1[2] = origin[2];
-        float size[3];
-        size[0] = maxs[0] - mins[0];
-        size[1] = maxs[1] - mins[1];
-        size[2] = maxs[2] - mins[2];
-        dest[0] -= size[0] * 0.5f;
-        dest[1] -= size[1] * 0.5f;
-        pos2[0] = dest[0];
-        pos2[1] = dest[1];
-        pos2[2] = dest[2];
-        SetMoverDestinationDelta(dest);
-        spawnFlags |= Crane::Active;
+        CenterCraneAtCorner(this, dest);
+        StartCraneMove(this, dest);
         return 0;
     }
     nextThinkTime = g_flServer_game_time + (damage + 1) * 0.1;
@@ -614,20 +622,8 @@ int CSMGMCranObject::KranStartState13Move() {
         dest[1] = queue[0]->origin[1] - mins[1];
         dest[2] = queue[0]->origin[2] - mins[2];
         acceleration = stageSpeeds[Crane::Full];
-        pos1[0] = origin[0];
-        pos1[1] = origin[1];
-        pos1[2] = origin[2];
-        float size[3];
-        size[0] = maxs[0] - mins[0];
-        size[1] = maxs[1] - mins[1];
-        size[2] = maxs[2] - mins[2];
-        dest[0] -= size[0] * 0.5f;
-        dest[1] -= size[1] * 0.5f;
-        pos2[0] = dest[0];
-        pos2[1] = dest[1];
-        pos2[2] = dest[2];
-        SetMoverDestinationDelta(dest);
-        spawnFlags |= Crane::Active;
+        CenterCraneAtCorner(this, dest);
+        StartCraneMove(this, dest);
         return 0;
     }
     nextThinkTime = g_flServer_game_time + (damage + 1) * 0.1;
@@ -641,22 +637,10 @@ void CSMGMCranObject::KranStartReturnToTarget() {
     dest[0] = targetStack->origin[0] - mins[0];
     dest[1] = targetStack->origin[1] - mins[1];
     dest[2] = targetStack->origin[2] - mins[2];
-    pos1[0] = origin[0];
-    pos1[1] = origin[1];
-    pos1[2] = origin[2];
-    float size[3];
-    size[0] = maxs[0] - mins[0];
-    size[1] = maxs[1] - mins[1];
-    size[2] = maxs[2] - mins[2];
-    dest[0] -= size[0] * 0.5f;
-    dest[1] -= size[1] * 0.5f;
+    CenterCraneAtCorner(this, dest);
     dest[2] = origin[2];
     acceleration = stageSpeeds[Crane::TP1];
-    pos2[0] = dest[0];
-    pos2[1] = dest[1];
-    pos2[2] = dest[2];
-    SetMoverDestinationDelta(dest);
-    spawnFlags |= Crane::Active;
+    StartCraneMove(this, dest);
 }
 
 void CSMGMCranObject::KranStartState15Move() {
@@ -677,26 +661,22 @@ void CSMGMCranObject::KranStartState15Move() {
     dest[0] -= size[0] * 0.5;
     dest[1] -= size[1] * 0.5;
     dest[2] = origin[2];
-    pos2[0] = dest[0];
-    pos2[1] = dest[1];
-    pos2[2] = dest[2];
-    SetMoverDestinationDelta(dest);
-    spawnFlags |= Crane::Active;
+    StartCraneMove(this, dest);
 }
 
 static __forceinline void AdvancePath(CSMGMCranObject* crane, int state, double delay) {
     int status;
     if (crane->queueCount > 1)
-        status = crane->KranMoveTowardDestination(0);
+        status = crane->KranMoveTowardDestination(Crane::ThroughCorner);
     else
-        status = crane->KranMoveTowardDestination(1);
+        status = crane->KranMoveTowardDestination(Crane::StopAtTarget);
     switch (status) {
-    case 2:
+    case Crane::FinalStep:
         if (crane->queueCount > 1)
             return;
         // A final step also consumes the last waypoint.
-    case -1:
-    case 0:
+    case Crane::Reversed:
+    case Crane::Arrived:
         crane->KranPopPathWaypoint();
         if (!crane->queueCount) {
             crane->MoveLinearMoverAndAttachedChildren();
@@ -710,22 +690,10 @@ static __forceinline void AdvancePath(CSMGMCranObject* crane, int state, double 
         dest[0] = crane->targetObject->origin[0] - crane->mins[0];
         dest[1] = crane->targetObject->origin[1] - crane->mins[1];
         dest[2] = crane->targetObject->origin[2] - crane->mins[2];
-        crane->pos1[0] = crane->origin[0];
-        crane->pos1[1] = crane->origin[1];
-        crane->pos1[2] = crane->origin[2];
-        float size[3];
-        size[0] = crane->maxs[0] - crane->mins[0];
-        size[1] = crane->maxs[1] - crane->mins[1];
-        size[2] = crane->maxs[2] - crane->mins[2];
-        dest[0] -= size[0] * 0.5f;
-        dest[1] -= size[1] * 0.5f;
-        crane->pos2[0] = dest[0];
-        crane->pos2[1] = dest[1];
-        crane->pos2[2] = dest[2];
-        crane->SetMoverDestinationDelta(dest);
-        crane->spawnFlags |= Crane::Active;
+        CenterCraneAtCorner(crane, dest);
+        StartCraneMove(crane, dest);
         break;
-    case 1:
+    case Crane::InTransit:
         return;
     }
 }
@@ -739,10 +707,10 @@ void CSMGMCranObject::KranAdvancePathWaypoint() {
 
 void CSMGMCranObject::KranAdvanceState18To19() {
     nextThinkTime = g_flServer_game_time + 0.1;
-    switch (KranMoveTowardDestination(1)) {
-    case -1:
+    switch (KranMoveTowardDestination(Crane::StopAtTarget)) {
+    case Crane::Reversed:
         return;
-    case 0: {
+    case Crane::Arrived: {
         moveState = Crane::LiftEmpty;
         float dest[3];
         dest[0] = targetCorner->origin[0] - mins[0];
@@ -754,16 +722,12 @@ void CSMGMCranObject::KranAdvanceState18To19() {
         acceleration = stageSpeeds[Crane::AP6];
         dest[0] = origin[0];
         dest[1] = origin[1];
-        pos2[0] = dest[0];
-        pos2[1] = dest[1];
-        pos2[2] = dest[2];
-        SetMoverDestinationDelta(dest);
-        spawnFlags |= Crane::Active;
+        StartCraneMove(this, dest);
         break;
     }
-    case 1:
+    case Crane::InTransit:
         return;
-    case 2:
+    case Crane::FinalStep:
         return;
     }
 }
