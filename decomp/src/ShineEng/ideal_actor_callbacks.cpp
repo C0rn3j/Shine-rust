@@ -247,7 +247,7 @@ void AICallback_EE_MAN_Skheta_Check(CIdealObjective* obj, void*, CIdealProcedure
 
 void MarkBotCombatObjectivesInactive(CIdealObject* obj) {
     if (!obj) return;
-    ShineIntrusiveLink* head = &obj->world->buckets[3];
+    ShineIntrusiveLink* head = &obj->world->buckets[IdealKind::Objective];
     for (ShineIntrusiveLink* link = head->next; link != head; ) {
         CIdealObjective* goal = ObjectiveAt(link);
         link = link->next;
@@ -266,7 +266,7 @@ void MarkBotCombatObjectivesInactive(CIdealObject* obj) {
 
 void MarkBotWomanObjectivesInactive(CIdealObject* obj) {
     if (!obj) return;
-    ShineIntrusiveLink* head = &obj->world->buckets[3];
+    ShineIntrusiveLink* head = &obj->world->buckets[IdealKind::Objective];
     for (ShineIntrusiveLink* link = head->next; link != head; ) {
         CIdealObjective* goal = ObjectiveAt(link);
         link = link->next;
@@ -325,14 +325,14 @@ int CheckBotPlayerWomanModelAndMarkObjectives(CIdealObject* obj) {
     }
 
 void AICallback_EE_Main_Init(CIdealObject* obj) {
-    if (obj->type == 3) obj->BuildIndexedFloatTable(g_eeMainFloats);
+    if (obj->type == IdealKind::Objective) obj->BuildIndexedFloatTable(g_eeMainFloats);
 }
 
 void AICallback_EE_R_LOVE_Process(CIdealRule* rule) {
     if (rule->world->motionFlags & BotMovement::Airborne) return;
     // The original checks the rule only after reading its world flags.
     if (!rule) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74;
+    CIdealOperationEntry* op = rule->operation;
     if (op && op->prototype) {
         int type = op->prototype->objectType;
         if (type > 0 && (type <= 2 || type == 6)) op->score -= 40000;
@@ -360,7 +360,7 @@ void AICallback_EE_WOMAN_Control_Think(CIdealObjective* obj) {
 #undef EE_UNGUARD
 
 void AICallback_EE_WOMAN_Control_CheckChild(CIdealObject* obj, IdealEventRecord* event) {
-    if (!event || !event->extraData || ((CIdealObject*)event->extraData)->type != 3) return;
+    if (!event || !event->extraData || ((CIdealObject*)event->extraData)->type != IdealKind::Objective) return;
     obj->ScheduleNextThink(g_flServer_game_time + 20);
     CSVPIdealBotObject* bot = (CSVPIdealBotObject*)obj->world->owner;
     bot->hullRadius = 5;
@@ -447,7 +447,7 @@ void AICallback_EE_WOMAN_Process_Think(CIdealObject* obj) {
 void AICallback_EE_WOMAN_Process_CheckChild(CIdealObject* obj, IdealEventRecord* event) {
     if (!event) return;
     CIdealObject* child = (CIdealObject*)event->extraData;
-    if (!child || child->type != 3) return;
+    if (!child || child->type != IdealKind::Objective) return;
     if (!_stricmp(child->name, "EE_OB_WOMAN_Go") && obj->GetStorageDword(0) == 2)
         obj->SetStorageDword(0, 3);
     else if (!_stricmp(child->name, "EE_OB_WOMAN_Wait"))
@@ -550,7 +550,7 @@ void AICallback_EE_WOMAN_Play_Check(CIdealObjective* obj, void*, CIdealProcedure
 }
 
 void AICallback_EE_WOMAN_Play_CheckChild(CIdealObject* obj, IdealEventRecord* event) {
-    if (event && event->extraData && ((CIdealObject*)event->extraData)->type == 3)
+    if (event && event->extraData && ((CIdealObject*)event->extraData)->type == IdealKind::Objective)
         ChoosePlayAction(obj);
 }
 
@@ -591,7 +591,7 @@ void AICallback_C_EnemyState_Think(CIdealObject* obj) {
 }
 
 void AICallback_C_EnemyState_Init(CIdealObject* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     obj->WriteFloat(0, g_flServer_game_time);
     obj->SetStorageWord1(1, 1);
     obj->SetStorageWord0(1, 1);
@@ -641,7 +641,7 @@ void AICallback_C_ItemState_Think(CIdealObject* obj) {
 }
 
 void AICallback_C_NearstEnemy(CIdealCircumstance* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     CEntity* owner = obj->world->owner;
     float pos[3];
     pos[0] = owner->origin[0];
@@ -663,7 +663,7 @@ void AICallback_C_NearstEnemy(CIdealCircumstance* obj) {
 }
 
 void AICallback_C_RocketState_Think(CIdealCircumstance* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     ValidateAttachment(obj);
     float created = obj->ReadFloat(0);
     float lastSeen = obj->ReadFloat(1);
@@ -709,7 +709,7 @@ void AICallback_C_RocketState_Think(CIdealCircumstance* obj) {
 }
 
 void AICallback_C_RocketState_Init(CIdealObject* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     obj->WriteFloat(0, g_flServer_game_time);
     obj->WriteFloat(1, g_flServer_game_time - 1);
     obj->WriteFloat(3, g_flServer_game_time + 10);
@@ -760,7 +760,7 @@ void SimulateProjectileBallisticTrajectory(float* start, float* velocity, float 
 }
 
 void AICallback_C_GrenadeState_Think(CIdealObject* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     ValidateAttachment(obj);
     float start = obj->ReadFloat(0);
     float seen = obj->ReadFloat(1);
@@ -772,7 +772,7 @@ void AICallback_C_GrenadeState_Think(CIdealObject* obj) {
 }
 
 void AICallback_C_GrenadeState_Init(CIdealObject* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     obj->WriteFloat(0, g_flServer_game_time);
     obj->WriteFloat(1, g_flServer_game_time);
     obj->WriteFloat(2, g_flServer_game_time);
@@ -895,7 +895,7 @@ void AICallback_OTHER_Deviation_EventEntry(CIdealObject* obj, void* data) {
 }
 
 void AICallback_C_EnemyPredict_Init(CIdealObject* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     obj->extended = (CIdealExtendedData*)CIdealExtendedDataMetadata::registry.Create(
         "EnemyPredict", (int*)0, (int*)0);
     if (obj->extended) obj->extended->owner = obj;
@@ -903,7 +903,7 @@ void AICallback_C_EnemyPredict_Init(CIdealObject* obj) {
 
 int CountActiveBotWeaponFireActions(char* name, CEntity* enemy, CIdealObject* obj) {
     int count = 0;
-    ShineIntrusiveLink* head = &obj->world->buckets[3];
+    ShineIntrusiveLink* head = &obj->world->buckets[IdealKind::Objective];
     for (ShineIntrusiveLink* link = head->next; link != head; ) {
         CIdealObjective* goal = ObjectiveAt(link);
         link = link->next;
@@ -944,7 +944,7 @@ int CheckBotWeaponFireConditions(CIdealObjective* obj, CEntity* owner, int ammo,
         *reason = "FIGHTING_END_ENEMY_IS_NOT_ENEMY!!!";
         return -1;
     }
-    ShineIntrusiveLink* head = &obj->world->buckets[3];
+    ShineIntrusiveLink* head = &obj->world->buckets[IdealKind::Objective];
     for (ShineIntrusiveLink* link = head->next; link != head; link = link->next) {
         CIdealObjective* other = ObjectiveAt(link);
         if (other != obj && other->parentGoal == obj->parentGoal && IsWeaponFireActionName(other)) {
@@ -981,7 +981,7 @@ bool CheckOrRequestBotWeapon(int weapon, CEntity* bot, CIdealObject* obj) {
 extern int g_nWaypoint_search_gen;
 extern "C" float GetItemRespawnDurationById(int);
 extern "C" void AICallback_C_ItemState(CIdealCircumstance* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     ValidateAttachment(obj);
     CEntity* item = (CEntity*)obj->key;
     if (!item) {
@@ -1276,7 +1276,7 @@ extern "C" void PredictBotProjectileTargetPos(CEntity* target, float lead, float
 }
 
 extern "C" void AICallback_C_GrenadeState(CIdealCircumstance* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     ValidateAttachment(obj);
     CEntity* grenade = (CEntity*)obj->key;
     if (!grenade) { obj->deleted = 1; return; }

@@ -70,7 +70,7 @@ static __forceinline void CheckFightingChild(CIdealObjective* goal, IdealEventRe
                                              WeaponEvaluator evaluate) {
     if (!event) return;
     CIdealObject* child = (CIdealObject*)event->extraData;
-    if (!child || child->type != 3) return;
+    if (!child || child->type != IdealKind::Objective) return;
     if (_stricmp(child->name, "OB_FightingEvas") && _stricmp(child->name, "OB_FightingDuel") &&
         _stricmp(child->name, "OB_FightingPros")) {
         int len = strlen(child->name);

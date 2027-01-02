@@ -2,6 +2,17 @@
 #include "bot_destinations.h"
 #include "ideal_cache.h"
 #include "guard.h"
+#include "ideal_trace.h"
+
+// The VC6 build uses no CRT headers.
+#define IDEAL_OFFSET(T, member) ((unsigned)&((T*)0)->member)
+typedef char CheckRuleOperationOffset[IDEAL_OFFSET(CIdealRule, operation) == 0x74 ? 1 : -1];
+typedef char CheckSentenceOperationOffset[IDEAL_OFFSET(CIdealSentence, operation) == 0x6c ? 1 : -1];
+typedef char CheckSlotHistoryOffset[IDEAL_OFFSET(IdealOperationSlot, history) == 0x40 ? 1 : -1];
+typedef char CheckTraceNextOffset[IDEAL_OFFSET(IdealTraceEntry, next) == 8 ? 1 : -1];
+typedef char CheckTraceInputOffset[IDEAL_OFFSET(IdealTraceEntry, input) == 12 ? 1 : -1];
+typedef char CheckTraceOutputOffset[IDEAL_OFFSET(IdealTraceEntry, output) == 16 ? 1 : -1];
+#undef IDEAL_OFFSET
 
 extern "C" void* __cdecl memset(void*, int, unsigned);
 #pragma intrinsic(memset)
@@ -69,7 +80,7 @@ CIdealProcedure::CIdealProcedure() {
 }
 
 CIdealSentence::CIdealSentence() {
-    field6c = 0;
+    operation = 0;
     flags = 0;
     procedureName = 0;
     procedure = 0;
@@ -148,7 +159,7 @@ void CIdealProcedure::Slot18(int directory) {
 
 void CIdealSentence::ClearReferences(CIdealObject* other) {
     if (other) {
-        if (other->type == 8 && other == procedure)
+        if (other->type == IdealKind::Procedure && other == procedure)
             procedure = 0;
         CIdealObject::ClearReferences(other);
     }
@@ -156,7 +167,7 @@ void CIdealSentence::ClearReferences(CIdealObject* other) {
 
 void CIdealCircumstance::ClearReferences(CIdealObject* other) {
     if (other) {
-        if (other->type == 8 && other == calc)
+        if (other->type == IdealKind::Procedure && other == calc)
             calc = 0;
         CIdealObject::ClearReferences(other);
     }

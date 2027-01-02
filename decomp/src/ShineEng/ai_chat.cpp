@@ -161,7 +161,7 @@ void AICallback_Say_event_entry(CIdealObject* obj, void* data) {
 }
 
 void AICallback_C_BotSay_Init(CIdealObject* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     obj->extended = (CIdealExtendedData*)CIdealExtendedDataMetadata::registry.Create(
         "BotSay", (int*)0, (int*)0);
     if (obj->extended) obj->extended->owner = obj;

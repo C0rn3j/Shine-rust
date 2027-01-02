@@ -116,7 +116,7 @@ CIdealOperationEntry* CIdealWorld::AllocateIdealOperationSlot() {
     operations[i].event = 0;
     operations[i].source = 0;
     operations[i].prototype = 0;
-    operations[i].field40 = 0;
+    operations[i].history = 0;
     if (i >= operationCount) operationCount = i + 1;
     return &operations[i];
 }

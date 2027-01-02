@@ -27744,7 +27744,7 @@
           "name": "CIdealRule::InvokeIdealObjectCallbackWithCounter",
           "va": "0x100ebc50",
           "end_va": "0x100ebd6f",
-          "symbol": "?Evaluate@CIdealRule@@QAEXPAX@Z",
+          "symbol": "?Evaluate@CIdealRule@@QAEXPAUCIdealOperationEntry@@@Z",
           "eh": {
             "code": "0x101544d0",
             "data": "0x10164150"
@@ -27905,7 +27905,7 @@
           "size": 10
         },
         {
-          "symbol": "_?functionName@?1??Evaluate@CIdealRule@@QAEXPAX@Z@4QBDB",
+          "symbol": "_?functionName@?1??Evaluate@CIdealRule@@QAEXPAUCIdealOperationEntry@@@Z@4QBDB",
           "va": "0x1015af74",
           "size": 41
         },

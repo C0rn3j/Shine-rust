@@ -743,7 +743,7 @@ int SelectBotFightingWeapon(CIdealObjective* obj, WeaponEvaluator evaluate) {
     if (!obj) return -2;
     CEntity* bot = obj->world->owner;
     if (bot->health <= 0) return -1;
-    ShineIntrusiveLink* head = &obj->world->buckets[3];
+    ShineIntrusiveLink* head = &obj->world->buckets[IdealKind::Objective];
     for (ShineIntrusiveLink* p = head->next; p != head; p = p->next) {
         CIdealObjective* other = (CIdealObjective*)((char*)p - 0x20);
         if (other != obj && (IsWeaponFireActionName(other) || !_strnicmp(other->name, "OB_Fighting", 10)))

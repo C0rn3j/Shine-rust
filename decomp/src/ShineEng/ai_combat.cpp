@@ -1,9 +1,10 @@
+#include "ideal_classes.h"
 #include "bot_pickup_values.h"
 #include "bot_combat_ammo.h"
+#include "bot_combat_math.h"
 #include "bot_combat_selection.h"
 #include "item_types.h"
 #include "item_spawn_flags.h"
-#include "ideal_classes.h"
 #include "bot_fighting_modes.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -15,7 +16,6 @@
 #include "ai_weapon_helpers.h"
 #include "bot_movement.h"
 #include "bot_combat_terrain.h"
-#include "bot_combat_math.h"
 
 extern int g_nWaypoint_search_gen;
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
@@ -303,7 +303,7 @@ void AICallback_Lr300_FindItem_Think(Goal* goal, void* event, CIdealProcedure* p
 
 void AICallback_R_Mario_Fighting_Control(CIdealRule* rule) {
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -325,7 +325,7 @@ void AICallback_R_Mario_Fighting_Control(CIdealRule* rule) {
 
 static __forceinline void ScoreBaseItem(CIdealRule* rule, bool requireDirectTarget) {
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     if (!op) return;
     CIdealWorld* world = rule->world;
     CEntity* bot = world->owner;
@@ -424,7 +424,7 @@ static __forceinline void CheckFighting(Goal* goal, CIdealProcedure* procedure,
         else if (!_stricmp(main->name, "OB_FightingPros"))
             pursuing = true;
     }
-    ShineIntrusiveLink* head = &goal->world->buckets[3];
+    ShineIntrusiveLink* head = &goal->world->buckets[IdealKind::Objective];
     for (ShineIntrusiveLink* link = head->next; link != head; link = link->next) {
         Goal* child = (Goal*)((char*)link - 0x20);
         if (child != goal->world->mainObjective && child->parentGoal == goal) {
@@ -553,7 +553,7 @@ void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure
         else if (!_stricmp(main->name, "OB_FightingPros"))
             pursuing = true;
     }
-    ShineIntrusiveLink* head = &goal->world->buckets[3];
+    ShineIntrusiveLink* head = &goal->world->buckets[IdealKind::Objective];
     for (ShineIntrusiveLink* link = head->next; link != head; link = link->next) {
         Goal* child = (Goal*)((char*)link - 0x20);
         if (child != goal->world->mainObjective && child->parentGoal == goal) {
@@ -649,7 +649,7 @@ void AICallback_Gregor_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) 
 
 void AICallback_R_Mario_FightingDuel(CIdealRule* rule) {
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -688,7 +688,7 @@ void AICallback_R_Mario_FightingDuel(CIdealRule* rule) {
 
 static __forceinline void ScoreDuelItem(CIdealRule* rule) {
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -763,7 +763,7 @@ static inline void AddEvasionPickupBonus(Operation* op, CEntity* bot, CPlayerSta
 
 void AICallback_R_Mario_FightingEvas(CIdealRule* rule) {
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -801,7 +801,7 @@ void AICallback_R_Mario_FightingEvas(CIdealRule* rule) {
 
 static __forceinline void ScoreEvasionItem(CIdealRule* rule, bool checkKeyFirst) {
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -869,7 +869,7 @@ void AICallback_Gregor_Fighting_Control_event_entry(CIdealObject* obj, IdealEven
 
 void AICallback_R_Mario_FightingPros(CIdealRule* rule) {
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -911,7 +911,7 @@ void AICallback_R_Mario_FightingPros(CIdealRule* rule) {
 
 static __forceinline void ScorePursuitItem(CIdealRule* rule, FightingProfile profile) {
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -1374,7 +1374,7 @@ static __forceinline void ScoreCurrentItem(CIdealRule* rule, CEntity* bot, CEnti
 
 void AICallback_R_Lr300_TakeItem(CIdealRule* rule) {
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
     CPlayerState* ps = bot->playerState;
@@ -1384,7 +1384,7 @@ void AICallback_R_Lr300_TakeItem(CIdealRule* rule) {
 
     float penalty = 0, distance, value;
     CEntity* item = 0;
-    if ((goal = (Goal*)rule->parent) && goal->type == 3) {
+    if ((goal = (Goal*)rule->parent) && goal->type == IdealKind::Objective) {
         goal->ValidateItem();
         item = (CEntity*)goal->item;
         if (item) ScoreCurrentItem(rule, bot, item, FightingLr300, distance, value, penalty);
@@ -1442,7 +1442,7 @@ void AICallback_R_Lr300_TakeItem(CIdealRule* rule) {
 
 void AICallback_R_Ron_TakeItem(CIdealRule* rule) {
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     CEntity* bot = rule->world->owner;
     if (!op) return;
     Goal* goal = (Goal*)rule->parent;
@@ -1450,7 +1450,7 @@ void AICallback_R_Ron_TakeItem(CIdealRule* rule) {
     float penalty = 0;
     CEntity* item = 0;
     float distance = 0, value = 0;
-    if (goal && goal->type == 3) {
+    if (goal && goal->type == IdealKind::Objective) {
         goal->ValidateItem();
         item = (CEntity*)goal->item;
         if (item) ScoreCurrentItem(rule, bot, item, FightingRon, distance, value, penalty);
@@ -3480,7 +3480,7 @@ writeChoices:
 
 void AICallback_R_Lr300_Fighting(CIdealRule* rule) {
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;

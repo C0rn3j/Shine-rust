@@ -168,11 +168,30 @@ positions, angles and time before releasing the call guard.
 
 ### Operations and extended data (static analysis)
 
+The [object kind](../decomp/src/ShineEng/ideal_object.h) is a four-bit
+index into both the live and template lists. `GetIdealObjectTypeName`
+(`0x100e1220`) names IDs 1–10. The [factory](../decomp/src/ShineEng/ideal_factory.cpp)
+(`0x100cb030`) allocates Instruction, Sentence, Objective, Rule and
+Circumstance for 1–5, Procedure for 8 and WorldSpawn for 9. Trick (6),
+Schedule (7) and Interrupt (10) have names but no allocation case.
+The signed `objectType` script category and the operation's six-bit
+`type` use separate numbering.
+
 The [operation pool](../decomp/src/ShineEng/ideal_operations.cpp) has 80
 slots of 68 bytes, each starting with a 64-byte operation. `0x100cd1f0`
 increments the used count before testing `>= 80`, so a freshly reset pool
 returns only 79 successful indices. `0x100cd6b0` restores the free indices
 in ascending order and resets the pending list.
+
+The [evaluation loop](../decomp/src/ShineEng/ideal_frame.cpp) passes a
+slot to `CIdealRule::Evaluate` (`0x100ebc50`), which stores its address at
+rule offset `+0x74` before invoking the evaluation procedure. The selected
+sentence receives its operation at `+0x6c`. Both refer to the pool.
+The last word of the slot (`+0x40`) points to optional
+[rule history](../decomp/src/ShineEng/ideal_trace.h). `0x100e3580`
+allocates up to 1,024 entries at a stride of 20 bytes. The log reads
+rule and parent names, a next pointer, then the scores before and after
+the rule ran.
 
 The [extended-data classes](../decomp/src/ShineEng/ideal_xdata.cpp) share
 the base factory argument at `+0x68`. The Assault and CTF handlers select

@@ -8,6 +8,16 @@
 #include "bot_input.h"
 #include "bot_path.h"
 
+// CIdealObject::type and world bucket indices. Three named kinds have no factory case.
+// The signed script category (objectType) and operation type are separate.
+namespace IdealKind {
+    enum Type {
+        Instruction = 1, Sentence = 2, Objective = 3, Rule = 4,
+        Circumstance = 5, Trick = 6, Schedule = 7, Procedure = 8,
+        WorldSpawn = 9, Interrupt = 10, Count = 11
+    };
+}
+
 struct CIdealObject;
 struct CIdealObjective;
 struct CEntity;
@@ -29,9 +39,9 @@ struct CIdealOperationEntry {
     ShineIntrusiveLink child, world;
     float score;
 };
-struct IdealRuleHistory;
+struct IdealTraceEntry;
 struct IdealOperationSlot : CIdealOperationEntry {
-    union { int field40; IdealRuleHistory* history; };
+    IdealTraceEntry* history;
 };
 typedef char CheckOperationEntry[sizeof(CIdealOperationEntry) == 64 ? 1 : -1];
 typedef char CheckOperationSlot[sizeof(IdealOperationSlot) == 68 ? 1 : -1];
@@ -61,7 +71,6 @@ struct IdealStringPage {
     short used;
     char text[510];
 };
-struct IdealTraceEntry;
 struct IdealEventSlot {
     ShineIntrusiveLink link;
     IdealEventRecord* event;
@@ -116,8 +125,8 @@ struct CIdealWorld : CShineObject {
     float headAnglePause, nextHeadAngleTime;
     unsigned controlFlags;
     float attackDotThreshold;
-    ShineIntrusiveLink buckets[11];
-    ShineIntrusiveLink templates[11];
+    ShineIntrusiveLink buckets[IdealKind::Count];
+    ShineIntrusiveLink templates[IdealKind::Count];
     CIdealObjective* mainObjective;
     ShineIntrusiveLink priorities[6];
     ShineIntrusiveLink pendingOps;

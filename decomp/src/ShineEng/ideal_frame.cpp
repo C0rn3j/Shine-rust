@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "ideal_trace.h"
 #include "bot_movement.h"
 #include "class_metadata.h"
 #include "entity_client.h"
@@ -20,14 +21,6 @@ void __cdecl WriteFormattedAIDebugLog(CIdealWorld*, const char*, ...);
 }
 void FormatIdealXDataDebugLine(char*, CIdealOperationEntry*);
 void FormatIdealObjectLogHeader(char*, IdealEventRecord*, const char*);
-
-// Typed view of the five words allocated by AllocateIdealScratchEntry.
-struct IdealRuleHistory {
-    char *rule, *parent;
-    IdealRuleHistory* next;
-    float input, output;
-};
-typedef char CheckRuleHistory[sizeof(IdealRuleHistory) == 20 ? 1 : -1];
 
 // The overflow path in these traversals reverses sprintf's destination
 // and format arguments, then deliberately faults before reporting the error.
@@ -151,10 +144,10 @@ void CIdealWorld::UpdateIdealXDataEntries() {
             if (operations[i].target)
                 operations[i].entityIndex = ((IdealEventRecord*)operations[i].event)->target->number;
         }
-        IdealRuleHistory* history = 0;
+        IdealTraceEntry* history = 0;
         if (g_cvar_ai_ophistory.numericValue != 0) {
             IdealOperationSlot* slot = &operations[i];
-            slot->history = (IdealRuleHistory*)AllocateIdealScratchEntry();
+            slot->history = AllocateIdealScratchEntry();
             history = operations[i].history;
             RECORD_RULE(firstLink);
         } else {
@@ -182,7 +175,7 @@ void CIdealWorld::UpdateIdealXDataEntries() {
                 break;
             }
             if (g_cvar_ai_ophistory.numericValue != 0 && history) {
-                history->next = (IdealRuleHistory*)AllocateIdealScratchEntry();
+                history->next = AllocateIdealScratchEntry();
                 history = history->next;
                 if (history) { RECORD_RULE(link); }
             }
@@ -270,10 +263,10 @@ void CIdealWorld::CountActiveIdealXDataByType() {
 
 #define LOG_HISTORY(owner, slot) \
     if (g_cvar_ai_ophistory.numericValue != 0) { \
-        IdealRuleHistory* h = (slot)->history; \
+        IdealTraceEntry* h = (slot)->history; \
         if (h) \
             WriteFormattedAIDebugLog(owner, "  \xc8\xf1\xf2\xee\xf0\xe8\xff \xee\xf6\xe5\xed\xe8\xe2\xe0\xed\xe8\xff:\n"); \
-        for (IdealRuleHistory* item = h; item; item = item->next) { \
+        for (IdealTraceEntry* item = h; item; item = item->next) { \
             WriteFormattedAIDebugLog(owner, "In:%7.1f; Out:%7.1f; d:%7.1f; Rule: %s; Rule->Parent: %s\n", \
                                      item->input, item->output, item->output - item->input, item->rule, item->parent); \
         } \
@@ -396,7 +389,7 @@ int CIdealObjective::CheckCompletion() {
                 CIdealObjective* goal = (CIdealObjective*)parentGoal;
                 if (goal) {
                     g_idealCheckLine = 658;
-                    ShineIntrusiveLink* head = &world->buckets[3];
+                    ShineIntrusiveLink* head = &world->buckets[IdealKind::Objective];
                     g_idealCheckLine = 659;
                     CIdealObject* found = 0;
                     for (ShineIntrusiveLink* p = head->next; p != head;) {
@@ -479,7 +472,7 @@ void CIdealWorld::UnlinkDestroyedBotObjective(CIdealObjective* removed) {
     if (removed == mainObjective) {
         path.stuck = -1;
 #define INVALID_GOAL (!mainObjective || !IsIdealObjectActiveInBucket(mainObjective, 3) || \
-                      mainObjective->deleted || mainObjective == removed || mainObjective->type != 3)
+                      mainObjective->deleted || mainObjective == removed || mainObjective->type != IdealKind::Objective)
         mainObjective = (CIdealObjective*)removed->prevMainGoal;
         if (INVALID_GOAL) {
             removed->prevMainGoal = 0;
@@ -489,18 +482,18 @@ void CIdealWorld::UnlinkDestroyedBotObjective(CIdealObjective* removed) {
                 mainObjective = (CIdealObjective*)removed->parentGoal;
                 if (INVALID_GOAL) {
                     removed->parentGoal = 0;
-                    if (removed->bucketLink.prev != &buckets[3])
+                    if (removed->bucketLink.prev != &buckets[IdealKind::Objective])
                         mainObjective = ObjectiveFromLink(removed->bucketLink.prev);
-                    else if (removed->bucketLink.next != &buckets[3])
+                    else if (removed->bucketLink.next != &buckets[IdealKind::Objective])
                         mainObjective = ObjectiveFromLink(removed->bucketLink.next);
                     if (mainObjective->deleted || !IsIdealObjectActiveInBucket(mainObjective, 3) ||
-                        mainObjective == removed || mainObjective->type != 3)
+                        mainObjective == removed || mainObjective->type != IdealKind::Objective)
                         mainObjective = 0;
                 }
             }
         }
 #undef INVALID_GOAL
-        if (mainObjective && (mainObjective->type != 3 || mainObjective->deleted)) {
+        if (mainObjective && (mainObjective->type != IdealKind::Objective || mainObjective->deleted)) {
             InitializeIdealDebugLogDirectory((int)"\xce\xf8\xe8\xe1\xea\xe0! \xc3\xeb\xe0\xe2\xed\xe0\xff \xf6\xe5\xeb\xfc - \xe2\xee\xee\xe1\xf9\xe5 \xed\xe5 \xf6\xe5\xeb\xfc!!!");
             mainObjective = 0;
         }
@@ -508,7 +501,7 @@ void CIdealWorld::UnlinkDestroyedBotObjective(CIdealObjective* removed) {
         if (removed == mainObjective->prevMainGoal) mainObjective->prevMainGoal = 0;
         if (removed == mainObjective->prevGoal) mainObjective->prevGoal = 0;
     }
-    ShineIntrusiveLink* head = &buckets[3];
+    ShineIntrusiveLink* head = &buckets[IdealKind::Objective];
     for (ShineIntrusiveLink* p = head->next; p != head;) {
         CIdealObjective* obj = ObjectiveFromLink(p);
         p = p->next;
@@ -521,7 +514,7 @@ void CIdealWorld::UnlinkDestroyedBotObjective(CIdealObjective* removed) {
 }
 
 void CIdealWorld::ProcessIdealObjectActionQueue() {
-    ShineIntrusiveLink* head = &buckets[3];
+    ShineIntrusiveLink* head = &buckets[IdealKind::Objective];
     ShineIntrusiveLink* link = head->next;
     if (link != head) { PROTECT(ObjectiveFromLink(link)) }
     int count = 0;
@@ -561,7 +554,7 @@ static inline IdealObjectiveRef ReadMainObjective(const CIdealWorld* world) {
 }
 
 CIdealObjective* CIdealWorld::AIFindOrCreateObjective(char* name, float priority, int mode, CIdealObject* parent) {
-    ShineIntrusiveLink* head = &buckets[3];
+    ShineIntrusiveLink* head = &buckets[IdealKind::Objective];
     CIdealObjective* obj = 0;
     for (ShineIntrusiveLink* p = head->next; p != head; p = p->next) {
         CIdealObjective* candidate = ObjectiveFromLink(p);

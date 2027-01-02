@@ -59,7 +59,7 @@ void CIdealWorld::WriteBotIdealDebugLogHeader() {
         }
         fprintf(log, ")\n----------------------------------\n");
         fprintf(log, "_______Objectives:________________________\n");
-        ShineIntrusiveLink* objectives = &buckets[3];
+        ShineIntrusiveLink* objectives = &buckets[IdealKind::Objective];
         ShineIntrusiveLink* link = objectives->next;
         while (link != objectives) {
             CIdealObjective* objective = (CIdealObjective*)((char*)link - 0x20);
@@ -74,7 +74,7 @@ void CIdealWorld::WriteBotIdealDebugLogHeader() {
         }
         fprintf(log, "__________________________________________\n");
         fprintf(log, "_______Circumstances:_____________________\n");
-        ShineIntrusiveLink* circumstances = &buckets[5];
+        ShineIntrusiveLink* circumstances = &buckets[IdealKind::Circumstance];
         link = circumstances->next;
         while (link != circumstances) {
             CIdealCircumstance* item = (CIdealCircumstance*)((char*)link - 0x20);

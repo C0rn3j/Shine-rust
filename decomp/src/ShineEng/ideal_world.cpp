@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "ideal_trace.h"
 #include "builtin_ai.h"
 #include "guard.h"
 #include "class_metadata.h"
@@ -108,7 +109,7 @@ CIdealObject* CIdealWorld::FindIdealObjectInPoolByName(int type, char* name, int
     if (hint) start = hint->index;
     unsigned char hash = 0;
     if (name) hash = NameHash(name);
-    if (type > 0 && type < 11) {
+    if (type > 0 && type < IdealKind::Count) {
         ShineIntrusiveLink* head = &buckets[type];
         ShineIntrusiveLink* link = head->next;
         if (hint) link = hint->bucketLink.next;
@@ -169,7 +170,7 @@ CIdealObject* CIdealWorld::FindIdealObjectTemplateByName(int type, char* name) {
             templateHashSlots[hash] = 511;
     } else
         templateHashSlots[hash] = 511;
-    if (type > 0 && type < 11) {
+    if (type > 0 && type < IdealKind::Count) {
         ShineIntrusiveLink* head = &templates[type];
         g_idealTemplateLookupLine = 9899;
         ShineIntrusiveLink* link = head->next;
@@ -420,10 +421,6 @@ void CIdealWorld::ForwardToFunc100f8020(char* message, int flags) {
     input.SendBotDebugPrintToClients(message, flags);
 }
 
-struct IdealTraceEntry {
-    int fields[5];
-};
-
 void CIdealWorld::AllocateIdealWorldTraceBuffer() {
     if (g_cvar_ai_ophistory.numericValue != 0) {
         if (trace)
@@ -431,9 +428,9 @@ void CIdealWorld::AllocateIdealWorldTraceBuffer() {
         trace = (IdealTraceEntry*)AllocateAviObject(1024 * sizeof(*trace));
         if (trace) {
             for (int i = 0; i < 1024; ++i) {
-                trace[i].fields[2] = 0;
-                trace[i].fields[0] = 0;
-                trace[i].fields[1] = 0;
+                trace[i].next = 0;
+                trace[i].rule = 0;
+                trace[i].parent = 0;
             }
             traceCount = 0;
         }
@@ -453,11 +450,11 @@ IdealTraceEntry* CIdealWorld::AllocateIdealScratchEntry() {
     if (traceCount >= 1024)
         return 0;
     IdealTraceEntry* entry = &trace[traceCount];
-    entry->fields[2] = 0;
-    entry->fields[0] = 0;
-    entry->fields[1] = 0;
-    entry->fields[4] = 0;
-    entry->fields[3] = 0;
+    entry->next = 0;
+    entry->rule = 0;
+    entry->parent = 0;
+    entry->output = 0;
+    entry->input = 0;
     ++traceCount;
     return entry;
 }

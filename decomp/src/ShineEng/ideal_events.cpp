@@ -19,7 +19,7 @@ CIdealInstructionObject::~CIdealInstructionObject() {}
 
 CIdealRule::CIdealRule() {
     cacheSize = 5;
-    field74 = 0;
+    operation = 0;
     evaluation = 0;
     evaluationName = 0;
     sentenceCount = 0;
@@ -73,7 +73,7 @@ void CIdealInstructionObject::ClearReferences(CIdealObject* other) {
 
 void CIdealRule::ClearReferences(CIdealObject* other) {
     if (other) {
-        if (other->type == 8 && other == evaluation)
+        if (other->type == IdealKind::Procedure && other == evaluation)
             evaluation = 0;
         CIdealObject::ClearReferences(other);
     }

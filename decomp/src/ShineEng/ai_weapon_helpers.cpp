@@ -157,7 +157,7 @@ void AICallback_FindItem_GetTargetsFild(CIdealObjective* obj) {
 
 void AICallback_FindItem_CheckChild(CIdealObject* obj, CIdealObject* child) {
     SHINE_GUARD("AIF_OBJ_FindItem_CheckChild") {
-        if (child && child->thinkList.next && ((CIdealObject*)child->thinkList.next)->type == 3)
+        if (child && child->thinkList.next && ((CIdealObject*)child->thinkList.next)->type == IdealKind::Objective)
             obj->ScheduleNextThink(g_flServer_game_time + 0.2);
     } SHINE_UNGUARD
 }
@@ -294,7 +294,7 @@ void AICallback_Fighting_Check(CIdealObjective* obj, int, CIdealObject* out) {
             else if (!_stricmp(main->name, "OB_FightingDuel")) dueling = true;
             else if (!_stricmp(main->name, "OB_FightingPros")) pursuing = true;
         }
-        ShineIntrusiveLink* head = &obj->world->buckets[3];
+        ShineIntrusiveLink* head = &obj->world->buckets[IdealKind::Objective];
         for (ShineIntrusiveLink* p = head->next; p != head; p = p->next) {
             CIdealObjective* goal = (CIdealObjective*)((char*)p - 0x20);
             if (goal != obj->world->mainObjective && goal->parentGoal == obj) {
@@ -490,7 +490,7 @@ void AICallback_Fighting_CheckChild(CIdealObjective* obj, void* event, void*) {
         CIdealObject* status = (CIdealObject*)event;
         if (!status) return;
         CIdealObject* child = (CIdealObject*)status->thinkList.next;
-        if (!child || child->type != 3) return;
+        if (!child || child->type != IdealKind::Objective) return;
         if (_stricmp(child->name, "OB_FightingEvas") && _stricmp(child->name, "OB_FightingDuel") &&
             _stricmp(child->name, "OB_FightingPros")) {
             int len = strlen(child->name);

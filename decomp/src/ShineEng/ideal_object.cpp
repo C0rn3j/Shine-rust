@@ -10,18 +10,18 @@ IdealNamedFloatEntry::IdealNamedFloatEntry() {
 }
 
 char* GetIdealObjectTypeName(int type) {
-    if (type > 0 && type < 11) {
+    if (type > 0 && type < IdealKind::Count) {
         switch (type) {
-        case 1: return "Instruction";
-        case 2: return "Sentence";
-        case 3: return "Objective";
-        case 4: return "Rule";
-        case 5: return "Circumstance";
-        case 6: return "Trick";
-        case 7: return "Schedule";
-        case 8: return "Procedure";
-        case 9: return "WorldSpawn";
-        case 10: return "Interrupt";
+        case IdealKind::Instruction: return "Instruction";
+        case IdealKind::Sentence: return "Sentence";
+        case IdealKind::Objective: return "Objective";
+        case IdealKind::Rule: return "Rule";
+        case IdealKind::Circumstance: return "Circumstance";
+        case IdealKind::Trick: return "Trick";
+        case IdealKind::Schedule: return "Schedule";
+        case IdealKind::Procedure: return "Procedure";
+        case IdealKind::WorldSpawn: return "WorldSpawn";
+        case IdealKind::Interrupt: return "Interrupt";
         }
     }
     return "Unknown";
@@ -85,12 +85,12 @@ CIdealObject::~CIdealObject() {
 }
 
 void CIdealObject::LinkToTypeBucket() {
-    if (type < 11)
+    if (type < IdealKind::Count)
         bucketLink.InsertAfter(&world->buckets[type]);
 }
 
 bool CIdealWorld::IsIdealObjectActiveInBucket(CIdealObject* object, int type) {
-    if (object && type > 0 && type < 11) {
+    if (object && type > 0 && type < IdealKind::Count) {
         ShineIntrusiveLink* head = &buckets[type];
         for (ShineIntrusiveLink* link = head->next; link != head; link = link->next) {
             CIdealObject* candidate = (CIdealObject*)((char*)link - 0x20);
@@ -119,7 +119,7 @@ void CIdealWorld::InsertIdealObjectThinkNodeSorted(CIdealObject* object) {
 void CIdealObject::ClearReferences(CIdealObject* other) {
     if (!other)
         return;
-    if (other->type == 8) {
+    if (other->type == IdealKind::Procedure) {
         if (other == initProcedure)
             initProcedure = 0;
         if (other == thinkProcedure)

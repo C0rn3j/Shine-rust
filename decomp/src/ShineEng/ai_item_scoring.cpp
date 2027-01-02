@@ -351,7 +351,7 @@ float EvaluateEnemyThreatPower(CIdealObject* state, float* delta) {
 
 void AICallback_R_BaseGetItem(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)obj->field74;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* bot = obj->world->owner;
     if (!bot) return;
@@ -465,13 +465,13 @@ void AICallback_R_BaseGetItem(CIdealRule* obj) {
 
 void AICallback_R_TakeItem(CIdealObject* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)((CIdealRule*)obj)->field74;
+    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
     CEntity* bot = obj->world->owner;
     if (!op) return;
     CIdealObjective* goal = (CIdealObjective*)obj->parent;
     float score = 0;
     CEntity* item = 0;
-    if (goal && goal->type == 3) {
+    if (goal && goal->type == IdealKind::Objective) {
         goal->ValidateItem();
         item = (CEntity*)goal->item;
         if (item) {
@@ -538,7 +538,7 @@ static inline float FastVectorLength(float x, float y, float z) {
 
 void AICallback_R_BaseOrgCtrl(CIdealRule* rule) {
     if (!rule) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74;
+    CIdealOperationEntry* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -586,7 +586,7 @@ void AICallback_R_BaseOrgCtrl(CIdealRule* rule) {
 
 void AICallback_R_Fighting_Control(CIdealObject* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)((CIdealRule*)obj)->field74;
+    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
     if (!op) return;
     CEntity* bot = obj->world->owner;
     if (!bot) return;
@@ -618,7 +618,7 @@ void AICallback_R_Fighting_Control(CIdealObject* obj) {
 
 void AICallback_R_Landing(CIdealRule* rule) {
     if (!rule) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74;
+    CIdealOperationEntry* op = rule->operation;
     if (!op) return;
     switch (op->prototype->objectType) {
     case 1:
@@ -659,7 +659,7 @@ static inline void GetCombatDirections(CEntity* bot, CEntity* item, float* toIte
 
 void AICallback_R_FightingEvas(CIdealRule* rule) {
     if (!rule) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74;
+    CIdealOperationEntry* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -709,7 +709,7 @@ void AICallback_R_FightingEvas(CIdealRule* rule) {
 
 void AICallback_R_FightingPros(CIdealRule* rule) {
     if (!rule) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74;
+    CIdealOperationEntry* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -740,7 +740,7 @@ void AICallback_R_FightingPros(CIdealRule* rule) {
 
 void AICallback_R_FightingDuel(CIdealRule* rule) {
     if (!rule) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74;
+    CIdealOperationEntry* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -768,7 +768,7 @@ void AICallback_R_FightingDuel(CIdealRule* rule) {
 }
 
 void AICallback_S_Respawn(CIdealObject* obj, void*) {
-    ShineIntrusiveLink* head = &obj->world->buckets[3];
+    ShineIntrusiveLink* head = &obj->world->buckets[IdealKind::Objective];
     for (ShineIntrusiveLink* link = head->next; link != head; ) {
         CIdealObjective* goal = (CIdealObjective*)((char*)link - 0x20);
         link = link->next;
@@ -998,7 +998,7 @@ void AICallback_S_Walk(CIdealSentence* sentence) {
     CIdealObjective* goal = sentence->world->AIFindOrCreateObjective("OB_Walk", 1, 2, 0);
     if (!goal) return;
     CIdealOperationEntry* op = sentence->operation;
-    if (op && op->source && op->source->type == 3) goal->parentGoal = op->source;
+    if (op && op->source && op->source->type == IdealKind::Objective) goal->parentGoal = op->source;
     goal->item = 0;
     goal->moveTo = MOVE_TO_TARG_POI;
     goal->time = g_flServer_game_time + 15;
@@ -1017,7 +1017,7 @@ void AICallback_S_BeginNewFighting(CIdealObject* obj, void*) {
         if (!goal) return;
     }
     CIdealOperationEntry* op = sentence->operation;
-    if (op && op->source && op->source->type == 3) goal->parentGoal = op->source;
+    if (op && op->source && op->source->type == IdealKind::Objective) goal->parentGoal = op->source;
     goal->enemy = enemy;
     goal->moveTo = MOVE_TO_TARG_POI;
     goal->time = g_flServer_game_time + 35;
@@ -1054,7 +1054,7 @@ void AICallback_S_DuringSooting(CIdealObject* obj) {
     CEntity* enemy = op->target;
     if (!enemy || !op) return;
     CIdealObject* parent = op->source;
-    if (parent && parent->type == 3) RequestFire(obj, enemy, parent, op->args[1]);
+    if (parent && parent->type == IdealKind::Objective) RequestFire(obj, enemy, parent, op->args[1]);
     SelectWeapon(sentence);
 }
 
@@ -1066,7 +1066,7 @@ void AICallback_S_NewLowFighting(CIdealObject* obj) {
     CIdealObject* parent = op->source;
     CIdealObjective* goal = obj->world->AIFindOrCreateObjective((char*)op->args[2], 1, 2, parent);
     if (!goal) return;
-    if (sentence->operation->source && sentence->operation->source->type == 3) {
+    if (sentence->operation->source && sentence->operation->source->type == IdealKind::Objective) {
         goal->parentGoal = parent;
         RequestFire(obj, enemy, parent, sentence->operation->args[1]);
     }

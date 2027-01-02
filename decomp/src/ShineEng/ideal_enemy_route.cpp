@@ -35,7 +35,7 @@ static inline float ApproxLength(float* vector) {
 
 // 0x100adea0
 void AICallback_C_EnemyPredict(CIdealCircumstance* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     if (!obj->key) {
         obj->lastValue = 0;
         return;

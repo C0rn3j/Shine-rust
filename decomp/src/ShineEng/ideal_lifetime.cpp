@@ -73,7 +73,7 @@ CIdealWorld::CIdealWorld() {
     secondaryCount = 0;
     usedOperations = 0;
     pending.Reset();
-    for (i = 0; i < 11; ++i) {
+    for (i = 0; i < IdealKind::Count; ++i) {
         buckets[i].Reset();
         templates[i].Reset();
     }

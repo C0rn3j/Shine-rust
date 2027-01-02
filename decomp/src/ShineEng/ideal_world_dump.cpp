@@ -159,8 +159,8 @@ void CIdealWorld::DumpIdealWorldStateToLogFile(char* path, int flags) {
     else fprintf(g_pIdealDumpFile, "\n");
     fprintf(g_pIdealDumpFile, "  Objectives:\n");
     fprintf(g_pIdealDumpFile, "---------------\n");
-    ShineIntrusiveLink* link = buckets[3].next;
-    while (link != &buckets[3]) {
+    ShineIntrusiveLink* link = buckets[IdealKind::Objective].next;
+    while (link != &buckets[IdealKind::Objective]) {
         CIdealObject* obj = (CIdealObject*)((char*)link - 0x20);
         link = link->next;
         fprintf(g_pIdealDumpFile, "%s ", obj->name);
@@ -473,8 +473,8 @@ void CIdealWorld::DumpIdealWorldStateToLogFile(char* path, int flags) {
         }
     }
     // Bucket 5 holds circumstances with 24 data slots each.
-    link = buckets[5].next;
-    ShineIntrusiveLink* sentinel = &buckets[5];
+    link = buckets[IdealKind::Circumstance].next;
+    ShineIntrusiveLink* sentinel = &buckets[IdealKind::Circumstance];
     int zero = 0, nonzero = 0;
     for (; link != sentinel; link = link->next) {
         CIdealObject* obj = (CIdealObject*)((char*)link - 0x20);
@@ -522,7 +522,7 @@ void CIdealWorld::DumpIdealWorldStateToLogFile(char* path, int flags) {
             if (obj->FormatDebugDescription(text)) fprintf(g_pIdealDumpFile, " %8.3f (%2i), %s\n", obj->nextThink, obj->thinkInterval, text);
         }
         fprintf(g_pIdealDumpFile, "\n   ============= \310\304\305\300\313\334\315\333\305 \316\301\332\305\312\322\333 - %i \330\322\323\312=============\n\n", freeCount);
-        for (i = 0; i < 11; ++i) {
+        for (i = 0; i < IdealKind::Count; ++i) {
             link = buckets[i].next;
             fprintf(g_pIdealDumpFile, "%2i)_______%s_______\n", i, GetIdealObjectTypeName(i));
             for (; link != &buckets[i]; link = link->next) {
@@ -538,7 +538,7 @@ void CIdealWorld::DumpIdealWorldStateToLogFile(char* path, int flags) {
         for (i = 0; i < objectCount; ++i)
             if (objects[i] && !objects[i]->deleted) objects[i]->Slot08((int)g_pIdealDumpFile);
         fprintf(g_pIdealDumpFile, "\n\n\n   ============= \310\304\305\300\313\334\315\333\305 \330\300\301\313\316\315\333 - %i \330\322\323\312 =============\n\n", freeTemplateCount);
-        for (i = 0; i < 11; ++i) {
+        for (i = 0; i < IdealKind::Count; ++i) {
             link = templates[i].next;
             fprintf(g_pIdealDumpFile, "%2i)_______%s_______\n", i, GetIdealObjectTypeName(i));
             for (; link != &templates[i]; link = link->next) {

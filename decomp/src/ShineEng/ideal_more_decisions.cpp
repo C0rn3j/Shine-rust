@@ -58,7 +58,7 @@ extern "C" {
 
 void AICallback_R_Baster_BaseGetItem(CIdealObject* rule, int, int, int) {
     if (!rule) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)((CIdealRule*)rule)->field74;
+    CIdealOperationEntry* op = ((CIdealRule*)rule)->operation;
     if (!op) return;
     CEntity* owner = rule->world->owner;
     if (!owner) return;
@@ -195,7 +195,7 @@ void AICallback_Mario_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
 
 void AICallback_R_Mario_BaseGetItem(CIdealObject* rule, int, int procedure, int) {
     if (!rule) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)((CIdealRule*)rule)->field74;
+    CIdealOperationEntry* op = ((CIdealRule*)rule)->operation;
     if (!op) return;
     CEntity* owner = rule->world->owner;
     if (!owner) return;

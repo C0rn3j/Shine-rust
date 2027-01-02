@@ -53,7 +53,7 @@ extern int g_enemyStateLine;
 // 0x100a4ba0
 void AICallback_C_EnemyState(CIdealCircumstance* obj) {
     SHINE_GUARD("AIF_CIR_EnemyState") {
-        if (obj->type != 5) return;
+        if (obj->type != IdealKind::Circumstance) return;
         g_enemyStateLine = 26;
         ValidateAttachment(obj);
         CEntity* target = (CEntity*)obj->key;
@@ -172,7 +172,7 @@ void AICallback_C_EnemyState(CIdealCircumstance* obj) {
 #undef EE_UNGUARD
 
 void AICallback_C_NearstItems(CIdealCircumstance* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     CEntity* owner = obj->world->owner;
     obj->lastValue = 0;
     float pos[3];
@@ -210,7 +210,7 @@ void AICallback_C_NearstItems(CIdealCircumstance* obj) {
 }
 
 void AICallback_C_RocketState(CIdealCircumstance* obj) {
-    if (obj->type != 5) return;
+    if (obj->type != IdealKind::Circumstance) return;
     CEntity* owner = obj->world->owner;
     ValidateAttachment(obj);
     CEntity* rocket = (CEntity*)obj->key;

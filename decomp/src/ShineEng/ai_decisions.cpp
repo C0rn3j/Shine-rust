@@ -102,7 +102,7 @@ static inline float UnitDirection(float* v, float* unit) {
 
 #define RULE_CONTEXT \
     if (!rule) return; \
-    CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74; \
+    CIdealOperationEntry* op = rule->operation; \
     if (!op) return; \
     CEntity* owner = rule->world->owner; \
     if (!owner) return
@@ -538,14 +538,14 @@ enum DecisionProfile { Baster, Mario };
 
 static __forceinline void ScoreTakeItem(CIdealRule* rule, DecisionProfile profile) {
     if (!rule) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74;
+    CIdealOperationEntry* op = rule->operation;
     CEntity* owner = rule->world->owner;
     if (!op) return;
     CIdealObjective* obj = (CIdealObjective*)rule->parent;
     float priority = 0;
     CEntity* item = 0;
     float currentDistance = 0, currentValue = 0;
-    if (obj && obj->type == 3) {
+    if (obj && obj->type == IdealKind::Objective) {
         obj->ValidateItem();
         item = (CEntity*)obj->item;
         if (item) {
@@ -624,7 +624,7 @@ void AICallback_R_Baster_TakeItem(CIdealRule* rule) { ScoreTakeItem(rule, Baster
 
 void AICallback_R_Baster_Fighting_Control(CIdealRule* rule) {
     if (!rule) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74;
+    CIdealOperationEntry* op = rule->operation;
     if (!op) return;
     CEntity* owner = rule->world->owner;
     if (!owner) return;
@@ -788,7 +788,7 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
         else if (!_stricmp(main->name, "OB_FightingDuel")) dueling = true;
         else if (!_stricmp(main->name, "OB_FightingPros")) pursuing = true;
     }
-    ShineIntrusiveLink* head = &goal->world->buckets[3];
+    ShineIntrusiveLink* head = &goal->world->buckets[IdealKind::Objective];
     for (ShineIntrusiveLink* p = head->next; p != head; p = p->next) {
         CIdealObjective* child = (CIdealObjective*)((char*)p - 0x20);
         if (child != goal->world->mainObjective && child->parentGoal == goal) {
@@ -1062,7 +1062,7 @@ void AICallback_R_Mario_Fighting(CIdealRule* rule) {
     if (current && current->key) health = GetEnemyEstimatedEffectiveHealth(current);
     unsigned usable = GetEntityUsableWeaponsMask(owner);
     float age = 0;
-    if (rule->parent && rule->parent->type == 3)
+    if (rule->parent && rule->parent->type == IdealKind::Objective)
         age = g_flServer_game_time - (((CIdealObjective*)rule->parent)->time - 35);
     switch (op->prototype->objectType) {
     case 6: {

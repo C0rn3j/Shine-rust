@@ -15,7 +15,7 @@ float EvaluateEnemyThreatPower(CIdealObject*, float*);
 
 void AICallback_R_Fighting(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)obj->field74;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* bot = obj->world->owner;
     if (!bot) return;

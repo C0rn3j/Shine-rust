@@ -9,13 +9,13 @@ __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 CIdealObject* CIdealWorld::AllocateIdealObjectByType(unsigned type) {
     CIdealObject* object;
     switch (type) {
-    case 1: object = new CIdealInstructionObject; break;
-    case 2: object = new CIdealSentence; break;
-    case 3: object = new CIdealObjective; break;
-    case 4: object = new CIdealRule; break;
-    case 5: object = new CIdealCircumstance; break;
-    case 8: object = new CIdealProcedure; break;
-    case 9: object = new CIdealWorldSpawn; break;
+    case IdealKind::Instruction: object = new CIdealInstructionObject; break;
+    case IdealKind::Sentence: object = new CIdealSentence; break;
+    case IdealKind::Objective: object = new CIdealObjective; break;
+    case IdealKind::Rule: object = new CIdealRule; break;
+    case IdealKind::Circumstance: object = new CIdealCircumstance; break;
+    case IdealKind::Procedure: object = new CIdealProcedure; break;
+    case IdealKind::WorldSpawn: object = new CIdealWorldSpawn; break;
     default: object = 0; break;
     }
     if (object) {
@@ -47,7 +47,7 @@ bool CIdealWorld::InitializeIdealObjectFromTemplate(CIdealObject* object) {
         g_idealFillLine = 1121;
         CIdealObject* source = FindIdealObjectTemplateByName(object->type, object->name);
         if (!source) {
-            if (object->type != 8)
+            if (object->type != IdealKind::Procedure)
                 WriteIdealDebugLogFileFormatted(this, "Not found template for ideal object: %s\n", object->name);
             return false;
         }
@@ -101,7 +101,7 @@ CIdealObject* CIdealWorld::FindIdealObjectInHashBucket(char* name, int key, unsi
     } else {
         *slot = 511;
     }
-    if (type > 0 && type < 11) {
+    if (type > 0 && type < IdealKind::Count) {
         ShineIntrusiveLink* head = &buckets[type];
         ShineIntrusiveLink* link = head->next;
         if (key) {
@@ -143,7 +143,8 @@ CIdealObject* CIdealWorld::FindIdealObjectInHashBucket(char* name, int key, unsi
     }
     return 0;
 cache:
-    if ((type == 5 || type == 3 || type == 8) && !(obj->options & 1))
+    if ((type == IdealKind::Circumstance || type == IdealKind::Objective || type == IdealKind::Procedure) &&
+        !(obj->options & 1))
         *slot = obj->index;
     return obj;
 }

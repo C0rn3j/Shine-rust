@@ -214,7 +214,7 @@ void AICallback_R_Lr300_BaseGetItem(CIdealRule* rule) {
     // VC6 keeps the last coordinate on the x87 stack when the array spans both cases.
     float direction[3];
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -294,7 +294,7 @@ void AICallback_R_Lr300_BaseGetItem(CIdealRule* rule) {
 void AICallback_R_Ron_BaseGetItem(CIdealRule* rule) {
     float direction[3];
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;
@@ -374,7 +374,7 @@ void AICallback_R_Ron_BaseGetItem(CIdealRule* rule) {
 
 void AICallback_R_Ron_Fighting(CIdealRule* rule) {
     if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
+    Operation* op = rule->operation;
     if (!op) return;
     CEntity* bot = rule->world->owner;
     if (!bot) return;

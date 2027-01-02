@@ -117,11 +117,11 @@ void CIdealObjective::RunEvent(void* event, CIdealInstructionObject*) {
     } OBJECT_UNGUARD(eventName)
 }
 
-void CIdealRule::Evaluate(void* sentence) {
+void CIdealRule::Evaluate(CIdealOperationEntry* candidate) {
     SHINE_GUARD("CIdeal_Rule_Object::mfProcessingSentence") {
         PROTECT(this);
-        if (sentence) {
-            field74 = (int)sentence;
+        if (candidate) {
+            operation = candidate;
             if (evaluation) ((CIdealProcedure*)evaluation)->Invoke(this, 0);
             UNPROTECT(this, functionName, 62)
         }
@@ -165,7 +165,7 @@ void CIdealObject::RunThink() {
 
 void CIdealInstructionObject::Dispatch(void* event) {
     PROTECT(this);
-    if (parent && parent->type == 3)
+    if (parent && parent->type == IdealKind::Objective)
         ((CIdealObjective*)parent)->RunEvent(event, this);
     for (int i = 0; i < 4; ++i)
         if (sentenceNames[i] && sentences[i])
@@ -263,7 +263,7 @@ extern "C" CEntity** g_ppServer_entities;
 
 void CIdealSentence::QueueOperation(void* event, CIdealInstructionObject*, ShineIntrusiveLink* head) {
     SHINE_GUARD("CIdeal_Sentence_Object::mfPutChildsPossibleOperation") {
-        field6c = 0;
+        operation = 0;
         CIdealOperationEntry* op = world->CreateIdealOperationEntry(event, this, 0, 3, 0, 0, 0, 0, 0);
         if (op) {
             op->child.InsertAfter(head);
@@ -317,7 +317,7 @@ void CIdealInstructionObject::LinkToTypeBucket() {
     FIND_CALLBACKS();
     START_THINKING()
     Slot70();
-    bucketLink.InsertAfter(&world->buckets[1]);
+    bucketLink.InsertAfter(&world->buckets[IdealKind::Instruction]);
     Init();
     UNPROTECT(this, instructionContext, 221)
 }
@@ -329,7 +329,7 @@ void CIdealRule::LinkToTypeBucket() {
     FIND_CALLBACKS();
     START_THINKING()
     Slot70();
-    bucketLink.InsertAfter(&world->buckets[4]);
+    bucketLink.InsertAfter(&world->buckets[IdealKind::Rule]);
     Init();
     UNPROTECT(this, ruleContext, 133)
 }
@@ -341,7 +341,7 @@ void CIdealSentence::LinkToTypeBucket() {
         FIND_CALLBACKS();
         START_THINKING()
         Slot70();
-        bucketLink.InsertAfter(&world->buckets[2]);
+        bucketLink.InsertAfter(&world->buckets[IdealKind::Sentence]);
         Init();
         UNPROTECT(this, functionName, 133)
     } SHINE_UNGUARD
@@ -357,7 +357,7 @@ void CIdealSentence::LinkToTypeBucket() {
 
 void CIdealProcedure::LinkToTypeBucket() {
     PROTECT(this);
-    if (type < 11)
+    if (type < IdealKind::Count)
         bucketLink.InsertAfter(&world->buckets[type]);
     FIND_CALLBACKS();
     START_THINKING()
@@ -375,7 +375,7 @@ void CIdealCircumstance::LinkToTypeBucket() {
     thinkProcedure = world->FindOrCreateNamedAIProcedure(world->strings[thinkName], this);
     START_THINKING()
     lastTime = g_flServer_game_time - minPause - 1;
-    bucketLink.InsertAfter(&world->buckets[5]);
+    bucketLink.InsertAfter(&world->buckets[IdealKind::Circumstance]);
     Init();
     REGISTER_HASH()
     UNPROTECT(this, circumstanceContext, 198)
@@ -395,7 +395,7 @@ void CIdealObjective::LinkToTypeBucket() {
     eventEntry = world->FindOrCreateNamedAIProcedure(world->strings[eventName], this);
     START_THINKING()
     if (!world->mainObjective) world->mainObjective = this;
-    bucketLink.InsertAfter(&world->buckets[3]);
+    bucketLink.InsertAfter(&world->buckets[IdealKind::Objective]);
     Init();
     REGISTER_HASH()
     UNPROTECT(this, objectiveContext, 362)
@@ -564,11 +564,11 @@ static const char worldSpawnContext[] = "unguarded";
 static inline void LoadWorldSpawnInclude(CIdealWorld* world, char* filename) {
     for (int i = 0; i < world->objectCount; ++i) {
         CIdealObject* obj = world->objects[i];
-        if (obj && !obj->deleted && obj->type == 9) return;
+        if (obj && !obj->deleted && obj->type == IdealKind::WorldSpawn) return;
     }
     for (i = 0; i < world->secondaryCount; ++i) {
         CIdealObject* obj = world->secondary[i];
-        if (obj && !obj->deleted && obj->type == 9) return;
+        if (obj && !obj->deleted && obj->type == IdealKind::WorldSpawn) return;
     }
     world->LoadBotIdealScriptFile(filename);
 }

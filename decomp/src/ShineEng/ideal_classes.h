@@ -127,11 +127,11 @@ struct CIdealRule : CIdealObject {
     virtual void ClearReferences(CIdealObject*);
     virtual void CopyTo(CIdealObject*);
     void PrepareSubscriptions();
-    void Evaluate(void*);
+    void Evaluate(CIdealOperationEntry*);
 
     CIdealObject* evaluation;
     char* evaluationName;
-    int field74;
+    CIdealOperationEntry* operation;
     short sentenceCount;
     unsigned char types[6], subtypes[6][16];
     CIdealSubscriptionList subscriptions[6];
@@ -146,7 +146,7 @@ struct CIdealSentence : CIdealObject {
 
     void QueueOperation(void*, CIdealInstructionObject*, ShineIntrusiveLink*);
     void RunSentence();
-    union { int field6c; CIdealOperationEntry* operation; };
+    CIdealOperationEntry* operation;
     int flags;
     char* procedureName;
     CIdealObject* procedure;
