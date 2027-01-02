@@ -34,8 +34,8 @@ DEFAULT_FLAGS = ["/nologo", "/c", "/O2", "/G5", "/GX"]
 DEFAULT_COMPILER = "msvc6.4"
 DEFAULT_JOBS = os.cpu_count() or 1
 DEFAULT_RUNNER = os.environ.get("DECOMP_RUNNER", "auto")
-# wibo 1.3.0 can fail in 12-file /Yu batches even before the >=21-file
-# crash in decompals/wibo#186. Keep the cap specific to wibo PCH batches.
+# Limit exposure to the >=21-file crash in decompals/wibo#186.
+# Smaller /Yu batches can still fail; see _compile_staged_batch.
 WIBO_MAX_PCH_BATCH = 8
 
 _REG_NAMES = {
@@ -734,9 +734,19 @@ def _compile_staged_batch(
     stem_to_label = {staged_src.stem: label for label, staged_src, _, _ in batch}
     per_stem = _split_cl_output_by_stem(output, stems)
     fallback_err = _rewrite_staged_names(filtered, stem_to_label) or f"CL.EXE exited with {rc}"
-    for label, staged_src, obj_path, _ in batch:
+    # wibo 1.3.0 can report bogus syntax errors partway through a /Yu
+    # batch. Retry only missing objects, once each in a fresh CL process.
+    retry_missing = runner == "wibo" and len(batch) > 1 and any(
+        flag.startswith("/Yu") for flag in extra_flags or ()
+    )
+    for entry in batch:
+        label, staged_src, obj_path, _ = entry
         if obj_path.is_file():
             results[label] = (obj_path, None)
+        elif retry_missing:
+            results.update(_compile_staged_batch(
+                [entry], compiler, flags, out_dir, env, extra_flags=extra_flags, runner=runner
+            ))
         else:
             raw_err = per_stem.get(staged_src.stem, "")
             err = _rewrite_staged_names(raw_err, stem_to_label) if raw_err else fallback_err

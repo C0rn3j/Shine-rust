@@ -347,6 +347,40 @@ class TryMatchTests(unittest.TestCase):
         self.assertEqual(fast_funcs, ref_funcs)
         self.assertEqual(fast_relocs, ref_relocs)
 
+    def test_wibo_retries_only_missing_pch_objects_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch = [(name, root / f"{name}.cpp", root / f"{name}.obj", [])
+                     for name in ("ok", "retry", "invalid")]
+            calls = []
+
+            def compile_batch(cmd, cwd, env, tmp_path, log, timeout):
+                rsp = (tmp_path / "batch.rsp").read_text()
+                names = [name for name, src, _, _ in batch if src.name in rsp]
+                calls.append(names)
+                self.assertIn("/Yuheader.h", rsp)
+                if len(names) > 1:
+                    batch[0][2].touch()
+                    return 2, "batch failed"
+                if names == ["retry"]:
+                    batch[1][2].touch()
+                    return 0, ""
+                return 2, "invalid.cpp(1) : error C2143: syntax error"
+
+            compiler = root / "msvc6.4/Bin/CL.EXE"
+            compiler.parent.mkdir(parents=True)
+            compiler.touch()
+            with patch.object(try_match.build, "TOOLS_DIR", root), \
+                    patch.object(try_match, "_run_cl_logged", side_effect=compile_batch):
+                results = try_match._compile_staged_batch(
+                    batch, "msvc6.4", ["/c"], root, {}, extra_flags=["/Yuheader.h"], runner="wibo"
+                )
+            self.assertEqual(calls, [["ok", "retry", "invalid"], ["retry"], ["invalid"]])
+            self.assertEqual(results["ok"], (batch[0][2], None))
+            self.assertEqual(results["retry"], (batch[1][2], None))
+            self.assertIsNone(results["invalid"][0])
+            self.assertIn("C2143", results["invalid"][1])
+
     def test_wibo_matches_wine_and_caps_pch_batch(self):
         if not shutil.which("wibo"):
             self.skipTest("wibo not installed")
@@ -357,15 +391,18 @@ class TryMatchTests(unittest.TestCase):
         variants = [(f"v{i:02d}", base_src + f"\n// v{i}\n") for i in range(25)]
         with tempfile.TemporaryDirectory(prefix="try-match-pch-cache-") as cache_dir:
             cache_path = Path(cache_dir)
-            wibo_res = try_match.eval_variants(
-                variants,
-                spec,
-                flags=flags,
-                pch_stop="world_collision.h",
-                pch_cache_dir=cache_path,
-                batch_size=32,
-                runner="wibo",
-            )
+            with patch.object(try_match, "_compile_staged_batch", wraps=try_match._compile_staged_batch) as compile_batch:
+                wibo_res = try_match.eval_variants(
+                    variants,
+                    spec,
+                    flags=flags,
+                    pch_stop="world_collision.h",
+                    pch_cache_dir=cache_path,
+                    batch_size=32,
+                    runner="wibo",
+                )
+            batches = [len(c.args[0]) for c in compile_batch.call_args_list if len(c.args[0]) > 1]
+            self.assertEqual(batches, [8, 8, 8])
             self.assertEqual(len(wibo_res), 25)
             self.assertTrue(all(r.error is None for r in wibo_res), [r.error for r in wibo_res if r.error])
             self.assertEqual(len(list(cache_path.glob("*.pch"))), 1)
