@@ -4,6 +4,7 @@
 #include "startup.h"
 #include "entity_client.h"
 #include "item_defs.h"
+#include "item_spawn_flags.h"
 #include "registration_targets.h"
 
 extern CServer g_server;
@@ -40,7 +41,7 @@ int __cdecl CheckSpawnPointOccupied(CEntity*);
 enum {
     TEAM_BLUE = 1, TEAM_RED = 2,
     FLAG_BLUE = 2, FLAG_RED = 3,
-    SVF_NOCLIENT = 1, SVF_BROADCAST = 0x20, DROPPED_ITEM = 0x8000,
+    SVF_NOCLIENT = 1, SVF_BROADCAST = 0x20,
     MOD_TRIGGER_HURT = 23, RETURN_FLAG = 0x54, CAPTURE_FLAG = 0x55
 };
 

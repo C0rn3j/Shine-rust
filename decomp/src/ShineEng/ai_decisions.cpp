@@ -9,6 +9,9 @@
 #include "waypoint_types.h"
 #include "waypoint_hazards.h"
 #include "waypoint_ranges.h"
+#include "item_spawn_flags.h"
+#include "item_types.h"
+#include "ammo_slots.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -538,10 +541,10 @@ float ScoreBotItemGoalVariantA(int type, CEntity* owner, CIdealObject* obj, CEnt
         score = 500;
         break;
     }
-    if (item && (item->spawnFlags & 0x8000)) {
+    if (item && (item->spawnFlags & DROPPED_ITEM)) {
         if (item->flags & BotMovement::Grounded) {
             score *= 1.6;
-            if (item->spawnParam == 22 && ps->ammo[1] < 50) score += 300;
+            if (item->spawnParam == Item::RocketLauncher && ps->ammo[Ammo::Rockets] < 50) score += 300;
         } else score -= 900;
     }
     bool hurt = false;
@@ -2018,10 +2021,10 @@ float ScoreBotItemGoalVariantB(int type, CEntity* owner, CIdealObject* obj, CEnt
         score = 500;
         break;
     }
-    if (item && (item->spawnFlags & 0x8000)) {
+    if (item && (item->spawnFlags & DROPPED_ITEM)) {
         if (item->flags & BotMovement::Grounded) {
             score *= 2.5;
-            if (item->spawnParam == 22 && ps->ammo[1] < 50) score += 300;
+            if (item->spawnParam == Item::RocketLauncher && ps->ammo[Ammo::Rockets] < 50) score += 300;
         } else score -= 900;
     }
     bool hurt = false;

@@ -1,6 +1,9 @@
 #include "ai_weapon_helpers.h"
 #include "game_flags.h"
 #include "waypoint_hazards.h"
+#include "entity_motion_flags.h"
+#include "item_types.h"
+#include "ammo_slots.h"
 
 extern "C" {
 unsigned __cdecl GetEntityUsableWeaponsMask(CEntity*);
@@ -193,9 +196,11 @@ float ScoreBotItemGoalVariantD(int type, CEntity* owner, CIdealObject* obj, CEnt
     }
 
     if (item && (item->spawnFlags & DROPPED_ITEM)) {
-        if (item->flags & 0x200) {
+        if (item->flags & EntityMotion::Grounded) {
             score *= 1.7;
-            if ((item->spawnParam == 14 || item->spawnParam == 15) && ps->ammo[2] < 150) score += 300;
+            if ((item->spawnParam == Item::HyperBlaster || item->spawnParam == Item::Supersonic) &&
+                ps->ammo[Ammo::Cells] < 150)
+                score += 300;
         } else score -= 2900;
     }
     // The original requires a valid item here despite the spawn-flag guard above.

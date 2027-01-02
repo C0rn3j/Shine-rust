@@ -2,6 +2,7 @@
 #include "player_stats.h"
 #include "ammo_slots.h"
 #include "item_types.h"
+#include "item_spawn_flags.h"
 #include "ideal_classes.h"
 #include "ideal_internal_events.h"
 #include "entity_client.h"
@@ -268,7 +269,7 @@ void AICallback_Lr300_FindItem_Think(Goal* goal, void* event, CIdealProcedure* p
                             }
                             factor += visibility * 1.3;
                         }
-                        if ((bot->flags & 512) && item->lastValue > 0) {
+                        if ((bot->flags & BotMovement::Grounded) && item->lastValue > 0) {
                             float x = pickup->origin[0] - bot->origin[0];
                             if (fabs(x) <= 128) {
                                 float y = pickup->origin[1] - bot->origin[1];
@@ -1256,8 +1257,8 @@ float EvaluateBotItemPickupScore(int kind, CEntity* bot, CIdealObject* obj, CEnt
         score = 500;
         break;
     }
-    if (item && (item->spawnFlags & 0x8000)) {
-        if (item->flags & 512) {
+    if (item && (item->spawnFlags & DROPPED_ITEM)) {
+        if (item->flags & BotMovement::Grounded) {
             score *= 1.4;
             if (item->spawnParam == Item::RocketLauncher &&
                 (ps->ammo[Ammo::Rockets] < 50 || !(ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher)))
@@ -1472,8 +1473,8 @@ float ScoreBotItemGoalVariantC(int kind, CEntity* bot, CIdealObject* obj, CEntit
         score = 500;
         break;
     }
-    if (item && (item->spawnFlags & 0x8000)) {
-        if (item->flags & 512) {
+    if (item && (item->spawnFlags & DROPPED_ITEM)) {
+        if (item->flags & BotMovement::Grounded) {
             score *= 1.7;
             if (item->spawnParam == Item::RocketLauncher && (ps->ammo[Ammo::Rockets] < 50)) score += 300;
         } else

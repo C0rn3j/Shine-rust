@@ -3,6 +3,7 @@
 #include "item_events.h"
 #include "item_reporting.h"
 #include "item_defs.h"
+#include "item_spawn_flags.h"
 #include "network_schedule.h"
 #include "server_services.h"
 #include "rules_profile.h"
@@ -65,7 +66,7 @@ CEntity* __cdecl SpawnDroppedItemEntity(CEntity* owner, CItemDef* def) {
     item->currentWaypoint = owner->currentWaypoint;
     item->OnSpawn();
     item->movementType = 6;
-    item->spawnFlags = 0x8000;
+    item->spawnFlags = DROPPED_ITEM;
     item->owner = owner;
     float forward[3], right[3];
     AnglesToForwardRightUpVectors(owner->angles, forward, right, 0);
