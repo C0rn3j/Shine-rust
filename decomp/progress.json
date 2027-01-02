@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "6b327b3723defa41d1d43e226893bf5113f8a281",
+  "revision": "b6a46bb0ceddc800353a5e40fc3fa852c9b73626",
   "targets": [
     {
       "name": "RendOGL",
@@ -114395,6 +114395,413 @@
               "raw_matched_bytes": 5,
               "masked_matched_bytes": 5,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/sma_records.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "Sma_LoadBoneKeyFrames",
+              "va": "0x00458f10",
+              "end_va": "0x00459098",
+              "orig_bytes": 392,
+              "comp_bytes": 392,
+              "raw_matched_bytes": 345,
+              "masked_matched_bytes": 392,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "Sma_LoadActionBones",
+              "va": "0x004590a0",
+              "end_va": "0x0045928c",
+              "orig_bytes": 492,
+              "comp_bytes": 492,
+              "raw_matched_bytes": 444,
+              "masked_matched_bytes": 492,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_LoadActions",
+              "va": "0x00459290",
+              "end_va": "0x00459393",
+              "orig_bytes": 259,
+              "comp_bytes": 259,
+              "raw_matched_bytes": 238,
+              "masked_matched_bytes": 259,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_LoadAliasGroups",
+              "va": "0x004593a0",
+              "end_va": "0x004595ce",
+              "orig_bytes": 558,
+              "comp_bytes": 558,
+              "raw_matched_bytes": 491,
+              "masked_matched_bytes": 558,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_LoadArchive",
+              "va": "0x004595d0",
+              "end_va": "0x00459a15",
+              "orig_bytes": 1093,
+              "comp_bytes": 1093,
+              "raw_matched_bytes": 813,
+              "masked_matched_bytes": 1093,
+              "reloc_bytes": 352,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/sma_actions.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "SmaModel::Sma_ParseEffectorFlag",
+              "va": "0x00451790",
+              "end_va": "0x004517d8",
+              "orig_bytes": 72,
+              "comp_bytes": 72,
+              "raw_matched_bytes": 69,
+              "masked_matched_bytes": 72,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "Sma_GetActionPosition",
+              "va": "0x00458910",
+              "end_va": "0x004589fa",
+              "orig_bytes": 234,
+              "comp_bytes": 234,
+              "raw_matched_bytes": 234,
+              "masked_matched_bytes": 234,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_PlayAction",
+              "va": "0x00458a00",
+              "end_va": "0x00458a78",
+              "orig_bytes": 120,
+              "comp_bytes": 120,
+              "raw_matched_bytes": 106,
+              "masked_matched_bytes": 120,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "Sma_EvalKeyFrameHelperA",
+              "va": "0x00458a80",
+              "end_va": "0x00458aec",
+              "orig_bytes": 108,
+              "comp_bytes": 108,
+              "raw_matched_bytes": 104,
+              "masked_matched_bytes": 108,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "Sma_EvalKeyFrameHelperB",
+              "va": "0x00458af0",
+              "end_va": "0x00458c10",
+              "orig_bytes": 288,
+              "comp_bytes": 288,
+              "raw_matched_bytes": 268,
+              "masked_matched_bytes": 288,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_AnimStateHelper",
+              "va": "0x00458c10",
+              "end_va": "0x00458cd2",
+              "orig_bytes": 194,
+              "comp_bytes": 194,
+              "raw_matched_bytes": 194,
+              "masked_matched_bytes": 194,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_UpdateEvalA",
+              "va": "0x00458ce0",
+              "end_va": "0x00458d36",
+              "orig_bytes": 86,
+              "comp_bytes": 86,
+              "raw_matched_bytes": 82,
+              "masked_matched_bytes": 86,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_UpdateEvalB",
+              "va": "0x00458d40",
+              "end_va": "0x00458dc2",
+              "orig_bytes": 130,
+              "comp_bytes": 130,
+              "raw_matched_bytes": 126,
+              "masked_matched_bytes": 130,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/sma_text.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "Sma_ParseActionParams",
+              "va": "0x00456b00",
+              "end_va": "0x00456d59",
+              "orig_bytes": 601,
+              "comp_bytes": 601,
+              "raw_matched_bytes": 554,
+              "masked_matched_bytes": 601,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_ParseBoneKeyFrames",
+              "va": "0x00456d60",
+              "end_va": "0x00457164",
+              "orig_bytes": 1028,
+              "comp_bytes": 1028,
+              "raw_matched_bytes": 779,
+              "masked_matched_bytes": 1028,
+              "reloc_bytes": 280,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "Sma_ParseActionBones",
+              "va": "0x00457170",
+              "end_va": "0x0045737d",
+              "orig_bytes": 525,
+              "comp_bytes": 525,
+              "raw_matched_bytes": 468,
+              "masked_matched_bytes": 525,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_ParseAliasGroup",
+              "va": "0x00457380",
+              "end_va": "0x00457522",
+              "orig_bytes": 418,
+              "comp_bytes": 418,
+              "raw_matched_bytes": 374,
+              "masked_matched_bytes": 418,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_ParseAnimScript",
+              "va": "0x00457830",
+              "end_va": "0x00457a40",
+              "orig_bytes": 528,
+              "comp_bytes": 528,
+              "raw_matched_bytes": 448,
+              "masked_matched_bytes": 528,
+              "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/sma_cleanup.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "Sma_StaticInit",
+              "va": "0x00456900",
+              "end_va": "0x0045691d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 12,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_DeleteActionList",
+              "va": "0x00456a70",
+              "end_va": "0x00456a8e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "Sma_FreeActionArrays",
+              "va": "0x00456a90",
+              "end_va": "0x00456aff",
+              "orig_bytes": 111,
+              "comp_bytes": 111,
+              "raw_matched_bytes": 102,
+              "masked_matched_bytes": 111,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/sma_model.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "SmdModel_InitDefaults",
+              "va": "0x004503c0",
+              "end_va": "0x004503e1",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 30,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSmdModel::SmdModel_Delete",
+              "va": "0x00450400",
+              "end_va": "0x0045041e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmdModel_Destroy",
+              "va": "0x00450420",
+              "end_va": "0x0045047e",
+              "orig_bytes": 94,
+              "comp_bytes": 94,
+              "raw_matched_bytes": 82,
+              "masked_matched_bytes": 94,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_FindBoneIndexByName",
+              "va": "0x00451870",
+              "end_va": "0x00451938",
+              "orig_bytes": 200,
+              "comp_bytes": 200,
+              "raw_matched_bytes": 194,
+              "masked_matched_bytes": 200,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_LoadModelAnimation",
+              "va": "0x004537a0",
+              "end_va": "0x0045388e",
+              "orig_bytes": 238,
+              "comp_bytes": 238,
+              "raw_matched_bytes": 181,
+              "masked_matched_bytes": 238,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "Sma_NormalizeNormal",
+              "va": "0x00455340",
+              "end_va": "0x0045539c",
+              "orig_bytes": 92,
+              "comp_bytes": 92,
+              "raw_matched_bytes": 92,
+              "masked_matched_bytes": 92,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SmaModel::Sma_UpdateAnimation",
+              "va": "0x004553a0",
+              "end_va": "0x004554e2",
+              "orig_bytes": 322,
+              "comp_bytes": 322,
+              "raw_matched_bytes": 314,
+              "masked_matched_bytes": 322,
+              "reloc_bytes": 16,
               "exact": true,
               "status": "match"
             }
