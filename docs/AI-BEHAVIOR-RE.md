@@ -414,6 +414,14 @@ uses subtypes 7 for Supersonic and 8 for Elektra. Their [inventory indices](../d
 are 8 and 7 respectively. Enemy tracking converts these fire subtypes to
 ownership bits `0x100` and `0x80`.
 
+The [enemy ammo layout](../decomp/src/ShineEng/enemy_ammo.h) follows
+pickup tracking. Slot 2 holds shells and bullets, slot 3 holds cells in
+the low word, slot 4 holds grenades and slugs, and slot 5 holds Elektra
+ammo and rockets (low word first). Supersonic fire subtracts the configured
+shot size from the **slug** estimate. Elektra fire subtracts one from the
+**rocket** estimate. Both clamp at zero. Enemy threat scoring also reads
+the rocket word for both rockets and Elektra.
+
 [`S_UpdateItem`](../decomp/src/ShineEng/ai_item_scoring.cpp) (`100c48a0`)
 accepts a recorded target type of 55 or a live entity type of 56.
 For item actions (event 29), `Born` and `Drop` set slot 1 to the current

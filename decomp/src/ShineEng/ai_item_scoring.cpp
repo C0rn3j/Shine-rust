@@ -1,6 +1,7 @@
 #include "ideal_actor_callbacks.h"
 #include "bot_inventory.h"
 #include "ideal_event_types.h"
+#include "enemy_ammo.h"
 #include "item_types.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
@@ -308,15 +309,15 @@ float EvaluateEnemyThreatPower(CIdealObject* state, float* delta) {
     if (!state->key) return 0;
     float distance = PointDistance(delta[0]*delta[0] + delta[1]*delta[1] + delta[2]*delta[2]);
     int mask = (short)state->GetStorageWord0(1);
-    int bullets = (short)state->GetStorageWord1(2);
-    int shells = (short)state->GetStorageWord0(2);
+    int bullets = EnemyAmmo::Read(state, EnemyAmmo::Bullets);
+    int shells = EnemyAmmo::Read(state, EnemyAmmo::Shells);
     state->GetStorageWord1(3);
-    int cells = (short)state->GetStorageWord0(3);
-    int slugs = (short)state->GetStorageWord1(4);
-    int grenades = (short)state->GetStorageWord0(4);
-    int rockets = (short)state->GetStorageWord1(5);
+    int cells = EnemyAmmo::Read(state, EnemyAmmo::Cells);
+    int slugs = EnemyAmmo::Read(state, EnemyAmmo::Slugs);
+    int grenades = EnemyAmmo::Read(state, EnemyAmmo::Grenades);
+    int rockets = EnemyAmmo::Read(state, EnemyAmmo::Rockets);
     // The engine reads the same word for rockets and Elektra.
-    int elektra = (short)state->GetStorageWord1(5);
+    int elektra = EnemyAmmo::Read(state, EnemyAmmo::Rockets);
     if (!bullets) mask &= ~WeaponBit::MachineGun;
     if (!shells) mask &= ~WeaponBit::Shotgun;
     if (!cells) mask &= ~WeaponBit::CellWeapons;

@@ -3,6 +3,7 @@
 #include "weapon_bits.h"
 #include "item_kinds.h"
 #include "ideal_event_types.h"
+#include "enemy_ammo.h"
 #include "item_types.h"
 #include "bot_movement.h"
 #include "entity_client.h"
@@ -72,18 +73,29 @@ void AICallback_SlimPolish_Check(CIdealObject* obj, void*, CIdealObject* result)
     }
 }
 
+static inline void SelectAmmoWord(EnemyAmmo::Word word, int& slot, int& low) {
+    // VC6 emits the high-word cases with the selector cleared first.
+    if (EnemyAmmo::IsLow(word)) {
+        slot = EnemyAmmo::Slot(word);
+        low = 1;
+    } else {
+        low = 0;
+        slot = EnemyAmmo::Slot(word);
+    }
+}
+
 // Unknown ammo types reuse the sample stack slot in the release.
 static inline void TrackEnemyAmmo(CIdealObject* state, CSBaseItemObject* item, int type) {
     int slot;
     int low = 0;
     switch (type) {
-    case Ammo::Shells: slot = 2; low = 1; break;
-    case Ammo::Rockets: low = 0; slot = 5; break;
-    case Ammo::Cells: slot = 3; low = 1; break;
-    case Ammo::Bullets: low = 0; slot = 2; break;
-    case Ammo::Grenades: slot = 4; low = 1; break;
-    case Ammo::Slugs: low = 0; slot = 4; break;
-    case Ammo::Elektra: slot = 5; low = 1; break;
+    case Ammo::Shells:   SelectAmmoWord(EnemyAmmo::Shells, slot, low); break;
+    case Ammo::Rockets:  SelectAmmoWord(EnemyAmmo::Rockets, slot, low); break;
+    case Ammo::Cells:    SelectAmmoWord(EnemyAmmo::Cells, slot, low); break;
+    case Ammo::Bullets:  SelectAmmoWord(EnemyAmmo::Bullets, slot, low); break;
+    case Ammo::Grenades: SelectAmmoWord(EnemyAmmo::Grenades, slot, low); break;
+    case Ammo::Slugs:    SelectAmmoWord(EnemyAmmo::Slugs, slot, low); break;
+    case Ammo::Elektra:  SelectAmmoWord(EnemyAmmo::Elektra, slot, low); break;
     }
     int ammo;
     if (low) ammo = (short)state->GetStorageWord0(slot);
@@ -93,6 +105,15 @@ static inline void TrackEnemyAmmo(CIdealObject* state, CSBaseItemObject* item, i
     if (ammo > cap) ammo = cap;
     if (low) state->SetStorageWord0(slot, ammo);
     else state->SetStorageWord1(slot, ammo);
+}
+
+static inline void TrackEnemyShot(CIdealObject* state, int& mask, WeaponBit::Mask weapon,
+                                  EnemyAmmo::Word word) {
+    state->SetStorageWord1(1, weapon);
+    mask |= weapon;
+    int ammo = EnemyAmmo::Read(state, word) - 1;
+    if (ammo < 0) ammo = 0;
+    EnemyAmmo::Write(state, word, ammo);
 }
 
 void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
@@ -112,7 +133,7 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
     if (!state || !state->key) return;
     float last = state->ReadFloat(11);
     float hp;
-    int mask, ammo;
+    int mask;
     switch (event->type) {
     case AI_EVT_DAMAGE:
         if (!state->lastValue) {
@@ -158,60 +179,35 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
         switch (event->subtype) {
         case IdealEvent::FirePistol: state->SetStorageWord1(1, WeaponBit::Pistol); break;
         case IdealEvent::FireMachineGun:
-            state->SetStorageWord1(1, WeaponBit::MachineGun);
-            mask |= WeaponBit::MachineGun;
-            ammo = (short)state->GetStorageWord1(2) - 1;
-            if (ammo < 0) ammo = 0;
-            state->SetStorageWord1(2, ammo);
+            TrackEnemyShot(state, mask, WeaponBit::MachineGun, EnemyAmmo::Bullets);
             break;
         case IdealEvent::FireShotgun:
-            state->SetStorageWord1(1, WeaponBit::Shotgun);
-            mask |= WeaponBit::Shotgun;
-            ammo = (short)state->GetStorageWord0(2) - 1;
-            if (ammo < 0) ammo = 0;
-            state->SetStorageWord0(2, ammo);
+            TrackEnemyShot(state, mask, WeaponBit::Shotgun, EnemyAmmo::Shells);
             break;
         case IdealEvent::FireGrenadeLauncher:
-            state->SetStorageWord1(1, WeaponBit::GrenadeLauncher);
-            mask |= WeaponBit::GrenadeLauncher;
-            ammo = (short)state->GetStorageWord0(4) - 1;
-            if (ammo < 0) ammo = 0;
-            state->SetStorageWord0(4, ammo);
+            TrackEnemyShot(state, mask, WeaponBit::GrenadeLauncher, EnemyAmmo::Grenades);
             break;
         case IdealEvent::FireRifle:
-            state->SetStorageWord1(1, WeaponBit::Rifle);
-            mask |= WeaponBit::Rifle;
-            ammo = (short)state->GetStorageWord1(4) - 1;
-            if (ammo < 0) ammo = 0;
-            state->SetStorageWord1(4, ammo);
+            TrackEnemyShot(state, mask, WeaponBit::Rifle, EnemyAmmo::Slugs);
             break;
         case IdealEvent::FireRocketLauncher:
-            state->SetStorageWord1(1, WeaponBit::RocketLauncher);
-            mask |= WeaponBit::RocketLauncher;
-            ammo = (short)state->GetStorageWord1(5) - 1;
-            if (ammo < 0) ammo = 0;
-            state->SetStorageWord1(5, ammo);
+            TrackEnemyShot(state, mask, WeaponBit::RocketLauncher, EnemyAmmo::Rockets);
             break;
         case IdealEvent::FireHyperBlaster:
-            state->SetStorageWord1(1, WeaponBit::HyperBlaster);
-            mask |= WeaponBit::HyperBlaster;
-            ammo = (short)state->GetStorageWord0(3) - 1;
-            if (ammo < 0) ammo = 0;
-            state->SetStorageWord0(3, ammo);
+            TrackEnemyShot(state, mask, WeaponBit::HyperBlaster, EnemyAmmo::Cells);
             break;
-        case IdealEvent::FireSupersonic:
+        case IdealEvent::FireSupersonic: {
+            // Supersonic consumes the estimated slugs here, even though it fires cells.
             state->SetStorageWord1(1, WeaponBit::Supersonic);
             mask |= WeaponBit::Supersonic;
-            ammo = (short)state->GetStorageWord1(4) - g_cvar_w_sonic_shot_size.numericValue;
+            int ammo = EnemyAmmo::Read(state, EnemyAmmo::Slugs) - g_cvar_w_sonic_shot_size.numericValue;
             if (ammo < 0) ammo = 0;
-            state->SetStorageWord1(4, ammo);
+            EnemyAmmo::Write(state, EnemyAmmo::Slugs, ammo);
             break;
+        }
         case IdealEvent::FireElektra:
-            state->SetStorageWord1(1, WeaponBit::Elektra);
-            mask |= WeaponBit::Elektra;
-            ammo = (short)state->GetStorageWord1(5) - 1;
-            if (ammo < 0) ammo = 0;
-            state->SetStorageWord1(5, ammo);
+            // Threat scoring also reads the rocket count for Elektra.
+            TrackEnemyShot(state, mask, WeaponBit::Elektra, EnemyAmmo::Rockets);
             break;
         }
         state->SetStorageWord0(1, mask);
