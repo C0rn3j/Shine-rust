@@ -116,27 +116,6 @@ static inline State* EnemyState(CIdealObject* obj, CEntity* enemy) {
     return (State*)obj->GetCircumstance("C_EnemyState", enemy);
 }
 
-#define WATER_SCORE(weight)                                                                                  \
-    do {                                                                                                     \
-        if (bot->inWater > 0 && nodes[i]->origin[2] > bot->origin[2] + 40) {                                 \
-            float lift = nodes[i]->origin[2] - (bot->origin[2] + 40);                                        \
-            if (lift > 256) lift = 256;                                                                      \
-            nodes[i]->landingScore += lift * weight;                                                         \
-        }                                                                                                    \
-        if (nodes[i]->hasWater) nodes[i]->landingScore -= 450;                                               \
-        if (nodes[i]->poiType == BotMovement::Ladder) nodes[i]->landingScore -= 1000;                        \
-    } while (0)
-
-#define HEIGHT_SCORE()                                                                                       \
-    do {                                                                                                     \
-        float height = (nodes[i]->origin[2] - bot->origin[2]) * 0.3;                                         \
-        if (height > 512)                                                                                    \
-            height = 512;                                                                                    \
-        else if (height < -512)                                                                              \
-            height = -512;                                                                                   \
-        nodes[i]->landingScore += height;                                                                    \
-    } while (0)
-
 static inline void PenalizeRespawn(CIdealRule* rule, Operation* op) {
     State* item = (State*)rule->GetCircumstance("C_ItemState", op->target);
     if (item) {
@@ -384,20 +363,21 @@ void AICallback_R_Mario_Fighting_Control(CIdealRule* rule) {
     }
 }
 
-#define OFFER(mode, weapon, scoreValue)                                                                      \
-    do {                                                                                                     \
-        if (scoreValue != -1000) {                                                                           \
-            CIdealObject* sentence = goal->GetSentence("S_New" #mode);                                       \
-            if (sentence) {                                                                                  \
-                Operation* op = goal->world->CreateIdealOperationEntry(                                      \
-                    0, sentence, goal, 2, (CEntity*)goal->enemy, 0, weapon, (int)"OB_Fighting" #mode, 0);    \
-                if (op) {                                                                                    \
-                    op->score = (float)scoreValue;                                                           \
-                    op->child.InsertAfter(&group->child);                                                    \
-                }                                                                                            \
-            }                                                                                                \
-        }                                                                                                    \
-    } while (0)
+// Child completion and initial target selection continue after a failed allocation.
+static inline void OfferFightingMode(Goal* goal, Operation* group, char* sentenceName,
+                                     char* objectiveName, const int& weapon, const int& score) {
+    if (score != -1000) {
+        CIdealObject* sentence = goal->GetSentence(sentenceName);
+        if (sentence) {
+            Operation* op = goal->world->CreateIdealOperationEntry(
+                0, sentence, goal, 2, (CEntity*)goal->enemy, 0, weapon, (int)objectiveName, 0);
+            if (op) {
+                op->score = (float)score;
+                op->child.InsertAfter(&group->child);
+            }
+        }
+    }
+}
 
 #define CHECK_OFFER(mode, weapon, scoreValue)                                                                \
     {                                                                                                        \
@@ -867,6 +847,8 @@ void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure
     procedure->result = 0;
 }
 
+#undef CHECK_OFFER
+
 static __forceinline void CheckFightingChild(Goal* goal, IdealEventRecord* event, WeaponEvaluator evaluate) {
     if (!event) return;
     CIdealObject* child = (CIdealObject*)event->extraData;
@@ -914,9 +896,9 @@ static __forceinline void CheckFightingChild(Goal* goal, IdealEventRecord* event
     Operation* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
     if (!group) return;
     group->world.InsertAfter(&goal->world->pendingOps);
-    OFFER(Duel, duel, duelScore);
-    OFFER(Pros, pros, prosScore);
-    OFFER(Evas, evas, evasScore);
+    OfferFightingMode(goal, group, "S_NewDuel", "OB_FightingDuel", duel, duelScore);
+    OfferFightingMode(goal, group, "S_NewPros", "OB_FightingPros", pros, prosScore);
+    OfferFightingMode(goal, group, "S_NewEvas", "OB_FightingEvas", evas, evasScore);
 }
 
 void AICallback_Lr300_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
@@ -1986,9 +1968,9 @@ static __forceinline void OfferFightingModes(Goal* goal, WeaponEvaluator evaluat
     Operation* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
     group->world.InsertAfter(&goal->world->pendingOps);
     if (validateEnemy) goal->ValidateEnemy();
-    OFFER(Duel, duel, duelScore);
-    OFFER(Pros, pros, prosScore);
-    OFFER(Evas, evas, evasScore);
+    OfferFightingMode(goal, group, "S_NewDuel", "OB_FightingDuel", duel, duelScore);
+    OfferFightingMode(goal, group, "S_NewPros", "OB_FightingPros", pros, prosScore);
+    OfferFightingMode(goal, group, "S_NewEvas", "OB_FightingEvas", evas, evasScore);
 }
 
 void AICallback_Lr300_Fighting_GetTargetsFild(Goal* goal) {
@@ -2144,6 +2126,23 @@ void AICallback_Gregor_Fighting_Control_Think(CIdealObject* obj, void* event) {
     SHINE_UNGUARD
 }
 
+static inline void ScoreWaterExit(CEntity* bot, CWaypointNode* const& node, double weight) {
+    if (bot->inWater > 0 && node->origin[2] > bot->origin[2] + 40) {
+        float lift = node->origin[2] - (bot->origin[2] + 40);
+        if (lift > 256) lift = 256;
+        node->landingScore += lift * weight;
+    }
+    if (node->hasWater) node->landingScore -= 450;
+    if (node->poiType == BotMovement::Ladder) node->landingScore -= 1000;
+}
+
+static inline void ScoreRelativeHeight(CEntity* bot, CWaypointNode* const& node) {
+    float height = (node->origin[2] - bot->origin[2]) * 0.3;
+    if (height > 512) height = 512;
+    else if (height < -512) height = -512;
+    node->landingScore += height;
+}
+
 void AICallback_Lr300_FightingDuel_GetTargetsFild(Goal* goal) {
     CEntity* bot = goal->world->owner;
     goal->ValidateEnemy();
@@ -2184,7 +2183,7 @@ void AICallback_Lr300_FightingDuel_GetTargetsFild(Goal* goal) {
             nodes[i]->landingScore += diff * 0.2;
             if (nodes[i]->coverOrDuel) nodes[i]->landingScore += 80;
         }
-        WATER_SCORE(0.5);
+        ScoreWaterExit(bot, nodes[i], 0.5);
 
         SUB(nodes[i]->origin, pos, delta);
         double distance = Root(DOT(delta, delta));
@@ -2262,7 +2261,7 @@ void AICallback_Ron_FightingDuel_GetTargetsFild(Goal* goal) {
             nodes[i]->landingScore += diff * 0.2;
             if (nodes[i]->coverOrDuel) nodes[i]->landingScore += 80;
         }
-        WATER_SCORE(0.5);
+        ScoreWaterExit(bot, nodes[i], 0.5);
 
         SUB(nodes[i]->origin, pos, delta);
         double distance = Root(DOT(delta, delta));
@@ -2357,8 +2356,8 @@ void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
             nodes[i]->landingScore += nodes[i]->hops * 5;
         else
             nodes[i]->landingScore += 200;
-        WATER_SCORE(1.2);
-        HEIGHT_SCORE();
+        ScoreWaterExit(bot, nodes[i], 1.2);
+        ScoreRelativeHeight(bot, nodes[i]);
         nodes[i]->landingScore += 256 - nodes[i]->envPointCount;
         nodes[i]->landingScore += (8 - nodes[i]->neighborCount) * 10;
         if (nodes[i]->groundObject) nodes[i]->landingScore -= 500;
@@ -2427,8 +2426,8 @@ void AICallback_Lr300_FightingPros_GetTargetsFild(Goal* goal) {
             nodes[i]->landingScore += 12 - nodes[i]->hops * 10;
         else
             nodes[i]->landingScore -= 400;
-        WATER_SCORE(1.2);
-        HEIGHT_SCORE();
+        ScoreWaterExit(bot, nodes[i], 1.2);
+        ScoreRelativeHeight(bot, nodes[i]);
         float delta[3];
         SUB(nodes[i]->origin, pos, delta);
         float square = DOT(delta, delta);
@@ -2509,8 +2508,8 @@ void AICallback_Ron_FightingPros_GetTargetsFild(Goal* goal) {
             nodes[i]->landingScore += (4 - nodes[i]->hops) * 50;
         else
             nodes[i]->landingScore -= 400;
-        WATER_SCORE(1.2);
-        HEIGHT_SCORE();
+        ScoreWaterExit(bot, nodes[i], 1.2);
+        ScoreRelativeHeight(bot, nodes[i]);
         float delta[3];
         SUB(nodes[i]->origin, pos, delta);
         float square = DOT(delta, delta);
@@ -2626,7 +2625,7 @@ void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {
             if (lift > 256) lift = 256;
             nodes[i]->landingScore += lift * 1.2;
         }
-        HEIGHT_SCORE();
+        ScoreRelativeHeight(bot, nodes[i]);
         nodes[i]->landingScore += 256 - nodes[i]->envPointCount;
         nodes[i]->landingScore += (8 - nodes[i]->neighborCount) * 10;
         if (nodes[i]->groundObject) nodes[i]->landingScore -= 500;
@@ -2716,7 +2715,7 @@ void AICallback_Gregor_FightingDuel_GetTargetsFild(Goal* goal) {
             nodes[i]->landingScore += diff * 0.2;
             if (nodes[i]->coverOrDuel) nodes[i]->landingScore += 80;
         }
-        WATER_SCORE(0.5);
+        ScoreWaterExit(bot, nodes[i], 0.5);
 
         SUB(nodes[i]->origin, pos, delta);
         double distance = Root(DOT(delta, delta));
