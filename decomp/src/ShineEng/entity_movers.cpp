@@ -8,6 +8,7 @@
 #include "server_services.h"
 #include "server_waypoints.h"
 #include "waypoint_triggers.h"
+#include "mover_types.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 
@@ -255,20 +256,20 @@ void CSMGMTrainObject::OnThink() {
 }
 
 void CSMGMPlatObject::SetMoverStateClosing() {
-    moveState = 3;
+    moveState = Mover::MovingDown;
     StartLinearOrAngularMoverToTarget(pos2, 15);
 }
 void CSMGMPlatObject::SetMoverStateOpening() {
-    moveState = 2;
+    moveState = Mover::MovingUp;
     StartLinearOrAngularMoverToTarget(pos1, 14);
 }
 void CSMGMPlatObject::FinishPlatformClosing() {
-    moveState = 1;
+    moveState = Mover::Bottom;
     if (g_idealWaypointCount > 0)
         g_sBotWaypointGraph.BuildMoverNavigationLinks(this);
 }
 void CSMGMPlatObject::FinishPlatformOpening() {
-    moveState = 0;
+    moveState = Mover::Top;
     thinkFunctionId = 17;
     nextThinkTime = g_flServer_game_time + 3;
     if (g_idealWaypointCount > 0)
@@ -284,17 +285,17 @@ void CSMGMPlatObject::InvokeBlocked(void* object) {
         MoverBlockedObjectStub(other);
         return;
     }
-    if (moveState == 2)
+    if (moveState == Mover::MovingUp)
         SetMoverStateClosing();
-    else if (moveState == 3)
+    else if (moveState == Mover::MovingDown)
         SetMoverStateOpening();
 }
 extern "C" void __cdecl TouchMoverFloorTrigger(CEntity* self, CEntity* other) {
     CSMGMPlatObject* trigger = (CSMGMPlatObject*)self;
     if (other->client && other->health > 0 && (self = self->owner)) {
-        if (trigger->moveState == 1)
+        if (trigger->moveState == Mover::Bottom)
             trigger->SetMoverStateOpening();
-        else if (!trigger->moveState)
+        else if (trigger->moveState == Mover::Top)
             self->nextThinkTime = g_flServer_game_time + 1;
     }
 }
@@ -421,7 +422,7 @@ void CSMGMTrainObject::AdvanceTrainToNextPathCorner() {
     }
 }
 void CSMGMTrainObject::FinishTrainMoveToPathCorner() {
-    moveState = 10;
+    moveState = Mover::TrainLinking;
     if (g_idealWaypointCount > 0)
         g_sBotWaypointGraph.BuildMoverNavigationLinks(this);
     moveState = 0;
@@ -510,10 +511,10 @@ void CSMGMPlatObject::OnSpawn() {
         pos2[2] -= maxs[2] - mins[2] - lip;
     CreateFloorTrigger();
     if (target)
-        moveState = 2;
+        moveState = Mover::MovingUp;
     else {
         Copy3(pos2, origin);
-        moveState = 1;
+        moveState = Mover::Bottom;
     }
     LinkToWorld();
     acceleration = speed;
@@ -559,7 +560,7 @@ static inline bool IsDoor(CEntity* entity, ShineClassHierarchyNode* type) {
 void CSMGMDoorObject::OnUse(CEntity*, CEntity* source) {
     if (flags & 0x1000)
         return;
-    if ((spawnFlags & 32) && (moveState == 2 || moveState == 0)) {
+    if ((spawnFlags & 32) && (moveState == Mover::MovingUp || moveState == Mover::Top)) {
         activator = source;
         for (CEntity* e = this; e; e = e->team)
             if (IsDoor(e, &CS_MGM_Door_ObjectMetadata::node))
@@ -590,7 +591,7 @@ void CSMGMDoorObject::StartDoorMotionTowardFirstEndpoint() {
         takeDamage = 1;
         health = maxHealth;
     }
-    moveState = 3;
+    moveState = Mover::MovingDown;
     loopSound = 0;
     lightStyle = 0;
     SetLoopSound(runSound);
@@ -601,14 +602,14 @@ void CSMGMDoorObject::StartDoorMotionTowardFirstEndpoint() {
         StartLinearOrAngularMoverToTarget(pos1, 102);
     else if (!strcmp(className, "func_door_rotating"))
         StopMoverAndResetVelocity(angles1, 102);
-    if ((spawnFlags & 1) && !moveState && GetNode() == &CS_MGM_Door_ObjectMetadata::node)
+    if ((spawnFlags & 1) && moveState == Mover::Top && GetNode() == &CS_MGM_Door_ObjectMetadata::node)
         g_sServerCollisionWorld.SetEntityAreaPortalState(this, 1);
     LinkToWorld();
 }
 void CSMGMDoorObject::StartDoorMotionTowardSecondEndpoint(CEntity* source) {
-    if (moveState == 2)
+    if (moveState == Mover::MovingUp)
         return;
-    if (!moveState) {
+    if (moveState == Mover::Top) {
         if (wait >= 0)
             nextThinkTime = g_flServer_game_time + wait;
         return;
@@ -623,14 +624,14 @@ void CSMGMDoorObject::StartDoorMotionTowardSecondEndpoint(CEntity* source) {
         StopMoverAndResetVelocity(angles2, 101);
     if (targetName && (spawnFlags & 0x4000))
         TriggerTargetEntitiesUse(this, source);
-    if (!(spawnFlags & 1) && moveState == 1 && GetNode() == &CS_MGM_Door_ObjectMetadata::node)
+    if (!(spawnFlags & 1) && moveState == Mover::Bottom && GetNode() == &CS_MGM_Door_ObjectMetadata::node)
         g_sServerCollisionWorld.SetEntityAreaPortalState(this, 1);
-    moveState = 2;
+    moveState = Mover::MovingUp;
     LinkToWorld();
 }
 void CSMGMDoorObject::FinishDoorMoveToFirstEndpoint() {
     QueueEvent(&g_Ideal_ai_event_heap, 2, 1, 10, 10, 0, 0, 1024, 256);
-    moveState = 0;
+    moveState = Mover::Top;
     loopSound = 0;
     lightStyle = 0;
     PlayDoorSound(this, stopSound);
@@ -656,7 +657,7 @@ void CSMGMDoorObject::FinishDoorMoveToSecondEndpoint() {
     if (targetName && (spawnFlags & 0x2000))
         TriggerTargetEntitiesUse(this, activator);
     QueueEvent(&g_Ideal_ai_event_heap, 2, 0, 10, 10, 0, 0, 1024, 256);
-    moveState = 1;
+    moveState = Mover::Bottom;
     if (!(spawnFlags & 1) && GetNode() == &CS_MGM_Door_ObjectMetadata::node)
         g_sServerCollisionWorld.SetEntityAreaPortalState(this, 0);
     if (g_idealWaypointCount > 0)
@@ -701,7 +702,7 @@ void CSMGMDoorObject::InvokeBlocked(void* object) {
         NotifyBlocked(other);
         if ((spawnFlags & 4) || wait < 0)
             return;
-        if (moveState == 3)
+        if (moveState == Mover::MovingDown)
             StartDoorMotionTowardSecondEndpoint(activator);
         else
             StartDoorMotionTowardFirstEndpoint();
@@ -754,8 +755,8 @@ void CSMGMRotateObject::OnSpawn() {
         movementType = 7;
     }
     moveDirection[0] = moveDirection[1] = moveDirection[2] = 0;
-    if (spawnFlags & 4) moveDirection[2] = 1;
-    else if (spawnFlags & 8) moveDirection[0] = 1;
+    if (spawnFlags & Mover::Roll) moveDirection[2] = 1;
+    else if (spawnFlags & Mover::Pitch) moveDirection[0] = 1;
     else moveDirection[1] = 1;
     if (spawnFlags & 2)
         Negate3(moveDirection);
@@ -830,7 +831,7 @@ void CSMGMRotDoorObject::OnSpawn() {
     Copy3(pos1, angles1);
     Copy3(origin, pos1);
     Copy3(pos2, angles2);
-    moveState = 1;
+    moveState = Mover::Bottom;
     Copy3(origin, pos2);
     LinkToWorld();
     nextThinkTime = g_flServer_game_time + 0.1;
@@ -943,10 +944,10 @@ void CSMovedGeomModelObject::StartLinearOrAngularMoverToTarget(float* dest, int 
 }
 __forceinline void CSMovedGeomModelObject::GetAngularDelta(float* delta) {
     if (!unknown414) {
-        if (moveState == 2) Sub3(angles2, angles, delta);
+        if (moveState == Mover::MovingUp) Sub3(angles2, angles, delta);
         else Sub3(angles1, angles, delta);
     } else {
-        if (moveState == 2) Sub3(angles2, cargoAngles, delta);
+        if (moveState == Mover::MovingUp) Sub3(angles2, cargoAngles, delta);
         else Sub3(angles1, cargoAngles, delta);
     }
 }

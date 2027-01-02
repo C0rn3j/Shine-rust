@@ -4,6 +4,7 @@
 #include "guard.h"
 #include "static_arrays.h"
 #include "waypoint_types.h"
+#include "mover_types.h"
 #include "waypoint_environment.h"
 #include "waypoint_triggers.h"
 #include "bot_ranges.h"
@@ -432,11 +433,12 @@ void CReferenceMap::BuildMoverNavigationLinks(CSMovedGeomModelObject* mover) {
         }
     }
     bool exact = false;
-    if (mover->entityType != 79 && (mover->moveState == 0 || mover->moveState == 1))
+    if (mover->entityType != Mover::Train &&
+        (mover->moveState == Mover::Top || mover->moveState == Mover::Bottom))
         exact = true;
-    if (mover->entityType == 79 && mover->moveState == 10)
+    if (mover->entityType == Mover::Train && mover->moveState == Mover::TrainLinking)
         exact = true;
-    if (mover->entityType == 81)
+    if (mover->entityType == Mover::RotatingBrush)
         exact = false;
     for (ShineIntrusiveLink* link = mover->children.next; link != &mover->children;) {
         WaypointAttachment* attachment =

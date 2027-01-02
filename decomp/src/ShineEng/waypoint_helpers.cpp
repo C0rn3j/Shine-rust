@@ -3,6 +3,7 @@
 #include "server_movement.h"
 #include "guard.h"
 #include "waypoint_types.h"
+#include "waypoint_movers.h"
 #include "waypoint_environment.h"
 #include "waypoint_triggers.h"
 #include "waypoint_ranges.h"
@@ -370,13 +371,13 @@ bool CWaypointNode::IsWaypointLinkAvailableAtTime(int index, float arrival) {
             if (!mover) return true;
             int frame = link.frameIndex;
             if (target->frameCount <= frame) goto unavailable;
-            if (mover->entityType == 0x4d) {
+            if (mover->entityType == Mover::Door) {
                 float travel = WaypointSqrt(DistanceSquared(mover->pos2, mover->pos1)) / mover->acceleration;
                 if (delta > travel * 2 + mover->damage) return true;
-                if (target->frames.data[frame].state != 1) return true;
-                if (mover->moveState == 1) return true;
-                if (mover->moveState == 0) travel += mover->damage;
-                else if (mover->moveState == 3)
+                if (target->frames.data[frame].state != Mover::Bottom) return true;
+                if (mover->moveState == Mover::Bottom) return true;
+                if (mover->moveState == Mover::Top) travel += mover->damage;
+                else if (mover->moveState == Mover::MovingDown)
                     travel = WaypointSqrt(DistanceSquared(mover->origin, mover->pos1)) / mover->acceleration;
                 else goto unavailable;
                 if (travel < delta) return true;
@@ -466,9 +467,9 @@ int CWaypointNode::CollectWaypointsBfs(CWaypointNode** out, int capacity, int ma
                 for (j = 0; j < node->linkCount; ++j) {
                     CWaypointNode* target = node->links.data[j].target;
                     if (target->searchGeneration == g_nWaypoint_search_gen) continue;
-                    CSMovedObject* ground = (CSMovedObject*)target->groundObject;
-                    if (ground && ground->entityType == 0x4d && ground->rotationAngle != 0 &&
-                        target->frames.data[node->links.data[j].frameIndex].state != 1)
+                    CSMovedGeomModelObject* ground = (CSMovedGeomModelObject*)target->groundObject;
+                    if (ground && ground->entityType == Mover::Door && ground->moveDirection[2] != 0 &&
+                        target->frames.data[node->links.data[j].frameIndex].state != Mover::Bottom)
                         continue;
                     target->hops = depth + 1;
                     out[total] = target;
@@ -658,27 +659,19 @@ float CWaypointCluster::EvaluateWaypointClusterRadius(CWaypointNode* candidate) 
     return radius;
 }
 
-static inline bool IsClusterMover(int type) {
-    return type == 0x4d || type == 0x4e || type == 0x4f || type == 0x50 || type == 0x51 || type == 0x52 ||
-           type == 0x53 || type == 0x55;
+static inline void SetClusterCargoOffset(CWaypointCluster* cluster, const CEntity* mover) {
+    Vector3 delta;
+    delta[0] = cluster->origin[0] - mover->origin[0];
+    delta[1] = cluster->origin[1] - mover->origin[1];
+    delta[2] = cluster->origin[2] - mover->origin[2];
+    CopyPoint(cluster->cargoOrigin, delta);
+    cluster->cargoAngles[0] = -cluster->angles[0];
+    cluster->cargoAngles[1] = -cluster->angles[1];
+    cluster->cargoAngles[2] = -cluster->angles[2];
 }
 
 inline void CWaypointCluster::SetCargoOffset() {
-    Vector3 delta;
-    delta[0] = origin[0] - groundObject->origin[0];
-    delta[1] = origin[1] - groundObject->origin[1];
-    delta[2] = origin[2] - groundObject->origin[2];
-    CopyPoint(cargoOrigin, delta);
-    cargoAngles[0] = -angles[0];
-    cargoAngles[1] = -angles[1];
-    cargoAngles[2] = -angles[2];
-}
-
-static inline void AttachCluster(CEntity* mover, WaypointAttachment* child) {
-    if (!child) return;
-    mover->hasAttachedChildren = 1;
-    child->link.InsertAfter(&mover->children);
-    child->parent = mover;
+    SetClusterCargoOffset(this, groundObject);
 }
 
 void CWaypointCluster::ExpandWaypointClusterGreedy() {
@@ -703,16 +696,9 @@ void CWaypointCluster::ExpandWaypointClusterGreedy() {
     if (pointCount > 0 && points[0]->groundObject) {
         CEntity* mover = points[0]->groundObject;
         groundObject = mover;
-        if (IsClusterMover(groundObject->entityType)) {
-            if (attachment.link.next == &attachment.link) AttachCluster(groundObject, &attachment);
-            Vector3 delta;
-            delta[0] = origin[0] - mover->origin[0];
-            delta[1] = origin[1] - mover->origin[1];
-            delta[2] = origin[2] - mover->origin[2];
-            CopyPoint(cargoOrigin, delta);
-            cargoAngles[0] = -angles[0];
-            cargoAngles[1] = -angles[1];
-            cargoAngles[2] = -angles[2];
+        if (IsWaypointMover(groundObject->entityType)) {
+            if (attachment.link.next == &attachment.link) AttachWaypoint(groundObject, &attachment);
+            SetClusterCargoOffset(this, mover);
         }
     }
 }
@@ -912,7 +898,7 @@ found:
 
 void CWaypointCluster::RecomputeWaypointClusterCenter() {
     AveragePoints();
-    if (groundObject && IsClusterMover(groundObject->entityType)) SetCargoOffset();
+    if (groundObject && IsWaypointMover(groundObject->entityType)) SetCargoOffset();
 }
 
 CWaypointClusterList::CWaypointClusterList() {

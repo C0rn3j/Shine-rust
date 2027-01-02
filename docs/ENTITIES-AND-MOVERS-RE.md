@@ -185,6 +185,14 @@ at `pos2` sets state 1 without scheduling a return. Both paths refresh
 mover navigation links if the waypoint count is positive. Ghidra includes
 both tail targets in the dispatcher's body; VC6 emits three separate functions.
 
+[Mover link construction](../decomp/src/ShineEng/waypoint_linking.cpp)
+(`10104bb0`) requests exact frame matching at the top and bottom endpoints.
+Trains request it only during the temporary state 10 set at a path corner
+(`100727d0`); `func_rotating` always uses the relaxed check.
+[Frame matching](../decomp/src/ShineEng/waypoint_helpers.cpp) (`1010ca80`)
+then allows a distance of up to 48 units, with vertical separation strictly
+below 18 and each angle difference strictly below 10 degrees.
+
 At `1006cf00`, a button reaching its destination switches to idle sound,
 checks the activator against the server object hash, and clears a stale
 activator before firing targets. A message requires a surviving activator

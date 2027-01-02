@@ -2,6 +2,7 @@
 #include "factories/server_objects.h"
 #include "console_variables.h"
 #include "waypoint_types.h"
+#include "mover_types.h"
 #include "waypoint_triggers.h"
 
 extern int g_nWaypoint_search_gen, g_nMarkedWaypointGeneration;
@@ -103,10 +104,10 @@ int CWaypointNode::SearchReachableWaypointGraph(int limit, CWaypointNode** targe
                 bool revisit = false;
                 update = false;
                 CWaypointNode* target = node->links.data[j].target;
-                CSMovedObject* ground = (CSMovedObject*)target->groundObject;
-                if (ground && ground->entityType == 0x4d && ground->rotationAngle != 0 &&
-                    (target->frames.data[node->links.data[j].frameIndex].state != 1 ||
-                     (ground->moverState != 3 && ground->moverState != 1)))
+                CSMovedGeomModelObject* ground = (CSMovedGeomModelObject*)target->groundObject;
+                if (ground && ground->entityType == Mover::Door && ground->moveDirection[2] != 0 &&
+                    (target->frames.data[node->links.data[j].frameIndex].state != Mover::Bottom ||
+                     (ground->moveState != Mover::MovingDown && ground->moveState != Mover::Bottom)))
                     continue;
                 float cost;
                 if (target->searchGeneration != g_nWaypoint_search_gen)
@@ -156,7 +157,7 @@ int CWaypointNode::SearchReachableWaypointGraph(int limit, CWaypointNode** targe
 
             // Frame targets inherit the update flag from the preceding scans.
             for (j = 0; j < node->frameCount; ++j) {
-                if (node->frames.data[j].state == 1) continue;
+                if (node->frames.data[j].state == Mover::Bottom) continue;
                 for (int m = 0; m < node->frames.data[j].targetCount; ++m) {
                     bool revisit = false;
                     CWaypointNode* target = node->frames.data[j].targets[m];
@@ -234,9 +235,9 @@ unsigned CWaypointNode::CountActiveWaypointOutgoingLinks() {
     int i;
     for (i = 0; i < linkCount; ++i) {
         CWaypointNode* target = links.data[i].target;
-        CSMovedObject* ground = (CSMovedObject*)target->groundObject;
-        if (ground && ground->entityType == 0x4d && ground->rotationAngle != 0 &&
-            target->frames.data[links.data[i].frameIndex].state != 1)
+        CSMovedGeomModelObject* ground = (CSMovedGeomModelObject*)target->groundObject;
+        if (ground && ground->entityType == Mover::Door && ground->moveDirection[2] != 0 &&
+            target->frames.data[links.data[i].frameIndex].state != Mover::Bottom)
             continue;
         ++total;
     }
@@ -275,9 +276,9 @@ int CWaypointNode::CollectReachableWaypointsBFS(CWaypointNode** out, int capacit
                     for (j = 0; j < node->linkCount; ++j) {
                         CWaypointNode* target = node->links.data[j].target;
                         if (target->searchGeneration == g_nWaypoint_search_gen) continue;
-                        CSMovedObject* ground = (CSMovedObject*)target->groundObject;
-                        if (ground && ground->entityType == 0x4d && ground->rotationAngle != 0 &&
-                            target->frames.data[node->links.data[j].frameIndex].state != 1)
+                        CSMovedGeomModelObject* ground = (CSMovedGeomModelObject*)target->groundObject;
+                        if (ground && ground->entityType == Mover::Door && ground->moveDirection[2] != 0 &&
+                            target->frames.data[node->links.data[j].frameIndex].state != Mover::Bottom)
                             continue;
                         target->hops = depth + 1;
                         out[total] = target;

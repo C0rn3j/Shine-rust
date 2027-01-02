@@ -6,6 +6,11 @@
 #include "datagram.h"
 #include "waypoint_types.h"
 
+// Keep the definitions below RebuildWaypointReferenceMap for VC6 load order.
+static inline bool IsWaypointMover(int type);
+static inline void AttachWaypoint(CEntity* mover, WaypointAttachment* child);
+static inline bool SkipRotatingBrush(const CEntity* ent);
+
 struct WaypointVar {
     NetworkCvar* variable;
     float value;
@@ -46,13 +51,6 @@ double __cdecl fabs(double);
 bool TraceNavigationStepBetweenPoints(float*, float*, int, char, char);
 void RecordStringAndValueOccurrence(char*, int);
 
-static inline void AttachWaypoint(CEntity* mover, WaypointAttachment* child) {
-    if (!child) return;
-    mover->hasAttachedChildren = 1;
-    child->link.InsertAfter(&mover->children);
-    child->parent = mover;
-}
-
 int CReferenceMap::AddNavigationWaypointNode(float* pos, CEntity** triggers, CEntity* ground, int type,
                                              float* normal) {
     if (nodeCount >= 4096) return -1;
@@ -79,9 +77,9 @@ int CReferenceMap::AddNavigationWaypointNode(float* pos, CEntity** triggers, CEn
     }
     if (normal) CopyPoint(node->ladderDir, normal);
     if (ground) {
-        int kind = ground->entityType;
-        if (kind == 77 || kind == 78 || kind == 79 || kind == 80 || kind == 81 || kind == 82 || kind == 83 ||
-            kind == 85) {
+        if (!IsWaypointMover(ground->entityType)) {
+            CopyPoint(node->cargoOrigin, node->origin);
+        } else {
             if (node->attachment.link.next == &node->attachment.link)
                 AttachWaypoint(ground, &node->attachment);
             Vector3 delta;
@@ -92,8 +90,6 @@ int CReferenceMap::AddNavigationWaypointNode(float* pos, CEntity** triggers, CEn
             node->cargoAngles[0] = -node->angles[0];
             node->cargoAngles[1] = -node->angles[1];
             node->cargoAngles[2] = -node->angles[2];
-        } else {
-            CopyPoint(node->cargoOrigin, node->origin);
         }
     } else {
         CopyPoint(node->cargoOrigin, node->origin);
@@ -139,9 +135,7 @@ void CReferenceMap::LinkDenseEnvironmentWaypoints() {
         node->number = i;
         CEntity* ground = node->groundObject;
         if (ground) {
-            int kind = ground->entityType;
-            if (kind == 77 || kind == 78 || kind == 79 || kind == 80 || kind == 81 || kind == 82 ||
-                kind == 83 || kind == 85) {
+            if (IsWaypointMover(ground->entityType)) {
                 if (node->attachment.link.next == &node->attachment.link)
                     AttachWaypoint(ground, &node->attachment);
                 node->cargoOrigin[0] = node->origin[0] - ground->origin[0];
@@ -387,7 +381,7 @@ void CReferenceMap::RebuildWaypointReferenceMap() {
         environmentNodeCount = nodeCount;
         for (i = 0; i < count; ++i) {
             CEntity* ent = saved[i].entity;
-            if (ent->entityType == 81 && (ent->spawnFlags & 12)) continue;
+            if (SkipRotatingBrush(ent)) continue;
             if (ent->playerState) continue;
             if (saved[i].solid == 4) {
                 int first = nodeCount;
@@ -415,6 +409,12 @@ void CReferenceMap::RebuildWaypointReferenceMap() {
         g_pEngineHost->PrintFormatted(5, "---Completion of calculations:%s---\n", time);
     }
     SHINE_UNGUARD
+}
+
+#include "waypoint_movers.h"
+
+static inline bool SkipRotatingBrush(const CEntity* ent) {
+    return ent->entityType == Mover::RotatingBrush && (ent->spawnFlags & (Mover::Roll | Mover::Pitch));
 }
 
 // The engine uses the same mantissa lookup for both step traces.

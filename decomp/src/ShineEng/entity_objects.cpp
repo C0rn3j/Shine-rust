@@ -2,6 +2,7 @@
 #include "registration_targets.h"
 #include "server_movement.h"
 #include "entity_geometry.h"
+#include "mover_types.h"
 #include "console_variables.h"
 #include "eng_types.h"
 #include "startup.h"
@@ -618,7 +619,7 @@ void CSAirCarBirthObject::ResolveTarget() {
             unknown478 = 0;
             return;
         }
-        if (donor->entityType != 77) {
+        if (donor->entityType != Mover::Door) {
             modelDonor = 0;
             unknown478 = 0;
             return;
@@ -798,12 +799,12 @@ inline void CSMGMButtonObject::PlayMoverSounds(char* loop, char*& sample) {
 }
 
 void CSMGMButtonObject::StartMovedGeomModelMotion() {
-    moveState = 1;
+    moveState = Mover::Bottom;
     PlayMoverSounds(idleSound, stopSound);
 }
 
 void CSMGMButtonObject::StartMovedGeomModelReturn() {
-    moveState = 3;
+    moveState = Mover::MovingDown;
     PlayMoverSounds(runSound, startSound);
     StartLinearOrAngularMoverToTarget(pos1, 50);
     if (health)
@@ -811,7 +812,7 @@ void CSMGMButtonObject::StartMovedGeomModelReturn() {
 }
 
 void CSMGMButtonObject::FinishMovedGeomModelMotion() {
-    moveState = 0;
+    moveState = Mover::Top;
     PlayMoverSounds(idleSound, stopSound);
     if (!g_serverServices.ServerObjectHashContainsPointer(activator))
         activator = 0;
@@ -825,10 +826,10 @@ void CSMGMButtonObject::FinishMovedGeomModelMotion() {
 }
 
 void CSMGMButtonObject::StartDoorOrMoverOpenMotion() {
-    if (moveState == 2 || moveState == 0)
+    if (moveState == Mover::MovingUp || moveState == Mover::Top)
         return;
     PlayMoverSounds(runSound, startSound);
-    moveState = 2;
+    moveState = Mover::MovingUp;
     StartLinearOrAngularMoverToTarget(pos2, 52);
 }
 

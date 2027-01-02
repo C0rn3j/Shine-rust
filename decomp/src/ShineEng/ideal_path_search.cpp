@@ -4,6 +4,7 @@
 #include "factories/entity.h"
 #include "guard.h"
 #include "waypoint_triggers.h"
+#include "mover_types.h"
 
 extern int g_nWaypoint_search_gen;
 extern CReferenceMap g_sBotWaypointGraph;
@@ -130,8 +131,8 @@ void CIdealWorld::SearchWaypointPathRecursive(CWaypointNode* node, CWaypointNode
     }
     for (i = 0; i < node->linkCount; ++i) {
         CWaypointNode* next = node->links.data[i].target;
-        if (next->groundObject && next->groundObject->entityType == 0x4d &&
-            next->frames.data[node->links.data[i].frameIndex].state != 1) continue;
+        if (next->groundObject && next->groundObject->entityType == Mover::Door &&
+            next->frames.data[node->links.data[i].frameIndex].state != Mover::Bottom) continue;
         if (next->searchGeneration != node->searchGeneration) {
             next->searchGeneration = node->searchGeneration;
             next->searchHops = node->searchHops + 1;
@@ -146,7 +147,7 @@ void CIdealWorld::SearchWaypointPathRecursive(CWaypointNode* node, CWaypointNode
         }
     }
     for (i = 0; i < node->frameCount; ++i) {
-        if (node->frames.data[i].state == 1) continue;
+        if (node->frames.data[i].state == Mover::Bottom) continue;
         for (int j = 0; j < node->frames.data[i].targetCount; ++j) {
             CWaypointNode* next = node->frames.data[i].targets[j];
             if (next->searchGeneration != node->searchGeneration) {

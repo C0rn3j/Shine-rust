@@ -1,8 +1,9 @@
 #include "../class_metadata.h"
 #include "../registration_targets.h"
+#include "../mover_types.h"
 
 ShineEntityFactory g_sFuncDoorFactory(CreateRegisteredFuncDoor, &ServerFactories::registry,
-    "func_door", 77, 0, &CS_MGM_Door_ObjectMetadata::node);
+    "func_door", Mover::Door, 0, &CS_MGM_Door_ObjectMetadata::node);
 
 ShineClassHierarchyNode CS_MGM_Door_ObjectMetadata::node("CS_MGM_Door_Object", &CS_MovedGeomModel_ObjectMetadata::node);
 

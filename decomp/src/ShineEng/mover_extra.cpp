@@ -2,6 +2,7 @@
 #include "server_services.h"
 #include "server_movement.h"
 #include "server_waypoints.h"
+#include "mover_types.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern "C" {
@@ -138,7 +139,7 @@ void CSMGMButtonObject::OnSpawn() {
         maxHealth = health;
         takeDamage = 1;
     }
-    moveState = 1;
+    moveState = Mover::Bottom;
     acceleration = speed;
     wait = damage;
     angles1[0] = angles[0];
@@ -272,7 +273,7 @@ void CSMGMDoorObject::OnSpawn() {
         pos1[2] = origin[2];
         LinkToWorld();
     }
-    moveState = 1;
+    moveState = Mover::Bottom;
     if (health)
         takeDamage = 1;
     acceleration = speed;

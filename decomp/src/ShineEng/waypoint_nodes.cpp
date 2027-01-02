@@ -5,6 +5,7 @@
 #include "static_arrays.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
+#include "waypoint_movers.h"
 #include "waypoint_environment.h"
 #include "waypoint_ranges.h"
 
@@ -737,13 +738,6 @@ void CWaypointNode::WriteWaypointNodeDebugToFile(_iobuf* file, char verbose) {
             if (g_dwWaypointDebugDumpFlags & 2) break;
         }
     }
-}
-
-static inline void AttachWaypoint(CEntity* mover, WaypointAttachment* child) {
-    if (!child) return;
-    mover->hasAttachedChildren = 1;
-    child->link.InsertAfter(&mover->children);
-    child->parent = mover;
 }
 
 void CWaypointNode::FixupWaypointNodeReferences(CReferenceMap* map) {

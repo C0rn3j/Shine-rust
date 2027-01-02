@@ -1,6 +1,7 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
 #include "bot_obstacles.h"
+#include "mover_types.h"
 #include "waypoint_types.h"
 #include "waypoint_environment.h"
 #include "factories/server_objects.h"
@@ -275,7 +276,7 @@ retry:
             if (path.wait && !path.direct) {
                 CSMovedGeomModelObject* mover;
                 mover = (CSMovedGeomModelObject*)CURRENT.node->groundObject;
-                if (mover && mover->entityType == 0x4d && mover->moveState == 1) {
+                if (mover && mover->entityType == Mover::Door && mover->moveState == Mover::Bottom) {
                     Vector3 dir;
                     dir[0] = mover->maxs[0] + mover->mins[0];
                     dir[1] = mover->maxs[1] + mover->mins[1];
@@ -776,11 +777,11 @@ advance:
                         if (WithinRadiusXYZ(dest->groundObject->origin, dest->frames.data[frame].origin, 18) &&
                             InsideAngles(dest->groundObject->angles, dest->frames.data[frame].angles, 10)) path.wait = 0;
                         else if ((mover = (CSMovedGeomModelObject*)dest->groundObject) != owner->groundEntity) {
-                            if (mover->entityType == 0x4d && mover->moveState != 3 &&
-                                 mover->moveState != 1 && mover->moveDirection[2] != 0) {
-                            path.stuck = -1;
-                            return 0;
-                        }
+                            if (mover->entityType == Mover::Door && mover->moveState != Mover::MovingDown &&
+                                mover->moveState != Mover::Bottom && mover->moveDirection[2] != 0) {
+                                path.stuck = -1;
+                                return 0;
+                            }
                         } else ++path.cursor;
                     }
                     break;

@@ -1,8 +1,9 @@
 #include "../class_metadata.h"
 #include "../registration_targets.h"
+#include "../mover_types.h"
 
 ShineEntityFactory g_sFuncButtonFactory(CreateRegisteredFuncButton, &ServerFactories::registry,
-    "func_button", 85, 0, &CS_MGM_Button_ObjectMetadata::node);
+    "func_button", Mover::Button, 0, &CS_MGM_Button_ObjectMetadata::node);
 
 ShineClassHierarchyNode CS_MGM_Button_ObjectMetadata::node("CS_MGM_Button_Object", &CS_MovedGeomModel_ObjectMetadata::node);
 

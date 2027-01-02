@@ -899,11 +899,19 @@ the node origin and zero radius. A nonempty set with no distinct projected
 pair leaves the two indices at `-1`, which the original then uses to read
 the midpoint.
 
+The [door factory](../decomp/src/ShineEng/registration/CS_MGM_Door_Object.cpp)
+registers `func_door` as `0x4d`; [platforms](../decomp/src/ShineEng/registration/CS_MGM_Plat_Object.cpp)
+use `0x4e`. For doors, [graph search](../decomp/src/ShineEng/waypoint_graph_search.cpp)
+(`1010d5e0`) checks the Z component of `moveDirection` at `+0x474`.
+If it is nonzero, entry requires a bottom frame and a door that is at
+the bottom or moving down. [Recursive search](../decomp/src/ShineEng/ideal_path_search.cpp)
+(`100d1f10`) requires a bottom frame for every door regardless of direction.
+
 `IsWaypointLinkAvailableAtTime` (`1010e510`, [node helpers](../decomp/src/ShineEng/waypoint_helpers.cpp))
 accepts ordinary neighbors immediately. For a moving-ground link it clamps
 time until arrival to zero or above and checks the target frame index when
-a mover exists. For type `0x4d`, a state-1 frame can require waiting for
-the platform. The estimate divides endpoint distance by the field named
+a mover exists. A bottom frame can require waiting for a door.
+The estimate divides endpoint distance by the field named
 `acceleration` and uses `damage` as a delay. The comparison with remaining
 travel time is strict: equality still leaves the link unavailable.
 
