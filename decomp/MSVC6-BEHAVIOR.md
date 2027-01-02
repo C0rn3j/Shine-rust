@@ -382,6 +382,16 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **An inlined parameter can reuse an earlier spill slot** (SP4
+  `/O2 /G5 /GX /Ob2 /EHsc-`, `ParseSmdAnimationText`, `0x2001db40`).
+  Passing the inner parser's cursor by value and taking `&body` inside
+  the inline helper reuses `[ebp-0x20]`, previously the `strcpy`
+  destination spill. A local `char* body = value` in the outer function
+  takes `[ebp-0x2c]` and grows the frame from `0x28` to `0x2c`. Only
+  eight bytes differ. Independently, replacing `int index = actions.count;
+  action->index = index;` with a direct field copy keeps the smaller
+  frame but changes the zero register from EDI to ESI and 240 bytes.
+
 - **Common stores in both arms of a branch can move between the test
   and jump** (SP4 `/O2 /G5 /GX /Ob2 /EHsc-`, `SparksProcedureUpdateFrame`,
   `0x2000ae30`). Calling the same inline four-argument setup helper in

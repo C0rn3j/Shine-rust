@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "346c60a7a02c90fada2787f2614174b819e58142",
+  "revision": "6ff76cf8b13c5df777ae1cd6d5ecd8a5d41a045f",
   "targets": [
     {
       "name": "RendOGL",
@@ -19102,11 +19102,11 @@
               "end_va": "0x2001dd60",
               "orig_bytes": 544,
               "comp_bytes": 544,
-              "raw_matched_bytes": 197,
-              "masked_matched_bytes": 303,
+              "raw_matched_bytes": 441,
+              "masked_matched_bytes": 544,
               "reloc_bytes": 124,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },

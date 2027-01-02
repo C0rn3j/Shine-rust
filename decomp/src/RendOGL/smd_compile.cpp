@@ -6,6 +6,18 @@ extern OGLScriptKeyword DAT_2009f090[], DAT_2009f038[];
 float __cdecl ParseScriptFloat(const char*);
 }
 
+static inline void ParseActionBody(OGLSmdAnimationResource* resource, OGLSmdAction* action,
+                                   char* body) {
+    char *name, *params;
+    int sub;
+    while ((sub = ParseScriptNamedToken(&body, DAT_2009f038, &name, &params)) > 0) {
+        switch (sub) {
+        case 1: resource->ParseSmdActionParameters(action, params); break;
+        case 2: resource->ParseSmdActionBoneTrack(action, name, params); break;
+        }
+    }
+}
+
 int OGLSmdAnimationResource::ParseSmdAnimationText(char* text) {
     int started = 0;
     try {
@@ -28,16 +40,10 @@ int OGLSmdAnimationResource::ParseSmdAnimationText(char* text) {
             }
             case 3: {
                 OGLSmdAction* action = new OGLSmdAction(key);
-                action->index = actions.count;
+                int index = actions.count;
+                action->index = index;
                 actions.Append(action);
-                char *body = value, *name, *params;
-                int sub;
-                while ((sub = ParseScriptNamedToken(&body, DAT_2009f038, &name, &params)) > 0) {
-                    switch (sub) {
-                    case 1: ParseSmdActionParameters(action, params); break;
-                    case 2: ParseSmdActionBoneTrack(action, name, params); break;
-                    }
-                }
+                ParseActionBody(this, action, value);
                 break;
             }
             }
