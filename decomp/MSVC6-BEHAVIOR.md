@@ -382,6 +382,15 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **A preincrement in the loop test can enable pivot hoisting** (SP4
+  `/O2 /G5 /GX /Ob2`, `SortRenderKeyPointerPairs`, `0x2004c860`).
+  `while (++left <= hi && CompareKey(left, lo) <= 0) {}` and its
+  predecrement counterpart load the pivot once per scan, after the
+  first bounds check. Moving just the pointer steps into `do` bodies
+  makes the back edges repeat the pivot loads and shortens the function
+  from 407 to 395 bytes. Check the targets of the loop branches when
+  comparing these forms.
+
 - **Repeated field access can move the induction pointer** (SP4
   `/O2 /G5 /GX /Ob2`, `SortAndRenderQueuedEffectors`, `0x2004bb30`).
   After `uint key = pair->key`, comparing `pair->key` with `previous`

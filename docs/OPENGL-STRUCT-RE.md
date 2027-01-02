@@ -140,6 +140,12 @@ It optionally sorts the queue, then uses bits 7–17 of each changed key
 to look up the effector. Distinct keys that resolve to the same effector
 stay in the same batch. Each element appends through virtual slot 1.
 
+`SortRenderKeyPointerPairs` (`0x2004c860`) sorts unsigned keys in ascending
+order. It partitions ranges larger than eight around the middle element,
+defers the larger side, and uses selection sort for small ranges. Equal
+keys can change order: in x86 emulation, sorting nine identical keys
+exchanged elements 0 and 4.
+
 `AppendQueued3DFanToRenderBatch` (`0x20028f60`) flushes when either
 prospective count reaches its limit, then rebases indices against the
 current vertex count. It ignores format bit `0x20` when selecting the

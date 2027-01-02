@@ -19,7 +19,9 @@ static inline void SwapPair(Pair* a, Pair* b) {
 }
 
 static inline int CompareKey(Pair* a, Pair* b) {
-    return a->key < b->key ? -1 : a->key > b->key ? 1 : 0;
+    if (a->key < b->key) return -1;
+    if (a->key > b->key) return 1;
+    return 0;
 }
 
 extern "C" void __cdecl SortRenderKeyPointerPairs(Pair* pairs, int count) {
@@ -36,14 +38,14 @@ extern "C" void __cdecl SortRenderKeyPointerPairs(Pair* pairs, int count) {
             Pair* left = lo;
             Pair* right = hi + 1;
             for (;;) {
-                do ++left; while (left <= hi && CompareKey(left, lo) <= 0);
-                do --right; while (right > lo && CompareKey(right, lo) >= 0);
+                while (++left <= hi && CompareKey(left, lo) <= 0) {}
+                while (--right > lo && CompareKey(right, lo) >= 0) {}
                 if (left > right) break;
                 SwapPair(left, right);
             }
             SwapPair(lo, right);
             // Defer the larger partition and work on the smaller one immediately.
-            if (right - lo - 1 >= hi - left) {
+            if (right - 1 - lo >= hi - left) {
                 if (lo + 1 < right) {
                     top->lo = lo;
                     top->hi = right - 1;
