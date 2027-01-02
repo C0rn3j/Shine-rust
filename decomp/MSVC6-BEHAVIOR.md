@@ -411,6 +411,14 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
   gives `add esp,4` at `+0x210`, then `add esp,0x10` after the call
   through slot `+0x40`. Calling a variadic function pointer in the same
   slot with an explicit receiver combines both into `add esp,0x14`.
+- **A signed reference followed by an unsigned reference cast can
+  preserve a DWORD load** (SP4 `/O2 /G5 /GX /EHsc-`,
+  `src/RendOGL/renderer_effector.cpp`, `0x20049d90`). For an `int`
+  argument, `(uchar)~flags` emits `mov al,[ebp+0xc]`. Binding
+  `const int& word = flags` and using `(uchar)~(const uint&)word`
+  gives `mov eax,[ebp+0xc]` at `+0x1b`, still followed by `not al`
+  and two masks. A value cast to `uint` or a single reference
+  leaves the byte load in place.
 - **Taking a byte local's address can preserve a store after `toupper`**
   (SP4 `/O2 /G5 /GX /Ob2 /EHsc-`, `src/RendOGL/script_index.cpp`,
   `0x20038780`). Assigning the uppercase result through a local

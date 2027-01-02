@@ -1390,6 +1390,12 @@
       ],
       "functions": [
         {
+          "name": "LoadModelByNameWithInvertedFlag",
+          "symbol": "?LoadModelByNameWithInvertedFlag@OGLRendererBase@@UAEIPADH@Z",
+          "va": "0x20049a60",
+          "end_va": "0x20049aea"
+        },
+        {
           "name": "OGLRenderer::ResolveMaterialAndDispatchDraw8c",
           "symbol": "?ResolveMaterialAndDispatchDraw8c@OGLRendererBase@@UAEXPADHHHHPAM@Z",
           "va": "0x2004b8f0",

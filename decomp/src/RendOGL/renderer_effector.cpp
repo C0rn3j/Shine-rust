@@ -52,7 +52,9 @@ void OGLRendererBase::QueueIndexedEffectorTriangleFan(int index, int count,
 
 uint OGLRendererBase::LoadModelByNameWithInvertedFlag(char* name, int flags) {
     try {
-        int inverted = (uchar)~flags;
+        // Keep the full argument load before VC6 inverts AL.
+        const int& word = flags;
+        int inverted = (uchar)~(const uint&)word;
         return FindAndLoadModelByName(name, inverted & 1);
     } OGL_CATCH("CRender3D::mfLoadModel")
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "2fb54641cc316316b2b49b3787d0dd84dce126a7",
+  "revision": "32e52ec657f6974e4b50523ccb54158e78b84855",
   "targets": [
     {
       "name": "RendOGL",
@@ -11573,11 +11573,11 @@
               "end_va": "0x20049e1a",
               "orig_bytes": 138,
               "comp_bytes": 138,
-              "raw_matched_bytes": 108,
-              "masked_matched_bytes": 137,
+              "raw_matched_bytes": 109,
+              "masked_matched_bytes": 138,
               "reloc_bytes": 44,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "LoadWildcardTextureSequenceVirtual",
@@ -98658,6 +98658,18 @@
             "/EHsc-"
           ],
           "functions": [
+            {
+              "name": "LoadModelByNameWithInvertedFlag",
+              "va": "0x20049a60",
+              "end_va": "0x20049aea",
+              "orig_bytes": 138,
+              "comp_bytes": 138,
+              "raw_matched_bytes": 108,
+              "masked_matched_bytes": 138,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
             {
               "name": "OGLRenderer::ResolveMaterialAndDispatchDraw8c",
               "va": "0x2004b8f0",
