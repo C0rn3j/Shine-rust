@@ -1,5 +1,6 @@
 #include "ideal_classes.h"
 #include "ideal_internal_events.h"
+#include "bot_fighting_modes.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "bot_path.h"
@@ -26,7 +27,6 @@ extern NetworkCvar g_cvar_w_sonic_shot_size, g_cvar_w_pistol_hspread, g_cvar_w_p
 extern NetworkCvar g_cvar_w_shotgun_hspread, g_cvar_w_shotgun_vspread;
 bool HasEntityActiveWeaponAmmo(CEntity*);
 int __cdecl abs(int);
-unsigned __cdecl strlen(const char*);
 double __cdecl sqrt(double);
 CombatSelector BotSelectCombatWeapons_10075d60, BotSelectCombatWeapons_1007c870;
 float ScoreBotItemGoalVariantA(int, CEntity*, CIdealObject*, CEntity*);
@@ -35,7 +35,7 @@ unsigned GetEntityUsableWeaponsMask(CEntity*);
 float EvaluateEnemyThreatPower(CIdealObject*, float*);
 float GetEnemyEstimatedEffectiveHealth(CIdealObject*);
 }
-#pragma intrinsic(strlen, fabs, sqrt, abs)
+#pragma intrinsic(fabs, sqrt, abs)
 
 #define COPY3(a,b) (a)[0]=(b)[0]; (a)[1]=(b)[1]; (a)[2]=(b)[2]
 #define SUB3(d,a,b) (d)[0]=(a)[0]-(b)[0]; (d)[1]=(a)[1]-(b)[1]; (d)[2]=(a)[2]-(b)[2]
@@ -131,24 +131,6 @@ static inline float UnitDirection(float* v, float* unit) {
     distance = UnitDirection(toItem, itemDir)
 
 #define ITEM_WEIGHT (*(float*)&op->args[0])
-
-#define ADD_CHOICE(label, weapon, rating) \
-    if (rating != -1000) { \
-        CIdealObject* sentence = obj->GetSentence("S_New" label); \
-        if (sentence) { \
-            CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry( \
-                0, sentence, obj, 2, (CEntity*)obj->enemy, 0, weapon, (int)"OB_Fighting" label, 0); \
-            if (op) { \
-                op->score = (float)rating; \
-                op->child.InsertAfter(&group->child); \
-            } \
-        } \
-    }
-
-#define ADD_CHOICES \
-    ADD_CHOICE("Duel", duel, duelScore) \
-    ADD_CHOICE("Pros", pros, prosScore) \
-    ADD_CHOICE("Evas", evas, evasScore)
 
 extern "C" {
 
@@ -582,71 +564,8 @@ void AICallback_Baster_Fighting_Control_event_entry(CIdealObjective* obj, IdealE
     } SHINE_UNGUARD
 }
 
-static __forceinline void OfferFightingModes(CIdealObjective* obj,
-                                             CombatSelector* evaluate, bool baster) {
-    int duel, pros, evas, duelScore, prosScore, evasScore;
-    evaluate(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
-    if (!baster && !group) return;
-    group->world.InsertAfter(&obj->world->pendingOps);
-    if (baster) obj->ValidateEnemy();
-    ADD_CHOICES
-}
-
 void AICallback_Baster_Fighting_GetTargetsFild(CIdealObjective* obj) {
-    OfferFightingModes(obj, BotSelectCombatWeapons_10075d60, true);
-}
-
-static __forceinline void CheckFightingChild(CIdealObjective* obj, IdealEventRecord* event,
-                                             CombatSelector* evaluate) {
-    if (!event || !event->extraData) return;
-    CIdealObject* child = (CIdealObject*)event->extraData;
-    if (child->type != 3) return;
-    if (_stricmp(child->name, "OB_FightingEvas") &&
-        _stricmp(child->name, "OB_FightingDuel") &&
-        _stricmp(child->name, "OB_FightingPros")) {
-        int len = strlen(child->name);
-        if (len > 5) _stricmp(child->name + len - 5, "_Fire");
-        return;
-    }
-    int duel, pros, evas, duelScore, prosScore, evasScore;
-    evaluate(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    char* name = child->name;
-    if (event->param == 1 || event->param == 2 || event->param == 6) {
-        obj->deleted = 1;
-        return;
-    }
-    if (event->param == 11) {
-        obj->SetStorageDword(1, (int)(g_flServer_game_time * 4));
-        return;
-    }
-    if (event->param == 7) {
-        if (!_stricmp(name, "OB_FightingEvas")) {
-            obj->deleted = 1;
-            return;
-        }
-    } else if (event->param != 5 && event->param != 8 && event->param != 9 && name) {
-        if (!_stricmp(name, "OB_FightingDuel")) {
-            duel = WEAPON_PISTOL;
-            duelScore = -1000;
-        } else if (!_stricmp(name, "OB_FightingPros")) {
-            pros = WEAPON_PISTOL;
-            prosScore = -1000;
-        } else {
-            evas = WEAPON_PISTOL;
-            evasScore = -1000;
-        }
-    }
-    obj->ValidateEnemy();
-    if (obj->enemy) {
-        CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", (CEntity*)obj->enemy);
-        if (state && state->key && (int)state->lastValue == 0)
-            duelScore = evasScore = -1000;
-    }
-    CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
-    if (!group) return;
-    group->world.InsertAfter(&obj->world->pendingOps);
-    ADD_CHOICES
+    OfferFightingModes(obj, BotSelectCombatWeapons_10075d60, ValidateEnemyAfterInsert);
 }
 
 void AICallback_Baster_Fighting_CheckChild(CIdealObjective* obj, IdealEventRecord* event) {
@@ -755,7 +674,7 @@ void AICallback_Mario_Fighting_Control_event_entry(CIdealObjective* obj, IdealEv
 }
 
 void AICallback_Mario_Fighting_GetTargetsFild(CIdealObjective* obj) {
-    OfferFightingModes(obj, BotSelectCombatWeapons_1007c870, false);
+    OfferFightingModes(obj, BotSelectCombatWeapons_1007c870, CheckGroupBeforeInsert);
 }
 
 void AICallback_Mario_Fighting_CheckChild(CIdealObjective* obj, IdealEventRecord* event) {

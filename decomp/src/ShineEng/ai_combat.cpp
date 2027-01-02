@@ -3,6 +3,7 @@
 #include "item_spawn_flags.h"
 #include "ideal_classes.h"
 #include "ideal_internal_events.h"
+#include "bot_fighting_modes.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "bot_pickup_score.h"
@@ -27,9 +28,8 @@ extern NetworkCvar g_cvar_sv_gravity, g_cvar_w_max_lead_dist, g_cvar_w_pistol_hs
     g_cvar_w_pistol_vspread, g_cvar_w_shotgun_hspread, g_cvar_w_shotgun_vspread, g_cvar_w_sonic_shot_size;
 bool HasEntityActiveWeaponAmmo(CEntity*);
 int GetEntityActiveWeaponIndex(CEntity*);
-unsigned __cdecl strlen(const char*);
 double __cdecl sqrt(double);
-#pragma intrinsic(strlen, sqrt, fabs)
+#pragma intrinsic(sqrt, fabs)
 
 void BotSelectCombatWeapons_10082c40(Goal*, int*, int*, int*, int*, int*, int*);
 void BotSelectCombatWeapons_100886f0(Goal*, int*, int*, int*, int*, int*, int*);
@@ -320,22 +320,6 @@ void AICallback_R_Mario_Fighting_Control(CIdealRule* rule) {
         if (op->prototype->subtype == 1)
             op->score += (target->playerState->frags - bot->playerState->frags) * 20.0f;
         break;
-    }
-}
-
-// Child completion and initial target selection continue after a failed allocation.
-static inline void OfferFightingMode(Goal* goal, Operation* group, char* sentenceName,
-                                     char* objectiveName, const int& weapon, const int& score) {
-    if (score != -1000) {
-        CIdealObject* sentence = goal->GetSentence(sentenceName);
-        if (sentence) {
-            Operation* op = goal->world->CreateIdealOperationEntry(
-                0, sentence, goal, 2, (CEntity*)goal->enemy, 0, weapon, (int)objectiveName, 0);
-            if (op) {
-                op->score = (float)score;
-                op->child.InsertAfter(&group->child);
-            }
-        }
     }
 }
 
@@ -668,68 +652,16 @@ void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure
 
 #undef CHECK_OFFER
 
-static __forceinline void CheckFightingChild(Goal* goal, IdealEventRecord* event, FightingProfile profile) {
-    if (!event) return;
-    CIdealObject* child = (CIdealObject*)event->extraData;
-    if (!child || child->type != 3) return;
-    if (_stricmp(child->name, "OB_FightingEvas") && _stricmp(child->name, "OB_FightingDuel") &&
-        _stricmp(child->name, "OB_FightingPros")) {
-        int len = strlen(child->name);
-        if (len > 5) _stricmp(child->name + len - 5, "_Fire");
-        return;
-    }
-    int duel, pros, evas, duelScore, prosScore, evasScore;
-    FightingEvaluator(profile)(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    int reason = event->param;
-    char* name = child->name;
-    if (reason == 1 || reason == 2 || reason == 6) {
-        goal->deleted = 1;
-        return;
-    }
-    if (reason == 11) {
-        goal->SetStorageDword(1, (int)(g_flServer_game_time * 4));
-        return;
-    }
-    if (reason == 7) {
-        if (!_stricmp(name, "OB_FightingEvas")) {
-            goal->deleted = 1;
-            return;
-        }
-    } else if (reason != 5 && reason != 8 && reason != 9 && name) {
-        if (!_stricmp(name, "OB_FightingDuel")) {
-            duel = WEAPON_PISTOL;
-            duelScore = -1000;
-        } else if (!_stricmp(name, "OB_FightingPros")) {
-            pros = WEAPON_PISTOL;
-            prosScore = -1000;
-        } else {
-            evas = WEAPON_PISTOL;
-            evasScore = -1000;
-        }
-    }
-    goal->ValidateEnemy();
-    if (goal->enemy) {
-        State* state = EnemyState(goal, (CEntity*)goal->enemy);
-        if (state && state->key && (int)state->lastValue == 0) duelScore = evasScore = -1000;
-    }
-    Operation* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
-    if (!group) return;
-    group->world.InsertAfter(&goal->world->pendingOps);
-    OfferFightingMode(goal, group, "S_NewDuel", "OB_FightingDuel", duel, duelScore);
-    OfferFightingMode(goal, group, "S_NewPros", "OB_FightingPros", pros, prosScore);
-    OfferFightingMode(goal, group, "S_NewEvas", "OB_FightingEvas", evas, evasScore);
-}
-
 void AICallback_Lr300_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
-    CheckFightingChild(goal, event, FightingLr300);
+    CheckFightingChild(goal, event, FightingEvaluator(FightingLr300));
 }
 
 void AICallback_Ron_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
-    CheckFightingChild(goal, event, FightingRon);
+    CheckFightingChild(goal, event, FightingEvaluator(FightingRon));
 }
 
 void AICallback_Gregor_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
-    CheckFightingChild(goal, event, FightingGregor);
+    CheckFightingChild(goal, event, FightingEvaluator(FightingGregor));
 }
 
 void AICallback_R_Mario_FightingDuel(CIdealRule* rule) {
@@ -1602,27 +1534,16 @@ void AICallback_R_Ron_TakeItem(CIdealRule* rule) {
     }
 }
 
-static __forceinline void OfferFightingModes(Goal* goal, FightingProfile profile) {
-    int duel, pros, evas, duelScore, prosScore, evasScore;
-    FightingEvaluator(profile)(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    Operation* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
-    group->world.InsertAfter(&goal->world->pendingOps);
-    if (profile == FightingGregor) goal->ValidateEnemy();
-    OfferFightingMode(goal, group, "S_NewDuel", "OB_FightingDuel", duel, duelScore);
-    OfferFightingMode(goal, group, "S_NewPros", "OB_FightingPros", pros, prosScore);
-    OfferFightingMode(goal, group, "S_NewEvas", "OB_FightingEvas", evas, evasScore);
-}
-
 void AICallback_Lr300_Fighting_GetTargetsFild(Goal* goal) {
-    OfferFightingModes(goal, FightingLr300);
+    OfferFightingModes(goal, FightingEvaluator(FightingLr300), InsertGroup);
 }
 
 void AICallback_Ron_Fighting_GetTargetsFild(Goal* goal) {
-    OfferFightingModes(goal, FightingRon);
+    OfferFightingModes(goal, FightingEvaluator(FightingRon), InsertGroup);
 }
 
 void AICallback_Gregor_Fighting_GetTargetsFild(Goal* goal) {
-    OfferFightingModes(goal, FightingGregor);
+    OfferFightingModes(goal, FightingEvaluator(FightingGregor), ValidateEnemyAfterInsert);
 }
 
 static __forceinline void ConsiderFightingTargets(CIdealObject* obj, void* event, FightingProfile profile,

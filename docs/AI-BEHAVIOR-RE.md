@@ -421,6 +421,13 @@ remaining offers. During target selection or child completion, the
 controller continues to the next mode. A score of `-1000` or a missing
 sentence skips that mode in both paths.
 
+All five profiles [offer duel, pursuit and evasion](../decomp/src/ShineEng/bot_fighting_modes.h)
+in that order. On initial target selection, only Mario checks that the
+operation group was allocated before inserting it. Baster and Gregor
+validate the enemy after insertion and before offering the first mode.
+On child completion, all five check the group allocation. If the enemy
+state is valid but reports no sighting, they suppress duel and evasion.
+
 The [internal events](../decomp/src/ShineEng/ideal_internal_events.h)
 for movement, incoming attacks, visible enemies and nearby enemies can
 bring a combat check forward if it is more than 0.1 seconds away.
