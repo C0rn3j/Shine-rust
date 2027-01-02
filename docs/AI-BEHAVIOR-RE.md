@@ -764,8 +764,12 @@ the ammo count is below the target.
 The [shared scorer](../decomp/src/ShineEng/ai_item_scoring.cpp) sits alongside
 the usable-weapon mask and combat power estimates. The [Baster and Mario
 callbacks](../decomp/src/ShineEng/ai_decisions.cpp) also use profile-specific
-rules. In Mario's `TakeItem` rule a nested goal variable shadows the outer
-one, leaving the outer goal and distance at zero for the later check.
+rules. Baster's `TakeItem` rule retains the current item's distance and
+score to compare against another pickup. Mario uses the score only for
+the initial priority calculation. Both comparison inputs stay at zero,
+so a candidate at any finite, nonnegative distance costs 130 points.
+Mario also checks for health below 40 before applying a penalty based on
+`75 - health`. Baster uses 75 for both values.
 
 The [Lr300 and Ron `TakeItem` rules](../decomp/src/ShineEng/ai_combat.cpp)
 double the distance penalty within 300 units. Their first low-health

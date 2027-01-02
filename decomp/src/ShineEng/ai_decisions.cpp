@@ -548,7 +548,9 @@ void AICallback_Baster_Fighting_CheckChild(CIdealObjective* obj, IdealEventRecor
     CheckFightingChild(obj, event, BotSelectCombatWeapons_10075d60);
 }
 
-void AICallback_R_Baster_TakeItem(CIdealRule* rule) {
+enum DecisionProfile { Baster, Mario };
+
+static __forceinline void ScoreTakeItem(CIdealRule* rule, DecisionProfile profile) {
     if (!rule) return;
     CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74;
     CEntity* owner = rule->world->owner;
@@ -556,8 +558,7 @@ void AICallback_R_Baster_TakeItem(CIdealRule* rule) {
     CIdealObjective* obj = (CIdealObjective*)rule->parent;
     float priority = 0;
     CEntity* item = 0;
-    float distance = 0;
-    float goal = 0;
+    float currentDistance = 0, currentValue = 0;
     if (obj && obj->type == 3) {
         obj->ValidateItem();
         item = (CEntity*)obj->item;
@@ -565,10 +566,16 @@ void AICallback_R_Baster_TakeItem(CIdealRule* rule) {
             float delta[3];
             SUB3(delta, owner->origin, item->origin);
             float range = QuickLength(delta);
-            distance = range;
+            // Mario leaves both comparison inputs at zero, even for an in-range item.
+            if (profile == Baster) currentDistance = range;
             if (range < 1000) {
-                goal = ScoreBotItemGoalVariantA(item->spawnParam, owner, rule, item);
-                priority = (1000 - range) * (double)goal * 0.015;
+                if (profile == Baster) {
+                    currentValue = ScoreBotItemGoalVariantA(item->spawnParam, owner, rule, item);
+                    priority = (1000 - range) * (double)currentValue * 0.015;
+                } else {
+                    float value = ScoreBotItemGoalVariantB(item->spawnParam, owner, rule, item);
+                    priority = (1000 - range) * value * 0.01;
+                }
                 if (range < 300) priority *= 2;
                 if (owner->health < 75 && item->entityType >= 0 && item->entityType <= 4)
                     priority *= (100 - owner->health) * 0.03;
@@ -576,8 +583,12 @@ void AICallback_R_Baster_TakeItem(CIdealRule* rule) {
         }
     }
     CIdealWorld* world = rule->world;
-    if (!world->path.stuck || world->path.creationTime == g_flServer_game_time)
-        priority += world->path.direct ? 500.0f : (world->path.cursor - world->path.count + 64) * 10;
+    if (!world->path.stuck || world->path.creationTime == g_flServer_game_time) {
+        if (profile == Baster)
+            priority += world->path.direct ? 500.0f : (world->path.cursor - world->path.count + 64) * 10;
+        else
+            priority += world->path.direct ? 300.0f : (world->path.cursor - world->path.count + 64) * 5;
+    }
     switch (op->prototype->objectType) {
     case 1:
         switch (op->prototype->subtype) {
@@ -586,12 +597,14 @@ void AICallback_R_Baster_TakeItem(CIdealRule* rule) {
             if (item) {
                 if (!GetEntityUsableWeaponsMask(owner)) {
                     if (item->spawnParam >= Item::PlasmaGun && item->spawnParam <= 28)
-                        op->score -= priority * 4;
-                    if (item->spawnParam == Item::GrenadeLauncher) op->score -= 500;
+                        op->score -= priority * (profile == Baster ? 4 : 1);
+                    if (profile == Baster) {
+                        if (item->spawnParam == Item::GrenadeLauncher) op->score -= 500;
+                    } else if (item->spawnParam == Item::RocketLauncher) op->score -= 200;
                 }
                 if (item->spawnParam >= Item::MedicalPack && item->spawnParam <= Item::MegaHealth &&
-                    owner->health < 75)
-                    op->score -= (75 - owner->health) * priority * 0.04;
+                    owner->health < (profile == Baster ? 75 : 40))
+                    op->score -= (75 - owner->health) * priority * (profile == Baster ? 0.04 : 0.02);
             }
             break;
         }
@@ -608,18 +621,20 @@ void AICallback_R_Baster_TakeItem(CIdealRule* rule) {
                 float delta[3];
                 SUB3(delta, owner->origin, op->target->origin);
                 float other = QuickLength(delta);
-                if (other < distance) { priority = goal + 130; }
-                else priority = other / (distance + 1) * goal + 130;
+                if (other < currentDistance) priority = currentValue + 130;
+                else priority = other / (currentDistance + 1) * currentValue + 130;
             }
             op->score -= priority;
             break;
         case 1: case 2:
-            op->score = op->score - 100 - priority * 0.05;
+            op->score = op->score - (profile == Baster ? 100 : 200) - priority * 0.05;
             break;
         }
         break;
     }
 }
+
+void AICallback_R_Baster_TakeItem(CIdealRule* rule) { ScoreTakeItem(rule, Baster); }
 
 void AICallback_R_Baster_Fighting_Control(CIdealRule* rule) {
     if (!rule) return;
@@ -658,77 +673,7 @@ void AICallback_Mario_Fighting_CheckChild(CIdealObjective* obj, IdealEventRecord
     CheckFightingChild(obj, event, BotSelectCombatWeapons_1007c870);
 }
 
-void AICallback_R_Mario_TakeItem(CIdealRule* rule) {
-    if (!rule) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)rule->field74;
-    CEntity* owner = rule->world->owner;
-    if (!op) return;
-    CIdealObjective* obj = (CIdealObjective*)rule->parent;
-    float priority = 0;
-    CEntity* item = 0;
-    float distance = 0, goal = 0;
-    if (obj && obj->type == 3) {
-        obj->ValidateItem();
-        item = (CEntity*)obj->item;
-        if (item) {
-            float delta[3];
-            SUB3(delta, owner->origin, item->origin);
-            float range = QuickLength(delta);
-            if (range < 1000) {
-                // This goal shadows the zero used by the later item comparison.
-                float goal = ScoreBotItemGoalVariantB(item->spawnParam, owner, rule, item);
-                priority = (1000 - range) * goal * 0.01;
-                if (range < 300) priority *= 2;
-                if (owner->health < 75 && item->entityType >= 0 && item->entityType <= 4)
-                    priority *= (100 - owner->health) * 0.03;
-            }
-        }
-    }
-    CIdealWorld* world = rule->world;
-    if (!world->path.stuck || world->path.creationTime == g_flServer_game_time)
-        priority += world->path.direct ? 300.0f : (world->path.cursor - world->path.count + 64) * 5;
-    switch (op->prototype->objectType) {
-    case 1:
-        switch (op->prototype->subtype) {
-        case 2: case 3: case 4:
-            op->score -= priority;
-            if (item) {
-                if (!GetEntityUsableWeaponsMask(owner)) {
-                    if (item->spawnParam >= Item::PlasmaGun && item->spawnParam <= 28)
-                        op->score -= priority;
-                    if (item->spawnParam == Item::RocketLauncher) op->score -= 200;
-                }
-                if (item->spawnParam >= Item::MedicalPack && item->spawnParam <= Item::MegaHealth &&
-                    owner->health < 40)
-                    op->score -= (75 - owner->health) * priority * 0.02;
-            }
-            break;
-        }
-        break;
-    case 2:
-        switch (op->prototype->subtype) {
-        case 0: case 1: case 2: op->score -= 400; break;
-        }
-        break;
-    case 6:
-        switch (op->prototype->subtype) {
-        case 0:
-            if (op->target && op->target->entityType == Item::Pickup) {
-                float delta[3];
-                SUB3(delta, owner->origin, op->target->origin);
-                float other = QuickLength(delta);
-                if (other < distance) priority = goal + 130;
-                else priority = other / (distance + 1) * goal + 130;
-            }
-            op->score -= priority;
-            break;
-        case 1: case 2:
-            op->score = op->score - 200 - priority * 0.05;
-            break;
-        }
-        break;
-    }
-}
+void AICallback_R_Mario_TakeItem(CIdealRule* rule) { ScoreTakeItem(rule, Mario); }
 
 void AICallback_Baster_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     obj->ValidateEnemy();
