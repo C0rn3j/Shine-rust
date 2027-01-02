@@ -175,7 +175,22 @@ both directions from the target and accept both `kran_path_corner` and
 `cran_path_corner`. Each linked stack with cargo qualifies for pickup;
 each stack below capacity qualifies for delivery. Only the pickup search
 stops collecting at 256 choices. It can redraw twice when the selected
-stack matches the pointer at `+0x7a0`.
+stack matches `lastStack` at `+0x7a0`. A successful selection records
+the chosen link index at `+0x8fc` and updates `lastStack` on both routes.
+
+The [crane dispatcher](../decomp/src/ShineEng/mover_extra.cpp) (`1006daa0`)
+reads [crane states](../decomp/src/ShineEng/crane.h) directly. State 9
+calls `KranAdvanceState11To12` (`1006f040`), which advances to 12 on
+arrival, skipping the timed transitions through 10 and 11. State 20
+returns directly to 0 on arrival. The [map fields](../decomp/src/ShineEng/entity_descriptors.cpp)
+`speed_free` and `speed_full` select the route speeds. The `speed_tp*`
+and `speed_ap*` slots control individual pickup and delivery movements.
+
+The [hook routines](../decomp/src/ShineEng/entity_objects.cpp) remove
+the top box at `1006ecf0` and place it at `1006ed80`. Each box adds 64
+units of height, with its center 32 units above its base. The crane
+subtracts `pausize` (`+0x7a4`, default 12) from the stack height when
+lowering the hook. Delivery includes the incoming box in that height.
 
 [`DispatchMoverPendingState`](../decomp/src/ShineEng/entity_movers.cpp)
 (`10074420`) copies the completion ID from `moveDone` to `thinkFunctionId`

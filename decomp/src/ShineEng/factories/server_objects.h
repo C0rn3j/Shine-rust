@@ -704,12 +704,13 @@ struct CSMGMCranObject : CSMovedGeomModelObject {
     void KranAdvanceState8To9();
     void KranAdvanceState19To20();
 
-    unsigned unknown7a0;
-    float default7a4, speedAndAcceleration[20];
+    CSBoxStackObject* lastStack;
+    float hookOffset, stageSpeeds[20];
     int queueCount;
     CEntity* queue[64];
-    int unknown8fc;
-    CEntity *craneTarget, *activeCargo;
+    int stackLinkIndex;
+    CEntity* targetCorner;
+    CSBoxStackObject* targetStack;
 };
 struct CSMGMDoorObject : CSMovedGeomModelObject {
     CSMGMDoorObject();

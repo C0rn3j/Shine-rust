@@ -4,6 +4,7 @@
 #include "server_waypoints.h"
 #include "mover_types.h"
 #include "mover_think.h"
+#include "crane.h"
 #include "mover_spawn_flags.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
@@ -469,7 +470,7 @@ void CSMGMBreakableObject::OnThink() {
 void CSMGMCranObject::OnSpawn() {
     moverLink.InsertAfter(&g_moverList);
     movementType = 7;
-    moveState = 0;
+    moveState = Crane::SelectPickup;
     angles[0] = angles[1] = angles[2] = 0;
     if (spawnFlags & 4)
         touchDebounceTime = 0;
@@ -477,13 +478,13 @@ void CSMGMCranObject::OnSpawn() {
         touchDebounceTime = 100;
     solidType = 4;
     ServerObjectSetModelByName(model);
-    if (!default7a4)
-        default7a4 = 12;
+    if (!hookOffset)
+        hookOffset = 12;
     if (!speed)
         speed = 600;
     for (int i = 0; i < 20; ++i)
-        if (!speedAndAcceleration[i])
-            speedAndAcceleration[i] = speed;
+        if (!stageSpeeds[i])
+            stageSpeeds[i] = speed;
     speedUp = deceleration = acceleration = speed;
     LinkToWorld();
     if (targetName)
@@ -495,32 +496,32 @@ void CSMGMCranObject::OnSpawn() {
 
 void CSMGMCranObject::OnThink() {
     switch (moveState) {
-    case 0:
+    case Crane::SelectPickup:
     case 1:
         KranStartNextMoveOrWait();
         break;
-    case 2:
+    case Crane::FollowPickupPath:
         KranAdvanceAlongPath();
         break;
-    case 3:
+    case Crane::StartPickupApproach:
         KranStartReturnToTarget();
         break;
-    case 4:
+    case Crane::ApproachPickup:
         KranAdvanceState4To5();
         break;
-    case 5:
+    case Crane::LowerForPickup:
         KranAdvanceState5To6();
         break;
-    case 6:
+    case Crane::AttachBox:
         KranAdvanceState6To7();
         break;
-    case 7:
+    case Crane::BeginLoadedLift:
         KranAdvanceState7To8();
         break;
-    case 8:
+    case Crane::LiftLoaded:
         KranAdvanceState8To9();
         break;
-    case 9:
+    case Crane::ReturnLoadedToCorner:
         KranAdvanceState11To12();
         break;
     case 10:
@@ -528,34 +529,34 @@ void CSMGMCranObject::OnThink() {
         nextThinkTime = g_flServer_game_time + 0.1;
         break;
     case 11:
-        moveState = 12;
+        moveState = Crane::SelectDelivery;
         nextThinkTime = g_flServer_game_time + 0.1;
         break;
-    case 12:
+    case Crane::SelectDelivery:
         KranStartState13Move();
         break;
-    case 13:
+    case Crane::FollowDeliveryPath:
         KranAdvancePathWaypoint();
         break;
-    case 14:
+    case Crane::StartDeliveryApproach:
         KranStartState15Move();
         break;
-    case 15:
+    case Crane::ApproachDelivery:
         KranAdvanceState15To16();
         break;
-    case 16:
+    case Crane::LowerForDelivery:
         KranAdvanceState16To17();
         break;
-    case 17:
+    case Crane::ReleaseBox:
         KranAdvanceState17To18();
         break;
-    case 18:
+    case Crane::BeginEmptyLift:
         KranAdvanceState18To19();
         break;
-    case 19:
+    case Crane::LiftEmpty:
         KranAdvanceState19To20();
         break;
-    case 20:
+    case Crane::ReturnEmptyToCorner:
         KranAdvanceStateToIdle();
         break;
     case 21:
@@ -567,7 +568,7 @@ void CSMGMCranObject::OnThink() {
         nextThinkTime = g_flServer_game_time + 0.1;
         break;
     case 23:
-        moveState = 0;
+        moveState = Crane::SelectPickup;
         nextThinkTime = g_flServer_game_time + 0.1;
         break;
     case 24:
@@ -579,8 +580,8 @@ void CSMGMCranObject::OnThink() {
 
 int CSMGMCranObject::KranStartNextMoveOrWait() {
     if (!KranSelectPathToOccupiedTarget() && queueCount > 0) {
-        moveState = 2;
-        acceleration = speedAndAcceleration[0];
+        moveState = Crane::FollowPickupPath;
+        acceleration = stageSpeeds[Crane::Free];
         float dest[3];
         dest[0] = queue[0]->origin[0] - mins[0];
         dest[1] = queue[0]->origin[1] - mins[1];
@@ -598,7 +599,7 @@ int CSMGMCranObject::KranStartNextMoveOrWait() {
         pos2[1] = dest[1];
         pos2[2] = dest[2];
         SetMoverDestinationDelta(dest);
-        spawnFlags |= 1;
+        spawnFlags |= Crane::Active;
         return 0;
     }
     nextThinkTime = g_flServer_game_time + (damage + 1) * 0.1;
@@ -607,12 +608,12 @@ int CSMGMCranObject::KranStartNextMoveOrWait() {
 
 int CSMGMCranObject::KranStartState13Move() {
     if (!KranSelectPathToAvailableTarget() && queueCount > 0) {
-        moveState = 13;
+        moveState = Crane::FollowDeliveryPath;
         float dest[3];
         dest[0] = queue[0]->origin[0] - mins[0];
         dest[1] = queue[0]->origin[1] - mins[1];
         dest[2] = queue[0]->origin[2] - mins[2];
-        acceleration = speedAndAcceleration[10];
+        acceleration = stageSpeeds[Crane::Full];
         pos1[0] = origin[0];
         pos1[1] = origin[1];
         pos1[2] = origin[2];
@@ -626,7 +627,7 @@ int CSMGMCranObject::KranStartState13Move() {
         pos2[1] = dest[1];
         pos2[2] = dest[2];
         SetMoverDestinationDelta(dest);
-        spawnFlags |= 1;
+        spawnFlags |= Crane::Active;
         return 0;
     }
     nextThinkTime = g_flServer_game_time + (damage + 1) * 0.1;
@@ -635,11 +636,11 @@ int CSMGMCranObject::KranStartState13Move() {
 
 void CSMGMCranObject::KranStartReturnToTarget() {
     nextThinkTime = g_flServer_game_time + 0.1;
-    moveState = 4;
+    moveState = Crane::ApproachPickup;
     float dest[3];
-    dest[0] = activeCargo->origin[0] - mins[0];
-    dest[1] = activeCargo->origin[1] - mins[1];
-    dest[2] = activeCargo->origin[2] - mins[2];
+    dest[0] = targetStack->origin[0] - mins[0];
+    dest[1] = targetStack->origin[1] - mins[1];
+    dest[2] = targetStack->origin[2] - mins[2];
     pos1[0] = origin[0];
     pos1[1] = origin[1];
     pos1[2] = origin[2];
@@ -650,25 +651,25 @@ void CSMGMCranObject::KranStartReturnToTarget() {
     dest[0] -= size[0] * 0.5f;
     dest[1] -= size[1] * 0.5f;
     dest[2] = origin[2];
-    acceleration = speedAndAcceleration[1];
+    acceleration = stageSpeeds[Crane::TP1];
     pos2[0] = dest[0];
     pos2[1] = dest[1];
     pos2[2] = dest[2];
     SetMoverDestinationDelta(dest);
-    spawnFlags |= 1;
+    spawnFlags |= Crane::Active;
 }
 
 void CSMGMCranObject::KranStartState15Move() {
     nextThinkTime = g_flServer_game_time + 0.1;
-    moveState = 15;
+    moveState = Crane::ApproachDelivery;
     float dest[3];
-    dest[0] = activeCargo->origin[0] - mins[0];
-    dest[1] = activeCargo->origin[1] - mins[1];
-    dest[2] = activeCargo->origin[2] - mins[2];
+    dest[0] = targetStack->origin[0] - mins[0];
+    dest[1] = targetStack->origin[1] - mins[1];
+    dest[2] = targetStack->origin[2] - mins[2];
     pos1[0] = origin[0];
     pos1[1] = origin[1];
     pos1[2] = origin[2];
-    acceleration = speedAndAcceleration[11];
+    acceleration = stageSpeeds[Crane::AP1];
     float size[3];
     size[0] = maxs[0] - mins[0];
     size[1] = maxs[1] - mins[1];
@@ -680,7 +681,7 @@ void CSMGMCranObject::KranStartState15Move() {
     pos2[1] = dest[1];
     pos2[2] = dest[2];
     SetMoverDestinationDelta(dest);
-    spawnFlags |= 1;
+    spawnFlags |= Crane::Active;
 }
 
 static __forceinline void AdvancePath(CSMGMCranObject* crane, int state, double delay) {
@@ -722,7 +723,7 @@ static __forceinline void AdvancePath(CSMGMCranObject* crane, int state, double 
         crane->pos2[1] = dest[1];
         crane->pos2[2] = dest[2];
         crane->SetMoverDestinationDelta(dest);
-        crane->spawnFlags |= 1;
+        crane->spawnFlags |= Crane::Active;
         break;
     case 1:
         return;
@@ -730,10 +731,10 @@ static __forceinline void AdvancePath(CSMGMCranObject* crane, int state, double 
 }
 
 void CSMGMCranObject::KranAdvanceAlongPath() {
-    AdvancePath(this, 3, 0.5);
+    AdvancePath(this, Crane::StartPickupApproach, 0.5);
 }
 void CSMGMCranObject::KranAdvancePathWaypoint() {
-    AdvancePath(this, 14, 0.2);
+    AdvancePath(this, Crane::StartDeliveryApproach, 0.2);
 }
 
 void CSMGMCranObject::KranAdvanceState18To19() {
@@ -742,22 +743,22 @@ void CSMGMCranObject::KranAdvanceState18To19() {
     case -1:
         return;
     case 0: {
-        moveState = 19;
+        moveState = Crane::LiftEmpty;
         float dest[3];
-        dest[0] = craneTarget->origin[0] - mins[0];
-        dest[1] = craneTarget->origin[1] - mins[1];
-        dest[2] = craneTarget->origin[2] - mins[2];
+        dest[0] = targetCorner->origin[0] - mins[0];
+        dest[1] = targetCorner->origin[1] - mins[1];
+        dest[2] = targetCorner->origin[2] - mins[2];
         pos1[0] = origin[0];
         pos1[1] = origin[1];
         pos1[2] = origin[2];
-        acceleration = speedAndAcceleration[16];
+        acceleration = stageSpeeds[Crane::AP6];
         dest[0] = origin[0];
         dest[1] = origin[1];
         pos2[0] = dest[0];
         pos2[1] = dest[1];
         pos2[2] = dest[2];
         SetMoverDestinationDelta(dest);
-        spawnFlags |= 1;
+        spawnFlags |= Crane::Active;
         break;
     }
     case 1:
@@ -1019,7 +1020,7 @@ void CSTriggerPushObject::OnSpawn() {
 struct CraneDestination {
     int backward;
     CEntity* corner;
-    CEntity* stack;
+    CSBoxStackObject* stack;
     int length;
     int link;
 };
@@ -1096,14 +1097,14 @@ static __forceinline int SelectCranePath(CSMGMCranObject* crane, bool occupied) 
     if (!count)
         return -1;
     int index = rand() * count / 32767;
-    if (occupied && (unsigned)choices[index].stack == crane->unknown7a0)
+    if (occupied && choices[index].stack == crane->lastStack)
         index = rand() * count / 32767;
-    if (occupied && (unsigned)choices[index].stack == crane->unknown7a0)
+    if (occupied && choices[index].stack == crane->lastStack)
         index = rand() * count / 32767;
-    crane->unknown8fc = choices[index].link;
+    crane->stackLinkIndex = choices[index].link;
     crane->queueCount = choices[index].length;
-    crane->craneTarget = choices[index].corner;
-    crane->activeCargo = choices[index].stack;
+    crane->targetCorner = choices[index].corner;
+    crane->targetStack = choices[index].stack;
     int length = crane->queueCount;
     if (!choices[index].backward) {
         for (int i = 0; i < length; ++i)
@@ -1114,7 +1115,7 @@ static __forceinline int SelectCranePath(CSMGMCranObject* crane, bool occupied) 
     }
     if (!crane->queueCount)
         return -1;
-    crane->unknown7a0 = (unsigned)crane->activeCargo;
+    crane->lastStack = crane->targetStack;
     return 0;
 }
 
