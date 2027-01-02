@@ -29,21 +29,9 @@ OGLMeshBranch::OGLMeshBranch(OGLProceduralBranch* settings, OGLStripMesh* mesh,
     }
 }
 
-OGLMatrix4x4 OGLProceduralQuaternion::QuaternionToMatrix4x4Procedural() const {
-    OGLMatrix4x4 out;
-    out.v[0] = (float)(1.0 + 2.0 * (-y*y - z*z));
-    out.v[1] = (float)(2.0 * (x*y + z*w));
-    out.v[2] = (float)(2.0 * (x*z - y*w));
-    out.v[3] = 0;
-    out.v[4] = (float)(2.0 * (x*y - z*w));
-    out.v[5] = (float)(1.0 + 2.0 * (-x*x - z*z));
-    out.v[6] = (float)(2.0 * (y*z + x*w));
-    out.v[7] = 0;
-    out.v[8] = (float)(2.0 * (x*z + y*w));
-    out.v[9] = (float)(2.0 * (y*z - x*w));
-    out.v[10] = (float)(1.0 + 2.0 * (-x*x - y*y));
-    out.v[11] = 0;
-    out.v[12] = out.v[13] = out.v[14] = 0;
-    out.v[15] = 1;
-    return out;
+OGLRotationMatrix OGLProceduralQuaternion::QuaternionToMatrix4x4Procedural() const {
+    return OGLRotationMatrix(
+        (float)(1.0 + 2.0 * (-y*y - z*z)), (float)(2.0 * (x*y + z*w)), (float)(2.0 * (x*z - y*w)),
+        (float)(2.0 * (x*y - z*w)), (float)(1.0 + 2.0 * (-x*x - z*z)), (float)(2.0 * (y*z + x*w)),
+        (float)(2.0 * (x*z + y*w)), (float)(2.0 * (y*z - x*w)), (float)(1.0 + 2.0 * (-x*x - y*y)));
 }

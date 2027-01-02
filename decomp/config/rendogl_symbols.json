@@ -11731,7 +11731,7 @@
         },
         {
           "name": "OGLProceduralQuaternion::QuaternionToMatrix4x4Procedural",
-          "symbol": "?QuaternionToMatrix4x4Procedural@OGLProceduralQuaternion@@QBE?AUOGLMatrix4x4@@XZ",
+          "symbol": "?QuaternionToMatrix4x4Procedural@OGLProceduralQuaternion@@QBE?AUOGLRotationMatrix@@XZ",
           "va": "0x20021950",
           "end_va": "0x20021a6a"
         }

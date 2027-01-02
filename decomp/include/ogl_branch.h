@@ -57,9 +57,21 @@ struct OGLMeshBranch {
 };
 typedef char CheckMeshBranch[sizeof(OGLMeshBranch) == 16 ? 1 : -1];
 
+struct OGLRotationMatrix : OGLMatrix4x4 {
+    OGLRotationMatrix(float xx, float xy, float xz, float yx, float yy, float yz,
+                      float zx, float zy, float zz) {
+        v[0] = xx; v[1] = xy; v[2] = xz;
+        v[4] = yx; v[5] = yy; v[6] = yz;
+        v[8] = zx; v[9] = zy; v[10] = zz;
+        v[15] = 1;
+        v[3] = v[7] = v[11] = v[12] = v[13] = v[14] = 0;
+    }
+};
+typedef char CheckRotationMatrix[sizeof(OGLRotationMatrix) == 64 ? 1 : -1];
+
 struct OGLProceduralQuaternion {
     float w, x, y, z;
-    OGLMatrix4x4 QuaternionToMatrix4x4Procedural() const;
+    OGLRotationMatrix QuaternionToMatrix4x4Procedural() const;
 };
 
 #endif

@@ -382,6 +382,14 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Returning a constructed matrix can eliminate a stack copy** (SP4
+  `/O2 /G5 /GX /Ob2`, `QuaternionToMatrix4x4Procedural`, `0x20021950`).
+  Filling a named 64-byte matrix and returning it produces a `0x4c` frame
+  and a final copy. Returning an inline constructor call with the nine
+  rotation coefficients lets VC6 write to the caller's result buffer
+  with a `0x18` frame. The latter reproduces the 282-byte length and
+  spill space; the result pointer load and some x87 operands still differ.
+
 - **A loop exit flag can disappear while preserving separate returns**
   (`UpdateTextureLayerAnimatedFrame`, `0x200407c0`). Recording a missing
   next frame in `bool ended`, breaking, and checking the flag inside the

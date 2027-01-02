@@ -105,7 +105,7 @@ void OGLMeshBranch::BuildProceduralBranchMeshRecursive(
     MultiplyMatrix4x4Procedural(&end, &translation, &transform);
     OGLTrigPair pair = InterpolateProceduralSinCos(next_twist);
     OGLVec3 axis((float)pair.s, (float)pair.c, 0);
-    OGLMatrix4x4 rotation0 = Rotation(axis, left_angle).QuaternionToMatrix4x4Procedural();
+    OGLRotationMatrix rotation0 = Rotation(axis, left_angle).QuaternionToMatrix4x4Procedural();
     OGLMatrix4x4 scale0 = UniformScale(left_scale);
     OGLMatrix4x4 local0, transform0;
     MultiplyMatrix4x4Procedural(&transform0,
@@ -117,7 +117,7 @@ void OGLMeshBranch::BuildProceduralBranchMeshRecursive(
         children[0] = new OGLMeshBranch(settings, mesh, leaves, left, transform0,
                                          tex_v, next_twist, weight0, depth);
 
-    OGLMatrix4x4 rotation1 = Rotation(axis, right_angle).QuaternionToMatrix4x4Procedural();
+    OGLRotationMatrix rotation1 = Rotation(axis, right_angle).QuaternionToMatrix4x4Procedural();
     OGLMatrix4x4 scale1 = UniformScale(right_scale);
     OGLMatrix4x4 local1, transform1;
     MultiplyMatrix4x4Procedural(&transform1,
