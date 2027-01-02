@@ -4321,6 +4321,12 @@
           "name": "ApplyParticleMovementStages",
           "va": "0x2002d1f0",
           "end_va": "0x2002d2ff"
+        },
+        {
+          "name": "OGLParticleSpray::UpdateParticleSprayOncePerFrame",
+          "symbol": "?UpdateParticleSprayOncePerFrame@OGLParticleSpray@@QAEHPAUOGLParticleSprayData@@@Z",
+          "va": "0x2002db00",
+          "end_va": "0x2002dbdc"
         }
       ]
     },

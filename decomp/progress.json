@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "32e52ec657f6974e4b50523ccb54158e78b84855",
+  "revision": "016ca09096856c20cd9fb21cc54a60204bf7a57f",
   "targets": [
     {
       "name": "RendOGL",
@@ -20535,11 +20535,11 @@
               "end_va": "0x2002dd6c",
               "orig_bytes": 220,
               "comp_bytes": 220,
-              "raw_matched_bytes": 181,
-              "masked_matched_bytes": 212,
+              "raw_matched_bytes": 189,
+              "masked_matched_bytes": 220,
               "reloc_bytes": 32,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -103190,6 +103190,18 @@
               "raw_matched_bytes": 258,
               "masked_matched_bytes": 271,
               "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLParticleSpray::UpdateParticleSprayOncePerFrame",
+              "va": "0x2002db00",
+              "end_va": "0x2002dbdc",
+              "orig_bytes": 220,
+              "comp_bytes": 220,
+              "raw_matched_bytes": 189,
+              "masked_matched_bytes": 220,
+              "reloc_bytes": 32,
               "exact": true,
               "status": "match"
             }

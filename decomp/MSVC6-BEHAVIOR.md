@@ -758,6 +758,14 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
 
 - **Global coloring, pressure splitting & reload hoisting** (`c2/regalloc/global_color_registers.c`, `score_live_ranges.c`, `build_live_ranges.c`, `insert_live_range_by_priority.c`, `choose_register_for_live_range.c`, `mark_register_pressure_splits.c`, `split_uncolourable_live_range.c`, `place_split_points_for_range.c`, `split_live_range_regions.c`, `hoist_candidate_reloads.c`, `insert_upward_exposed_reloads.c`):
   - Live ranges sort by `(priority desc, tie desc)` where `tie = tuple_ordinal`.
+  - **A redundant loop guard can change register allocation in an earlier
+    block.** In `src/RendOGL/particle_update.cpp` (`0x2002dc90`, SP4
+    `/O2 /G5 /GX /Ob2`), bind a reference to the emitted count and
+    compare the staged total against capacity. Adding `if (count > 0)`
+    around `for (int i = 0; i < count; ++i)` drops the priority of `this`
+    from 26 to 24. The entity pointer now wins the tie (52 versus 5),
+    taking EBX and leaving EBP for `this`. Both versions emit 220 bytes
+    with a single entry test for the spawn loop.
   - Priority weights by `1 << loop_depth`; neighbour preference adds `+weight * 100` for single-register neighbours.
   - `make_constant_candidate_operand.c` selects the hash bucket for a constant candidate using `fe->id % 64`.
   - When a live range cannot be colored across a high-pressure region, `place_split_points_for_range` inserts split markers and `hoist_candidate_reloads` hoists upward-exposed reloads to the nearest common dominator whenever the reload path is clear.

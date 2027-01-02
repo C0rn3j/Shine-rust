@@ -62,16 +62,21 @@ int OGLParticleSpray::UpdateParticleSprayOncePerFrame(OGLParticleSprayData* spra
         int sample = rand();
         int count = spray->emits + (int)(spray->variation * ((sample - 16383) * (1.0f / 16383)));
         if (spray->duration < 0) {
-            OGLSceneRenderEntry* entity = g_pCurrent_render_entity;
-            if (entity->particle_emit_count + count < spray->capacity)
-                entity->particle_emit_count += count;
+            int& emitted = g_pCurrent_render_entity->particle_emit_count;
+            int previous = emitted;
+            int total = previous + count;
+            int limit = spray->capacity;
+            if (total < limit)
+                emitted = total;
             else {
-                count = spray->capacity - entity->particle_emit_count;
-                entity->particle_emit_count = spray->capacity;
+                count = limit - previous;
+                emitted = limit;
             }
         }
-        for (int i = 0; i < count; ++i)
-            SpawnParticleFromPool(spray, &spray->primary);
+        if (count > 0) {
+            for (int i = 0; i < count; ++i)
+                SpawnParticleFromPool(spray, &spray->primary);
+        }
         return 1;
     }
     return 0;
