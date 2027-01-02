@@ -14,14 +14,14 @@
 #include "item_types.h"
 #include "bot_pickup_values.h"
 #include "bot_combat_ammo.h"
+#include "bot_combat_selection.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
 extern "C" {
-extern NetworkCvar g_cvar_pl_maxspeed, g_cvar_sv_gravity, g_cvar_w_max_lead_dist;
-extern NetworkCvar g_cvar_w_sonic_shot_size, g_cvar_w_pistol_hspread, g_cvar_w_pistol_vspread;
+extern NetworkCvar g_cvar_pl_maxspeed, g_cvar_sv_gravity, g_cvar_w_sonic_shot_size;
 extern NetworkCvar g_cvar_w_shotgun_hspread, g_cvar_w_shotgun_vspread;
 bool HasEntityActiveWeaponAmmo(CEntity*);
 int __cdecl abs(int);
@@ -1766,160 +1766,159 @@ float ScoreBotItemGoalVariantB(int type, CEntity* owner, CIdealObject* obj, CEnt
     return score;
 }
 
-void BotSelectCombatWeapons_10075d60(CIdealObjective* obj, int* duelWeapon, int* duelScore, int* prosWeapon, int* prosScore, int* evasWeapon, int* evasScore) {
-    float d, p, e;
+static inline void AdjustForActiveWeapon(bool keep, bool loaded, int active, int bonus, int penalty,
+                                       float& duel, float& pursuit, float& evasion) {
+    if (keep) {
+        duel += bonus;
+        pursuit += bonus;
+        evasion += bonus;
+    } else if (loaded && active != WEAPON_PISTOL) {
+        duel -= penalty;
+        pursuit -= penalty;
+        evasion -= penalty;
+    }
+}
+
+static inline void ConsiderWeapon(int& selected, float rating, int bias, float& best, EWeaponId candidate) {
+    if (rating + bias > best) {
+        selected = candidate;
+        best = rating + bias;
+    }
+}
+
+void BotSelectCombatWeapons_10075d60(CIdealObjective* obj, int* duelWeapon, int* duelScore,
+                                     int* pursuitWeapon, int* pursuitScore, int* evasionWeapon, int* evasionScore) {
+    float duelRating, pursuitRating, evasionRating;
     obj->ValidateEnemy();
     CEntity* enemy = (CEntity*)obj->enemy;
     if (!enemy) return;
-    int duel = 0, pros = 0, evas = 0;
+    int duelBias = 0, pursuitBias = 0, evasionBias = 0;
     CEntity* owner = obj->world->owner;
     int active = GetEntityActiveWeaponIndex(owner);
     int weapons = owner->playerState->stats[Stat::WeaponMask];
     bool loaded = HasEntityActiveWeaponAmmo(owner);
-    CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", enemy);
-    CIdealCircumstance* predict = GET_STATE(obj, "C_EnemyPredict", enemy);
     float dir[3];
-    bool visible = false;
-    if (state && state->key) {
-        if (state->lastValue) {
-            visible = true;
-            COPY3(dir, enemy->origin);
-        } else {
-            COPY3(dir, state->points[0]);
-            visible = false;
-        }
-    }
-    if (!visible && predict && predict->extended) {
-        CIdealExtendedData* data = predict->extended;
-        data->values[0] = g_flServer_game_time;
-        data->Dispatch(0);
-        COPY3(dir, data->vectors[0]);
-    }
+    bool visible = GetCombatPosition(obj, enemy, dir);
     SUB3(dir, owner->origin, dir);
     float range = NormalizeApprox(dir);
     if (range < 300) {
-        pros = 100;
-        if (owner->health > 50) pros += 800;
-        else evas = 25;
+        pursuitBias = 100;
+        if (owner->health > 50) pursuitBias += 800;
+        else evasionBias = 25;
     } else if (range < 1024) {
-        duel = 10;
-        if (owner->health < 20) evas = 35;
+        duelBias = 10;
+        if (owner->health < 20) evasionBias = 35;
     } else {
-        if (owner->health < 20) evas = 45;
-        else duel = 20;
+        if (owner->health < 20) evasionBias = 45;
+        else duelBias = 20;
     }
-    int wPros = WEAPON_PISTOL, wDuel = WEAPON_PISTOL, wEvas = WEAPON_PISTOL;
-    float pistol;
-    if (g_cvar_w_max_lead_dist.numericValue < range) pistol = -10000;
-    else {
-        float chance = 2048.0 / ((float)((g_cvar_w_pistol_vspread.numericValue * g_cvar_w_pistol_hspread.numericValue) *
-                                (range * 4) * (1.0 / 8192)) + 1);
-        if (chance > 1) chance = 1;
-        float maximum = g_cvar_w_max_lead_dist.numericValue;
-        float falloff = 1 - range / maximum;
-        pistol = falloff * falloff * chance * -2000;
-    }
-    float bestDuel, bestPros, bestEvas;
-    bestDuel = bestPros = bestEvas = pistol - 300;
-    if (dir[2] > 0) duel += 10;
-    if (dir[2] > 0.5) duel += 10;
-    if (dir[2] > 0.7) duel += 10;
+    int pursuit = WEAPON_PISTOL, duel = WEAPON_PISTOL, evasion = WEAPON_PISTOL;
+    float bestDuel, bestPursuit, bestEvasion;
+    SetPistolBaseline(range, bestEvasion);
+    bestDuel = bestPursuit = bestEvasion;
+    if (dir[2] > 0) duelBias += 10;
+    if (dir[2] > 0.5) duelBias += 10;
+    if (dir[2] > 0.7) duelBias += 10;
+
     if ((weapons & WeaponBit::Rifle) && owner->playerState->ammo[Ammo::Slugs] > 0) {
-        d = 20; p = 15; e = 10;
-        if (owner->playerState->ammo[Ammo::Slugs] > 5) { d = 30; p = 20; e = 20; }
-        if (range > 512) { d += 10; p += 5; e += 10; }
-        if (range > 1024) d += 20;
-        if (range > 2048) d += 40;
-        if (visible) {
-            if (active == WEAPON_RIFLE) { d += 100; p += 100; e += 100; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 100; p -= 100; e -= 100; }
-        }
-        if (d + duel > bestDuel) { wDuel = WEAPON_RIFLE; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = WEAPON_RIFLE; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_RIFLE; bestEvas = e + evas; }
+        duelRating = 20; pursuitRating = 15; evasionRating = 10;
+        if (owner->playerState->ammo[Ammo::Slugs] > 5) { duelRating = 30; pursuitRating = 20; evasionRating = 20; }
+        if (range > 512) { duelRating += 10; pursuitRating += 5; evasionRating += 10; }
+        if (range > 1024) duelRating += 20;
+        if (range > 2048) duelRating += 40;
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_RIFLE, loaded, active, 100, 100,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_RIFLE);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_RIFLE);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_RIFLE);
     }
+
     if ((weapons & WeaponBit::Shotgun) && owner->playerState->ammo[Ammo::Shells] > 0) {
         float shotgun;
         if (g_cvar_w_max_lead_dist.numericValue < range) shotgun = -10000;
         else {
-            float chance = 2048.0 / ((float)((g_cvar_w_shotgun_vspread.numericValue * g_cvar_w_shotgun_hspread.numericValue) *
-                                    (range * 4) * (1.0 / 8192)) + 1);
+            float chance =
+                2048.0 / ((float)((g_cvar_w_shotgun_vspread.numericValue * g_cvar_w_shotgun_hspread.numericValue) *
+                                  (range * 4) * (1.0 / 8192)) + 1);
             if (chance > 1) chance = 1;
             float maximum = g_cvar_w_max_lead_dist.numericValue;
             float falloff = 1 - range / maximum;
             shotgun = 75 - (1 - falloff * falloff * chance) * 180;
         }
-        e = shotgun + 2; d = shotgun + 5;
-        if (owner->playerState->ammo[Ammo::Shells] > 10) p = shotgun * 0.5 + 10.0;
-        else p = shotgun + 10;
-        if (range < 512) p += 10;
-        if (owner->playerState->ammo[Ammo::Shells] > 10) p += 10;
-        if (range < 256) { p += 30; e += 20; d += 15; }
-        if (range < 160) p += 30;
-        if (visible) {
-            if (active == WEAPON_SHOTGUN && shotgun > 0) { d += 100; p += 100; e += 100; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 100; p -= 100; e -= 100; }
-        }
-        if (p + pros > bestPros) { wPros = WEAPON_SHOTGUN; bestPros = p + pros; }
-        if (d + duel > bestDuel) { wDuel = WEAPON_SHOTGUN; bestDuel = d + duel; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_SHOTGUN; bestEvas = e + evas; }
+        evasionRating = shotgun + 2; duelRating = shotgun + 5;
+        if (owner->playerState->ammo[Ammo::Shells] > 10) pursuitRating = shotgun * 0.5 + 10.0;
+        else pursuitRating = shotgun + 10;
+        if (range < 512) pursuitRating += 10;
+        if (owner->playerState->ammo[Ammo::Shells] > 10) pursuitRating += 10;
+        if (range < 256) { pursuitRating += 30; evasionRating += 20; duelRating += 15; }
+        if (range < 160) pursuitRating += 30;
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_SHOTGUN && shotgun > 0, loaded, active, 100, 100,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_SHOTGUN);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_SHOTGUN);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_SHOTGUN);
     }
+
     if ((weapons & WeaponBit::Supersonic) &&
         g_cvar_w_sonic_shot_size.numericValue < (float)owner->playerState->ammo[Ammo::Cells]) {
-        d = 20;
-        if (owner->playerState->ammo[Ammo::Cells] > g_cvar_w_sonic_shot_size.numericValue * 3) d = 30;
-        if (range < 512) d -= 30;
-        if (range > 512) d += 40;
-        if (range > 1024) d += 50;
-        if (range > 2048) d += 20;
-        e = 25;
-        if (g_cvar_w_sonic_shot_size.numericValue * 2 < (float)owner->playerState->ammo[Ammo::Cells]) e = 35;
-        if (owner->playerState->ammo[Ammo::Cells] > g_cvar_w_sonic_shot_size.numericValue * 3) e += 15;
-        if (range < 256) e -= 20;
-        if (range > 256) e += 40;
-        if (range > 512) e += 50;
-        if (range > 1024) e += 30;
+        duelRating = 20;
+        if (owner->playerState->ammo[Ammo::Cells] > g_cvar_w_sonic_shot_size.numericValue * 3) duelRating = 30;
+        if (range < 512) duelRating -= 30;
+        if (range > 512) duelRating += 40;
+        if (range > 1024) duelRating += 50;
+        if (range > 2048) duelRating += 20;
+        evasionRating = 25;
+        if (g_cvar_w_sonic_shot_size.numericValue * 2 < (float)owner->playerState->ammo[Ammo::Cells])
+            evasionRating = 35;
+        if (owner->playerState->ammo[Ammo::Cells] > g_cvar_w_sonic_shot_size.numericValue * 3) evasionRating += 15;
+        if (range < 256) evasionRating -= 20;
+        if (range > 256) evasionRating += 40;
+        if (range > 512) evasionRating += 50;
+        if (range > 1024) evasionRating += 30;
         if (visible) {
-            if (active == WEAPON_SUPERSONIC) { d += 100; e += 100; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 100; e -= 100; }
+            if (active == WEAPON_SUPERSONIC) { duelRating += 100; evasionRating += 100; }
+            else if (loaded && active != WEAPON_PISTOL) { duelRating -= 100; evasionRating -= 100; }
         }
-        if (d + duel > bestDuel) { wDuel = WEAPON_SUPERSONIC; bestDuel = d + duel; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_SUPERSONIC; bestEvas = e + evas; }
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_SUPERSONIC);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_SUPERSONIC);
     }
+
     if ((weapons & WeaponBit::RocketLauncher) && owner->playerState->ammo[Ammo::Rockets] > 0) {
-        d = 15; p = 20; e = 25;
-        if (!visible) { d = 30; e = 50; p = 40; }
+        duelRating = 15; pursuitRating = 20; evasionRating = 25;
+        if (!visible) { duelRating = 30; evasionRating = 50; pursuitRating = 40; }
         float angle = 0;
         if (dir[2] > 0) angle = dir[2] * 50;
         else if (dir[2] < -0.4) angle = -150;
-        d += angle; p += angle; e += angle;
-        if (owner->playerState->ammo[Ammo::Rockets] > 5) { d += 15; p = 10; e += 10; }
-        if (range < 150) { d -= 30; p -= 30; e += 5; }
+        duelRating += angle; pursuitRating += angle; evasionRating += angle;
+        if (owner->playerState->ammo[Ammo::Rockets] > 5) { duelRating += 15; pursuitRating = 10; evasionRating += 10; }
+        if (range < 150) { duelRating -= 30; pursuitRating -= 30; evasionRating += 5; }
         else {
             float time = range * 0.0025f;
             float gravity = g_cvar_sv_gravity.numericValue;
             float offset = time * 400 - (gravity * time * time) * 0.5;
             offset -= range * dir[2];
             if (range < 512) {
-                d += offset + 15;
-                if (offset > 0) p += 20;
-                else p += offset + 20;
-                e += offset + 50;
+                duelRating += offset + 15;
+                if (offset > 0) pursuitRating += 20;
+                else pursuitRating += offset + 20;
+                evasionRating += offset + 50;
             } else if (range < 1024) {
-                if (offset > 0) { d += 10; e += 20; }
-            } else { d -= 100; p -= 100; e -= 100; }
+                if (offset > 0) { duelRating += 10; evasionRating += 20; }
+            } else { duelRating -= 100; pursuitRating -= 100; evasionRating -= 100; }
         }
-        if (visible) {
-            if (active == WEAPON_ROCKET_LAUNCHER) { d += 300; p += 300; e += 300; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 30; p -= 30; e -= 30; }
-        }
-        if (d + duel > bestDuel) { wDuel = WEAPON_ROCKET_LAUNCHER; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = WEAPON_ROCKET_LAUNCHER; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_ROCKET_LAUNCHER; bestEvas = e + evas; }
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_ROCKET_LAUNCHER, loaded, active, 300, 30,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_ROCKET_LAUNCHER);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_ROCKET_LAUNCHER);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_ROCKET_LAUNCHER);
     }
+
     if ((weapons & WeaponBit::GrenadeLauncher) && owner->playerState->ammo[Ammo::Grenades] > 0 && range < 1024) {
-        d = 35; p = 10; e = 95;
-        if (!visible) { d = 75; e = 185; p = 20; }
+        duelRating = 35; pursuitRating = 10; evasionRating = 95;
+        if (!visible) { duelRating = 75; evasionRating = 185; pursuitRating = 20; }
         float angle = 0;
         if (dir[2] < 0) {
             angle = dir[2] * 0.5 - 10.0;
@@ -1928,225 +1927,202 @@ void BotSelectCombatWeapons_10075d60(CIdealObjective* obj, int* duelWeapon, int*
         if (dir[2] > 0) angle += 30;
         if (dir[2] > 0.5) angle += 45;
         if (dir[2] > 0.7) angle += 40;
-        d += angle; p += angle; e += angle;
-        if (owner->playerState->ammo[Ammo::Grenades] > 5) { d += 10; e += 20; }
-        if (range < 256) { d += 10; e += 75; }
-        else if (range < 512) e += 15;
-        else d -= 10;
-        if (visible) {
-            if (active == WEAPON_GRENADE_LAUNCHER) { d += 300; p += 300; e += 300; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 100; p -= 100; e -= 100; }
-        }
-        if (d + duel > bestDuel) { wDuel = WEAPON_GRENADE_LAUNCHER; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = WEAPON_GRENADE_LAUNCHER; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_GRENADE_LAUNCHER; bestEvas = e + evas; }
+        duelRating += angle; pursuitRating += angle; evasionRating += angle;
+        if (owner->playerState->ammo[Ammo::Grenades] > 5) { duelRating += 10; evasionRating += 20; }
+        if (range < 256) { duelRating += 10; evasionRating += 75; }
+        else if (range < 512) evasionRating += 15;
+        else duelRating -= 10;
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_GRENADE_LAUNCHER, loaded, active, 300, 100,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_GRENADE_LAUNCHER);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_GRENADE_LAUNCHER);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_GRENADE_LAUNCHER);
     }
+
     if ((weapons & WeaponBit::MachineGun) && owner->playerState->ammo[Ammo::Bullets] > 0) {
-        d = 15; p = 40; e = 5;
-        if (owner->playerState->ammo[Ammo::Bullets] > 15) { d = 20; p = 50; }
-        if (owner->playerState->ammo[Ammo::Bullets] > 50) { d += 15; p += 20; }
-        if (range < 256) { d += 20; p += 20; }
-        else if (range < 512) { d += 10; p += 10; }
-        if (visible) {
-            if (active == WEAPON_MACHINEGUN) { d += 200; p += 200; e += 200; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 80; p -= 80; e -= 80; }
-        }
-        if (d + duel > bestDuel) { wDuel = WEAPON_MACHINEGUN; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = WEAPON_MACHINEGUN; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_MACHINEGUN; bestEvas = e + evas; }
+        duelRating = 15; pursuitRating = 40; evasionRating = 5;
+        if (owner->playerState->ammo[Ammo::Bullets] > 15) { duelRating = 20; pursuitRating = 50; }
+        if (owner->playerState->ammo[Ammo::Bullets] > 50) { duelRating += 15; pursuitRating += 20; }
+        if (range < 256) { duelRating += 20; pursuitRating += 20; }
+        else if (range < 512) { duelRating += 10; pursuitRating += 10; }
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_MACHINEGUN, loaded, active, 200, 80,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_MACHINEGUN);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_MACHINEGUN);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_MACHINEGUN);
     }
+
     if ((weapons & WeaponBit::HyperBlaster) && owner->playerState->ammo[Ammo::Cells] > 0) {
-        d = 15; p = 10; e = 5;
-        if (owner->playerState->ammo[Ammo::Cells] > 5) { d = 30; p = 20; e = 10; }
-        if (owner->playerState->ammo[Ammo::Cells] > 50) { d += 10; p += 5; e += 25; }
-        if (owner->playerState->ammo[Ammo::Cells] > 100) { d += 10; p += 5; }
-        if (range < 256) { d += 20; p += 10; e += 15; }
-        else if (range < 512) { d -= 10; p += 10; e += 25; }
-        if (visible) {
-            if (active == WEAPON_HYPERBLASTER) { d += 200; p += 200; e += 200; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 200; p -= 200; e -= 200; }
-        }
-        if (d + duel > bestDuel) { wDuel = WEAPON_HYPERBLASTER; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = WEAPON_HYPERBLASTER; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_HYPERBLASTER; bestEvas = e + evas; }
+        duelRating = 15; pursuitRating = 10; evasionRating = 5;
+        if (owner->playerState->ammo[Ammo::Cells] > 5) { duelRating = 30; pursuitRating = 20; evasionRating = 10; }
+        if (owner->playerState->ammo[Ammo::Cells] > 50) { duelRating += 10; pursuitRating += 5; evasionRating += 25; }
+        if (owner->playerState->ammo[Ammo::Cells] > 100) { duelRating += 10; pursuitRating += 5; }
+        if (range < 256) { duelRating += 20; pursuitRating += 10; evasionRating += 15; }
+        else if (range < 512) { duelRating -= 10; pursuitRating += 10; evasionRating += 25; }
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_HYPERBLASTER, loaded, active, 200, 200,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_HYPERBLASTER);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_HYPERBLASTER);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_HYPERBLASTER);
     }
+
     if ((weapons & WeaponBit::Elektra) && owner->playerState->ammo[Ammo::Elektra] > 0) {
-        d = 25; p = 60; e = 15;
-        if (owner->playerState->ammo[Ammo::Elektra] > 15) { d = 40; p = 80; }
-        if (owner->playerState->ammo[Ammo::Elektra] > 50) { d += 15; p += 30; }
-        if (range < 256) { d += 20; p += 20; }
-        else if (range < 512) { d += 10; p += 10; }
-        if (visible) {
-            if (active == WEAPON_ELEKTRA) { d += 200; p += 200; e += 200; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 50; p -= 50; e -= 50; }
-        }
-        if (d + duel > bestDuel) { wDuel = WEAPON_ELEKTRA; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = WEAPON_ELEKTRA; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_ELEKTRA; bestEvas = e + evas; }
+        duelRating = 25; pursuitRating = 60; evasionRating = 15;
+        if (owner->playerState->ammo[Ammo::Elektra] > 15) { duelRating = 40; pursuitRating = 80; }
+        if (owner->playerState->ammo[Ammo::Elektra] > 50) { duelRating += 15; pursuitRating += 30; }
+        if (range < 256) { duelRating += 20; pursuitRating += 20; }
+        else if (range < 512) { duelRating += 10; pursuitRating += 10; }
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_ELEKTRA, loaded, active, 200, 50,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_ELEKTRA);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_ELEKTRA);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_ELEKTRA);
     }
-    if (duelWeapon) *duelWeapon = wDuel;
-    if (duelScore) *duelScore = duel;
-    if (prosWeapon) *prosWeapon = wPros;
-    if (prosScore) *prosScore = pros;
-    if (evasWeapon) *evasWeapon = wEvas;
-    if (evasScore) *evasScore = evas;
+
+    WriteCombatChoice(duelWeapon, duelScore, duel, duelBias);
+    WriteCombatChoice(pursuitWeapon, pursuitScore, pursuit, pursuitBias);
+    WriteCombatChoice(evasionWeapon, evasionScore, evasion, evasionBias);
 }
 
-void BotSelectCombatWeapons_1007c870(CIdealObjective* obj, int* duelWeapon, int* duelScore, int* prosWeapon, int* prosScore, int* evasWeapon, int* evasScore) {
-    float d, p, e;
+void BotSelectCombatWeapons_1007c870(CIdealObjective* obj, int* duelWeapon, int* duelScore,
+                                     int* pursuitWeapon, int* pursuitScore, int* evasionWeapon, int* evasionScore) {
+    float duelRating, pursuitRating, evasionRating;
     obj->ValidateEnemy();
     CEntity* enemy = (CEntity*)obj->enemy;
     if (!enemy) return;
-    int duel = 0, pros = 0, evas = 0;
+    int duelBias = 0, pursuitBias = 0, evasionBias = 0;
     CEntity* owner = obj->world->owner;
     int weapons = owner->playerState->stats[Stat::WeaponMask];
     int active = GetEntityActiveWeaponIndex(owner);
     bool loaded = HasEntityActiveWeaponAmmo(owner);
-    CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", enemy);
-    CIdealCircumstance* predict = GET_STATE(obj, "C_EnemyPredict", enemy);
     float dir[3];
-    bool visible = false;
-    if (state && state->key) {
-        if (state->lastValue) {
-            visible = true;
-            COPY3(dir, enemy->origin);
-        } else {
-            COPY3(dir, state->points[0]);
-            visible = false;
-        }
-    }
-    if (!visible && predict && predict->extended) {
-        CIdealExtendedData* data = predict->extended;
-        data->values[0] = g_flServer_game_time;
-        data->Dispatch(0);
-        COPY3(dir, data->vectors[0]);
-    }
+    bool visible = GetCombatPosition(obj, enemy, dir);
     SUB3(dir, owner->origin, dir);
+    // Mario substitutes a vertical offset when both positions coincide.
     if (!dir[0] && !dir[1] && !dir[2]) dir[2] = 256;
     float range = NormalizeApprox(dir);
     if (range < 512) {
-        pros = 180;
-        if (owner->health > 30) pros += 1000;
-        else evas = 25;
+        pursuitBias = 180;
+        if (owner->health > 30) pursuitBias += 1000;
+        else evasionBias = 25;
     } else if (range < 1024) {
-        pros = 80;
-        duel = 10;
-        if (owner->health < 20) evas = 35;
+        pursuitBias = 80;
+        duelBias = 10;
+        if (owner->health < 20) evasionBias = 35;
     } else {
-        if (owner->health < 20) evas = 45;
-        else duel = 20;
+        if (owner->health < 20) evasionBias = 45;
+        else duelBias = 20;
     }
-    int wPros = WEAPON_PISTOL, wDuel = WEAPON_PISTOL, wEvas = WEAPON_PISTOL;
-    float pistol;
-    if (g_cvar_w_max_lead_dist.numericValue < range) pistol = -10000;
-    else {
-        float chance = 2048.0 / ((float)((g_cvar_w_pistol_vspread.numericValue * g_cvar_w_pistol_hspread.numericValue) *
-                                (range * 4) * (1.0 / 8192)) + 1);
-        if (chance > 1) chance = 1;
-        float maximum = g_cvar_w_max_lead_dist.numericValue;
-        float falloff = 1 - range / maximum;
-        pistol = falloff * falloff * chance * -2000;
-    }
-    float bestDuel, bestPros, bestEvas;
-    bestDuel = bestPros = bestEvas = pistol - 300;
-    if (dir[2] > 0) { duel += 10; pros += 40; }
-    if (dir[2] > 0.5) { duel += 10; pros += 35; }
-    if (dir[2] > 0.7) { duel += 10; pros += 25; }
+    int pursuit = WEAPON_PISTOL, duel = WEAPON_PISTOL, evasion = WEAPON_PISTOL;
+    float bestDuel, bestPursuit, bestEvasion;
+    SetPistolBaseline(range, bestEvasion);
+    bestDuel = bestPursuit = bestEvasion;
+    if (dir[2] > 0) { duelBias += 10; pursuitBias += 40; }
+    if (dir[2] > 0.5) { duelBias += 10; pursuitBias += 35; }
+    if (dir[2] > 0.7) { duelBias += 10; pursuitBias += 25; }
+
     if ((weapons & WeaponBit::Rifle) && owner->playerState->ammo[Ammo::Slugs] > 0) {
-        d = 20; p = 15; e = 10;
-        if (owner->playerState->ammo[Ammo::Slugs] > 5) { d = 30; p = 20; e = 20; }
-        if (range > 512) { d += 10; p += 5; e += 10; }
-        if (range > 1024) d += 20;
-        if (range > 2048) d += 40;
-        if (visible) {
-            if (active == WEAPON_RIFLE) { d += 100; p += 100; e += 100; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 100; p -= 100; e -= 100; }
-        }
-        if (d + duel > bestDuel) { wDuel = WEAPON_RIFLE; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = WEAPON_RIFLE; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_RIFLE; bestEvas = e + evas; }
+        duelRating = 20; pursuitRating = 15; evasionRating = 10;
+        if (owner->playerState->ammo[Ammo::Slugs] > 5) { duelRating = 30; pursuitRating = 20; evasionRating = 20; }
+        if (range > 512) { duelRating += 10; pursuitRating += 5; evasionRating += 10; }
+        if (range > 1024) duelRating += 20;
+        if (range > 2048) duelRating += 40;
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_RIFLE, loaded, active, 100, 100,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_RIFLE);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_RIFLE);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_RIFLE);
     }
+
     if ((weapons & WeaponBit::Shotgun) && owner->playerState->ammo[Ammo::Shells] > 0) {
         float shotgun;
         if (g_cvar_w_max_lead_dist.numericValue < range) shotgun = -10000;
         else {
-            float chance = 2048.0 / ((float)((g_cvar_w_shotgun_vspread.numericValue * g_cvar_w_shotgun_hspread.numericValue) *
-                                    (range * 4) * (1.0 / 8192)) + 1);
+            float chance =
+                2048.0 / ((float)((g_cvar_w_shotgun_vspread.numericValue * g_cvar_w_shotgun_hspread.numericValue) *
+                                  (range * 4) * (1.0 / 8192)) + 1);
             if (chance > 1) chance = 1;
             float maximum = g_cvar_w_max_lead_dist.numericValue;
             float falloff = 1 - range / maximum;
             shotgun = 80 - (1 - falloff * falloff * chance) * 100;
         }
-        e = shotgun + 12; d = shotgun + 15;
-        if (owner->playerState->ammo[Ammo::Shells] > 8) p = shotgun * 0.5 + 25.0;
-        else p = shotgun + 25;
-        if (range < 512) p += 25;
-        if (owner->playerState->ammo[Ammo::Shells] > 10) p += 10;
-        if (range < 256) { p += 90; e += 20; d += 15; }
-        if (range < 160) p += 130;
-        if (range < 100) p += 50;
-        if (visible) {
-            if (active == WEAPON_SHOTGUN && shotgun > 0) { d += 180; p += 180; e += 180; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 100; p -= 100; e -= 100; }
-        }
-        if (p + pros > bestPros) { wPros = WEAPON_SHOTGUN; bestPros = p + pros; }
-        if (d + duel > bestDuel) { wDuel = WEAPON_SHOTGUN; bestDuel = d + duel; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_SHOTGUN; bestEvas = e + evas; }
+        evasionRating = shotgun + 12; duelRating = shotgun + 15;
+        if (owner->playerState->ammo[Ammo::Shells] > 8) pursuitRating = shotgun * 0.5 + 25.0;
+        else pursuitRating = shotgun + 25;
+        if (range < 512) pursuitRating += 25;
+        if (owner->playerState->ammo[Ammo::Shells] > 10) pursuitRating += 10;
+        if (range < 256) { pursuitRating += 90; evasionRating += 20; duelRating += 15; }
+        if (range < 160) pursuitRating += 130;
+        if (range < 100) pursuitRating += 50;
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_SHOTGUN && shotgun > 0, loaded, active, 180, 100,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_SHOTGUN);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_SHOTGUN);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_SHOTGUN);
     }
+
     if ((weapons & WeaponBit::Supersonic) &&
         g_cvar_w_sonic_shot_size.numericValue < (float)owner->playerState->ammo[Ammo::Cells]) {
-        d = 20;
-        if (owner->playerState->ammo[Ammo::Cells] > g_cvar_w_sonic_shot_size.numericValue * 3) d = 30;
-        if (range < 512) d -= 30;
-        if (range > 512) d += 40;
-        if (range > 1024) d += 50;
-        if (range > 2048) d += 20;
-        e = 25;
-        if (g_cvar_w_sonic_shot_size.numericValue * 2 < (float)owner->playerState->ammo[Ammo::Cells]) e = 35;
-        if (owner->playerState->ammo[Ammo::Cells] > g_cvar_w_sonic_shot_size.numericValue * 3) e += 15;
-        if (range < 256) e -= 20;
-        if (range > 256) e += 40;
-        if (range > 512) e += 50;
-        if (range > 1024) e += 30;
+        duelRating = 20;
+        if (owner->playerState->ammo[Ammo::Cells] > g_cvar_w_sonic_shot_size.numericValue * 3) duelRating = 30;
+        if (range < 512) duelRating -= 30;
+        if (range > 512) duelRating += 40;
+        if (range > 1024) duelRating += 50;
+        if (range > 2048) duelRating += 20;
+        evasionRating = 25;
+        if (g_cvar_w_sonic_shot_size.numericValue * 2 < (float)owner->playerState->ammo[Ammo::Cells])
+            evasionRating = 35;
+        if (owner->playerState->ammo[Ammo::Cells] > g_cvar_w_sonic_shot_size.numericValue * 3) evasionRating += 15;
+        if (range < 256) evasionRating -= 20;
+        if (range > 256) evasionRating += 40;
+        if (range > 512) evasionRating += 50;
+        if (range > 1024) evasionRating += 30;
         if (visible) {
-            if (active == WEAPON_SUPERSONIC) { d += 100; e += 100; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 100; e -= 100; }
+            if (active == WEAPON_SUPERSONIC) { duelRating += 100; evasionRating += 100; }
+            else if (loaded && active != WEAPON_PISTOL) { duelRating -= 100; evasionRating -= 100; }
         }
-        if (d + duel > bestDuel) { wDuel = WEAPON_SUPERSONIC; bestDuel = d + duel; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_SUPERSONIC; bestEvas = e + evas; }
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_SUPERSONIC);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_SUPERSONIC);
     }
+
     if ((weapons & WeaponBit::RocketLauncher) && owner->playerState->ammo[Ammo::Rockets] > 0) {
-        d = 15; p = 70; e = 15;
+        duelRating = 15; pursuitRating = 70; evasionRating = 15;
         float angle = 0;
         if (dir[2] > 0) angle = dir[2] * 70;
         else if (dir[2] < -0.4) angle = -100;
-        d += angle; p += angle; e += angle;
-        if (owner->playerState->ammo[Ammo::Rockets] > 5) { d += 15; p += 45; e += 10; }
-        if (range < 150) { d -= 30; p -= 40; e += 5; }
+        duelRating += angle; pursuitRating += angle; evasionRating += angle;
+        if (owner->playerState->ammo[Ammo::Rockets] > 5) { duelRating += 15; pursuitRating += 45; evasionRating += 10; }
+        if (range < 150) { duelRating -= 30; pursuitRating -= 40; evasionRating += 5; }
         else {
             float time = range * 0.0025f;
             float gravity = g_cvar_sv_gravity.numericValue;
             float offset = time * 400 - (gravity * time * time) * 0.5;
             offset -= range * dir[2];
             if (range < 512) {
-                d += offset + 15;
-                if (offset > 0) p += 80;
-                else p += offset + 30;
-                e += offset + 50;
+                duelRating += offset + 15;
+                if (offset > 0) pursuitRating += 80;
+                else pursuitRating += offset + 30;
+                evasionRating += offset + 50;
             } else if (range < 1024) {
-                if (offset > 0) { d += 10; e += 20; }
-            } else { d -= 100; p -= 60; e -= 100; }
+                if (offset > 0) { duelRating += 10; evasionRating += 20; }
+            } else { duelRating -= 100; pursuitRating -= 60; evasionRating -= 100; }
         }
-        if (visible) {
-            if (active == WEAPON_ROCKET_LAUNCHER) { d += 300; p += 300; e += 300; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 70; p -= 70; e -= 70; }
-        }
-        if (d + duel > bestDuel) { wDuel = WEAPON_ROCKET_LAUNCHER; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = WEAPON_ROCKET_LAUNCHER; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_ROCKET_LAUNCHER; bestEvas = e + evas; }
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_ROCKET_LAUNCHER, loaded, active, 300, 70,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_ROCKET_LAUNCHER);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_ROCKET_LAUNCHER);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_ROCKET_LAUNCHER);
     }
+
     if ((weapons & WeaponBit::GrenadeLauncher) && owner->playerState->ammo[Ammo::Grenades] > 0) {
-        d = 15; p = 0; e = 45;
+        duelRating = 15; pursuitRating = 0; evasionRating = 45;
         float angle = 0;
         if (dir[2] < 0) {
             angle = -10;
@@ -2155,69 +2131,66 @@ void BotSelectCombatWeapons_1007c870(CIdealObjective* obj, int* duelWeapon, int*
         if (dir[2] > 0) angle += 30;
         if (dir[2] > 0.5) angle += 45;
         if (dir[2] > 0.7) angle += 40;
-        d += angle; p += angle; e += angle;
-        if (owner->playerState->ammo[Ammo::Grenades] > 5) { d += 10; e += 20; }
-        if (range < 256) { d += 10; e += 75; }
-        else if (range < 512) e += 15;
-        else if (range < 1024) d -= 10;
-        else { d -= 20; e -= 15; }
-        if (visible) {
-            if (active == WEAPON_GRENADE_LAUNCHER) { d += 100; p += 100; e += 100; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 200; p -= 200; e -= 200; }
-        }
-        if (d + duel > bestDuel) { wDuel = WEAPON_GRENADE_LAUNCHER; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = WEAPON_GRENADE_LAUNCHER; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_GRENADE_LAUNCHER; bestEvas = e + evas; }
+        duelRating += angle; pursuitRating += angle; evasionRating += angle;
+        if (owner->playerState->ammo[Ammo::Grenades] > 5) { duelRating += 10; evasionRating += 20; }
+        if (range < 256) { duelRating += 10; evasionRating += 75; }
+        else if (range < 512) evasionRating += 15;
+        else if (range < 1024) duelRating -= 10;
+        else { duelRating -= 20; evasionRating -= 15; }
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_GRENADE_LAUNCHER, loaded, active, 100, 200,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_GRENADE_LAUNCHER);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_GRENADE_LAUNCHER);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_GRENADE_LAUNCHER);
     }
+
     if ((weapons & WeaponBit::MachineGun) && owner->playerState->ammo[Ammo::Bullets] > 0) {
-        d = 15; p = 90; e = 5;
-        if (owner->playerState->ammo[Ammo::Bullets] > 15) { d = 20; p = 110; }
-        if (owner->playerState->ammo[Ammo::Bullets] > 50) { d += 15; p += 40; }
-        if (range < 256) { d += 20; p += 70; }
-        else if (range < 512) { d += 10; p += 40; }
-        if (visible) {
-            if (active == WEAPON_MACHINEGUN) { d += 200; p += 200; e += 200; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 200; p -= 200; e -= 200; }
-        }
-        if (d + duel > bestDuel) { wDuel = WEAPON_MACHINEGUN; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = WEAPON_MACHINEGUN; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_MACHINEGUN; bestEvas = e + evas; }
+        duelRating = 15; pursuitRating = 90; evasionRating = 5;
+        if (owner->playerState->ammo[Ammo::Bullets] > 15) { duelRating = 20; pursuitRating = 110; }
+        if (owner->playerState->ammo[Ammo::Bullets] > 50) { duelRating += 15; pursuitRating += 40; }
+        if (range < 256) { duelRating += 20; pursuitRating += 70; }
+        else if (range < 512) { duelRating += 10; pursuitRating += 40; }
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_MACHINEGUN, loaded, active, 200, 200,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_MACHINEGUN);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_MACHINEGUN);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_MACHINEGUN);
     }
+
     if ((weapons & WeaponBit::HyperBlaster) && owner->playerState->ammo[Ammo::Cells] > 0) {
-        d = 15; p = 80; e = 5;
-        if (owner->playerState->ammo[Ammo::Cells] > 15) { d = 30; p = 110; e = 10; }
-        if (owner->playerState->ammo[Ammo::Cells] > 50) { d += 10; p += 50; e += 25; }
-        if (owner->playerState->ammo[Ammo::Cells] > 100) { d += 10; p += 25; }
-        if (range < 256) { d += 20; p += 100; e += 15; }
-        else if (range < 512) { d -= 10; p += 70; e += 25; }
-        if (visible) {
-            if (active == WEAPON_HYPERBLASTER) { d += 200; p += 200; e += 200; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 100; p -= 100; e -= 100; }
-        }
-        if (d + duel > bestDuel) { wDuel = WEAPON_HYPERBLASTER; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = WEAPON_HYPERBLASTER; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_HYPERBLASTER; bestEvas = e + evas; }
+        duelRating = 15; pursuitRating = 80; evasionRating = 5;
+        if (owner->playerState->ammo[Ammo::Cells] > 15) { duelRating = 30; pursuitRating = 110; evasionRating = 10; }
+        if (owner->playerState->ammo[Ammo::Cells] > 50) { duelRating += 10; pursuitRating += 50; evasionRating += 25; }
+        if (owner->playerState->ammo[Ammo::Cells] > 100) { duelRating += 10; pursuitRating += 25; }
+        if (range < 256) { duelRating += 20; pursuitRating += 100; evasionRating += 15; }
+        else if (range < 512) { duelRating -= 10; pursuitRating += 70; evasionRating += 25; }
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_HYPERBLASTER, loaded, active, 200, 100,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_HYPERBLASTER);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_HYPERBLASTER);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_HYPERBLASTER);
     }
+
     if ((weapons & WeaponBit::Elektra) && owner->playerState->ammo[Ammo::Elektra] > 0) {
-        d = 25; p = 90; e = 15;
-        if (owner->playerState->ammo[Ammo::Elektra] > 15) { d = 50; p = 120; }
-        if (owner->playerState->ammo[Ammo::Elektra] > 50) { d += 75; p += 50; }
-        if (range < 256) { d += 80; p += 120; }
-        else if (range < 512) { d += 40; p += 40; }
-        if (visible) {
-            if (active == WEAPON_ELEKTRA) { d += 350; p += 350; e += 350; }
-            else if (loaded && active != WEAPON_PISTOL) { d -= 40; p -= 40; e -= 40; }
-        }
-        if (d + duel > bestDuel) { wDuel = WEAPON_ELEKTRA; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = WEAPON_ELEKTRA; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = WEAPON_ELEKTRA; bestEvas = e + evas; }
+        duelRating = 25; pursuitRating = 90; evasionRating = 15;
+        if (owner->playerState->ammo[Ammo::Elektra] > 15) { duelRating = 50; pursuitRating = 120; }
+        if (owner->playerState->ammo[Ammo::Elektra] > 50) { duelRating += 75; pursuitRating += 50; }
+        if (range < 256) { duelRating += 80; pursuitRating += 120; }
+        else if (range < 512) { duelRating += 40; pursuitRating += 40; }
+        if (visible)
+            AdjustForActiveWeapon(active == WEAPON_ELEKTRA, loaded, active, 350, 40,
+                                  duelRating, pursuitRating, evasionRating);
+        ConsiderWeapon(duel, duelRating, duelBias, bestDuel, WEAPON_ELEKTRA);
+        ConsiderWeapon(pursuit, pursuitRating, pursuitBias, bestPursuit, WEAPON_ELEKTRA);
+        ConsiderWeapon(evasion, evasionRating, evasionBias, bestEvasion, WEAPON_ELEKTRA);
     }
-    if (duelWeapon) *duelWeapon = wDuel;
-    if (duelScore) *duelScore = duel;
-    if (prosWeapon) *prosWeapon = wPros;
-    if (prosScore) *prosScore = pros;
-    if (evasWeapon) *evasWeapon = wEvas;
-    if (evasScore) *evasScore = evas;
+
+    WriteCombatChoice(duelWeapon, duelScore, duel, duelBias);
+    WriteCombatChoice(pursuitWeapon, pursuitScore, pursuit, pursuitBias);
+    WriteCombatChoice(evasionWeapon, evasionScore, evasion, evasionBias);
 }
 
 } // extern "C"

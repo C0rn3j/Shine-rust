@@ -380,23 +380,28 @@ searches for an eligible cluster after 20 misses.
 The [combat callbacks](../decomp/src/ShineEng/ai_combat.cpp) pass the same
 weapon evaluator to the selector from both the event and think paths for
 each bot: `0x10082c40` for Lr300, `0x100886f0` for Ron and `0x1008dd40`
-for Gregor. Each evaluator can return a weapon and score separately for
-dueling, pursuit and evasion.
+for Gregor. [Baster and Mario](../decomp/src/ShineEng/ai_decisions.cpp)
+use `0x10075d60` and `0x1007c870` respectively. Each evaluator can return
+a weapon and score separately for dueling, pursuit and evasion.
 
-All three evaluators use the enemy's current origin when visible. Otherwise
+All five [look up the enemy's position](../decomp/src/ShineEng/bot_combat_selection.h)
+using the enemy's current origin when visible. Otherwise
 they start with the last sighting and let `C_EnemyPredict` override it when
 extended prediction data is available. If neither source supplies a point,
 the original code leaves the position uninitialized. The normalized vector
 points from that position back to the bot, so a positive vertical component
-means the bot is higher.
+means the bot is higher. When the two positions coincide, Mario replaces
+the zero vector with `(0, 0, 256)` before calculating range and direction.
 
 Each mode starts with the pistol and the same baseline rating. Weapon
 comparisons use the mode biases, and the score outputs return those biases
 even when a different weapon wins. The winning ratings stay local to the
-evaluator.
+evaluator. Baster and Mario replace a weapon only on a strictly higher
+rating, so ties favor the earlier candidate. Neither considers Supersonic
+for pursuit.
 
-These three controllers and [Baster and Mario](../decomp/src/ShineEng/ai_decisions.cpp)
-schedule their next check 0.5 seconds ahead, except Mario who uses 0.3 seconds.
+Mario schedules the next check 0.3 seconds ahead. The other four
+controllers use 0.5 seconds.
 They skip target selection when the main objective is a child or
 grandchild of the controller. Otherwise they score nearby enemies using
 the following constants:

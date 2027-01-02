@@ -1,5 +1,6 @@
 #include "bot_pickup_values.h"
 #include "bot_combat_ammo.h"
+#include "bot_combat_selection.h"
 #include "item_types.h"
 #include "item_spawn_flags.h"
 #include "ideal_classes.h"
@@ -24,8 +25,7 @@ typedef CIdealCircumstance State;
 typedef CIdealObjective Goal;
 
 extern "C" {
-extern NetworkCvar g_cvar_sv_gravity, g_cvar_w_max_lead_dist, g_cvar_w_pistol_hspread,
-    g_cvar_w_pistol_vspread, g_cvar_w_shotgun_hspread, g_cvar_w_shotgun_vspread, g_cvar_w_sonic_shot_size;
+extern NetworkCvar g_cvar_sv_gravity, g_cvar_w_shotgun_hspread, g_cvar_w_shotgun_vspread, g_cvar_w_sonic_shot_size;
 bool HasEntityActiveWeaponAmmo(CEntity*);
 int GetEntityActiveWeaponIndex(CEntity*);
 double __cdecl sqrt(double);
@@ -1965,54 +1965,6 @@ void AICallback_Gregor_FightingDuel_GetTargetsFild(Goal* goal) {
     COPY(delta, goal->point);
     goal->SetStorageDword(1, start->number);
     SelectWaypointItem(goal, best, items, itemCount);
-}
-
-// Return visibility. Prediction can replace the last sighting without making the enemy visible.
-static __forceinline bool GetCombatPosition(Goal* goal, CEntity* enemy, float* position) {
-    State* state = EnemyState(goal, enemy);
-    State* prediction = (State*)goal->GetCircumstance("C_EnemyPredict", enemy);
-    // The DLL leaves position unset when neither state nor prediction supplies a point.
-    bool visible = false;
-    if (state && state->key) {
-        if (state->lastValue != 0) {
-            visible = true;
-            COPY(enemy->origin, position);
-        } else {
-            COPY(state->points[0], position);
-            visible = false;
-        }
-    }
-    if (!visible && prediction && prediction->extended) {
-        CIdealExtendedData* ext = prediction->extended;
-        ext->values[0] = g_flServer_game_time;
-        ext->Dispatch(0);
-        COPY(ext->vectors[0], position);
-    }
-    return visible;
-}
-
-static inline void SetPistolBaseline(float distance, float& score) {
-    if (g_cvar_w_max_lead_dist.numericValue < distance) {
-        score = -10000.0f;
-    } else {
-        score =
-            2048.0 / ((float)((g_cvar_w_pistol_vspread.numericValue * g_cvar_w_pistol_hspread.numericValue) *
-                              (distance * 4.0f) * 0.0001220703125) +
-                      1.0f);
-        if (score > 1.0f) {
-            score = 1.0f;
-        }
-        float limit = g_cvar_w_max_lead_dist.numericValue;
-        float value = 1.0f - distance / limit;
-        score = value * value * score * -2000.0f;
-    }
-    score -= 300.0f;
-}
-
-// The score outputs receive the mode biases used in the comparisons.
-static inline void WriteCombatChoice(int* outWeapon, int* outScore, int weapon, int bias) {
-    if (outWeapon) *outWeapon = weapon;
-    if (outScore) *outScore = bias;
 }
 
 void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDuelScore, int* outPursuitWeapon,
