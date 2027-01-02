@@ -368,6 +368,13 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Explicit template arguments can avoid a VC6 front-end crash** (SP4
+  `/O2 /G5 /GX /Ob2`, `gl_cleanup.cpp`). Deducing `T` in
+  `ClearProgramRegistry(OGLTArray<T*>&)` from `OGLPixelShader::registry`
+  triggers C1001 (`msc1.cpp`, line 1794). Spelling out `<OGLPixelShader>`
+  and `<OGLVertexProgram>` at the calls lets VC6 inline both specializations
+  and reproduce the two 86-byte cleanup loops.
+
 - **A named float can reverse the x87 subtraction encoding** (SP4
   `/O2 /G5`, `GenerateVertDecayAlpha`, `0x200430e0`). In the second
   loop, `max_z - pos[2]` emits `fld [esp+0xc]; fsub [ebx+8]`.

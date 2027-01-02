@@ -21,6 +21,21 @@ void OGLTerrainSector::DeleteTerrainSectorDisplayLists() {
     }
 }
 
+template<class T>
+static inline void ClearProgramRegistry(OGLTArray<T*>& registry) {
+    int i = 0;
+    if (registry.count > 0) {
+        T** data = registry.data;
+        do {
+            if (data[i]) {
+                delete data[i];
+                data = registry.data;
+            }
+        } while (++i < registry.count);
+    }
+    registry.Free();
+}
+
 extern "C" {
 int g_nReserved_texture_handle_count;
 
@@ -35,14 +50,10 @@ void __cdecl DeleteReservedTextureHandles() {
 }
 
 void __cdecl ClearPixelShaderRegistry() {
-    for (int i = 0; i < OGLPixelShader::registry.count; ++i)
-        if (OGLPixelShader::registry[i]) delete OGLPixelShader::registry[i];
-    OGLPixelShader::registry.Free();
+    ClearProgramRegistry<OGLPixelShader>(OGLPixelShader::registry);
 }
 
 void __cdecl ClearVertexProgramRegistry() {
-    for (int i = 0; i < OGLVertexProgram::registry.count; ++i)
-        if (OGLVertexProgram::registry[i]) delete OGLVertexProgram::registry[i];
-    OGLVertexProgram::registry.Free();
+    ClearProgramRegistry<OGLVertexProgram>(OGLVertexProgram::registry);
 }
 }

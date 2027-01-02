@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "ab161f87364a5789f16660cdfd71c3a9e6cf69fa",
+  "revision": "30950a9124ee754057b81f1527f7afccf1814a7d",
   "targets": [
     {
       "name": "RendOGL",
@@ -14470,12 +14470,12 @@
               "va": "0x2006e400",
               "end_va": "0x2006e456",
               "orig_bytes": 86,
-              "comp_bytes": 85,
-              "raw_matched_bytes": 20,
-              "masked_matched_bytes": 52,
+              "comp_bytes": 86,
+              "raw_matched_bytes": 54,
+              "masked_matched_bytes": 86,
               "reloc_bytes": 32,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "DeleteTerrainSectorDisplayLists",
@@ -14506,12 +14506,12 @@
               "va": "0x20081a50",
               "end_va": "0x20081aa6",
               "orig_bytes": 86,
-              "comp_bytes": 85,
-              "raw_matched_bytes": 20,
-              "masked_matched_bytes": 52,
+              "comp_bytes": 86,
+              "raw_matched_bytes": 54,
+              "masked_matched_bytes": 86,
               "reloc_bytes": 32,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },
