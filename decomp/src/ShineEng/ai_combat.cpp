@@ -867,7 +867,7 @@ void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure
     procedure->result = 0;
 }
 
-void AICallback_Lr300_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
+static __forceinline void CheckFightingChild(Goal* goal, IdealEventRecord* event, WeaponEvaluator evaluate) {
     if (!event) return;
     CIdealObject* child = (CIdealObject*)event->extraData;
     if (!child || child->type != 3) return;
@@ -878,7 +878,7 @@ void AICallback_Lr300_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
         return;
     }
     int duel, pros, evas, duelScore, prosScore, evasScore;
-    BotSelectCombatWeapons_10082c40(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
+    evaluate(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
     int reason = event->param;
     char* name = child->name;
     if (reason == 1 || reason == 2 || reason == 6) {
@@ -917,110 +917,18 @@ void AICallback_Lr300_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
     OFFER(Duel, duel, duelScore);
     OFFER(Pros, pros, prosScore);
     OFFER(Evas, evas, evasScore);
+}
+
+void AICallback_Lr300_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
+    CheckFightingChild(goal, event, BotSelectCombatWeapons_10082c40);
 }
 
 void AICallback_Ron_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
-    if (!event) return;
-    CIdealObject* child = (CIdealObject*)event->extraData;
-    if (!child || child->type != 3) return;
-    if (_stricmp(child->name, "OB_FightingEvas") && _stricmp(child->name, "OB_FightingDuel") &&
-        _stricmp(child->name, "OB_FightingPros")) {
-        int len = strlen(child->name);
-        if (len > 5) _stricmp(child->name + len - 5, "_Fire");
-        return;
-    }
-    int duel, pros, evas, duelScore, prosScore, evasScore;
-    BotSelectCombatWeapons_100886f0(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    int reason = event->param;
-    char* name = child->name;
-    if (reason == 1 || reason == 2 || reason == 6) {
-        goal->deleted = 1;
-        return;
-    }
-    if (reason == 11) {
-        goal->SetStorageDword(1, (int)(g_flServer_game_time * 4));
-        return;
-    }
-    if (reason == 7) {
-        if (!_stricmp(name, "OB_FightingEvas")) {
-            goal->deleted = 1;
-            return;
-        }
-    } else if (reason != 5 && reason != 8 && reason != 9 && name) {
-        if (!_stricmp(name, "OB_FightingDuel")) {
-            duel = 0;
-            duelScore = -1000;
-        } else if (!_stricmp(name, "OB_FightingPros")) {
-            pros = 0;
-            prosScore = -1000;
-        } else {
-            evas = 0;
-            evasScore = -1000;
-        }
-    }
-    goal->ValidateEnemy();
-    if (goal->enemy) {
-        State* state = EnemyState(goal, (CEntity*)goal->enemy);
-        if (state && state->key && (int)state->lastValue == 0) duelScore = evasScore = -1000;
-    }
-    Operation* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
-    if (!group) return;
-    group->world.InsertAfter(&goal->world->pendingOps);
-    OFFER(Duel, duel, duelScore);
-    OFFER(Pros, pros, prosScore);
-    OFFER(Evas, evas, evasScore);
+    CheckFightingChild(goal, event, BotSelectCombatWeapons_100886f0);
 }
 
 void AICallback_Gregor_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
-    if (!event) return;
-    CIdealObject* child = (CIdealObject*)event->extraData;
-    if (!child || child->type != 3) return;
-    if (_stricmp(child->name, "OB_FightingEvas") && _stricmp(child->name, "OB_FightingDuel") &&
-        _stricmp(child->name, "OB_FightingPros")) {
-        int len = strlen(child->name);
-        if (len > 5) _stricmp(child->name + len - 5, "_Fire");
-        return;
-    }
-    int duel, pros, evas, duelScore, prosScore, evasScore;
-    BotSelectCombatWeapons_1008dd40(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    int reason = event->param;
-    char* name = child->name;
-    if (reason == 1 || reason == 2 || reason == 6) {
-        goal->deleted = 1;
-        return;
-    }
-    if (reason == 11) {
-        goal->SetStorageDword(1, (int)(g_flServer_game_time * 4));
-        return;
-    }
-    if (reason == 7) {
-        if (!_stricmp(name, "OB_FightingEvas")) {
-            goal->deleted = 1;
-            return;
-        }
-    } else if (reason != 5 && reason != 8 && reason != 9 && name) {
-        if (!_stricmp(name, "OB_FightingDuel")) {
-            duel = 0;
-            duelScore = -1000;
-        } else if (!_stricmp(name, "OB_FightingPros")) {
-            pros = 0;
-            prosScore = -1000;
-        } else {
-            evas = 0;
-            evasScore = -1000;
-        }
-    }
-    goal->ValidateEnemy();
-    if (goal->enemy) {
-        State* state = EnemyState(goal, (CEntity*)goal->enemy);
-        if (state && state->key && (int)state->lastValue == 0) duelScore = evasScore = -1000;
-    }
-    Operation* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
-    if (!group) return;
-    group->world.InsertAfter(&goal->world->pendingOps);
-    OFFER(Duel, duel, duelScore);
-    OFFER(Pros, pros, prosScore);
-    OFFER(Evas, evas, evasScore);
+    CheckFightingChild(goal, event, BotSelectCombatWeapons_1008dd40);
 }
 
 void AICallback_R_Mario_FightingDuel(CIdealRule* rule) {
@@ -1062,7 +970,7 @@ void AICallback_R_Mario_FightingDuel(CIdealRule* rule) {
     }
 }
 
-void AICallback_R_Lr300_FightingDuel(CIdealRule* rule) {
+static __forceinline void ScoreDuelItem(CIdealRule* rule) {
     if (!rule) return;
     Operation* op = (Operation*)rule->field74;
     if (!op) return;
@@ -1102,45 +1010,8 @@ void AICallback_R_Lr300_FightingDuel(CIdealRule* rule) {
     }
 }
 
-void AICallback_R_Ron_FightingDuel(CIdealRule* rule) {
-    if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
-    if (!op) return;
-    CEntity* bot = rule->world->owner;
-    if (!bot) return;
-    switch (op->prototype->objectType) {
-    case 1:
-    case 2:
-    case 5:
-        op->score -= 1000;
-        return;
-    case 6:
-        if (op->prototype->subtype) return;
-        op->score -= 500;
-        if (!bot->enemy) return;
-        State* state = EnemyState(rule, bot->enemy);
-        if (!state || !state->key || !op->target) return;
-        int visible = (int)state->lastValue;
-        float time = state->ReadFloat(11);
-        float distance;
-        if (visible == 1 && g_flServer_game_time - time <= 3) {
-            op->score -= 200;
-        } else {
-            float item[3], enemy[3];
-            SUB(op->target->origin, bot->origin, item);
-            SUB(bot->enemy->origin, bot->origin, enemy);
-            float itemDir[3], enemyDir[3];
-            float range = Normalize(enemy, enemyDir);
-            distance = Normalize(item, itemDir);
-            if (range > distance * 2.2 && distance > 100) return;
-            float dot = DOT(enemyDir, itemDir);
-            op->score += (1 - dot * dot) * 200;
-        }
-        // On the recent-sighting path VC6 reuses the incoming rule slot without assigning distance.
-        if (distance < 250000) op->score += (*(float*)&op->args[0] + 1) * (500 - distance * 0.002f) * 0.4;
-        break;
-    }
-}
+void AICallback_R_Lr300_FightingDuel(CIdealRule* rule) { ScoreDuelItem(rule); }
+void AICallback_R_Ron_FightingDuel(CIdealRule* rule) { ScoreDuelItem(rule); }
 
 void AICallback_R_Mario_FightingEvas(CIdealRule* rule) {
     if (!rule) return;
@@ -1349,68 +1220,42 @@ static __forceinline void ScoreEvasionItem(CIdealRule* rule) {
 void AICallback_R_Baster_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule); }
 void AICallback_R_Ron_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule); }
 
+static __forceinline void HandleFightingEvent(CIdealObject* obj, IdealEventRecord* event, WeaponEvaluator evaluate) {
+    CEntity* bot = obj->world->owner;
+    if (!event) return;
+    switch (event->type) {
+    case 29:
+        if (event->source && event->source == bot && event->subtype == 1)
+            SelectBotFightingWeapon((Goal*)obj, evaluate);
+        break;
+    case 27:
+        if (event->subtype == 3 || event->subtype == 1 || event->subtype == 4 || event->subtype == 5) {
+            if (obj->nextThink - g_flServer_game_time > 0.1)
+                obj->ScheduleNextThink(g_flServer_game_time);
+            else if (obj->nextThink + 1 < g_flServer_game_time)
+                obj->ScheduleNextThink(g_flServer_game_time);
+        }
+        break;
+    }
+}
+
 void AICallback_Lr300_Fighting_Control_event_entry(CIdealObject* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Fighting_Control_event_entry") {
-        CEntity* bot = obj->world->owner;
-        if (!event) return;
-        switch (event->type) {
-        case 29:
-            if (event->source && event->source == bot && event->subtype == 1)
-                SelectBotFightingWeapon((Goal*)obj, BotSelectCombatWeapons_10082c40);
-            break;
-        case 27:
-            if (event->subtype == 3 || event->subtype == 1 || event->subtype == 4 || event->subtype == 5) {
-                if (obj->nextThink - g_flServer_game_time > 0.1)
-                    obj->ScheduleNextThink(g_flServer_game_time);
-                else if (obj->nextThink + 1 < g_flServer_game_time)
-                    obj->ScheduleNextThink(g_flServer_game_time);
-            }
-            break;
-        }
+        HandleFightingEvent(obj, event, BotSelectCombatWeapons_10082c40);
     }
     SHINE_UNGUARD
 }
 
 void AICallback_Ron_Fighting_Control_event_entry(CIdealObject* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Fighting_Control_event_entry") {
-        CEntity* bot = obj->world->owner;
-        if (!event) return;
-        switch (event->type) {
-        case 29:
-            if (event->source && event->source == bot && event->subtype == 1)
-                SelectBotFightingWeapon((Goal*)obj, BotSelectCombatWeapons_100886f0);
-            break;
-        case 27:
-            if (event->subtype == 3 || event->subtype == 1 || event->subtype == 4 || event->subtype == 5) {
-                if (obj->nextThink - g_flServer_game_time > 0.1)
-                    obj->ScheduleNextThink(g_flServer_game_time);
-                else if (obj->nextThink + 1 < g_flServer_game_time)
-                    obj->ScheduleNextThink(g_flServer_game_time);
-            }
-            break;
-        }
+        HandleFightingEvent(obj, event, BotSelectCombatWeapons_100886f0);
     }
     SHINE_UNGUARD
 }
 
 void AICallback_Gregor_Fighting_Control_event_entry(CIdealObject* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Gregor_Fighting_Control_event_entry") {
-        CEntity* bot = obj->world->owner;
-        if (!event) return;
-        switch (event->type) {
-        case 29:
-            if (event->source && event->source == bot && event->subtype == 1)
-                SelectBotFightingWeapon((Goal*)obj, BotSelectCombatWeapons_1008dd40);
-            break;
-        case 27:
-            if (event->subtype == 3 || event->subtype == 1 || event->subtype == 4 || event->subtype == 5) {
-                if (obj->nextThink - g_flServer_game_time > 0.1)
-                    obj->ScheduleNextThink(g_flServer_game_time);
-                else if (obj->nextThink + 1 < g_flServer_game_time)
-                    obj->ScheduleNextThink(g_flServer_game_time);
-            }
-            break;
-        }
+        HandleFightingEvent(obj, event, BotSelectCombatWeapons_1008dd40);
     }
     SHINE_UNGUARD
 }
@@ -2135,35 +1980,27 @@ void AICallback_R_Ron_TakeItem(CIdealRule* rule) {
     }
 }
 
-void AICallback_Lr300_Fighting_GetTargetsFild(Goal* goal) {
+static __forceinline void OfferFightingModes(Goal* goal, WeaponEvaluator evaluate, bool validateEnemy) {
     int duel, pros, evas, duelScore, prosScore, evasScore;
-    BotSelectCombatWeapons_10082c40(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
+    evaluate(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
     Operation* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
     group->world.InsertAfter(&goal->world->pendingOps);
+    if (validateEnemy) goal->ValidateEnemy();
     OFFER(Duel, duel, duelScore);
     OFFER(Pros, pros, prosScore);
     OFFER(Evas, evas, evasScore);
+}
+
+void AICallback_Lr300_Fighting_GetTargetsFild(Goal* goal) {
+    OfferFightingModes(goal, BotSelectCombatWeapons_10082c40, false);
 }
 
 void AICallback_Ron_Fighting_GetTargetsFild(Goal* goal) {
-    int duel, pros, evas, duelScore, prosScore, evasScore;
-    BotSelectCombatWeapons_100886f0(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    Operation* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
-    group->world.InsertAfter(&goal->world->pendingOps);
-    OFFER(Duel, duel, duelScore);
-    OFFER(Pros, pros, prosScore);
-    OFFER(Evas, evas, evasScore);
+    OfferFightingModes(goal, BotSelectCombatWeapons_100886f0, false);
 }
 
 void AICallback_Gregor_Fighting_GetTargetsFild(Goal* goal) {
-    int duel, pros, evas, duelScore, prosScore, evasScore;
-    BotSelectCombatWeapons_1008dd40(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    Operation* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
-    group->world.InsertAfter(&goal->world->pendingOps);
-    goal->ValidateEnemy();
-    OFFER(Duel, duel, duelScore);
-    OFFER(Pros, pros, prosScore);
-    OFFER(Evas, evas, evasScore);
+    OfferFightingModes(goal, BotSelectCombatWeapons_1008dd40, true);
 }
 
 void AICallback_Lr300_Fighting_Control_Think(CIdealObject* obj, void* event) {
