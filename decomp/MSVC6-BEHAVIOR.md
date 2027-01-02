@@ -382,6 +382,14 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **A loop exit flag can disappear while preserving separate returns**
+  (`UpdateTextureLayerAnimatedFrame`, `0x200407c0`). Recording a missing
+  next frame in `bool ended`, breaking, and checking the flag inside the
+  post-loop null check gives a direct branch from `+0x6d` to the entity
+  update at `+0x7d`. The normal exit still tests the texture at `+0x72`.
+  VC6 emits no flag storage. Moving the update and return into the loop
+  shortens this 150-byte routine to 135 bytes.
+
 - **A preincrement in the loop test can enable pivot hoisting** (SP4
   `/O2 /G5 /GX /Ob2`, `SortRenderKeyPointerPairs`, `0x2004c860`).
   `while (++left <= hi && CompareKey(left, lo) <= 0) {}` and its

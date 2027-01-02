@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "135f2c0f550079a4bcd39859aba61c63bd1bd913",
+  "revision": "c5134d0793b51c56a4ee6e3dfc8778777ac06030",
   "targets": [
     {
       "name": "RendOGL",
@@ -15843,12 +15843,12 @@
               "va": "0x200407c0",
               "end_va": "0x20040856",
               "orig_bytes": 150,
-              "comp_bytes": 135,
-              "raw_matched_bytes": 11,
-              "masked_matched_bytes": 27,
+              "comp_bytes": 150,
+              "raw_matched_bytes": 135,
+              "masked_matched_bytes": 150,
               "reloc_bytes": 16,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "DestructTextureLayer",

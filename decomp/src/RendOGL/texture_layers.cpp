@@ -13,15 +13,16 @@ void OGLTextureLayer::UpdateTextureLayerAnimatedFrame(OGLSceneRenderEntry* entit
     }
     if (animation->loop_enabled) frame %= animation->frame_count;
     OGLTextureInfo* texture = animation->first_texture;
+    bool ended = false;
     for (; frame; --frame) {
         texture = texture->next_frame;
         if (!texture) {
-            entity->entity_kind = 1;
-            current_texture = 0;
-            return;
+            ended = true;
+            break;
         }
     }
     if (!texture) {
+        if (ended) entity->entity_kind = 1;
         current_texture = 0;
         return;
     }
