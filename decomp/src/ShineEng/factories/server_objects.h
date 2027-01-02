@@ -343,9 +343,9 @@ struct CSPathCornerObject : CSServiceObject {
     virtual void PrintHierarchy(_iobuf*);
     virtual void OnSpawn();
 
-    // 1006a590 clears ten 12-byte entries and the field at +0x4e8.
-    unsigned pathData[10][3];
-    int targetId;
+    // See path_corner.h for the atarget/aweight columns of each 12-byte entry.
+    unsigned alternateTargets[10][3];
+    int alternateTargetCount;
 };
 struct CSAirCarPathCornerObject : CSPathCornerObject {
     CSAirCarPathCornerObject();
@@ -358,7 +358,7 @@ struct CSAirCarPathCornerObject : CSPathCornerObject {
     virtual void OnSpawn();
 
     int unknown4ec;
-    float turnSpeed;
+    float maxNormalSpeed;
     unsigned char occupied;
     int unknown4f8[4];
 };
@@ -421,7 +421,7 @@ struct CSCranPathCornerObject : CSPathCornerObject {
     virtual void OnSpawn();
 
     int linkCount;
-    CEntity* linkedTargets[10];
+    CSBoxStackObject* linkedTargets[10];
 };
 struct CSTeleporterDestObject : CSServiceObject {
     CSTeleporterDestObject();

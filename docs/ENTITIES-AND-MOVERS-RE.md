@@ -170,11 +170,22 @@ optional diagnostic writer (`100616d0`) draws three projections into a
 
 ### Movers
 
+The [path corner descriptors](../decomp/src/ShineEng/entity_descriptors.cpp)
+give ten 12-byte entries starting at `+0x470`. `atarget` and `aweight`
+alias slot zero. [Ordinary path corners](../decomp/src/ShineEng/entity_objects.cpp)
+(`1006a630`) clear each name, select entries with nonzero weight and
+reset the count at `+0x4e8` before compaction. [Air-car corners](../decomp/src/ShineEng/mover_extra.cpp)
+(`100694f0`) require both a name and a nonzero weight, leaving the count
+unchanged if nothing qualifies. Both [copy only the name and weight](../decomp/src/ShineEng/path_corner.h);
+the middle word stays in place.
+
 The [crane path selectors](../decomp/src/ShineEng/mover_extra.cpp) walk
 both directions from the target and accept both `kran_path_corner` and
 `cran_path_corner`. Each linked stack with cargo qualifies for pickup;
-each stack below capacity qualifies for delivery. Only the pickup search
-stops collecting at 256 choices. It can redraw twice when the selected
+each stack below capacity qualifies for delivery. Pickup (`1006e160`)
+checks for 64 corners per direction and tests the 256-choice limit after
+adding a stack. Delivery (`1006e510`) omits both checks. Pickup can
+redraw twice when the selected
 stack matches `lastStack` at `+0x7a0`. A successful selection records
 the chosen link index at `+0x8fc` and updates `lastStack` on both routes.
 

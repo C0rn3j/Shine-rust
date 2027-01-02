@@ -6,6 +6,7 @@
 #include "mover_think.h"
 #include "crane.h"
 #include "box_stack.h"
+#include "path_corner.h"
 #include "console_variables.h"
 #include "eng_types.h"
 #include "startup.h"
@@ -127,16 +128,16 @@ CSServiceObject::CSServiceObject() {
     unknown46c = 0;
 }
 CSPathCornerObject::CSPathCornerObject() {
-    for (int i = 0; i < 10; ++i) {
-        pathData[i][0] = 0;
-        pathData[i][1] = 0;
-        pathData[i][2] = 0;
+    for (int i = 0; i < MaxAlternateTargets; ++i) {
+        alternateTargets[i][TargetName] = 0;
+        alternateTargets[i][Unknown04] = 0;
+        alternateTargets[i][TargetWeight] = 0;
     }
-    targetId = 0;
+    alternateTargetCount = 0;
 }
 CSAirCarPathCornerObject::CSAirCarPathCornerObject() {
     unknown4ec = 0;
-    turnSpeed = 0;
+    maxNormalSpeed = 0;
     occupied = 0;
     unknown4f8[1] = unknown4f8[2] = 0;
     unknown4f8[0] = unknown4f8[3] = 0;
@@ -662,20 +663,14 @@ void CSBoxStackObject::OnSpawn() {
 }
 
 void CSPathCornerObject::OnSpawn() {
-    int used[10];
-    for (int i = 0; i < 10; ++i) {
-        pathData[i][0] = 0;
-        used[i] = pathData[i][2] != 0;
+    // Ordinary path corners clear the names and select by weight alone.
+    int used[MaxAlternateTargets];
+    for (int i = 0; i < MaxAlternateTargets; ++i) {
+        alternateTargets[i][TargetName] = 0;
+        used[i] = alternateTargets[i][TargetWeight] != 0;
     }
-    targetId = 0;
-    int count = 0;
-    for (i = 0; i < 10; ++i) {
-        if (used[i] == 1) {
-            pathData[count][0] = pathData[i][0];
-            pathData[count][2] = pathData[i][2];
-            targetId = ++count;
-        }
-    }
+    alternateTargetCount = 0;
+    CompactAlternateTargets(this, used);
     if (!serviceSpeed)
         serviceSpeed = 100;
     movementType = 0;

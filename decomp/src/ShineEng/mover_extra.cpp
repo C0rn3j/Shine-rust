@@ -5,6 +5,7 @@
 #include "mover_types.h"
 #include "mover_think.h"
 #include "crane.h"
+#include "path_corner.h"
 #include "mover_spawn_flags.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
@@ -295,24 +296,17 @@ void CSMGMDoorObject::OnSpawn() {
 }
 
 void CSAirCarPathCornerObject::OnSpawn() {
-    int used[10];
-    for (int i = 0; i < 10; ++i)
-        if (pathData[i][0] && pathData[i][2])
+    int used[MaxAlternateTargets];
+    for (int i = 0; i < MaxAlternateTargets; ++i)
+        if (alternateTargets[i][TargetName] && alternateTargets[i][TargetWeight])
             used[i] = 1;
         else
             used[i] = 0;
-    int count = 0;
-    for (i = 0; i < 10; ++i) {
-        if (used[i] == 1) {
-            pathData[count][0] = pathData[i][0];
-            pathData[count][2] = pathData[i][2];
-            targetId = ++count;
-        }
-    }
+    CompactAlternateTargets(this, used);
     if (!serviceSpeed)
         serviceSpeed = 200;
-    if (!turnSpeed)
-        turnSpeed = 300;
+    if (!maxNormalSpeed)
+        maxNormalSpeed = 300;
     if (!target) {
         g_pEngineHost->PrintFormatted(5, "AirCar_path_corner with no targetname at %s\n",
                                       FormatVector3IntToRingBuffer(origin));
@@ -1001,7 +995,7 @@ static inline bool CollectCraneDestinations(CEntity* corner, int depth, CraneDir
     CSCranPathCornerObject* path = (CSCranPathCornerObject*)corner;
     if (path->linkCount > 0) {
         for (int i = 0; i < path->linkCount; ++i) {
-            CSBoxStackObject* stack = (CSBoxStackObject*)path->linkedTargets[i];
+            CSBoxStackObject* stack = path->linkedTargets[i];
             if (pickup ? stack->boxCount > 0 : stack->boxCount < stack->maxBoxCount) {
                 choices[count].link = i;
                 choices[count].length = depth + 1;
