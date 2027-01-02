@@ -66,6 +66,12 @@ original 1,127 bytes. The success path at `+0x424` jumps to `+0x452`
 instead of repeating the register and `fs:[0]` restores and `ret 4`.
 The other four changes before the epilogue are branch displacements.
 
+The same ordering effect occurs with constructors. Moving only
+`OGLTargaImage::OGLTargaImage` (`0x200888a0`, SP4 `/O2 /G5 /GX`)
+from after its four helpers to before them changes 989 bytes to 1,009
+and duplicates the EH restore. With the helpers first, the success path
+at `+0x353` jumps to the shared epilogue at `+0x36d`.
+
 ---
 
 ## CFG Layout, Cross-Jumping, Tail Sinking & Epilogue Cloning
@@ -375,6 +381,15 @@ The other four changes before the epilogue are branch displacements.
 - **x87 return values from `extern "C"` calls** (VC6 SP4 `/O2 /G5`): With `/GX`, a `float` result assigned to a local and immediately compared against a memory operand can compile directly to `fcomp`. Appending `/EHc-` removes the assumption that C-linkage calls cannot throw and can retain an `fst` to the local before the same `fcomp`. The comparison still uses `st(0)`. Check exception flags before changing the local's qualifiers.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
+
+- **Repeated field access can move the induction pointer** (SP4
+  `/O2 /G5 /GX /Ob2`, `SortAndRenderQueuedEffectors`, `0x2004bb30`).
+  After `uint key = pair->key`, comparing `pair->key` with `previous`
+  keeps EBX at the start of the eight-byte record. Comparing `key`
+  instead biases EBX by four bytes: the key loads from `[ebx-4]` and
+  the element from `[ebx]`. Both compile to 255 bytes and only load
+  the key once. Check the initial relocation addend as well as the
+  offsets in the loop.
 
 - **An axis pointer's declaration can swap two loop updates** (SP4
   `/O2 /G5 /GX /Ob2`, `TransformPointBetweenFrames`, `0x2004b250`).

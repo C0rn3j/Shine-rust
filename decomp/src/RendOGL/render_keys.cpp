@@ -89,8 +89,9 @@ void OGLRendererBase::SortAndRenderQueuedEffectors(int sort) {
     OGLEffector* active = 0;
     uint previous = ~0u;
     for (i = 0; i < (int)g_render_key_queue_count; ++i) {
-        uint key = g_aRender_key_queue[i].key;
-        if (key != previous) {
+        Pair* pair = &g_aRender_key_queue[i];
+        uint key = pair->key;
+        if (pair->key != previous) {
             previous = key;
             OGLEffector* effect = g_effectorRegistry[(key >> 7) & 0x7ff];
             if (effect != active) {
@@ -99,7 +100,7 @@ void OGLRendererBase::SortAndRenderQueuedEffectors(int sort) {
                 active = effect;
             }
         }
-        ((OGLBatchElement*)g_aRender_key_queue[i].element)->AppendToBatch();
+        ((OGLBatchElement*)pair->element)->AppendToBatch();
     }
     if (active) EndEffectorRenderBuffers();
     ResetAndFlushEffectorRenderQueue();

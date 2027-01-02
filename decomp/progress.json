@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "cd78565c6f3891db36f28df6119babb1174bf349",
+  "revision": "f5c9a4893a373d2372e276f57204bcf15afa40b0",
   "targets": [
     {
       "name": "RendOGL",
@@ -10310,12 +10310,12 @@
               "va": "0x200888a0",
               "end_va": "0x20088c7d",
               "orig_bytes": 989,
-              "comp_bytes": 1009,
-              "raw_matched_bytes": 133,
-              "masked_matched_bytes": 245,
-              "reloc_bytes": 136,
-              "exact": false,
-              "status": "diff"
+              "comp_bytes": 989,
+              "raw_matched_bytes": 875,
+              "masked_matched_bytes": 989,
+              "reloc_bytes": 132,
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "ReadTargaHeader",
@@ -13979,11 +13979,11 @@
               "end_va": "0x2004bc2f",
               "orig_bytes": 255,
               "comp_bytes": 255,
-              "raw_matched_bytes": 155,
-              "masked_matched_bytes": 208,
+              "raw_matched_bytes": 202,
+              "masked_matched_bytes": 255,
               "reloc_bytes": 56,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "SortRenderKeyPointerPairs",

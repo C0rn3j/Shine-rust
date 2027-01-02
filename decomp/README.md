@@ -315,7 +315,7 @@ Complete contiguous OpenGL/WGL call-logging unit (`0x20060a80..0x2006bf01`):
 
 The base class, format probe and derived destructors match at their original addresses. The verifier checks the nine single-slot vtables at `0x20095780` using the COFF weak aliases for the deleting destructors. The probe requires C++ linkage under `/GX` to emit the eight unwind actions. The separate array allocation and release routines at `0x20004a90` and `0x200048c0` serve both the image loaders and the quantizer.
 
-The TIFF, DDS, JPEG and PNG constructors, BMP probe, PNG read callback and four Targa helpers match. `/EHsc-` keeps the TIFF raster spill separate from the constructor's saved `this` pointer. The PNG constructor's two `_setjmp` calls reference the same exception data as its unwind handler.
+The TIFF, DDS, JPEG, PNG and Targa constructors, BMP probe, PNG read callback and four Targa helpers match. `/EHsc-` keeps the TIFF raster spill separate from the constructor's saved `this` pointer. The PNG constructor's two `_setjmp` calls reference the same exception data as its unwind handler.
 
 `dds.cpp` matches the shared reader, allocation, surface-size helpers and DXT palette builders. `dds_texture.cpp` matches the shared cursor; its texture conversion differs in one addressing byte. The mip-level and surface decoders remain external. `proc_trig.cpp` matches table acquisition and quadrant lookup, including the switch table. Interpolation still differs in the scheduling of its stack allocation.
 

@@ -132,7 +132,13 @@ restores the view around the passes, and decrements `current_portal_view`
 for each failed render. The pass is skipped when `view_pass_index + 1 >= 4`,
 portals are disabled, or recursion is disabled during a special view.
 
-### Queued 3D triangle fans
+### Render keys and queued triangle fans
+
+`SortAndRenderQueuedEffectors` (`0x2004bb30`) appends queued 2D fans
+as eight-byte key/element pairs, masking the insertion index to 16 bits.
+It optionally sorts the queue, then uses bits 7–17 of each changed key
+to look up the effector. Distinct keys that resolve to the same effector
+stay in the same batch. Each element appends through virtual slot 1.
 
 `AppendQueued3DFanToRenderBatch` (`0x20028f60`) flushes when either
 prospective count reaches its limit, then rebases indices against the

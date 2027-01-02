@@ -5,71 +5,6 @@ int g_targaBlue, g_targaRed, g_targaIndex, g_targaGreen, g_targaAlpha;
 int g_targaRle, g_targaMapped, g_targaRemaining, g_targaRepeat;
 }
 
-OGLTargaImage::OGLTargaImage(uchar* data, int length) {
-    OGLTargaHeaderDecoded h;
-    ReadTargaHeader(&data, &h);
-    int w = (h.width[1] << 8) + h.width[0];
-    int rows = (h.height[1] << 8) + h.height[0];
-    format = 2;
-    switch (h.image_type) {
-    case 1: case 2: case 3: case 9: case 10: case 11:
-        break;
-    default:
-        SetImageLoaderStatus(3, "Unknown Targa image type");
-        return;
-    }
-    if (h.image_type != 1 && h.image_type != 9 && h.image_type != 32 && h.image_type != 33) {
-        g_targaMapped = 0;
-        switch (h.pixel_depth) {
-        case 8: case 15: case 16: case 24: case 32:
-            break;
-        default:
-            SetImageLoaderStatus(3, "Unknown pixel size");
-            return;
-        }
-    } else {
-        if (h.color_map_type != 1) {
-            SetImageLoaderStatus(3, "Mapped image with bad color map type");
-            return;
-        }
-        g_targaMapped = 1;
-        switch (h.color_map_depth) {
-        case 8: case 15: case 16: case 24: case 32:
-            break;
-        default:
-            SetImageLoaderStatus(3, "Unknown colormap pixel size");
-            return;
-        }
-    }
-    bits_or_data_size = h.pixel_depth;
-    if (h.color_map_type) {
-        int first = (h.color_map_origin[1] << 8) + h.color_map_origin[0];
-        int end = (h.color_map_length[1] << 8) + h.color_map_length[0] + first;
-        if ((uint)(end + 1) >= 16384) {
-            SetImageLoaderStatus(3, "Too many colors in colormap");
-            return;
-        }
-        for (int i = first; i < end; i++)
-            ReadTargaPaletteColor(&data, &g_aDefault_opaque_black_image.pixels[i], h.color_map_depth);
-    }
-    if (h.image_type == 9 || h.image_type == 10 || h.image_type == 11)
-        g_targaRle = 1;
-    else
-        g_targaRle = 0;
-    AllocateImagePixelBuffers(w, rows);
-    OGLImagePixel* pixels = rgba_pixels;
-    int y = 0, pass = 0;
-    for (int row = 0; row < rows; row++) {
-        int dst = h.top_origin ? y : rows - y - 1;
-        for (int x = 0; x < w; x++)
-            ReadTargaPixel(&data, &pixels[dst * w + x].rgba, h.pixel_depth);
-        if (h.interleave_mode == 2) y += 4;
-        else if (h.interleave_mode == 1) y += 2;
-        else ++y;
-        if (y >= rows) y = ++pass;
-    }
-}
-
 void __cdecl ReadTargaHeader(uchar** cursor, OGLTargaHeaderDecoded* h) {
     h->id_length = ReadByteAdvanceCursor(cursor);
     h->color_map_type = ReadByteAdvanceCursor(cursor);
@@ -174,4 +109,71 @@ emit:
 
 uchar __cdecl ReadByteAdvanceCursor(uchar** cursor) {
     return *(*cursor)++;
+}
+
+OGLTargaImage::OGLTargaImage(uchar* data, int length) {
+    OGLTargaHeaderDecoded h;
+    ReadTargaHeader(&data, &h);
+    int rows = (h.height[1] << 8) + h.height[0];
+    int w = (h.width[1] << 8) + h.width[0];
+    format = 2;
+    switch (h.image_type) {
+    case 1: case 2: case 3: case 9: case 10: case 11:
+        break;
+    default:
+        SetImageLoaderStatus(3, "Unknown Targa image type");
+        return;
+    }
+    if (h.image_type != 1 && h.image_type != 9 && h.image_type != 32 && h.image_type != 33) {
+        g_targaMapped = 0;
+        switch (h.pixel_depth) {
+        case 8: case 15: case 16: case 24: case 32:
+            break;
+        default:
+            SetImageLoaderStatus(3, "Unknown pixel size");
+            return;
+        }
+    } else {
+        if (h.color_map_type != 1) {
+            SetImageLoaderStatus(3, "Mapped image with bad color map type");
+            return;
+        }
+        g_targaMapped = 1;
+        switch (h.color_map_depth) {
+        case 8: case 15: case 16: case 24: case 32:
+            break;
+        default:
+            SetImageLoaderStatus(3, "Unknown colormap pixel size");
+            return;
+        }
+    }
+    bits_or_data_size = h.pixel_depth;
+    if (h.color_map_type) {
+        int first = (h.color_map_origin[1] << 8) + h.color_map_origin[0];
+        int len = (h.color_map_length[1] << 8) + h.color_map_length[0];
+        int end = first + len;
+        if ((uint)(end + 1) >= 16384) {
+            SetImageLoaderStatus(3, "Too many colors in colormap");
+            return;
+        }
+        for (int i = first; i < first + len; i++)
+            ReadTargaPaletteColor(&data, &g_aDefault_opaque_black_image.pixels[i], h.color_map_depth);
+    }
+    if (h.image_type == 9 || h.image_type == 10 || h.image_type == 11)
+        g_targaRle = 1;
+    else
+        g_targaRle = 0;
+    AllocateImagePixelBuffers(w, rows);
+    OGLImagePixel* pixels = rgba_pixels;
+    int y = 0, pass = 0;
+    for (int row = 0; row < rows; row++) {
+        int dst = y;
+        if (!h.top_origin) dst = rows - y - 1;
+        for (int x = 0; x < w; x++)
+            ReadTargaPixel(&data, &pixels[dst * w + x].rgba, h.pixel_depth);
+        if (h.interleave_mode == 2) y += 4;
+        else if (h.interleave_mode == 1) y += 2;
+        else ++y;
+        if (y >= rows) y = ++pass;
+    }
 }
