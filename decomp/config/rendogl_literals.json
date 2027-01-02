@@ -1,5 +1,9 @@
 {
   "symbols": {
+    "??_C@_0BK@IHOB@?6?9?9Start?5Render?5frame?5?$CFi?6?$AA@": "0x200a6e60",
+    "??_C@_0CA@EAFF@TotalTime?5?8RenderWorld?8?3?5?$CFd?5ms?6?$AA@": "0x200a6e40",
+    "??_C@_0BE@LNFG@?9?9End?5Render?5frame?6?$AA@": "0x200a6e2c",
+    "??_C@_0BP@FOLF@CRender3DOpenGL?3?3mfRenderFrame?$AA@": "0x20094f54",
     "??_C@_0CF@IKMJ@Anim?5Script?5version?5?$CI?$CFf?$CJ?5must?5be@": "0x2009f494",
     "??_C@_0BN@HMD@CMAnimation?3?3mfCompileScript?$AA@": "0x2008fcec",
     "??_C@_0BJ@OLEL@Unknown?5Targa?5image?5type?$AA@": "0x200ae42c",

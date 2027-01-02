@@ -25,21 +25,23 @@ void OGLRenderer::RenderWorldFrame(OGLRenderFrameInput* input) {
         OGLViewState view;
         memset(&view, 0, sizeof(view));
         view.viewport_x = (short)g_OGLRenderFrameInput.viewport_x;
-        view.viewport_width = (short)g_OGLRenderFrameInput.viewport_width;
         view.viewport_height = (short)g_OGLRenderFrameInput.viewport_height;
         view.viewport_y = (short)(video_height - g_OGLRenderFrameInput.viewport_y -
                                   g_OGLRenderFrameInput.viewport_height);
+        view.viewport_width = (short)g_OGLRenderFrameInput.viewport_width;
         view.aOrigin[0] = g_OGLRenderFrameInput.origin[0];
         view.aOrigin[1] = g_OGLRenderFrameInput.origin[1];
         view.aOrigin[2] = g_OGLRenderFrameInput.origin[2];
         view.visibility_origin[0] = g_OGLRenderFrameInput.origin[0];
         view.visibility_origin[1] = g_OGLRenderFrameInput.origin[1];
         view.visibility_origin[2] = g_OGLRenderFrameInput.origin[2];
-        float right[3];
-        AnglesToDirectionVectors(g_OGLRenderFrameInput.angles, view.aForward, right, view.up);
-        view.right[0] = g_aVec3_zero[0] - right[0];
-        view.right[1] = g_aVec3_zero[1] - right[1];
-        view.right[2] = g_aVec3_zero[2] - right[2];
+        {
+            float right[3];
+            AnglesToDirectionVectors(g_OGLRenderFrameInput.angles, view.aForward, right, view.up);
+            view.right[0] = g_aVec3_zero[0] - right[0];
+            view.right[1] = g_aVec3_zero[1] - right[1];
+            view.right[2] = g_aVec3_zero[2] - right[2];
+        }
         RenderViewAndCollectVisibleScene(&view);
         RenderGlobalSunFlareElements(g_pActive_sun_flare);
         DrawViewEnvironmentalOverlay();
