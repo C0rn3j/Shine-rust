@@ -3,7 +3,7 @@
 #include "bot_pickup_score.h"
 #include "entity_motion_flags.h"
 #include "item_types.h"
-#include "ammo_slots.h"
+#include "bot_inventory.h"
 
 extern "C" {
 unsigned __cdecl GetEntityUsableWeaponsMask(CEntity*);
@@ -27,43 +27,43 @@ float ScoreBotItemGoalVariantD(int type, CEntity* owner, CIdealObject* obj, CEnt
     float score = 0;
     unsigned usable = GetEntityUsableWeaponsMask(owner);
     switch (type) {
-    case 0:
+    case Item::MedicalPack:
         if (!ps->autoHealActive) {
             score = 1500;
             if (health < 75) score += (80 - health) * 15;
         } else if (health < 75) score = (80 - health) * 15 + 700;
         else score = -100;
         break;
-    case 1: case 2: case 3:
+    case Item::SmallHealth: case Item::Health: case Item::LargeHealth:
         if (health < 25) score += 200;
         if (health < 100) score = score + (100 - health) * 2.5 + 100;
         else score -= 100;
         break;
-    case 4:
+    case Item::MegaHealth:
         if (health < 25) score += 400;
         if (health < 200) score += (250 - health) * 2.5;
         else score -= 100;
         break;
     // The local bonuses in cases 7 and 10 keep VC6 from merging those paths
     // with the shared ammunition adjustment for cases 6 and 8.
-    case 5:
-        score = (200 - ps->ammo[3]) * 0.25;
-        if (ps->stats[7] & 0x2) {
+    case Item::Bullets:
+        score = (200 - ps->ammo[Ammo::Bullets]) * 0.25;
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::MachineGun) {
             score *= 4;
             if (!usable) score += 320;
         }
         break;
-    case 6:
-        score = 50 - ps->ammo[0];
-        if (ps->stats[7] & 0x4) {
+    case Item::Shells:
+        score = 50 - ps->ammo[Ammo::Shells];
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::Shotgun) {
             score *= 1.5;
             if (!usable) score += 120;
         } else score *= 0.4;
         break;
-    case 7:
-        if (ps->ammo[1] < 20) score = (71 - ps->ammo[1]) * 10;
-        else score = (50 - ps->ammo[1]) * 5;
-        if (ps->stats[7] & 0x20) {
+    case Item::Rockets:
+        if (ps->ammo[Ammo::Rockets] < 20) score = (71 - ps->ammo[Ammo::Rockets]) * 10;
+        else score = (50 - ps->ammo[Ammo::Rockets]) * 5;
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher) {
             score *= 1.5;
             if (!usable) {
                 float adjusted = score + 320;
@@ -73,27 +73,28 @@ float ScoreBotItemGoalVariantD(int type, CEntity* owner, CIdealObject* obj, CEnt
         }
         score *= 0.4;
         break;
-    case 8:
-        if (ps->ammo[4] < 20) score = 170 - ps->ammo[4] * 3;
-        else score = 54 - ps->ammo[4];
-        if (ps->stats[7] & 0x8) {
+    case Item::Grenades:
+        if (ps->ammo[Ammo::Grenades] < 20) score = 170 - ps->ammo[Ammo::Grenades] * 3;
+        else score = 54 - ps->ammo[Ammo::Grenades];
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::GrenadeLauncher) {
             score *= 1.5;
             if (!usable) score += 120;
             break;
         }
         score *= 0.4;
         break;
-    case 9:
-        if (ps->ammo[2] < (double)g_cvar_w_sonic_shot_size.numericValue) score = 500;
-        else score = (200 - ps->ammo[2]) * 6;
-        if (ps->stats[7] & 0x140) {
+    case Item::Cells:
+        if (ps->ammo[Ammo::Cells] < (double)g_cvar_w_sonic_shot_size.numericValue)
+            score = 500;
+        else score = (200 - ps->ammo[Ammo::Cells]) * 6;
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::CellWeapons) {
             score *= 5.2;
             if (!usable) score += 720;
         } else score *= 0.65;
         break;
-    case 10:
-        score = (40 - ps->ammo[5]) * 4;
-        if (ps->stats[7] & 0x10) {
+    case Item::Slugs:
+        score = (40 - ps->ammo[Ammo::Slugs]) * 4;
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::Rifle) {
             score *= 1.5;
             if (!usable) {
                 float adjusted = score + 120;
@@ -103,91 +104,96 @@ float ScoreBotItemGoalVariantD(int type, CEntity* owner, CIdealObject* obj, CEnt
         }
         score *= 0.3;
         break;
-    case 11:
-        score = (200 - ps->ammo[6]) * 1.4;
-        if (ps->stats[7] & 0x80) {
+    case Item::ElektraAmmo:
+        score = (200 - ps->ammo[Ammo::Elektra]) * 1.4;
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::Elektra) {
             score *= 1.5;
             if (!usable) score += 300;
         }
         break;
-    case 17:
+    case Item::MachineGun:
         if (!usable) score += 480;
-        if ((ps->stats[7] & 64) && ps->ammo[2] >= 40) score -= 10;
-        else if ((ps->stats[7] & 8) && ps->ammo[4] >= 10) score -= 20;
-        else if ((ps->stats[7] & 32) && ps->ammo[1] >= 5) score -= 10;
-        if (!(ps->stats[7] & 2)) score += 110;
-        score += 100 - ps->ammo[3];
-        if (!(ps->stats[7] & 16)) score += 30;
+        if (HasWeaponAndAmmo(ps, WeaponBit::HyperBlaster, Ammo::Cells, 40)) score -= 10;
+        else if (HasWeaponAndAmmo(ps, WeaponBit::GrenadeLauncher, Ammo::Grenades, 10))
+            score -= 20;
+        else if (HasWeaponAndAmmo(ps, WeaponBit::RocketLauncher, Ammo::Rockets, 5))
+            score -= 10;
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::MachineGun)) score += 110;
+        score += 100 - ps->ammo[Ammo::Bullets];
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Rifle)) score += 30;
         break;
-    case 18:
+    case Item::Shotgun:
         if (!usable) score += 300;
-        if ((ps->stats[7] & 64) && ps->ammo[2] >= 40) score += 10;
-        else if ((ps->stats[7] & 8) && ps->ammo[4] >= 5) score += 10;
-        else if ((ps->stats[7] & 32) && ps->ammo[1] >= 5) score += 10;
-        else if (!(ps->stats[7] & 4)) score += 60;
-        else score += 40 - ps->ammo[0];
+        if (HasWeaponAndAmmo(ps, WeaponBit::HyperBlaster, Ammo::Cells, 40)) score += 10;
+        else if (HasWeaponAndAmmo(ps, WeaponBit::GrenadeLauncher, Ammo::Grenades, 5))
+            score += 10;
+        else if (HasWeaponAndAmmo(ps, WeaponBit::RocketLauncher, Ammo::Rockets, 5))
+            score += 10;
+        else if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Shotgun)) score += 60;
+        else score += 40 - ps->ammo[Ammo::Shells];
         break;
-    case 20:
+    case Item::GrenadeLauncher:
         if (!usable) score += 220;
-        if (!(ps->stats[7] & 8)) {
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::GrenadeLauncher)) {
             score += 150;
             score += TimeWithoutWeapon(obj, owner, 25) * 40;
-        } else score += (50 - ps->ammo[4]) * 4;
+        } else score += (50 - ps->ammo[Ammo::Grenades]) * 4;
         break;
-    case 25:
+    case Item::Railgun:
         if (!usable) score += 700;
-        if (!(ps->stats[7] & 16)) score += 230;
-        else score += 50 - ps->ammo[5];
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Rifle)) score += 230;
+        else score += 50 - ps->ammo[Ammo::Slugs];
         break;
-    case 22:
+    case Item::RocketLauncher:
         if (!usable) score += 1200;
-        if (usable & 32) score += 200;
-        if (!(ps->stats[7] & 32)) {
+        if (usable & WeaponBit::RocketLauncher) score += 200;
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher)) {
             score += 480;
             score += TimeWithoutWeapon(obj, owner, 70) * 100;
-        } else score += (50 - ps->ammo[1]) * 4;
+        } else score += (50 - ps->ammo[Ammo::Rockets]) * 4;
         break;
-    case 14:
+    case Item::HyperBlaster:
         if (!usable) score += 2000;
-        if (usable & 64) score += 400;
-        if (!(ps->stats[7] & 64)) {
+        if (usable & WeaponBit::HyperBlaster) score += 400;
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::HyperBlaster)) {
             score += 580;
             score += TimeWithoutWeapon(obj, owner, 70) * 100;
-        } else score += (200 - ps->ammo[2]) * 2;
+        } else score += (200 - ps->ammo[Ammo::Cells]) * 2;
         break;
-    case 15:
+    case Item::Supersonic:
         if (!usable) score += 2600;
-        if (usable & 256) score += 400;
-        if (!(ps->stats[7] & 256)) {
+        if (usable & WeaponBit::Supersonic) score += 400;
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Supersonic)) {
             score += 780;
             score += TimeWithoutWeapon(obj, owner, 70) * 100;
-        } else if (ps->ammo[2] < (double)g_cvar_w_sonic_shot_size.numericValue) score += 800;
-        else score += (200 - ps->ammo[2]) * 2;
+        } else if (ps->ammo[Ammo::Cells] < (double)g_cvar_w_sonic_shot_size.numericValue) score += 800;
+        else score += (200 - ps->ammo[Ammo::Cells]) * 2;
         break;
-    case 16:
+    case Item::Elektra:
         if (!usable) score += 900;
-        if (!(ps->stats[7] & 128)) score += 230;
-        else score += (200 - ps->ammo[6]) * 1.4;
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Elektra)) score += 230;
+        else score += (200 - ps->ammo[Ammo::Elektra]) * 1.4;
         break;
-    case 29: case 30:
-        if (owner->health < 100 && ps->stats[4] < 180) score += (100 - owner->health) * 10;
-        if (ps->stats[4] < 200) score += (200 - ps->stats[4]) * 10;
-        if (ps->stats[4] < 200 && ((ps->stats[7] & 32) || ps->ammo[1] > 0))
-            score += (200 - ps->stats[4]) * 10;
+    case Item::CombatArmor: case Item::BodyArmor:
+        if (owner->health < 100 && ps->stats[Stat::Armor] < 180) score += (100 - owner->health) * 10;
+        if (ps->stats[Stat::Armor] < 200) score += (200 - ps->stats[Stat::Armor]) * 10;
+        if (ps->stats[Stat::Armor] < 200 &&
+            ((ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher) || ps->ammo[Ammo::Rockets] > 0))
+            score += (200 - ps->stats[Stat::Armor]) * 10;
         break;
-    case 34:
+    case Item::RedFlag:
         if (owner->playerState && owner->playerState->persistent[1] == 1) score += 500;
         break;
-    case 35:
+    case Item::BlueFlag:
         if (owner->playerState && owner->playerState->persistent[1] == 2) score += 500;
         break;
-    case 31:
+    case Item::Fatality:
         score += 500;
         break;
-    case 32:
+    case Item::Boomerang:
         score += 500;
         break;
-    case 33:
+    case Item::Protector:
         score += 500;
         break;
     case 36:
