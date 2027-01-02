@@ -35,7 +35,7 @@
       "symbol": "?DrawScaledFontGlyph@OGLRendererBase@@UAEHHHHPAMMM@Z",
       "primary": true,
       "baseline_diffs": 37,
-      "notes": "264/264B (86.0%); separate low and high glyph checks recover ESI for the index and EDI for the font. Rect20 matches the 0x28 frame. Coordinate scratch registers differ from +0x30, then argument and virtual-call scheduling from +0xa8."
+      "notes": "264/264B (86.0%); separate low and high glyph checks recover ESI for the index and EDI for the font. Two OGLRectXYWH locals match the 0x28 frame. Coordinate scratch registers differ from +0x30, then argument and virtual-call scheduling from +0xa8."
     },
     {
       "source": "poly_blend_sprite_wip.cpp",

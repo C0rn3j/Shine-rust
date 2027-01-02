@@ -1531,6 +1531,12 @@
           "symbol": "?QueueTriangleFanFromVertices@OGLRendererBase@@QAEXHHPAUOGLFanInputVertex2D@@@Z",
           "va": "0x20049030",
           "end_va": "0x200490e6"
+        },
+        {
+          "name": "DrawFrameViewportBorderRegions",
+          "symbol": "?DrawFrameViewportBorderRegions@OGLRenderer@@QAEXXZ",
+          "va": "0x20049900",
+          "end_va": "0x20049a49"
         }
       ]
     },

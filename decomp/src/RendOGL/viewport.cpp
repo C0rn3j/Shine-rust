@@ -54,9 +54,10 @@ void OGLRendererBase::QueueTriangleFanFromVertices(int index, int count, OGLFanI
 
 void OGLRenderer::DrawFrameViewportBorderRegions() {
     if (!g_OGLRenderFrameInput.viewport_x) return;
-    float color[4] = {0.988235f, 0.988235f, 0.988235f, 1};
-    int index = LoadTextureAndGetRegistryIndex(g_cvar_r_BorderTexture.string_value, 0);
     OGLRectXYWH r;
+    float color[4] = {0.988235f, 0.988235f, 0.988235f, 1};
+    char* path = g_cvar_r_BorderTexture.string_value;
+    int index = LoadTextureAndGetRegistryIndex(path, 0);
     r.x = r.y = 0;
     r.width = g_OGLRenderFrameInput.viewport_x;
     r.height = video_height;

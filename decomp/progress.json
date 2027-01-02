@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "d2bdf25109f118a8e951177efac7e2d249fce464",
+  "revision": "e6fca928028b9657e8ac0a6a8b5bfea60586d602",
   "targets": [
     {
       "name": "RendOGL",
@@ -13129,12 +13129,12 @@
               "va": "0x20049c30",
               "end_va": "0x20049d79",
               "orig_bytes": 329,
-              "comp_bytes": 333,
-              "raw_matched_bytes": 37,
-              "masked_matched_bytes": 84,
+              "comp_bytes": 329,
+              "raw_matched_bytes": 281,
+              "masked_matched_bytes": 329,
               "reloc_bytes": 48,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -98902,6 +98902,18 @@
               "raw_matched_bytes": 162,
               "masked_matched_bytes": 182,
               "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawFrameViewportBorderRegions",
+              "va": "0x20049900",
+              "end_va": "0x20049a49",
+              "orig_bytes": 329,
+              "comp_bytes": 329,
+              "raw_matched_bytes": 281,
+              "masked_matched_bytes": 329,
+              "reloc_bytes": 48,
               "exact": true,
               "status": "match"
             }

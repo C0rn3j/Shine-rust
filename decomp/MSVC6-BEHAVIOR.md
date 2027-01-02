@@ -383,6 +383,12 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Staging a virtual call argument can eliminate a receiver copy**
+  (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/viewport.cpp`, `0x20049c30`).
+  With the rectangle declared before the color array, staging the border
+  texture path in `char* path` loads it into EAX and keeps `this` in ECX
+  through the first call. Passing the field directly uses ECX for the
+  path and restores `this` from ESI before calling slot `+0xac`.
 - **An inlined count accessor can change register allocation inside a
   nested destructor** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/smd_cleanup.cpp`,
   `0x2001cc80`). With `#pragma inline_depth(3)` and an out-of-line

@@ -21,7 +21,9 @@ struct OGLDynamicLight;
 struct OGLParticleSprayData;
 struct OGLBspTraversalNode;
 struct OGLBspLeaf;
-struct OGLRectXYWH { int x, y, width, height; };
+// Border and glyph draws reserve 20 bytes per rectangle. Only the first
+// four words are initialized by these callers.
+struct OGLRectXYWH { int x, y, width, height, unknown_10; };
 
 struct OGLStartupFont {
     int slot_index;
