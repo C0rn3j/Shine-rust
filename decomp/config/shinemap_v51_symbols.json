@@ -1588,6 +1588,120 @@
           "end_va": "0x0042ebac"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v51/resfile.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "DestroyDynArray",
+          "va": "0x00448d70",
+          "end_va": "0x00448d90",
+          "symbol": "??1?$TArray@USDirEntry@@@@QAE@XZ"
+        },
+        {
+          "name": "CResFile::CResFile_Initialize",
+          "va": "0x0046cdc0",
+          "end_va": "0x0046ce0e",
+          "symbol": "??0CResFile@@QAE@PBD@Z"
+        },
+        {
+          "name": "CResFile_Destroy",
+          "va": "0x0046ce10",
+          "end_va": "0x0046cece",
+          "symbol": "??1CResFile@@QAE@XZ"
+        },
+        {
+          "name": "CResFile_GetErrorMessage",
+          "va": "0x0046ced0",
+          "end_va": "0x0046cee3",
+          "symbol": "?mfGetError@CResFile@@QAEPBDXZ"
+        },
+        {
+          "name": "CResFile::CResFile_OpenArchive",
+          "va": "0x0046cef0",
+          "end_va": "0x0046d1e9",
+          "symbol": "?mfOpen@CResFile@@QAEHH@Z"
+        },
+        {
+          "name": "LzssInsertNode",
+          "va": "0x0046d1f0",
+          "end_va": "0x0046d32a"
+        },
+        {
+          "name": "LzssDeleteNode",
+          "va": "0x0046d330",
+          "end_va": "0x0046d41a"
+        },
+        {
+          "name": "CResFile_CloseArchive",
+          "va": "0x0046d420",
+          "end_va": "0x0046d481",
+          "symbol": "?mfClose@CResFile@@QAEHXZ"
+        },
+        {
+          "name": "CResFile::CResFile_ReadEntryById",
+          "va": "0x0046d720",
+          "end_va": "0x0046d940",
+          "symbol": "?mfFileRead@CResFile@@QAEHH@Z"
+        },
+        {
+          "name": "CResFile_DecompressEntryData",
+          "va": "0x0046d940",
+          "end_va": "0x0046dab4"
+        },
+        {
+          "name": "CResFile::CResFile_ReadEntryByName",
+          "va": "0x0046dac0",
+          "end_va": "0x0046db26",
+          "symbol": "?mfFileRead@CResFile@@QAEHPBD@Z"
+        },
+        {
+          "name": "CResFile::CResFile_ReadRawEntryById",
+          "va": "0x0046db30",
+          "end_va": "0x0046dcfe",
+          "symbol": "?mfFileRead@CResFile@@QAEHHPAX@Z"
+        },
+        {
+          "name": "CResFile::CResFile_ReadRawEntryByName",
+          "va": "0x0046dd00",
+          "end_va": "0x0046dd6b",
+          "symbol": "?mfFileRead@CResFile@@QAEHPBDPAX@Z"
+        },
+        {
+          "name": "CResFile::CResFile_ReadPartialEntryById",
+          "va": "0x0046dd70",
+          "end_va": "0x0046debb",
+          "symbol": "?mfFileRead2@CResFile@@QAEPAXHI@Z"
+        },
+        {
+          "name": "CResFile::CResFile_ReadPartialEntryByName",
+          "va": "0x0046dec0",
+          "end_va": "0x0046df2b",
+          "symbol": "?mfFileRead2@CResFile@@QAEPAXPBDI@Z"
+        },
+        {
+          "name": "CResFile::CResFile_GetEntryBuffer",
+          "va": "0x0046df30",
+          "end_va": "0x0046dfc7",
+          "symbol": "?mfFileGetBuf@CResFile@@QAEPAXPBD@Z"
+        },
+        {
+          "name": "CResFile::CResFile_AddEntry",
+          "va": "0x0046dfd0",
+          "end_va": "0x0046e0d0",
+          "symbol": "?mfFileAdd@CResFile@@QAEHPAUSDirEntry@@@Z"
+        }
+      ]
     }
   ]
 }

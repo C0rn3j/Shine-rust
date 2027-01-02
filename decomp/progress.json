@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "fc7d711bf4189b1613075faf7b16fe905b1eeb2a",
+  "revision": "ab161f87364a5789f16660cdfd71c3a9e6cf69fa",
   "targets": [
     {
       "name": "RendOGL",
@@ -107351,6 +107351,225 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/resfile.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "CResFile::CResFile_Initialize",
+              "va": "0x00451040",
+              "end_va": "0x0045108e",
+              "orig_bytes": 78,
+              "comp_bytes": 78,
+              "raw_matched_bytes": 78,
+              "masked_matched_bytes": 78,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile_Destroy",
+              "va": "0x00451090",
+              "end_va": "0x0045114e",
+              "orig_bytes": 190,
+              "comp_bytes": 190,
+              "raw_matched_bytes": 177,
+              "masked_matched_bytes": 190,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile_GetErrorMessage",
+              "va": "0x00451150",
+              "end_va": "0x00451163",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_OpenArchive",
+              "va": "0x00451170",
+              "end_va": "0x00451469",
+              "orig_bytes": 761,
+              "comp_bytes": 761,
+              "raw_matched_bytes": 690,
+              "masked_matched_bytes": 761,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LzssInsertNode",
+              "va": "0x00451470",
+              "end_va": "0x004515aa",
+              "orig_bytes": 314,
+              "comp_bytes": 314,
+              "raw_matched_bytes": 202,
+              "masked_matched_bytes": 314,
+              "reloc_bytes": 112,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LzssDeleteNode",
+              "va": "0x004515b0",
+              "end_va": "0x0045169a",
+              "orig_bytes": 234,
+              "comp_bytes": 234,
+              "raw_matched_bytes": 146,
+              "masked_matched_bytes": 234,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile_CloseArchive",
+              "va": "0x004516a0",
+              "end_va": "0x00451701",
+              "orig_bytes": 97,
+              "comp_bytes": 97,
+              "raw_matched_bytes": 91,
+              "masked_matched_bytes": 97,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_ReadEntryById",
+              "va": "0x004519a0",
+              "end_va": "0x00451bc0",
+              "orig_bytes": 544,
+              "comp_bytes": 544,
+              "raw_matched_bytes": 481,
+              "masked_matched_bytes": 544,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile_DecompressEntryData",
+              "va": "0x00451bc0",
+              "end_va": "0x00451d34",
+              "orig_bytes": 372,
+              "comp_bytes": 372,
+              "raw_matched_bytes": 284,
+              "masked_matched_bytes": 372,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_ReadEntryByName",
+              "va": "0x00451d40",
+              "end_va": "0x00451da6",
+              "orig_bytes": 102,
+              "comp_bytes": 102,
+              "raw_matched_bytes": 91,
+              "masked_matched_bytes": 102,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_ReadRawEntryById",
+              "va": "0x00451db0",
+              "end_va": "0x00451f7e",
+              "orig_bytes": 462,
+              "comp_bytes": 462,
+              "raw_matched_bytes": 404,
+              "masked_matched_bytes": 462,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_ReadRawEntryByName",
+              "va": "0x00451f80",
+              "end_va": "0x00451feb",
+              "orig_bytes": 107,
+              "comp_bytes": 107,
+              "raw_matched_bytes": 96,
+              "masked_matched_bytes": 107,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_ReadPartialEntryById",
+              "va": "0x00451ff0",
+              "end_va": "0x0045213b",
+              "orig_bytes": 331,
+              "comp_bytes": 331,
+              "raw_matched_bytes": 308,
+              "masked_matched_bytes": 331,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_ReadPartialEntryByName",
+              "va": "0x00452140",
+              "end_va": "0x004521ab",
+              "orig_bytes": 107,
+              "comp_bytes": 107,
+              "raw_matched_bytes": 96,
+              "masked_matched_bytes": 107,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_GetEntryBuffer",
+              "va": "0x004521b0",
+              "end_va": "0x00452247",
+              "orig_bytes": 151,
+              "comp_bytes": 151,
+              "raw_matched_bytes": 139,
+              "masked_matched_bytes": 151,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_AddEntry",
+              "va": "0x00452250",
+              "end_va": "0x00452350",
+              "orig_bytes": 256,
+              "comp_bytes": 256,
+              "raw_matched_bytes": 244,
+              "masked_matched_bytes": 256,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyDynArray",
+              "va": "0x00452790",
+              "end_va": "0x004527b0",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 28,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -110592,6 +110811,225 @@
               "raw_matched_bytes": 28,
               "masked_matched_bytes": 28,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/resfile.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "DestroyDynArray",
+              "va": "0x00448d70",
+              "end_va": "0x00448d90",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 29,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_Initialize",
+              "va": "0x0046cdc0",
+              "end_va": "0x0046ce0e",
+              "orig_bytes": 78,
+              "comp_bytes": 78,
+              "raw_matched_bytes": 78,
+              "masked_matched_bytes": 78,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile_Destroy",
+              "va": "0x0046ce10",
+              "end_va": "0x0046cece",
+              "orig_bytes": 190,
+              "comp_bytes": 190,
+              "raw_matched_bytes": 177,
+              "masked_matched_bytes": 190,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile_GetErrorMessage",
+              "va": "0x0046ced0",
+              "end_va": "0x0046cee3",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_OpenArchive",
+              "va": "0x0046cef0",
+              "end_va": "0x0046d1e9",
+              "orig_bytes": 761,
+              "comp_bytes": 761,
+              "raw_matched_bytes": 690,
+              "masked_matched_bytes": 761,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LzssInsertNode",
+              "va": "0x0046d1f0",
+              "end_va": "0x0046d32a",
+              "orig_bytes": 314,
+              "comp_bytes": 314,
+              "raw_matched_bytes": 202,
+              "masked_matched_bytes": 314,
+              "reloc_bytes": 112,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LzssDeleteNode",
+              "va": "0x0046d330",
+              "end_va": "0x0046d41a",
+              "orig_bytes": 234,
+              "comp_bytes": 234,
+              "raw_matched_bytes": 146,
+              "masked_matched_bytes": 234,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile_CloseArchive",
+              "va": "0x0046d420",
+              "end_va": "0x0046d481",
+              "orig_bytes": 97,
+              "comp_bytes": 97,
+              "raw_matched_bytes": 91,
+              "masked_matched_bytes": 97,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_ReadEntryById",
+              "va": "0x0046d720",
+              "end_va": "0x0046d940",
+              "orig_bytes": 544,
+              "comp_bytes": 544,
+              "raw_matched_bytes": 481,
+              "masked_matched_bytes": 544,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile_DecompressEntryData",
+              "va": "0x0046d940",
+              "end_va": "0x0046dab4",
+              "orig_bytes": 372,
+              "comp_bytes": 372,
+              "raw_matched_bytes": 284,
+              "masked_matched_bytes": 372,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_ReadEntryByName",
+              "va": "0x0046dac0",
+              "end_va": "0x0046db26",
+              "orig_bytes": 102,
+              "comp_bytes": 102,
+              "raw_matched_bytes": 91,
+              "masked_matched_bytes": 102,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_ReadRawEntryById",
+              "va": "0x0046db30",
+              "end_va": "0x0046dcfe",
+              "orig_bytes": 462,
+              "comp_bytes": 462,
+              "raw_matched_bytes": 404,
+              "masked_matched_bytes": 462,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_ReadRawEntryByName",
+              "va": "0x0046dd00",
+              "end_va": "0x0046dd6b",
+              "orig_bytes": 107,
+              "comp_bytes": 107,
+              "raw_matched_bytes": 96,
+              "masked_matched_bytes": 107,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_ReadPartialEntryById",
+              "va": "0x0046dd70",
+              "end_va": "0x0046debb",
+              "orig_bytes": 331,
+              "comp_bytes": 331,
+              "raw_matched_bytes": 308,
+              "masked_matched_bytes": 331,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_ReadPartialEntryByName",
+              "va": "0x0046dec0",
+              "end_va": "0x0046df2b",
+              "orig_bytes": 107,
+              "comp_bytes": 107,
+              "raw_matched_bytes": 96,
+              "masked_matched_bytes": 107,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_GetEntryBuffer",
+              "va": "0x0046df30",
+              "end_va": "0x0046dfc7",
+              "orig_bytes": 151,
+              "comp_bytes": 151,
+              "raw_matched_bytes": 139,
+              "masked_matched_bytes": 151,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CResFile::CResFile_AddEntry",
+              "va": "0x0046dfd0",
+              "end_va": "0x0046e0d0",
+              "orig_bytes": 256,
+              "comp_bytes": 256,
+              "raw_matched_bytes": 244,
+              "masked_matched_bytes": 256,
+              "reloc_bytes": 16,
               "exact": true,
               "status": "match"
             }
