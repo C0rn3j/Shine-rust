@@ -797,15 +797,14 @@ void CSTriggerObject::OnTouch(CEntity* other, ShineCollisionPlane*, ShineCollisi
         ServerCreateGlobalSoundEvent(-1, "teamplay/flagcapture.wav", 0.8f);
 }
 
-static inline float NormalizePush(float* v) {
-    float length = (float)sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+static inline void NormalizePush(float* v) {
+    float length = (float)sqrt(DotMover(v, v));
     if (length) {
         float scale = 1.0f / length;
         v[0] *= scale;
         v[1] *= scale;
         v[2] *= scale;
     }
-    return length;
 }
 
 static inline void ScalePush(float* v, float scale) {
@@ -918,14 +917,12 @@ void CSTriggerPushObject::OnTouch(CEntity* other, ShineCollisionPlane*, ShineCol
     change[0] = pushVelocity[0] - change[0];
     change[1] = pushVelocity[1] - change[1];
     change[2] = pushVelocity[2] - change[2];
-    float t = pushSpeed * g_dEngine_frame_delta_sec;
+    float t = expFactor * g_dEngine_frame_delta_sec;
     float cube = t * t * t;
     float scale = 1 - 1 / (cube + t + 1);
     if (scale > 1)
         scale = 1;
-    change[0] *= scale;
-    change[1] *= scale;
-    change[2] *= scale;
+    ScalePush(change, scale);
     other->flags |= EntityMotion::ExteriorGain;
     other->velocity[0] += change[0];
     other->velocity[1] += change[1];
@@ -970,7 +967,7 @@ void CSTriggerPushObject::OnSpawn() {
     NormalizePush(pushVelocity);
     ScalePush(pushVelocity, speed);
     GetPushDirection(pushVelocity, pushDirection);
-    pushSpeed = -log(1 - gamma);
+    expFactor = -log(1 - gamma);
     LinkToWorld();
 }
 

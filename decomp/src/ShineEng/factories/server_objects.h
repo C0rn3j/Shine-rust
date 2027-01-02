@@ -581,6 +581,7 @@ struct CSJumpPadTriggerObject : CSTriggerObject {
     virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
     virtual void OnSpawn();
 
+    // OnSpawn saves mangle in jumpAngles before converting jumpVelocity in place.
     float jumpAngles[3], jumpVelocity[3];
 };
 struct CSTeleportTriggerObject : CSTriggerObject {
@@ -606,7 +607,8 @@ struct CSTriggerPushObject : CSTriggerObject {
     virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
     virtual void OnSpawn();
 
-    float gamma, pushSpeed, pushVelocity[3], pushDirection[3];
+    // Save fields: gamma, exp_factor, push_vector and push_vector_n.
+    float gamma, expFactor, pushVelocity[3], pushDirection[3];
 };
 struct CSTriggerGravityObject : CSTriggerObject {
     CSTriggerGravityObject();
