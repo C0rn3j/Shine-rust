@@ -244,6 +244,13 @@ stores two bits per point in `sv_DomStat`, starting with the head in the
 low bits. A blue or red player queues AI event 37 even on a repeat touch;
 the capture sound plays only when ownership changes.
 
+The timer checks Blue, then Red, every 0.1 seconds. Each team holding
+points waits `2 * total / held` seconds between scores, counting neutral
+points in `total`. A zero deadline starts the timer without scoring.
+Only a deadline strictly earlier than the current time is due. Losing
+all points leaves the deadline intact, so a team that regains a point
+after its deadline can score on the next check.
+
 ### Movers
 
 The [path corner descriptors](../decomp/src/ShineEng/entity_descriptors.cpp)

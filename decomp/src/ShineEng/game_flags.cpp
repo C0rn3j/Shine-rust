@@ -430,6 +430,17 @@ void __cdecl CtfSpawnDroppedFlag(CEntity* owner, CItemDef* item) {
     ClearFlagPowerups(ps);
 }
 
+static inline void UpdateDominationScore(NetworkCvar& score, float& deadline, float held, float total) {
+    // Losing every point retains the deadline. Zero arms the timer without scoring.
+    if (deadline < g_flServer_game_time) {
+        if (deadline && held) {
+            score.ConsoleVariableSetFloatValue(score.GetInteger() + 1);
+            deadline = 0;
+        }
+        if (held) deadline = g_flServer_game_time + 2 * total / held;
+    }
+}
+
 void __cdecl TeamControlPointThink(CEntity* scheduled) {
     float blue = 0, red = 0, total = 0;
     if (g_nServerScoreLimitHit || g_nServerTimeLimitHit || !g_pDom_cpoint_list_head) return;
@@ -439,22 +450,8 @@ void __cdecl TeamControlPointThink(CEntity* scheduled) {
         total += 1.0;
     }
     if (!total) return;
-    // Losing every point leaves the existing deadline intact. A zero deadline
-    // arms the timer without awarding the team a point.
-    if (g_flDom_next_blue_score_time < g_flServer_game_time) {
-        if (g_flDom_next_blue_score_time && blue) {
-            g_cvar_sv_ScoreBlue.ConsoleVariableSetFloatValue(g_cvar_sv_ScoreBlue.GetInteger() + 1);
-            g_flDom_next_blue_score_time = 0;
-        }
-        if (blue) g_flDom_next_blue_score_time = g_flServer_game_time + 2 * total / blue;
-    }
-    if (g_flDom_next_red_score_time < g_flServer_game_time) {
-        if (g_flDom_next_red_score_time && red) {
-            g_cvar_sv_ScoreRed.ConsoleVariableSetFloatValue(g_cvar_sv_ScoreRed.GetInteger() + 1);
-            g_flDom_next_red_score_time = 0;
-        }
-        if (red) g_flDom_next_red_score_time = g_flServer_game_time + 2 * total / red;
-    }
+    UpdateDominationScore(g_cvar_sv_ScoreBlue, g_flDom_next_blue_score_time, blue, total);
+    UpdateDominationScore(g_cvar_sv_ScoreRed, g_flDom_next_red_score_time, red, total);
     scheduled->nextThinkTime = g_flServer_game_time + 0.1;
 }
 
