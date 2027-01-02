@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "3df09a4c79b48f670b3f77f11e16d9319912e0d9",
+  "revision": "2fb54641cc316316b2b49b3787d0dd84dce126a7",
   "targets": [
     {
       "name": "RendOGL",
@@ -15746,11 +15746,11 @@
               "end_va": "0x200389cc",
               "orig_bytes": 588,
               "comp_bytes": 588,
-              "raw_matched_bytes": 479,
-              "masked_matched_bytes": 582,
+              "raw_matched_bytes": 485,
+              "masked_matched_bytes": 588,
               "reloc_bytes": 124,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -100043,6 +100043,18 @@
               "raw_matched_bytes": 24,
               "masked_matched_bytes": 28,
               "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLEffectorManagerHeader::EffectorIndexScriptDeclarations",
+              "va": "0x20038680",
+              "end_va": "0x200388cc",
+              "orig_bytes": 588,
+              "comp_bytes": 588,
+              "raw_matched_bytes": 485,
+              "masked_matched_bytes": 588,
+              "reloc_bytes": 124,
               "exact": true,
               "status": "match"
             }

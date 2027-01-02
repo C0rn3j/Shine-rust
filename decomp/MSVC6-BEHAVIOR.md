@@ -417,8 +417,14 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
   `uchar&` bound to the input byte makes VC6 store AL and reload the
   DWORD containing that byte before masking. Direct assignment masks
   EAX in place. The two extra references also move the byte's stack
-  slot from `[ebp-0x38]` to `[ebp-0x18]`. Keep the reference local to
-  this caller: the same edit changes the `EffectorFindScriptText` loop.
+  slot from `[ebp-0x38]` to `[ebp-0x18]`. The byte reference alone
+  still schedules the EDX reload ahead of `mov ecx,esi`. A local union
+  with an `int` word and a `uchar` byte, read as `(uchar)(const uint&)word`
+  after writing the byte, puts the ECX copy first and masks ECX before
+  EDX. This reproduces the six remaining bytes at `+0xfd..+0x108`.
+  This is a little-endian VC6 reconstruction; the original declaration
+  is unknown. Changing the shared `NameBucket` also changes the
+  `EffectorFindScriptText` loop, so the union stays local to the indexer.
 - **Duplicate switch exits can keep a counter in a register** (SP4
   `/O2 /G5 /GX /Ob2 /EHsc-`, `src/RendOGL/script_lookup.cpp`,
   `0x20039570`). Returning the null-terminated list from `case 2`

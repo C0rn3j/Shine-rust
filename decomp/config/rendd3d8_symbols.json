@@ -2266,6 +2266,12 @@
           "name": "RendererAllocTaggedIfNonzero",
           "va": "0x20038660",
           "end_va": "0x2003867c"
+        },
+        {
+          "name": "OGLEffectorManagerHeader::EffectorIndexScriptDeclarations",
+          "symbol": "?EffectorIndexScriptDeclarations@OGLEffectorManager@@QAEXPADH@Z",
+          "va": "0x20038680",
+          "end_va": "0x200388cc"
         }
       ]
     },

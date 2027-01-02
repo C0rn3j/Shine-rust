@@ -17,14 +17,15 @@ void* __cdecl RendererAllocTaggedIfNonzero(uint size, const char* tag) {
 }
 }
 
-// VC6 spills both the input byte and its uppercase form in the same slot.
+// VC6 reloads the stack word after each byte store. Only its low byte
+// participates in the hash on little-endian x86.
 static inline uint ScriptNameBucket(const char* name) {
     uint hash = 0;
-    uchar c;
+    union { int word; uchar c; };
+    word = 0;
     while ((c = *name++) != 0) {
-        uchar& uppercase = c;
-        uppercase = (uchar)toupper(c);
-        hash = UpdateNameHash(hash, uppercase);
+        c = (uchar)toupper(c);
+        hash = UpdateNameHash(hash, (uchar)(const uint&)word);
     }
     return hash & 8191;
 }
