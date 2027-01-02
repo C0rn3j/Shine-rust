@@ -323,23 +323,6 @@ void AICallback_R_Mario_Fighting_Control(CIdealRule* rule) {
     }
 }
 
-#define CHECK_OFFER(mode, weapon, scoreValue)                                                                \
-    {                                                                                                        \
-        if (scoreValue != -1000) {                                                                           \
-            CIdealObject* sentence = goal->GetSentence("S_New" #mode);                                       \
-            if (sentence) {                                                                                  \
-                Operation* op = goal->world->CreateIdealOperationEntry(                                      \
-                    0, sentence, goal, 2, (CEntity*)goal->enemy, 0, weapon, (int)"OB_Fighting" #mode, 0);    \
-                if (!op) {                                                                                   \
-                    procedure->result = 0;                                                                   \
-                    return;                                                                                  \
-                }                                                                                            \
-                op->score = (float)scoreValue;                                                               \
-                op->child.InsertAfter(&group->child);                                                        \
-            }                                                                                                \
-        }                                                                                                    \
-    }
-
 static __forceinline void ScoreBaseItem(CIdealRule* rule, bool requireDirectTarget) {
     if (!rule) return;
     Operation* op = (Operation*)rule->field74;

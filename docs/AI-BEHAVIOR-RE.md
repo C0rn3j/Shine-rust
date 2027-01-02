@@ -421,10 +421,16 @@ distance term by 1.3. Baster and Mario compute the distance term as
 `(z² + y² + x²) * 0.0025`. The skill adjustment is `skill * weight - 100`;
 the controller subtracts it for entity type 41 and adds it for other types.
 
-For Lr300, Ron and Gregor, failure to allocate a mode operation at combat start stops the
-remaining offers. During target selection or child completion, the
-controller continues to the next mode. A score of `-1000` or a missing
-sentence skips that mode in both paths.
+At combat start, Baster, Lr300, Ron and Gregor stop offering modes if
+one allocation fails. Mario continues with the remaining offers. During
+target selection or child completion, all five continue to the next mode.
+A score of `-1000` or a missing sentence skips that mode in both paths.
+
+[Baster and Mario](../decomp/src/ShineEng/ai_decisions.cpp) end combat
+when the last sighting is more than 30 seconds old. Mario can still request
+fire after losing sight of the enemy if less than `skill * 0.2` seconds
+have passed. When choosing a new mode, Mario adds 5 points per second
+since the timestamp in slot 2 to pursuit, capped at 200 extra points.
 
 All five profiles [offer duel, pursuit and evasion](../decomp/src/ShineEng/bot_fighting_modes.h)
 in that order. On initial target selection, only Mario checks that the

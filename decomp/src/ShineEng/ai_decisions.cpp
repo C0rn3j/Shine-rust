@@ -743,57 +743,57 @@ void AICallback_Baster_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     SelectWaypointItem(obj, best, items, itemCount);
 }
 
-void AICallback_Baster_Fighting_Check(CIdealObjective* obj, void*, CIdealProcedure* proc) {
+static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* procedure, DecisionProfile profile) {
     int duel, pros, evas, duelScore, prosScore, evasScore;
-    CEntity* owner = obj->world->owner;
-    obj->ValidateEnemy();
+    CEntity* owner = goal->world->owner;
+    goal->ValidateEnemy();
     CEntity* enemy;
-    if (owner->health <= 0 || !(enemy = (CEntity*)obj->enemy)) {
-        proc->result = -1;
-        proc->text = "BOT_DIE_OR_NULL_ENEMY";
+    if (owner->health <= 0 || !(enemy = (CEntity*)goal->enemy)) {
+        procedure->result = -1;
+        procedure->text = "BOT_DIE_OR_NULL_ENEMY";
         return;
     }
     owner->enemy = enemy;
-    CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", enemy);
-    GET_STATE(obj, "C_EnemyPredict", enemy);
+    CIdealCircumstance* state = GET_STATE(goal, "C_EnemyState", enemy);
+    if (profile == Baster) GET_STATE(goal, "C_EnemyPredict", enemy);
     if (!state || !state->key) {
-        proc->result = -1;
-        proc->text = "NO_ENEMY_Circumstance!";
+        procedure->result = -1;
+        procedure->text = "NO_ENEMY_Circumstance!";
         return;
     }
     if (state->ReadFloat(6) < 1) {
-        proc->result = -1;
-        proc->text = "ENEMY_DIE!!!";
+        procedure->result = -1;
+        procedure->text = "ENEMY_DIE!!!";
         return;
     }
-    if (g_flServer_game_time > obj->time) {
-        proc->result = 5;
-        proc->text = "FIGHTING_END_TIME_OUT";
+    if (g_flServer_game_time > goal->time) {
+        procedure->result = 5;
+        procedure->text = "FIGHTING_END_TIME_OUT";
         return;
     }
     if (g_serverServices.GameRulesGetCurrentType() >= 3 && enemy->teamNumber == owner->teamNumber) {
-        proc->result = -1;
-        proc->text = "FIGHTING_END_ENEMY_IS_NOT_ENEMY!!!";
+        procedure->result = -1;
+        procedure->text = "FIGHTING_END_ENEMY_IS_NOT_ENEMY!!!";
         return;
     }
     if (state->ReadFloat(11) + 30 < g_flServer_game_time) {
-        proc->result = 15;
-        proc->text = "FIGHTING_END_ENEMY_LOST";
+        procedure->result = 15;
+        procedure->text = "FIGHTING_END_ENEMY_LOST";
         return;
     }
     bool dueling = false, evading = false, pursuing = false, firing = false;
-    CIdealObjective* main = obj->world->mainObjective;
-    if (main->parentGoal == obj) {
+    CIdealObjective* main = goal->world->mainObjective;
+    if (main->parentGoal == goal) {
         if (!_stricmp(main->name, "OB_FightingEvas")) evading = true;
         else if (!_stricmp(main->name, "OB_FightingDuel")) dueling = true;
         else if (!_stricmp(main->name, "OB_FightingPros")) pursuing = true;
     }
-    ShineIntrusiveLink* head = &obj->world->buckets[3];
+    ShineIntrusiveLink* head = &goal->world->buckets[3];
     for (ShineIntrusiveLink* p = head->next; p != head; p = p->next) {
-        CIdealObjective* goal = (CIdealObjective*)((char*)p - 0x20);
-        if (goal != obj->world->mainObjective && goal->parentGoal == obj) {
-            int len = strlen(goal->name);
-            if (len > 5 && !_stricmp(goal->name + len - 5, "_Fire")) {
+        CIdealObjective* child = (CIdealObjective*)((char*)p - 0x20);
+        if (child != goal->world->mainObjective && child->parentGoal == goal) {
+            int len = strlen(child->name);
+            if (len > 5 && !_stricmp(child->name + len - 5, "_Fire")) {
                 firing = true;
                 break;
             }
@@ -802,235 +802,136 @@ void AICallback_Baster_Fighting_Check(CIdealObjective* obj, void*, CIdealProcedu
     int visible = (int)state->lastValue;
     bool choose = false, shoot = false;
     unsigned usable = GetEntityUsableWeaponsMask(owner);
-    unsigned previous = obj->GetStorageDword(5);
+    unsigned previous = goal->GetStorageDword(5);
     if (visible && usable != previous) shoot = true;
-    obj->SetStorageDword(5, usable);
+    goal->SetStorageDword(5, usable);
     if (!dueling && !evading && !pursuing && !firing) choose = true;
     else if (visible == 1 && (dueling || evading || pursuing) && !firing) shoot = true;
     else {
-        float wait = (int)obj->GetStorageDword(1) + 2;
-        if (g_flServer_game_time > wait && !dueling && !evading && !pursuing)
-        choose = true;
-    else if (visible == 1 && !firing) shoot = true;
-    }
-    if (choose || shoot) {
-    BotSelectCombatWeapons_10075d60(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    if (choose) {
-        obj->SetStorageDword(1, (int)g_flServer_game_time);
-        CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(0, 0, obj, 2, 0, 0, 0, 0, 0);
-        if (!group) { proc->result = 0; return; }
-        group->world.InsertAfter(&obj->world->pendingOps);
-        if (duelScore != -1000) {
-            CIdealObject* sentence = obj->GetSentence("S_NewDuel");
-            if (sentence) {
-                CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                    0, sentence, obj, 2, (CEntity*)obj->enemy, 0, duel, (int)"OB_FightingDuel", 0);
-                if (!op) { proc->result = 0; return; }
-                op->score = duelScore;
-                op->child.InsertAfter(&group->child);
-            }
-        }
-        if (prosScore != -1000) {
-            CIdealObject* sentence = obj->GetSentence("S_NewPros");
-            if (sentence) {
-                CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                    0, sentence, obj, 2, (CEntity*)obj->enemy, 0, pros, (int)"OB_FightingPros", 0);
-                if (!op) { proc->result = 0; return; }
-                op->score = prosScore;
-                op->child.InsertAfter(&group->child);
-            }
-        }
-        if (evasScore != -1000) {
-            CIdealObject* sentence = obj->GetSentence("S_NewEvas");
-            if (sentence) {
-                CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                    0, sentence, obj, 2, (CEntity*)obj->enemy, 0, evas, (int)"OB_FightingEvas", 0);
-                if (!op) { proc->result = 0; return; }
-                op->score = evasScore;
-                op->child.InsertAfter(&group->child);
-            }
-        }
-        CIdealObject* sentence = obj->GetSentence("S_DuringSooting");
-        if (sentence) {
-            CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                0, sentence, obj, 2, (CEntity*)obj->enemy, 0, duel, 0, 0);
-            if (!op) { proc->result = 0; return; }
-            op->score = 100;
-            op->child.InsertAfter(&group->child);
-        }
-    } else if (shoot) {
-        CIdealObject* sentence = obj->GetSentence("S_DuringSooting");
-        if (sentence) {
-            CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                0, sentence, obj, 3, (CEntity*)obj->enemy, 0, duel, 0, 0);
-            if (!op) { proc->result = 0; return; }
-            if (evading) op->args[1] = evas;
-            else if (pursuing) op->args[1] = pros;
-            op->score = 100;
-            op->world.InsertAfter(&obj->world->pendingOps);
-        }
-    }
-    }
-    proc->result = 0;
-}
-
-void AICallback_Mario_Fighting_Check(CIdealObjective* obj, void*, CIdealProcedure* proc) {
-    CEntity* owner = obj->world->owner;
-    obj->ValidateEnemy();
-    CEntity* enemy;
-    if (owner->health <= 0 || !(enemy = (CEntity*)obj->enemy)) {
-        proc->result = -1;
-        proc->text = "BOT_DIE_OR_NULL_ENEMY";
-        return;
-    }
-    owner->enemy = enemy;
-    CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", enemy);
-    if (!state || !state->key) {
-        proc->result = -1;
-        proc->text = "NO_ENEMY_Circumstance!";
-        return;
-    }
-    if (state->ReadFloat(6) < 1) {
-        proc->result = -1;
-        proc->text = "ENEMY_DIE!!!";
-        return;
-    }
-    if (g_flServer_game_time > obj->time) {
-        proc->result = 5;
-        proc->text = "FIGHTING_END_TIME_OUT";
-        return;
-    }
-    if (g_serverServices.GameRulesGetCurrentType() >= 3 && enemy->teamNumber == owner->teamNumber) {
-        proc->result = -1;
-        proc->text = "FIGHTING_END_ENEMY_IS_NOT_ENEMY!!!";
-        return;
-    }
-    if (state->ReadFloat(11) + 30 < g_flServer_game_time) {
-        proc->result = 15;
-        proc->text = "FIGHTING_END_ENEMY_LOST";
-        return;
-    }
-    bool dueling = false, evading = false, pursuing = false, firing = false;
-    CIdealObjective* main = obj->world->mainObjective;
-    if (main->parentGoal == obj) {
-        if (!_stricmp(main->name, "OB_FightingEvas")) evading = true;
-        else if (!_stricmp(main->name, "OB_FightingDuel")) dueling = true;
-        else if (!_stricmp(main->name, "OB_FightingPros")) pursuing = true;
-    }
-    ShineIntrusiveLink* head = &obj->world->buckets[3];
-    for (ShineIntrusiveLink* p = head->next; p != head; p = p->next) {
-        CIdealObjective* goal = (CIdealObjective*)((char*)p - 0x20);
-        if (goal != obj->world->mainObjective && goal->parentGoal == obj) {
-            int len = strlen(goal->name);
-            if (len > 5 && !_stricmp(goal->name + len - 5, "_Fire")) {
-                firing = true;
-                break;
+        if (profile == Baster) {
+            float wait = (int)goal->GetStorageDword(1) + 2;
+            if (g_flServer_game_time > wait && !dueling && !evading && !pursuing)
+                choose = true;
+            else if (visible == 1 && !firing) shoot = true;
+        } else {
+            double wait = (int)goal->GetStorageDword(1) + 2;
+            if ((double)g_flServer_game_time > wait && !dueling && !evading && !pursuing)
+                choose = true;
+            else if (visible == 1) {
+                if (!firing) shoot = true;
+            } else if (!visible) {
+                float seen = state->ReadFloat(11);
+                int skill = goal->world->GetIndexedClampedDigitFromAIString(1);
+                if (g_flServer_game_time - seen < skill * 0.2) shoot = true;
             }
         }
     }
-    int visible = (int)state->lastValue;
-    bool choose = false, shoot = false;
-    unsigned usable = GetEntityUsableWeaponsMask(owner);
-    unsigned previous = obj->GetStorageDword(5);
-    if (visible && usable != previous) shoot = true;
-    obj->SetStorageDword(5, usable);
-    if (!dueling && !evading && !pursuing && !firing) choose = true;
-    else if (visible == 1 && (dueling || evading || pursuing) && !firing) shoot = true;
-    else {
-        double wait = (int)obj->GetStorageDword(1) + 2;
-        if ((double)g_flServer_game_time > wait && !dueling && !evading && !pursuing)
-        choose = true;
-    else if (visible == 1) {
-        if (!firing) shoot = true;
-    } else if (!visible) {
-        float seen = state->ReadFloat(11);
-        int skill = obj->world->GetIndexedClampedDigitFromAIString(1);
-        if (g_flServer_game_time - seen < skill * 0.2) shoot = true;
-    }
-    }
-    int duel, pros, evas, duelScore, prosScore, evasScore;
-    BotSelectCombatWeapons_1007c870(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    if (!shoot && !firing && !choose) {
-        // VC6: keep the original mask in a local. Elektra and the default
-        // take the local return; the other cases jump to the shared exit.
-        using namespace BotMovement;
-        unsigned buttons = obj->world->actionButtons;
-        switch (pros) {
-        case WEAPON_MACHINEGUN:       obj->world->actionButtons = buttons | MachinegunButton; goto done;
-        case WEAPON_SHOTGUN:          obj->world->actionButtons = buttons | ShotgunButton; goto done;
-        case WEAPON_RIFLE:            obj->world->actionButtons = buttons | RifleButton; goto done;
-        case WEAPON_HYPERBLASTER:     obj->world->actionButtons = buttons | HyperblasterButton; goto done;
-        case WEAPON_GRENADE_LAUNCHER: obj->world->actionButtons = buttons | GrenadeLauncherButton; goto done;
-        case WEAPON_ROCKET_LAUNCHER:  obj->world->actionButtons = buttons | RocketLauncherButton; goto done;
-        case WEAPON_SUPERSONIC:       obj->world->actionButtons = buttons | SupersonicButton; goto done;
-        case WEAPON_ELEKTRA:          buttons |= ElektraButton; break;
-        }
-        obj->world->actionButtons = buttons;
-        proc->result = 0;
-        return;
-    }
-    if (choose) {
-        obj->SetStorageDword(1, (int)g_flServer_game_time);
-        CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
-        if (!group) goto done;
-        group->world.InsertAfter(&obj->world->pendingOps);
-        if (duelScore != -1000) {
-            CIdealObject* sentence = obj->GetSentence("S_NewDuel");
-            if (sentence) {
-                CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                    0, sentence, obj, 2, (CEntity*)obj->enemy, 0, duel, (int)"OB_FightingDuel", 0);
-                if (op) {
-                    op->score = duelScore;
+    if (profile == Baster) {
+        if (choose || shoot) {
+            BotSelectCombatWeapons_10075d60(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
+            if (choose) {
+                goal->SetStorageDword(1, (int)g_flServer_game_time);
+                CIdealOperationEntry* group = goal->world->CreateIdealOperationEntry(0, 0, goal, 2, 0, 0, 0, 0, 0);
+                if (!group) { procedure->result = 0; return; }
+                group->world.InsertAfter(&goal->world->pendingOps);
+                CHECK_OFFER(Duel, duel, duelScore);
+                CHECK_OFFER(Pros, pros, prosScore);
+                CHECK_OFFER(Evas, evas, evasScore);
+                CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
+                if (sentence) {
+                    CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
+                        0, sentence, goal, 2, (CEntity*)goal->enemy, 0, duel, 0, 0);
+                    if (!op) { procedure->result = 0; return; }
+                    op->score = 100;
                     op->child.InsertAfter(&group->child);
+                }
+            } else if (shoot) {
+                CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
+                if (sentence) {
+                    CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
+                        0, sentence, goal, 3, (CEntity*)goal->enemy, 0, duel, 0, 0);
+                    if (!op) { procedure->result = 0; return; }
+                    if (evading) op->args[1] = evas;
+                    else if (pursuing) op->args[1] = pros;
+                    op->score = 100;
+                    op->world.InsertAfter(&goal->world->pendingOps);
                 }
             }
         }
-        if (prosScore != -1000) {
-            float time = (int)obj->GetStorageDword(2);
-            if (time < g_flServer_game_time - 40) time = g_flServer_game_time - 40;
-            CIdealObject* sentence = obj->GetSentence("S_NewPros");
-            if (sentence) {
-                CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                    0, sentence, obj, 2, (CEntity*)obj->enemy, 0, pros, (int)"OB_FightingPros", 0);
-                if (op) {
-                    op->score = prosScore + (g_flServer_game_time - time) * 5;
-                    op->child.InsertAfter(&group->child);
+    } else {
+        BotSelectCombatWeapons_1007c870(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
+        if (!shoot && !firing && !choose) {
+            // VC6: keep the original mask in a local. Elektra and the default
+            // take the local return; the other cases jump to the shared exit.
+            using namespace BotMovement;
+            unsigned buttons = goal->world->actionButtons;
+            switch (pros) {
+            case WEAPON_MACHINEGUN:       goal->world->actionButtons = buttons | MachinegunButton; goto done;
+            case WEAPON_SHOTGUN:          goal->world->actionButtons = buttons | ShotgunButton; goto done;
+            case WEAPON_RIFLE:            goal->world->actionButtons = buttons | RifleButton; goto done;
+            case WEAPON_HYPERBLASTER:     goal->world->actionButtons = buttons | HyperblasterButton; goto done;
+            case WEAPON_GRENADE_LAUNCHER: goal->world->actionButtons = buttons | GrenadeLauncherButton; goto done;
+            case WEAPON_ROCKET_LAUNCHER:  goal->world->actionButtons = buttons | RocketLauncherButton; goto done;
+            case WEAPON_SUPERSONIC:       goal->world->actionButtons = buttons | SupersonicButton; goto done;
+            case WEAPON_ELEKTRA:          buttons |= ElektraButton; break;
+            }
+            goal->world->actionButtons = buttons;
+            procedure->result = 0;
+            return;
+        }
+        if (choose) {
+            goal->SetStorageDword(1, (int)g_flServer_game_time);
+            CIdealOperationEntry* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
+            if (!group) goto done;
+            group->world.InsertAfter(&goal->world->pendingOps);
+            OfferFightingMode(goal, group, "S_NewDuel", "OB_FightingDuel", duel, duelScore);
+            if (prosScore != -1000) {
+                float time = (int)goal->GetStorageDword(2);
+                if (time < g_flServer_game_time - 40) time = g_flServer_game_time - 40;
+                CIdealObject* sentence = goal->GetSentence("S_NewPros");
+                if (sentence) {
+                    CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
+                        0, sentence, goal, 2, (CEntity*)goal->enemy, 0, pros, (int)"OB_FightingPros", 0);
+                    if (op) {
+                        op->score = prosScore + (g_flServer_game_time - time) * 5;
+                        op->child.InsertAfter(&group->child);
+                    }
                 }
             }
-        }
-        if (evasScore != -1000) {
-            CIdealObject* sentence = obj->GetSentence("S_NewEvas");
+            OfferFightingMode(goal, group, "S_NewEvas", "OB_FightingEvas", evas, evasScore);
+            CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
             if (sentence) {
-                CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                    0, sentence, obj, 2, (CEntity*)obj->enemy, 0, evas, (int)"OB_FightingEvas", 0);
-                if (op) {
-                    op->score = evasScore;
-                    op->child.InsertAfter(&group->child);
-                }
+                CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
+                    0, sentence, goal, 2, (CEntity*)goal->enemy, 0, duel, 0, 0);
+                if (!op) goto done;
+                op->score = 100;
+                op->child.InsertAfter(&group->child);
             }
-        }
-        CIdealObject* sentence = obj->GetSentence("S_DuringSooting");
-        if (sentence) {
-            CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                0, sentence, obj, 2, (CEntity*)obj->enemy, 0, duel, 0, 0);
-            if (!op) goto done;
-            op->score = 100;
-            op->child.InsertAfter(&group->child);
-        }
-    } else if (shoot) {
-        CIdealObject* sentence = obj->GetSentence("S_DuringSooting");
-        if (sentence) {
-            CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                0, sentence, obj, 3, (CEntity*)obj->enemy, 0, duel, 0, 0);
-            if (!op) goto done;
-            op->score = 100;
-            op->world.InsertAfter(&obj->world->pendingOps);
-            if (evading) op->args[1] = evas;
-            else if (pursuing) op->args[1] = pros;
+        } else if (shoot) {
+            CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
+            if (sentence) {
+                CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
+                    0, sentence, goal, 3, (CEntity*)goal->enemy, 0, duel, 0, 0);
+                if (!op) goto done;
+                op->score = 100;
+                op->world.InsertAfter(&goal->world->pendingOps);
+                if (evading) op->args[1] = evas;
+                else if (pursuing) op->args[1] = pros;
+            }
         }
     }
 done:
-    proc->result = 0;
+    procedure->result = 0;
+}
+
+#undef CHECK_OFFER
+
+void AICallback_Baster_Fighting_Check(CIdealObjective* obj, void*, CIdealProcedure* proc) {
+    CheckFighting(obj, proc, Baster);
+}
+
+void AICallback_Mario_Fighting_Check(CIdealObjective* obj, void*, CIdealProcedure* proc) {
+    CheckFighting(obj, proc, Mario);
 }
 
 void AICallback_R_Baster_Fighting(CIdealRule* rule) {

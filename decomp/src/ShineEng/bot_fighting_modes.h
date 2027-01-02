@@ -14,6 +14,25 @@ __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 }
 #pragma intrinsic(strlen)
 
+// Combat startup stops on allocation failure. Return from the enclosing check
+// so the caller does not queue any later modes or the firing operation.
+#define CHECK_OFFER(mode, weapon, scoreValue)                                                              \
+    {                                                                                                      \
+        if (scoreValue != -1000) {                                                                         \
+            CIdealObject* sentence = goal->GetSentence("S_New" #mode);                                     \
+            if (sentence) {                                                                                \
+                CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(                         \
+                    0, sentence, goal, 2, (CEntity*)goal->enemy, 0, weapon, (int)"OB_Fighting" #mode, 0);  \
+                if (!op) {                                                                                 \
+                    procedure->result = 0;                                                                 \
+                    return;                                                                                \
+                }                                                                                          \
+                op->score = (float)scoreValue;                                                             \
+                op->child.InsertAfter(&group->child);                                                      \
+            }                                                                                              \
+        }                                                                                                  \
+    }
+
 // Child completion and initial target selection continue after a failed allocation.
 static inline void OfferFightingMode(CIdealObjective* goal, CIdealOperationEntry* group, char* sentenceName,
                                      char* objectiveName, const int& weapon, const int& score) {
