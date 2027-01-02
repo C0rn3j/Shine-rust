@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "ideal_internal_events.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "bot_path.h"
@@ -151,49 +152,55 @@ static inline float UnitDirection(float* v, float* unit) {
 
 extern "C" {
 
+static __forceinline void ConsiderFightingTargets(CIdealObjective* obj, void* event,
+                                                  CombatSelector* evaluate, double interval, int deadPenalty,
+                                                  int lowHealthWeight, int skillWeight) {
+    obj->nextThink = g_flServer_game_time + interval;
+    CEntity* owner = obj->world->owner;
+    CIdealObjective* main = obj->world->mainObjective;
+    if (main && ((CIdealObjective*)main->parentGoal) == obj) return;
+    if (obj->world->mainObjective && main->parentGoal &&
+        ((CIdealObjective*)main->parentGoal)->parentGoal == obj) return;
+    SelectBotFightingWeapon(obj, evaluate);
+    CIdealCircumstance* nearEnemies = GET_STATE(obj, "C_Nearst_Enemy", 0);
+    if (!nearEnemies || nearEnemies->lastValue <= 0) return;
+    CIdealObject* sentence = obj->GetSentence("S_BeginNewFighting");
+    if (!sentence) return;
+    CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(event, 0, 0, 5, 0, 0, 0, 0, 0);
+    if (!group) return;
+    group->world.InsertAfter(&obj->world->pendingOps);
+    int skill = obj->world->GetIndexedClampedDigitFromAIString(1);
+    for (int i = 0; i < nearEnemies->lastValue; ++i) {
+        CEntity* enemy = (CEntity*)nearEnemies->ReadDword(i);
+        if (!enemy) continue;
+        CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", enemy);
+        if (!state || !state->key) continue;
+        int visible = (int)state->lastValue;
+        float health = state->ReadFloat(6);
+        CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
+            event, sentence, 0, 5, (CEntity*)nearEnemies->ReadDword(i), 0, 0, 0, 0);
+        if (!op) return;
+        if (health <= 0) op->score -= deadPenalty;
+        else if (health <= 25) op->score += (30 - health) * lowHealthWeight;
+        if (visible == 1 && health > 0) {
+            op->score += 100;
+            if (Within3D(owner->origin, state->points[0], 400)) {
+                float z = owner->origin[2] - state->points[0][2];
+                float y = owner->origin[1] - state->points[0][1];
+                float x = owner->origin[0] - state->points[0][0];
+                float falloff = (z*z + y*y + x*x) * 0.0025;
+                op->score += 400 - falloff;
+            }
+        }
+        if (enemy->entityType != 41) op->score += skill * skillWeight - 100;
+        else op->score -= skill * skillWeight - 100;
+        op->child.InsertAfter(&group->child);
+    }
+}
+
 void AICallback_Mario_Fighting_Control_Think(CIdealObjective* obj, void* event) {
     SHINE_GUARD("AIF_OBJ_Mario_Fighting_Control_Think") {
-        obj->nextThink = g_flServer_game_time + 0.3;
-        CEntity* owner = obj->world->owner;
-        CIdealObjective* main = obj->world->mainObjective;
-        if (main && ((CIdealObjective*)main->parentGoal) == obj) return;
-        if (obj->world->mainObjective && main->parentGoal &&
-            ((CIdealObjective*)main->parentGoal)->parentGoal == obj) return;
-        SelectBotFightingWeapon(obj, BotSelectCombatWeapons_1007c870);
-        CIdealCircumstance* nearEnemies = GET_STATE(obj, "C_Nearst_Enemy", 0);
-        if (!nearEnemies || nearEnemies->lastValue <= 0) return;
-        CIdealObject* sentence = obj->GetSentence("S_BeginNewFighting");
-        if (!sentence) return;
-        CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(event, 0, 0, 5, 0, 0, 0, 0, 0);
-        if (!group) return;
-        group->world.InsertAfter(&obj->world->pendingOps);
-        int skill = obj->world->GetIndexedClampedDigitFromAIString(1);
-        for (int i = 0; i < nearEnemies->lastValue; ++i) {
-            CEntity* enemy = (CEntity*)nearEnemies->ReadDword(i);
-            if (!enemy) continue;
-            CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", enemy);
-            if (!state || !state->key) continue;
-            int visible = (int)state->lastValue;
-            float health = state->ReadFloat(6);
-            CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                event, sentence, 0, 5, (CEntity*)nearEnemies->ReadDword(i), 0, 0, 0, 0);
-            if (!op) return;
-            if (health <= 0) op->score -= 300;
-            else if (health <= 25) op->score += (30 - health) * 12;
-            if (visible == 1 && health > 0) {
-                op->score += 100;
-                if (Within3D(owner->origin, state->points[0], 400)) {
-                    float z = owner->origin[2] - state->points[0][2];
-                    float y = owner->origin[1] - state->points[0][1];
-                    float x = owner->origin[0] - state->points[0][0];
-                    float falloff = (z*z + y*y + x*x) * 0.0025;
-                    op->score += 400 - falloff;
-                }
-            }
-            if (enemy->entityType != 41) op->score += skill * 29 - 100;
-            else op->score -= skill * 29 - 100;
-            op->child.InsertAfter(&group->child);
-        }
+        ConsiderFightingTargets(obj, event, BotSelectCombatWeapons_1007c870, 0.3, 300, 12, 29);
     } SHINE_UNGUARD
 }
 
@@ -543,82 +550,55 @@ float ScoreBotItemGoalVariantA(int type, CEntity* owner, CIdealObject* obj, CEnt
 
 void AICallback_Baster_Fighting_Control_Think(CIdealObjective* obj, void* event) {
     SHINE_GUARD("AIF_OBJ_Fighting_Control_Think") {
-        obj->nextThink = g_flServer_game_time + 0.5;
-        CEntity* owner = obj->world->owner;
-        CIdealObjective* main = obj->world->mainObjective;
-        if (main && ((CIdealObjective*)main->parentGoal) == obj) return;
-        if (obj->world->mainObjective && main->parentGoal &&
-            ((CIdealObjective*)main->parentGoal)->parentGoal == obj) return;
-        SelectBotFightingWeapon(obj, BotSelectCombatWeapons_10075d60);
-        CIdealCircumstance* nearEnemies = GET_STATE(obj, "C_Nearst_Enemy", 0);
-        if (!nearEnemies || nearEnemies->lastValue <= 0) return;
-        CIdealObject* sentence = obj->GetSentence("S_BeginNewFighting");
-        if (!sentence) return;
-        CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(event, 0, 0, 5, 0, 0, 0, 0, 0);
-        if (!group) return;
-        group->world.InsertAfter(&obj->world->pendingOps);
-        int skill = obj->world->GetIndexedClampedDigitFromAIString(1);
-        for (int i = 0; i < nearEnemies->lastValue; ++i) {
-            CEntity* enemy = (CEntity*)nearEnemies->ReadDword(i);
-            if (!enemy) continue;
-            CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", enemy);
-            if (!state || !state->key) continue;
-            int visible = (int)state->lastValue;
-            float health = state->ReadFloat(6);
-            CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                event, sentence, 0, 5, (CEntity*)nearEnemies->ReadDword(i), 0, 0, 0, 0);
-            if (!op) return;
-            if (health <= 0) op->score -= 200;
-            else if (health <= 25) op->score += (30 - health) * 8;
-            if (visible == 1 && health > 0) {
-                op->score += 100;
-                if (Within3D(owner->origin, state->points[0], 400)) {
-                    float z = owner->origin[2] - state->points[0][2];
-                    float y = owner->origin[1] - state->points[0][1];
-                    float x = owner->origin[0] - state->points[0][0];
-                    float falloff = (z*z + y*y + x*x) * 0.0025;
-                    op->score += 400 - falloff;
-                }
-            }
-            if (enemy->entityType != 41) op->score += skill * 19 - 100;
-            else op->score -= skill * 19 - 100;
-            op->child.InsertAfter(&group->child);
-        }
+        ConsiderFightingTargets(obj, event, BotSelectCombatWeapons_10075d60, 0.5, 200, 8, 19);
     } SHINE_UNGUARD
+}
+
+static __forceinline void HandleFightingEvent(CIdealObjective* obj, IdealEventRecord* event,
+                                              CombatSelector* evaluate, bool requireSource) {
+    CEntity* owner = obj->world->owner;
+    if (!event) return;
+    switch (event->type) {
+    case AI_EVT_INTERNAL:
+        if (event->subtype == IdealEvent::NeedToMove || event->subtype == IdealEvent::UnderAttack ||
+            event->subtype == IdealEvent::EnemyVisible || event->subtype == IdealEvent::EnemyNearby) {
+            if (obj->nextThink - g_flServer_game_time > 0.1)
+                obj->ScheduleNextThink(g_flServer_game_time);
+            else if (obj->nextThink + 1 < g_flServer_game_time)
+                obj->ScheduleNextThink(g_flServer_game_time);
+        }
+        break;
+    case AI_EVT_ITEM_ACTION:
+        if ((!requireSource || event->source) && event->source == owner &&
+            event->subtype == IdealEvent::ItemTake)
+            SelectBotFightingWeapon(obj, evaluate);
+        break;
+    }
 }
 
 void AICallback_Baster_Fighting_Control_event_entry(CIdealObjective* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Fighting_Control_event_entry") {
-        CEntity* owner = obj->world->owner;
-        if (!event) return;
-        switch (event->type) {
-        case 27:
-            if (event->subtype == 3 || event->subtype == 1 ||
-                event->subtype == 4 || event->subtype == 5) {
-                if (obj->nextThink - g_flServer_game_time > 0.1)
-                    obj->ScheduleNextThink(g_flServer_game_time);
-                else if (obj->nextThink + 1 < g_flServer_game_time)
-                    obj->ScheduleNextThink(g_flServer_game_time);
-            }
-            break;
-        case 29:
-            if (event->source && event->source == owner && event->subtype == 1)
-                SelectBotFightingWeapon(obj, BotSelectCombatWeapons_10075d60);
-            break;
-        }
+        HandleFightingEvent(obj, event, BotSelectCombatWeapons_10075d60, true);
     } SHINE_UNGUARD
 }
 
-void AICallback_Baster_Fighting_GetTargetsFild(CIdealObjective* obj) {
+static __forceinline void OfferFightingModes(CIdealObjective* obj,
+                                             CombatSelector* evaluate, bool baster) {
     int duel, pros, evas, duelScore, prosScore, evasScore;
-    BotSelectCombatWeapons_10075d60(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
+    evaluate(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
     CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
+    if (!baster && !group) return;
     group->world.InsertAfter(&obj->world->pendingOps);
-    obj->ValidateEnemy();
+    if (baster) obj->ValidateEnemy();
     ADD_CHOICES
 }
 
-void AICallback_Baster_Fighting_CheckChild(CIdealObjective* obj, IdealEventRecord* event) {
+void AICallback_Baster_Fighting_GetTargetsFild(CIdealObjective* obj) {
+    OfferFightingModes(obj, BotSelectCombatWeapons_10075d60, true);
+}
+
+static __forceinline void CheckFightingChild(CIdealObjective* obj, IdealEventRecord* event,
+                                             CombatSelector* evaluate) {
     if (!event || !event->extraData) return;
     CIdealObject* child = (CIdealObject*)event->extraData;
     if (child->type != 3) return;
@@ -630,7 +610,7 @@ void AICallback_Baster_Fighting_CheckChild(CIdealObjective* obj, IdealEventRecor
         return;
     }
     int duel, pros, evas, duelScore, prosScore, evasScore;
-    BotSelectCombatWeapons_10075d60(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
+    evaluate(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
     char* name = child->name;
     if (event->param == 1 || event->param == 2 || event->param == 6) {
         obj->deleted = 1;
@@ -647,13 +627,13 @@ void AICallback_Baster_Fighting_CheckChild(CIdealObjective* obj, IdealEventRecor
         }
     } else if (event->param != 5 && event->param != 8 && event->param != 9 && name) {
         if (!_stricmp(name, "OB_FightingDuel")) {
-            duel = 0;
+            duel = WEAPON_PISTOL;
             duelScore = -1000;
         } else if (!_stricmp(name, "OB_FightingPros")) {
-            pros = 0;
+            pros = WEAPON_PISTOL;
             prosScore = -1000;
         } else {
-            evas = 0;
+            evas = WEAPON_PISTOL;
             evasScore = -1000;
         }
     }
@@ -667,6 +647,10 @@ void AICallback_Baster_Fighting_CheckChild(CIdealObjective* obj, IdealEventRecor
     if (!group) return;
     group->world.InsertAfter(&obj->world->pendingOps);
     ADD_CHOICES
+}
+
+void AICallback_Baster_Fighting_CheckChild(CIdealObjective* obj, IdealEventRecord* event) {
+    CheckFightingChild(obj, event, BotSelectCombatWeapons_10075d60);
 }
 
 void AICallback_R_Baster_TakeItem(CIdealRule* rule) {
@@ -766,84 +750,16 @@ void AICallback_R_Baster_Fighting_Control(CIdealRule* rule) {
 
 void AICallback_Mario_Fighting_Control_event_entry(CIdealObjective* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Mario_Fighting_Control_event_entry") {
-        CEntity* owner = obj->world->owner;
-        if (!event) return;
-        switch (event->type) {
-        case 27:
-            if (event->subtype == 3 || event->subtype == 1 ||
-                event->subtype == 4 || event->subtype == 5) {
-                if (obj->nextThink - g_flServer_game_time > 0.1)
-                    obj->ScheduleNextThink(g_flServer_game_time);
-                else if (obj->nextThink + 1 < g_flServer_game_time)
-                    obj->ScheduleNextThink(g_flServer_game_time);
-            }
-            break;
-        case 29:
-            if (event->source == owner && event->subtype == 1)
-                SelectBotFightingWeapon(obj, BotSelectCombatWeapons_1007c870);
-            break;
-        }
+        HandleFightingEvent(obj, event, BotSelectCombatWeapons_1007c870, false);
     } SHINE_UNGUARD
 }
 
 void AICallback_Mario_Fighting_GetTargetsFild(CIdealObjective* obj) {
-    int duel, pros, evas, duelScore, prosScore, evasScore;
-    BotSelectCombatWeapons_1007c870(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
-    if (!group) return;
-    group->world.InsertAfter(&obj->world->pendingOps);
-    ADD_CHOICES
+    OfferFightingModes(obj, BotSelectCombatWeapons_1007c870, false);
 }
 
 void AICallback_Mario_Fighting_CheckChild(CIdealObjective* obj, IdealEventRecord* event) {
-    if (!event || !event->extraData) return;
-    CIdealObject* child = (CIdealObject*)event->extraData;
-    if (child->type != 3) return;
-    if (_stricmp(child->name, "OB_FightingEvas") &&
-        _stricmp(child->name, "OB_FightingDuel") &&
-        _stricmp(child->name, "OB_FightingPros")) {
-        int len = strlen(child->name);
-        if (len > 5) _stricmp(child->name + len - 5, "_Fire");
-        return;
-    }
-    int duel, pros, evas, duelScore, prosScore, evasScore;
-    BotSelectCombatWeapons_1007c870(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    char* name = child->name;
-    if (event->param == 1 || event->param == 2 || event->param == 6) {
-        obj->deleted = 1;
-        return;
-    }
-    if (event->param == 11) {
-        obj->SetStorageDword(1, (int)(g_flServer_game_time * 4));
-        return;
-    }
-    if (event->param == 7) {
-        if (!_stricmp(name, "OB_FightingEvas")) {
-            obj->deleted = 1;
-            return;
-        }
-    } else if (event->param != 5 && event->param != 8 && event->param != 9 && name) {
-        if (!_stricmp(name, "OB_FightingDuel")) {
-            duel = 0;
-            duelScore = -1000;
-        } else if (!_stricmp(name, "OB_FightingPros")) {
-            pros = 0;
-            prosScore = -1000;
-        } else {
-            evas = 0;
-            evasScore = -1000;
-        }
-    }
-    obj->ValidateEnemy();
-    if (obj->enemy) {
-        CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", (CEntity*)obj->enemy);
-        if (state && state->key && (int)state->lastValue == 0)
-            duelScore = evasScore = -1000;
-    }
-    CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
-    if (!group) return;
-    group->world.InsertAfter(&obj->world->pendingOps);
-    ADD_CHOICES
+    CheckFightingChild(obj, event, BotSelectCombatWeapons_1007c870);
 }
 
 void AICallback_R_Mario_TakeItem(CIdealRule* rule) {

@@ -395,13 +395,16 @@ comparisons use the mode biases, and the score outputs return those biases
 even when a different weapon wins. The winning ratings stay local to the
 evaluator.
 
-The three controllers schedule their next check 0.5 seconds ahead.
+These three controllers and [Baster and Mario](../decomp/src/ShineEng/ai_decisions.cpp)
+schedule their next check 0.5 seconds ahead, except Mario who uses 0.3 seconds.
 They skip target selection when the main objective is a child or
 grandchild of the controller. Otherwise they score nearby enemies using
 the following constants:
 
 | Bot | Penalty at health ≤ 0 | Weight at health 1–25 | Proximity radius | Skill weight |
 |---|---:|---:|---:|---:|
+| Baster | 200 | 8 | 400 | 19 |
+| Mario | 300 | 12 | 400 | 29 |
 | Lr300 | 200 | 8 | 400 | 17 |
 | Ron | 250 | 18 | 300 | 25 |
 | Gregor | 250 | 18 | 300 | 12 |
@@ -409,10 +412,11 @@ the following constants:
 For positive estimated health up to 25, the bonus is `(30 - health) * weight`.
 Visible living enemies get 100 extra points. Inside the proximity radius
 they also get `400 - distance² / radius`, with Gregor multiplying the
-distance term by 1.3. The skill adjustment is `skill * weight - 100`;
+distance term by 1.3. Baster and Mario compute the distance term as
+`(z² + y² + x²) * 0.0025`. The skill adjustment is `skill * weight - 100`;
 the controller subtracts it for entity type 41 and adds it for other types.
 
-When starting combat, failure to allocate a mode operation stops the
+For Lr300, Ron and Gregor, failure to allocate a mode operation at combat start stops the
 remaining offers. During target selection or child completion, the
 controller continues to the next mode. A score of `-1000` or a missing
 sentence skips that mode in both paths.
@@ -420,10 +424,11 @@ sentence skips that mode in both paths.
 The [internal events](../decomp/src/ShineEng/ideal_internal_events.h)
 for movement, incoming attacks, visible enemies and nearby enemies can
 bring a combat check forward if it is more than 0.1 seconds away.
-Lr300, Ron and Gregor also reschedule a check that is more than one
+All five profiles also reschedule a check that is more than one
 second overdue. The [generic controller](../decomp/src/ShineEng/ai_weapon_helpers.cpp)
-omits that overdue check. All four reselect a weapon on the bot's own
-`ItemTake` event.
+omits that overdue check. All six reselect a weapon on the bot's own
+`ItemTake` event. Mario compares the source directly with the owner,
+so two null pointers also pass. The other controllers require a non-null source.
 
 [`AICallback_EE_Main_Think`](../decomp/src/ShineEng/ideal_ee.cpp)
 (`0x100a1c00`) disables combat objectives when `sv_GameType` matches
