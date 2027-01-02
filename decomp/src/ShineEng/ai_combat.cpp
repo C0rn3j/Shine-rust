@@ -7,7 +7,7 @@
 #include "ideal_internal_events.h"
 #include "entity_client.h"
 #include "guard.h"
-#include "waypoint_hazards.h"
+#include "bot_pickup_score.h"
 #include "bot_ranges.h"
 
 #include "bot_combat_waypoints.h"
@@ -1266,21 +1266,7 @@ float EvaluateBotItemPickupScore(int kind, CEntity* bot, CIdealObject* obj, CEnt
         } else
             score -= 1900;
     }
-    // The DLL requires a valid item here, even though it guards the spawn flags above.
-    CWaypointNode* node = item->currentWaypoint;
-    bool hazard = false;
-    if (node && HasFirstHurtTrigger(node)) {
-        hazard = true;
-        score -= item->currentWaypoint->triggers[0]->touchDebounceTime * 800;
-    }
-    if (item && !hazard) {
-        State* state = (State*)obj->GetCircumstance("C_ItemState", item);
-        if (state) {
-            float age = g_flServer_game_time - state->ReadFloat(3);
-            if (age > 150) age = 150;
-            score *= 0.9 + age * 0.025;
-        }
-    }
+    AdjustPickupForWaypoint(score, obj, item, 0.9, 0.025);
     return score;
 }
 
@@ -1480,21 +1466,7 @@ float ScoreBotItemGoalVariantC(int kind, CEntity* bot, CIdealObject* obj, CEntit
         } else
             score -= 1000;
     }
-    // The DLL requires a valid item here, even though it guards the spawn flags above.
-    CWaypointNode* node = item->currentWaypoint;
-    bool hazard = false;
-    if (node && HasFirstHurtTrigger(node)) {
-        hazard = true;
-        score -= item->currentWaypoint->triggers[0]->touchDebounceTime * 800;
-    }
-    if (item && !hazard) {
-        State* state = (State*)obj->GetCircumstance("C_ItemState", item);
-        if (state) {
-            float age = g_flServer_game_time - state->ReadFloat(3);
-            if (age > 150) age = 150;
-            score *= 0.9 + age * 0.025;
-        }
-    }
+    AdjustPickupForWaypoint(score, obj, item, 0.9, 0.025);
     return score;
 }
 

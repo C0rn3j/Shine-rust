@@ -715,6 +715,15 @@ five seconds from respawn. For a shorter wait they subtract
 (`10090640`) returns zero for a missing owner and −2,000 when the
 item or ammunition fails the need check.
 
+Baster, Mario, Lr300, Ron and Gregor apply the same [waypoint adjustment](../decomp/src/ShineEng/bot_pickup_score.h)
+after scoring a pickup. If the waypoint has the hurt-trigger bit and
+trigger zero is a hurt trigger, they subtract `800 * touchDebounceTime`
+and skip the revisit multiplier. Otherwise, when `C_ItemState` exists,
+they multiply by `0.9 + 0.025 * age` (Mario: `0.5 + 0.02 * age`).
+Age is the time in seconds since the last visit, capped at 150 with no
+lower bound. The waypoint lookup assumes a valid item even though the
+preceding dropped-item check accepts a null pointer.
+
 The [shared scorer](../decomp/src/ShineEng/ai_item_scoring.cpp) sits alongside
 the usable-weapon mask and combat power estimates. The [Baster and Mario
 callbacks](../decomp/src/ShineEng/ai_decisions.cpp) also use profile-specific

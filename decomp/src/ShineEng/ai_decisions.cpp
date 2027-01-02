@@ -7,7 +7,7 @@
 #include "ai_weapon_helpers.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
-#include "waypoint_hazards.h"
+#include "bot_pickup_score.h"
 #include "waypoint_ranges.h"
 #include "item_spawn_flags.h"
 #include "item_types.h"
@@ -547,20 +547,7 @@ float ScoreBotItemGoalVariantA(int type, CEntity* owner, CIdealObject* obj, CEnt
             if (item->spawnParam == Item::RocketLauncher && ps->ammo[Ammo::Rockets] < 50) score += 300;
         } else score -= 900;
     }
-    bool hurt = false;
-    CWaypointNode* node = item->currentWaypoint;
-    if (node && HasFirstHurtTrigger(node)) {
-        hurt = true;
-        score -= item->currentWaypoint->triggers[0]->touchDebounceTime * 800;
-    }
-    if (item && !hurt) {
-        CIdealCircumstance* state = GET_STATE(obj, "C_ItemState", item);
-        if (state) {
-            float time = g_flServer_game_time - state->ReadFloat(3);
-            if (time > 150) time = 150;
-            score *= 0.9 + time * 0.025;
-        }
-    }
+    AdjustPickupForWaypoint(score, obj, item, 0.9, 0.025);
     return score;
 }
 
@@ -2027,20 +2014,7 @@ float ScoreBotItemGoalVariantB(int type, CEntity* owner, CIdealObject* obj, CEnt
             if (item->spawnParam == Item::RocketLauncher && ps->ammo[Ammo::Rockets] < 50) score += 300;
         } else score -= 900;
     }
-    bool hurt = false;
-    CWaypointNode* node = item->currentWaypoint;
-    if (node && HasFirstHurtTrigger(node)) {
-        hurt = true;
-        score -= item->currentWaypoint->triggers[0]->touchDebounceTime * 800;
-    }
-    if (item && !hurt) {
-        CIdealCircumstance* state = GET_STATE(obj, "C_ItemState", item);
-        if (state) {
-            float time = g_flServer_game_time - state->ReadFloat(3);
-            if (time > 150) time = 150;
-            score *= 0.5 + time * 0.02;
-        }
-    }
+    AdjustPickupForWaypoint(score, obj, item, 0.5, 0.02);
     return score;
 }
 

@@ -1,6 +1,6 @@
 #include "ai_weapon_helpers.h"
 #include "game_flags.h"
-#include "waypoint_hazards.h"
+#include "bot_pickup_score.h"
 #include "entity_motion_flags.h"
 #include "item_types.h"
 #include "ammo_slots.h"
@@ -203,21 +203,7 @@ float ScoreBotItemGoalVariantD(int type, CEntity* owner, CIdealObject* obj, CEnt
                 score += 300;
         } else score -= 2900;
     }
-    // The original requires a valid item here despite the spawn-flag guard above.
-    bool hazard = false;
-    CWaypointNode* node = item->currentWaypoint;
-    if (node && HasFirstHurtTrigger(node)) {
-        hazard = true;
-        score -= item->currentWaypoint->triggers[0]->touchDebounceTime * 800;
-    }
-    if (item && !hazard) {
-        CIdealObject* state = obj->GetCircumstance("C_ItemState", item);
-        if (state) {
-            float time = g_flServer_game_time - state->ReadFloat(3);
-            if (time > 150) time = 150;
-            score *= time * 0.025 + 0.9;
-        }
-    }
+    AdjustPickupForWaypoint(score, obj, item, 0.9, 0.025);
     return score;
 }
 
