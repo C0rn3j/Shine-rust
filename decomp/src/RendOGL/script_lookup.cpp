@@ -29,6 +29,9 @@ char** OGLEffectorManager::ParseEffectorScriptNameList(char* text) {
             if (!started && token != 1) continue;
             switch (token) {
             case 1: started = 1; break;
+            case 2:
+                DAT_2049c7e4[count] = 0;
+                return DAT_2049c7e4;
             case 4: {
                 float version = ParseScriptFloat(value);
                 if (version != 1.0) {
@@ -45,10 +48,8 @@ char** OGLEffectorManager::ParseEffectorScriptNameList(char* text) {
                 DAT_2049c7e4[count++] = copy;
                 break;
             }
-            case 2: goto done;
             }
         }
-    done:
         DAT_2049c7e4[count] = 0;
         return DAT_2049c7e4;
     } OGL_CATCH("CEffector::mfListInScript")

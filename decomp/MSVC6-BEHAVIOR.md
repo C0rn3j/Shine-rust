@@ -383,6 +383,14 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Duplicate switch exits can keep a counter in a register** (SP4
+  `/O2 /G5 /GX /Ob2 /EHsc-`, `src/RendOGL/script_lookup.cpp`,
+  `0x20039570`). Returning the null-terminated list from `case 2`
+  immediately after `case 1` and repeating the two statements after
+  the loop produces one shared exit. ESI holds the count across token
+  calls, with a reload after `strcpy`, and EDI holds zero. A `goto`
+  to the common exit from the last case instead keeps zero in ESI
+  and reloads the count from the stack at the exit.
 - **Re-indexing can avoid a register copy in an earlier loop** (SP4
   `/O2 /G5 /GX /Ob2`, `src/RendOGL/smd_events.cpp`, `0x2001f4d0`).
   With the selected action slot saved across the inlined `FrameTime`

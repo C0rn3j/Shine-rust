@@ -2204,6 +2204,12 @@
       ],
       "functions": [
         {
+          "name": "OGLEffectorManagerHeader::ParseEffectorScriptNameList",
+          "symbol": "?ParseEffectorScriptNameList@OGLEffectorManager@@QAEPAPADPAD@Z",
+          "va": "0x20039470",
+          "end_va": "0x200395fc"
+        },
+        {
           "name": "OGLEffectorManagerHeader::EffectorFindScriptText",
           "symbol": "?EffectorFindScriptText@OGLEffectorManager@@QAEPADPAD@Z",
           "va": "0x20039600",

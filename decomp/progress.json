@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "efa80b85f14c1877cfd1d8d78e3c8599828478d8",
+  "revision": "f5ade4cd029e0e97b61c77b44000ae418e8e8b2b",
   "targets": [
     {
       "name": "RendOGL",
@@ -99945,6 +99945,18 @@
             "/EHsc-"
           ],
           "functions": [
+            {
+              "name": "OGLEffectorManagerHeader::ParseEffectorScriptNameList",
+              "va": "0x20039470",
+              "end_va": "0x200395fc",
+              "orig_bytes": 396,
+              "comp_bytes": 396,
+              "raw_matched_bytes": 304,
+              "masked_matched_bytes": 396,
+              "reloc_bytes": 112,
+              "exact": true,
+              "status": "match"
+            },
             {
               "name": "OGLEffectorManagerHeader::EffectorFindScriptText",
               "va": "0x20039600",
