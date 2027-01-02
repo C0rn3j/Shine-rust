@@ -15,6 +15,7 @@
 #include "server_services.h"
 #include "item_defs.h"
 #include "item_pickup.h"
+#include "item_types.h"
 
 extern "C" {
 extern float g_flServer_game_time;
@@ -27,7 +28,6 @@ void __cdecl TriggerTargetEntitiesUse(CEntity*, CEntity*);
 void __cdecl ServerQueueClientFormattedMessage14(CServer*, CClient*, char*, ...);
 extern CEntity* g_pDom_cpoint_list_head;
 extern ShineEngineHost* g_pEngineHost;
-extern CWorldEventHeap g_Ideal_ai_event_heap;
 char* __cdecl FormatVector3IntToRingBuffer(float*);
 CEntity* __cdecl PickRandomEntityByTargetName(char*);
 int __cdecl PickupOrActivateItemEntity(CSBaseItemObject*, CEntity*);
@@ -434,8 +434,8 @@ bool CSArmorItemObject::Pickup(CEntity* picker) {
     if (picked) {
         float delay = g_cvar_i_Respawn_Armor.numericValue;
         switch (spawnParam) {
-        case 29: HideAndScheduleRespawn(delay); break;
-        case 30: HideAndScheduleRespawn(delay); break;
+        case Item::CombatArmor: HideAndScheduleRespawn(delay); break;
+        case Item::BodyArmor: HideAndScheduleRespawn(delay); break;
         }
         NotifyPickup(picker);
     }
@@ -477,18 +477,23 @@ void CSBaseItemObject::OnTouch(CEntity* other, ShineCollisionPlane* plane, Shine
 
 extern "C" float __cdecl GetItemRespawnDurationById(int item) {
     switch (item) {
-    case 0: return g_cvar_i_Respawn_MediPack.numericValue;
-    case 1: case 2: case 3: return g_cvar_i_Respawn_Health.numericValue;
-    case 4: return g_cvar_i_Respawn_Megalealth.numericValue;
-    case 5: case 6: case 7: case 8: case 9: case 10: case 11:
+    case Item::MedicalPack: return g_cvar_i_Respawn_MediPack.numericValue;
+    case Item::SmallHealth: case Item::Health: case Item::LargeHealth:
+        return g_cvar_i_Respawn_Health.numericValue;
+    case Item::MegaHealth: return g_cvar_i_Respawn_Megalealth.numericValue;
+    case Item::Bullets: case Item::Shells: case Item::Rockets: case Item::Grenades:
+    case Item::Cells: case Item::Slugs: case Item::ElektraAmmo:
         return g_cvar_i_Respawn_Ammo.numericValue;
-    case 12: case 13: case 14: case 15: case 17: case 18: case 19: case 20: case 21:
-    case 23: case 24: case 25: case 26: case 27: case 28:
+    // The release skips Elektra (16), so it gets the default 30 seconds.
+    case 12: case Item::PlasmaGun: case Item::HyperBlaster: case Item::Supersonic:
+    case Item::MachineGun: case Item::Shotgun: case Item::LaserCannon: case Item::GrenadeLauncher: case 21:
+    case 23: case Item::SuperShotgun: case Item::Railgun: case 26: case 27: case 28:
         return g_cvar_i_Respawn_Weapon.numericValue;
-    case 22: return g_cvar_i_Respawn_RLauncher.numericValue;
-    case 29: case 30: return g_cvar_i_Respawn_Armor.numericValue;
-    case 31: case 32: case 33: return g_cvar_i_Respawn_PowerUp.numericValue;
-    case 34: case 35: case 36: return 30;
+    case Item::RocketLauncher: return g_cvar_i_Respawn_RLauncher.numericValue;
+    case Item::CombatArmor: case Item::BodyArmor: return g_cvar_i_Respawn_Armor.numericValue;
+    case Item::Fatality: case Item::Boomerang: case Item::Protector:
+        return g_cvar_i_Respawn_PowerUp.numericValue;
+    case Item::RedFlag: case Item::BlueFlag: case 36: return 30;
     }
     return 30;
 }

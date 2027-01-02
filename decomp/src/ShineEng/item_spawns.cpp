@@ -3,6 +3,7 @@
 #include "server_waypoints.h"
 #include "rules_profile.h"
 #include "item_pickup.h"
+#include "item_types.h"
 
 extern int g_nWaypoint_search_gen;
 extern CReferenceMap g_sBotWaypointGraph;
@@ -100,9 +101,9 @@ void CSPowerupItemObject::OnSpawn() {
     itemDef = FindItemDefinitionByClassName(name);
     ApplyItemModel(this, 10, 0);
     switch (spawnParam) {
-    case 31: SpawnItemFatality(this); break;
-    case 32: SpawnItemBoomerang(this); break;
-    case 33: SpawnItemProtector(this); break;
+    case Item::Fatality: SpawnItemFatality(this); break;
+    case Item::Boomerang: SpawnItemBoomerang(this); break;
+    case Item::Protector: SpawnItemProtector(this); break;
     }
     LinkToWorld();
     itemLink.InsertAfter(&g_itemList);
@@ -128,10 +129,10 @@ void CSAmmoItemObject::OnSpawn() {
     flags |= 0x4000;
     solidType = 1;
     switch (spawnParam) {
-    case 6: itemCount = 10; break;
-    case 8: itemCount = 6; break;
-    case 7: case 10: itemCount = 5; break;
-    case 5: case 9: case 11: itemCount = 50; break;
+    case Item::Shells: itemCount = 10; break;
+    case Item::Grenades: itemCount = 6; break;
+    case Item::Rockets: case Item::Slugs: itemCount = 5; break;
+    case Item::Bullets: case Item::Cells: case Item::ElektraAmmo: itemCount = 50; break;
     }
     maxs[2] = 16;
     respawnDelay = 10;
@@ -177,7 +178,7 @@ void CSBaseItemObject::OnSpawn() {
 
 void CSHealthItemObject::OnSpawn() {
     if (g_pServer_game_rules->settings->tactical == 1 &&
-        (spawnParam == 4 || !g_cvar_tct_healthitem_in_tactical.integerValue))
+        (spawnParam == Item::MegaHealth || !g_cvar_tct_healthitem_in_tactical.integerValue))
         removedOrInvalid = 1;
     ++g_nWaypoint_search_gen;
     mass = 0;
@@ -197,7 +198,7 @@ void CSMedicalPackObject::OnSpawn() {
         removedOrInvalid = 1;
         return;
     }
-    spawnParam = 0;
+    spawnParam = Item::MedicalPack;
     className = "item_medipack";
     SetupItemModel(this, 10, 0);
     mass = 0;
@@ -230,7 +231,7 @@ void CSFlagObject::OnSpawn() {
         return;
     }
     switch (spawnParam) {
-    case 34:
+    case Item::RedFlag:
         itemDef = FindItemDefinitionByClassName("team_CTF_redflag");
         if (g_pServer_game_rules->gameType == RulesCTF) {
             if (itemDef)
@@ -243,7 +244,7 @@ void CSFlagObject::OnSpawn() {
         }
         teamNumber = TEAM_RED;
         break;
-    case 35:
+    case Item::BlueFlag:
         itemDef = FindItemDefinitionByClassName("team_CTF_blueflag");
         if (g_pServer_game_rules->gameType == RulesCTF) {
             g_pCtf_blue_flag_entity = this;
@@ -273,12 +274,12 @@ void CSFlagObject::OnSpawn() {
     if (g_pServer_game_rules->gameType == RulesAssault) {
         if (this != g_pAssault_red_flag_entity && this != g_pAssault_blue_flag_entity) {
             solidType = 1;
-            serverFlags &= ~1;
+            serverFlags &= ~SVF_NOCLIENT;
             return;
         }
         CtfInitializeTeamFlags(teamNumber);
-        if (spawnParam == 35)
-            serverFlags |= 1;
+        if (spawnParam == Item::BlueFlag)
+            serverFlags |= SVF_NOCLIENT;
     }
 }
 
@@ -306,22 +307,23 @@ bool CSHealthItemObject::Pickup(CEntity* picker) {
     int picked = g_items[itemDef - g_items].pickup(this, picker);
     if (picked) {
         switch (spawnParam) {
-        case 1: {
+        // Separate cases preserve the release jump table.
+        case Item::SmallHealth: {
             float delay = g_cvar_i_Respawn_Health.numericValue;
             HideAndScheduleRespawn(delay);
             break;
         }
-        case 3: {
+        case Item::LargeHealth: {
             float delay = g_cvar_i_Respawn_Health.numericValue;
             HideAndScheduleRespawn(delay);
             break;
         }
-        case 2: {
+        case Item::Health: {
             float delay = g_cvar_i_Respawn_Health.numericValue;
             HideAndScheduleRespawn(delay);
             break;
         }
-        case 4: {
+        case Item::MegaHealth: {
             float delay = g_cvar_i_Respawn_Megalealth.numericValue;
             HideAndScheduleRespawn(delay);
             break;

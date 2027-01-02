@@ -1,14 +1,15 @@
 #include "../class_metadata.h"
 #include "../registration_targets.h"
+#include "../item_types.h"
 
 ShineEntityFactory g_sItemHealthSmallFlag1Factory(CreateRegisteredItemHealthSmall, &ServerFactories::registry,
-    "item_health_small", 55, 1, &CS_HealthItem_ObjectMetadata::node);
+    "item_health_small", Item::Pickup, Item::SmallHealth, &CS_HealthItem_ObjectMetadata::node);
 ShineEntityFactory g_sItemHealthFlag2Factory(CreateRegisteredItemHealth, &ServerFactories::registry,
-    "item_health", 55, 2, &CS_HealthItem_ObjectMetadata::node);
+    "item_health", Item::Pickup, Item::Health, &CS_HealthItem_ObjectMetadata::node);
 ShineEntityFactory g_sItemHealthLargeFlag3Factory(CreateRegisteredItemHealthLarge, &ServerFactories::registry,
-    "item_health_large", 55, 3, &CS_HealthItem_ObjectMetadata::node);
+    "item_health_large", Item::Pickup, Item::LargeHealth, &CS_HealthItem_ObjectMetadata::node);
 ShineEntityFactory g_sItemHealthMegaFlag4Factory(CreateRegisteredItemHealthMega, &ServerFactories::registry,
-    "item_health_mega", 55, 4, &CS_HealthItem_ObjectMetadata::node);
+    "item_health_mega", Item::Pickup, Item::MegaHealth, &CS_HealthItem_ObjectMetadata::node);
 
 ShineClassHierarchyNode CS_HealthItem_ObjectMetadata::node("CS_HealthItem_Object", &CS_BaseItem_ObjectMetadata::node);
 

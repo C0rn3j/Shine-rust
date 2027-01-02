@@ -195,6 +195,30 @@ launch if any component is still `-1313`. Push spawn (`1006c280`) stores
 `-log(1 - gamma)` in `exp_factor` at `+0x7a8`; touch multiplies that factor
 by frame time to calculate how much of the velocity difference to apply.
 
+### Pickups and team flags
+
+[Item registrations](../decomp/src/ShineEng/item_types.h) use entity type
+55 and a separate `spawnParam`. For example, `item_health_mega` appears
+in both the [health factory](../decomp/src/ShineEng/registration/CS_HealthItem_Object.cpp)
+with parameter 4 and the [medical pack factory](../decomp/src/ShineEng/registration/CS_MedicalPack_Object.cpp)
+with parameter 0. The [respawn estimate](../decomp/src/ShineEng/entity_objects.cpp)
+(`10064760`) used by [item tracking](../decomp/src/ShineEng/ideal_actor_callbacks.cpp)
+omits weapon Elektra (16), which falls through to 30 seconds. Supersonic
+(15) uses the generic weapon estimate even though [weapon pickup](../decomp/src/ShineEng/item_spawns.cpp)
+(`10066b60`) uses the Sonic respawn cvar.
+
+The [game-mode dispatcher](../decomp/src/ShineEng/items.cpp) selects
+`CtfHandleFlagPickupOrCaptureAlternate` for CTF (`10006cb0`) and
+`CtfHandleFlagPickupOrCapture` for Assault (`10005ef0`). Both
+[capture handlers](../decomp/src/ShineEng/game_flags.cpp) clear both flag
+slots, rebuild the entity powerup mask and award five frags. CTF adds one
+team point. Assault awards Blue 25 points for a capture; a visible Red
+flag earns Red 10 points every 60 seconds (`10005dd0`).
+
+Dropping a flag (`100069e0`, `10007820`) clears the two slots without
+rebuilding the mask. Return is scheduled after 30 seconds, or after one
+second if the owner is dead and the means of death is `MOD_TRIGGER_HURT`.
+
 ### Domination control points
 
 [Trigger spawn](../decomp/src/ShineEng/mover_extra.cpp) (`1006bb30`) handles

@@ -7,6 +7,7 @@
 #include "entity_client.h"
 #include "guard.h"
 #include "game_flags.h"
+#include "item_types.h"
 #include "server_services.h"
 #include "server_trace.h"
 #include "factories/server_objects.h"
@@ -181,11 +182,11 @@ void AICallback_CTF_BaseDefender_Init(CIdealObject* obj) {
     main->ValidateItem();
     CEntity* item = (CEntity*)main->item;
     if (!item) return;
-    if (item->spawnParam == 34) {
-        if (owner->teamNumber == 1) goto defend;
+    if (item->spawnParam == Item::RedFlag) {
+        if (owner->teamNumber == TEAM_BLUE) goto defend;
         return;
     }
-    if (item->spawnParam != 35 || owner->teamNumber != 2) return;
+    if (item->spawnParam != Item::BlueFlag || owner->teamNumber != TEAM_RED) return;
 defend:
     obj->world->SetIdealMainObjective((CIdealObjective*)obj);
 }
@@ -879,8 +880,8 @@ static inline void ScoreCarrierDefender(CIdealRule* rule, bool assault) {
     CEntity* flag = assault ? GetTeamFlagOrPlayerCountByIndex(owner->teamNumber)
                             : CTFFindUnflaggedOpposingTeamFlag(owner->teamNumber);
     if (!flag || !rule->GetCircumstance("C_ItemState", flag)) return;
-    int powerup = assault ? 3 : 2;
-    if (owner->teamNumber == 2) powerup = assault ? 2 : 3;
+    int powerup = assault ? FLAG_RED : FLAG_BLUE;
+    if (owner->teamNumber == TEAM_RED) powerup = assault ? FLAG_BLUE : FLAG_RED;
     switch (op->prototype->objectType) {
     case 1: {
         if (!enemy) return;
@@ -1057,8 +1058,8 @@ static inline CWaypointNode* FlagWaypoint(CEntity* flag) {
 
 void AICallback_ASS_CarrierDefender_GetTargetsFild(CIdealObjective* obj) {
     CEntity* owner = obj->world->owner;
-    int other = 2;
-    if (owner->teamNumber == 2) other = 1;
+    int other = TEAM_RED;
+    if (owner->teamNumber == TEAM_RED) other = TEAM_BLUE;
     GetTeamFlagOrPlayerCountByIndex(owner->teamNumber);
     GetTeamFlagOrPlayerCountByIndex(other);
     if (obj->carrying && obj->GetCircumstance("C_EnemyState", (CEntity*)obj->carrying)) {
@@ -1094,11 +1095,11 @@ void AICallback_ASS_CarrierDefender_GetTargetsFild(CIdealObjective* obj) {
 void AICallback_CTF_CarrierDefender_GetTargetsFild(CIdealObjective* obj) {
     CEntity* owner = obj->world->owner;
     int own = owner->teamNumber;
-    int other = 2;
+    int other = TEAM_RED;
     CEntity* ownFlag = g_pCtf_blue_flag_entity;
     CEntity* opposing = g_pCtf_red_flag_entity;
-    if (own == 2) {
-        other = 1;
+    if (own == TEAM_RED) {
+        other = TEAM_BLUE;
         ownFlag = g_pCtf_red_flag_entity;
         opposing = g_pCtf_blue_flag_entity;
     }
@@ -1112,12 +1113,12 @@ void AICallback_CTF_CarrierDefender_GetTargetsFild(CIdealObjective* obj) {
         if (node) SetObjectivePoint(obj, node, MOVE_TO_RPOINT, 0, false);
         return;
     }
-    if (team == 1) {
+    if (team == TEAM_BLUE) {
         opposing = g_pCtf_red_flag_entity;
-        other = 2;
+        other = TEAM_RED;
     } else {
         opposing = g_pCtf_blue_flag_entity;
-        other = 1;
+        other = TEAM_BLUE;
     }
     if (GetCtfFlagCarryStatus(other) != 1) {
         CWaypointNode* node = FlagWaypoint(opposing);
@@ -1160,14 +1161,14 @@ void AICallback_CTF_Carrier_GetTargetsFild(CIdealObjective* obj) {
     CEntity* flag;
     char* name;
     int team;
-    if (owner->teamNumber == 1) {
+    if (owner->teamNumber == TEAM_BLUE) {
         flag = g_pCtf_red_flag_entity;
         name = "team_CTF_blueflag";
-        team = 2;
+        team = TEAM_RED;
     } else {
         flag = g_pCtf_blue_flag_entity;
         name = "team_CTF_redflag";
-        team = 1;
+        team = TEAM_BLUE;
     }
     if (!flag) return;
     if (GetCtfFlagCarryStatus(team) == 1) {
@@ -1191,7 +1192,7 @@ void AICallback_CTF_CarrierDefender_Think(CIdealObjective* obj) {
     CIdealExtendedData* data = team->extended;
     CEntity* flag = g_pCtf_red_flag_entity;
     CEntity* owner = obj->world->owner;
-    if (owner->teamNumber == 2) flag = g_pCtf_blue_flag_entity;
+    if (owner->teamNumber == TEAM_RED) flag = g_pCtf_blue_flag_entity;
     if (!flag) return;
     int powerup = ((CSFlagObject*)flag)->itemDef->ammoType;
     data->args[0] = 0;
@@ -1221,10 +1222,10 @@ void AICallback_CTF_R_FlagReturn(CIdealObjective* obj) {
     if (enemy && !enemy->playerState) enemy = 0;
     CEntity* flag = CTFFindUnflaggedOpposingTeamFlag(owner->teamNumber);
     if (!flag || !obj->GetCircumstance("C_ItemState", flag)) return;
-    int flagType = 35;
-    if (owner->teamNumber == 2) flagType = 34;
+    int flagSpawnParam = Item::BlueFlag;
+    if (owner->teamNumber == TEAM_RED) flagSpawnParam = Item::RedFlag;
     CEntity* item = op->target;
-    if (item && item->entityType != 55) item = 0;
+    if (item && item->entityType != Item::Pickup) item = 0;
     CIdealObjective* parent = (CIdealObjective*)obj->parent;
     switch (op->prototype->objectType) {
     case 1:
@@ -1235,7 +1236,8 @@ void AICallback_CTF_R_FlagReturn(CIdealObjective* obj) {
         break;
     case 6: {
         if (parent && obj->world->mainObjective && parent->enemy == obj->world->mainObjective->enemy) {
-            if (item && item->entityType == flagType && (item->spawnFlags & DROPPED_ITEM))
+            // The release compares entityType here, even after filtering for type 55.
+            if (item && item->entityType == flagSpawnParam && (item->spawnFlags & DROPPED_ITEM))
                 op->score += 14000;
             else op->score -= 700;
         }
@@ -1367,13 +1369,13 @@ void AICallback_ASS_FlagReturn_Think(CIdealObjective* obj, int event) {
 void AICallback_CTF_FlagReturn_Think(CIdealObjective* obj, int event) {
     obj->nextThink = g_flServer_game_time + 1;
     CEntity* owner = obj->world->owner;
-    int powerup = 2;
+    int powerup = FLAG_BLUE;
     CEntity* flag = g_pCtf_blue_flag_entity;
     CEntity* other = g_pCtf_red_flag_entity;
-    if (owner->teamNumber == 2) {
+    if (owner->teamNumber == TEAM_RED) {
         flag = g_pCtf_red_flag_entity;
         other = g_pCtf_blue_flag_entity;
-        powerup = 3;
+        powerup = FLAG_RED;
     }
     if (!flag || !other) return;
     if (obj->world->mainObjective != obj) {
@@ -1452,11 +1454,11 @@ void AICallback_EE_MAN_Control_EventEntry(CIdealObject* obj, int argument) {
 
 void AICallback_CTF_FlagReturn_GetTargetsFild(CIdealObjective* obj) {
     CEntity* owner = obj->world->owner;
-    int other = 2;
+    int other = TEAM_RED;
     CEntity* ownFlag = g_pCtf_blue_flag_entity;
     CEntity* opposing = g_pCtf_red_flag_entity;
-    if (owner->teamNumber == 2) {
-        other = 1;
+    if (owner->teamNumber == TEAM_RED) {
+        other = TEAM_BLUE;
         ownFlag = g_pCtf_red_flag_entity;
         opposing = g_pCtf_blue_flag_entity;
     }
@@ -1567,14 +1569,14 @@ void AICallback_ASS_R_FlagReturn(CIdealObject* obj) {
     if (enemy && !enemy->playerState) enemy = 0;
     CEntity* flag = GetTeamFlagOrPlayerCountByIndex(owner->teamNumber);
     if (!flag || !obj->GetCircumstance("C_ItemState", flag)) return;
-    int powerup = 2;
-    int flagType = 35;
-    if (owner->teamNumber == 2) {
-        powerup = 3;
-        flagType = 34;
+    int powerup = FLAG_BLUE;
+    int flagSpawnParam = Item::BlueFlag;
+    if (owner->teamNumber == TEAM_RED) {
+        powerup = FLAG_RED;
+        flagSpawnParam = Item::RedFlag;
     }
     CEntity* item = op->target;
-    if (item && item->entityType != 55) item = 0;
+    if (item && item->entityType != Item::Pickup) item = 0;
     int status = GetClientActiveOverlayMode();
     CIdealObjective* parent = (CIdealObjective*)obj->parent;
     switch (op->prototype->objectType) {
@@ -1606,7 +1608,7 @@ void AICallback_ASS_R_FlagReturn(CIdealObject* obj) {
         break;
     case 6:
         if (!status) return;
-        if (item && item->spawnParam == 34 && !(item->spawnFlags & DROPPED_ITEM)) {
+        if (item && item->spawnParam == Item::RedFlag && !(item->spawnFlags & DROPPED_ITEM)) {
             op->score -= 3100;
             return;
         }
@@ -1614,7 +1616,7 @@ void AICallback_ASS_R_FlagReturn(CIdealObject* obj) {
             return;
         if (!_stricmp(obj->world->mainObjective->name, "OB_FightingPros") && !obj->world->path.stuck)
             op->score -= 5400;
-        else if (item && item->spawnParam == flagType && (item->spawnFlags & DROPPED_ITEM))
+        else if (item && item->spawnParam == flagSpawnParam && (item->spawnFlags & DROPPED_ITEM))
             op->score += 15400;
         else op->score -= 14000;
         break;
@@ -1774,15 +1776,15 @@ void AICallback_CTF_Carrier_Check(CIdealObjective* obj, int event, CIdealObject*
         CEntity* flag;
         char* name;
         int other;
-        if (team == 1) {
+        if (team == TEAM_BLUE) {
             name = "team_CTF_blueflag";
-            other = 2;
-            own = 1;
+            other = TEAM_RED;
+            own = TEAM_BLUE;
             flag = g_pCtf_red_flag_entity;
         } else {
             name = "team_CTF_redflag";
-            other = 1;
-            own = 2;
+            other = TEAM_BLUE;
+            own = TEAM_RED;
             flag = g_pCtf_blue_flag_entity;
         }
         if (!flag) return;
@@ -1838,19 +1840,19 @@ void AICallback_CTF_R_Carrier(CIdealObject* obj) {
     int carrying = 0;
     if (parent) carrying = parent->GetStorageDword(1);
     CEntity* opposing = g_pCtf_red_flag_entity;
-    int powerup = 3;
-    int other = 2;
-    int team = 1;
-    if (owner->teamNumber == 2) {
-        other = 1;
-        powerup = 2;
-        team = 2;
+    int powerup = FLAG_RED;
+    int other = TEAM_RED;
+    int team = TEAM_BLUE;
+    if (owner->teamNumber == TEAM_RED) {
+        other = TEAM_BLUE;
+        powerup = FLAG_BLUE;
+        team = TEAM_RED;
         opposing = g_pCtf_blue_flag_entity;
     }
     int status = GetCtfFlagCarryStatus(other);
     int ownStatus = GetCtfFlagCarryStatus(team);
     CEntity* item = op->target;
-    if (item && item->entityType != 55) item = 0;
+    if (item && item->entityType != Item::Pickup) item = 0;
     switch (op->prototype->objectType) {
     case 1: {
         if (status != 1 && obj->world->mainObjective &&
@@ -2203,8 +2205,8 @@ void AICallback_CTF_Main_Think(CIdealObjective* value, int event) {
             REPORT_TO_TEAM(TeamOrder(bot, 1));
             if (!obj->world->mainObjective || _stricmp(obj->world->mainObjective->name, "CTF_OB_Carrier")) {
                 int (__cdecl* flagStatus)(int) = GetCtfFlagCarryStatus;
-                int other = 2, own = 1;
-                if (owner->teamNumber == 2) { other = 1; own = 2; }
+                int other = TEAM_RED, own = TEAM_BLUE;
+                if (owner->teamNumber == TEAM_RED) { other = TEAM_BLUE; own = TEAM_RED; }
                 // A typed call keeps the two VC6 stack cleanups separate inside the guard.
                 int status = flagStatus(other);
                 int ownStatus = GetCtfFlagCarryStatus(own);
@@ -2214,9 +2216,9 @@ void AICallback_CTF_Main_Think(CIdealObjective* value, int event) {
             }
         }
         ASSIGN_FLAG_ROLE("CTF");
-        int other = 2;
+        int other = TEAM_RED;
         CEntity* flag = g_pCtf_red_flag_entity;
-        if (owner->teamNumber == 2) { other = 1; flag = g_pCtf_blue_flag_entity; }
+        if (owner->teamNumber == TEAM_RED) { other = TEAM_BLUE; flag = g_pCtf_blue_flag_entity; }
         int status = GetCtfFlagCarryStatus(other);
         if (!status) {
             CIdealObject* state = obj->GetCircumstance("C_ItemState", flag);
@@ -2314,7 +2316,7 @@ void AICallback_DOM_R_PointsDefender(CIdealRule* obj) {
     CEntity* enemy = op->target;
     if (enemy && !enemy->playerState) enemy = 0;
     CEntity* item = op->target;
-    if (item && item->entityType != 55) item = 0;
+    if (item && item->entityType != Item::Pickup) item = 0;
     switch (op->prototype->objectType) {
     case 1: {
         if (!enemy) return;
@@ -2389,10 +2391,10 @@ void AICallback_CTF_R_BaseDefender(CIdealObject* obj) {
     if (enemy && !enemy->playerState) enemy = 0;
     CEntity* point = CTFFindUnflaggedOpposingTeamFlag(owner->teamNumber);
     if (!point || !obj->GetCircumstance("C_ItemState", point)) return;
-    int powerup = 2;
-    if (owner->teamNumber == 2) powerup = 3;
+    int powerup = FLAG_BLUE;
+    if (owner->teamNumber == TEAM_RED) powerup = FLAG_RED;
     CEntity* item = op->target;
-    if (item && item->entityType != 55) item = 0;
+    if (item && item->entityType != Item::Pickup) item = 0;
     switch (op->prototype->objectType) {
     case 1: {
         if (!enemy) return;
@@ -2473,10 +2475,10 @@ void AICallback_ASS_R_BaseDefender(CIdealObject* obj) {
     if (enemy && !enemy->playerState) enemy = 0;
     CEntity* point = GetTeamFlagOrPlayerCountByIndex(owner->teamNumber);
     if (!point || !obj->GetCircumstance("C_ItemState", point)) return;
-    int powerup = 2;
-    if (owner->teamNumber == 2) powerup = 3;
+    int powerup = FLAG_BLUE;
+    if (owner->teamNumber == TEAM_RED) powerup = FLAG_RED;
     CEntity* item = op->target;
-    if (item && item->entityType != 55) item = 0;
+    if (item && item->entityType != Item::Pickup) item = 0;
     CIdealObject* parent = obj->parent;
     float range = FastDistance(owner->origin, point->origin);
     switch (op->prototype->objectType) {
@@ -2620,7 +2622,7 @@ void AICallback_R_Gregor_BaseGetItem(CIdealObject* obj, int, int, int) {
         break;
     }
     case 6: {
-        if (!op->target || op->target->entityType != 55) return;
+        if (!op->target || op->target->entityType != Item::Pickup) return;
         if (CheckEntityNeedsItemOrAmmo(op->target->spawnParam, owner)) {
             CIdealObject* state = obj->GetCircumstance("C_ItemState", op->target);
             if (state) {
@@ -2692,7 +2694,7 @@ void AICallback_R_Gregor_TakeItem(CIdealObject* obj) {
         switch (op->prototype->subtype) {
         case 0: {
             CEntity* target = op->target;
-            if (target && target->entityType == 55) {
+            if (target && target->entityType == Item::Pickup) {
                 float range = FastDistance(owner->origin, target->origin);
                 if (range < distance) penalty = score + 150;
                 else penalty = range / (distance + 1) * score + 130;
@@ -2820,7 +2822,7 @@ void AICallback_R_Gregor_Fighting(CIdealObject* obj, int) {
     case 6: {
         if (op->prototype->subtype) return;
         CEntity* item = op->target;
-        if (!item || item->entityType != 55) return;
+        if (!item || item->entityType != Item::Pickup) return;
         op->score -= (80 - health) * 8;
         switch (item->spawnParam) {
         case 14: case 15: case 16: case 17: case 18: case 20: case 22: case 25:
@@ -2902,7 +2904,7 @@ void AICallback_R_Gregor_FightingEvas(CIdealObject* obj) {
                     op->score += (300 - distance * 0.0033333334f) * (*(float*)&op->args[0] + 1) * 0.5;
             }
         }
-        if (!op->target || op->target->entityType != 55) return;
+        if (!op->target || op->target->entityType != Item::Pickup) return;
         switch (op->target->spawnParam) {
         case 14: case 15: case 16: case 17: case 18: case 20: case 22: case 25:
             if (!player->stats[7]) op->score += 250;
@@ -3051,11 +3053,11 @@ void AICallback_CTF_Commander_Think(CIdealObjective* obj, int, CIdealObject* res
     int number = obj->world->owner->teamNumber;
     int other;
     CSFlagObject* flag;
-    if (number == 1) {
-        other = 2;
+    if (number == TEAM_BLUE) {
+        other = TEAM_RED;
         flag = (CSFlagObject*)g_pCtf_red_flag_entity;
     } else {
-        other = 1;
+        other = TEAM_BLUE;
         flag = (CSFlagObject*)g_pCtf_blue_flag_entity;
     }
     if (!flag) return;
@@ -3536,19 +3538,19 @@ void AICallback_ASS_R_Main(CIdealObject* obj) {
     if (enemy && !enemy->playerState) enemy = 0;
     CEntity* point = GetTeamFlagOrPlayerCountByIndex(owner->teamNumber);
     if (!point || !obj->GetCircumstance("C_ItemState", point)) return;
-    int own = 2, other = 3;
+    int own = FLAG_BLUE, other = FLAG_RED;
     CEntity* ownFlag = 0;
     CEntity* opposing = g_pAssault_dropped_flag_entity;
     if (!opposing) opposing = g_pAssault_red_flag_entity;
     if (GetClientActiveOverlayMode() == 1) opposing = 0;
-    if (owner->teamNumber == 2) {
+    if (owner->teamNumber == TEAM_RED) {
         ownFlag = opposing;
         opposing = 0;
-        own = 3;
-        other = 2;
+        own = FLAG_RED;
+        other = FLAG_BLUE;
     }
     CEntity* item = op->target;
-    if (item && item->entityType != 55) item = 0;
+    if (item && item->entityType != Item::Pickup) item = 0;
     bool carrying = false;
     if (owner->playerState->powerups[other]) carrying = true;
     switch (op->prototype->objectType) {
@@ -3630,17 +3632,17 @@ void AICallback_CTF_R_Main(CIdealObject* obj) {
     if (enemy && !enemy->playerState) enemy = 0;
     CEntity* point = CTFFindUnflaggedOpposingTeamFlag(owner->teamNumber);
     if (!point || !obj->GetCircumstance("C_ItemState", point)) return;
-    int own = 2, other = 3;
+    int own = FLAG_BLUE, other = FLAG_RED;
     CEntity* ownFlag = g_pCtf_blue_flag_entity;
     CEntity* opposing = g_pCtf_red_flag_entity;
-    if (owner->teamNumber == 2) {
+    if (owner->teamNumber == TEAM_RED) {
         ownFlag = g_pCtf_red_flag_entity;
         opposing = g_pCtf_blue_flag_entity;
-        own = 3;
-        other = 2;
+        own = FLAG_RED;
+        other = FLAG_BLUE;
     }
     CEntity* item = op->target;
-    if (item && item->entityType != 55) item = 0;
+    if (item && item->entityType != Item::Pickup) item = 0;
     bool carrying = false;
     if (owner->playerState->powerups[other]) carrying = true;
     switch (op->prototype->objectType) {
