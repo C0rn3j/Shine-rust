@@ -51,7 +51,47 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
 
    ```sh
    python3 scripts/build.py --target <Target> --unit <stem>
-   python3 scripts/diff_func.py --target <Target> --only-diffs --verbose
+   python3 scripts/diff_func.py --target <Target> --unit <stem> --summary
+   ```
+
+   `diff_func.py` also accepts `--unit` (repeatable or comma-separated stems/paths;
+   cannot be combined with `--write-progress`) and `--summary` / `-s` (implies
+   `--only-diffs` and suppresses clean unit headers).
+
+   To compile one translation unit across one or more targets (auto-pairing
+   `ShineMap_v50` → `ShineMap_v51` and inferring compiler/flags) and score
+   every function in the `.obj` without writing inline scripts, use
+   [`scripts/score_unit.py`](scripts/score_unit.py):
+
+   ```sh
+   python3 scripts/score_unit.py src/ShineMap_v50/tjunction.cpp \
+     --targets ShineMap_v50,ShineMap_v51 --unmatched-only --diff
+   ```
+
+   Key flags: `--list-obj` (sizes without VA lookup), `--map [TARGET:]SYM=0xVA[..0xEND]`,
+   `--source-for TARGET=PATH`, `--extra-flags "/GX"`, `--func <substr>`,
+   `--diff [name]`, `--diff-mode {raw,stack,struct}`, `--max-hunks N`, `--json`.
+
+   To query unmapped functions or register strictly verified `100.0%` matches
+   without reading large `config/*_symbols.json` files, use
+   [`scripts/register_sym.py`](scripts/register_sym.py):
+
+   ```sh
+   python3 scripts/register_sym.py --unmapped --target ShineMap_v50 \
+     --range 0x451040..0x452800 --pair ShineMap_v51 --limit 20
+   python3 scripts/register_sym.py --target ShineMap_v50 \
+     --unit src/ShineMap_v50/tjunction.cpp --all-matched --dry-run
+   ```
+
+   To query the existing `.cache/ghidra/` `.c` decompile cache (stripping
+   warning boilerplate, pairing v50/v51 with compact diffs) or grab a narrow
+   disassembly window without full-file reads, use
+   [`scripts/inspect_ghidra.py`](scripts/inspect_ghidra.py):
+
+   ```sh
+   python3 scripts/inspect_ghidra.py --target ShineMap_v50 --range 0x451040..0x451400 --list --pair ShineMap_v51
+   python3 scripts/inspect_ghidra.py --target ShineMap_v50 --va 0x451040 --pair ShineMap_v51
+   python3 scripts/inspect_ghidra.py --target ShineMap_v50 --va 0x42cc10 --disasm --around +0x40 --window 12
    ```
 
    Or iterate on one or more standalone candidates with
@@ -294,9 +334,26 @@ hypotheses and unresolved issues.
   unrelated changes, never hand-edit match counts, and commit only the reviewed
   milestone files.
 
+## Keep context lean
+
+- Start sessions with [MSVC6-QUICKREF.md](MSVC6-QUICKREF.md) (~6 KB); grep or
+  slice [MSVC6-BEHAVIOR.md](MSVC6-BEHAVIOR.md) only when diagnosing a specific
+  diff class instead of reading the full file upfront.
+- Avoid reading `README.md`, `progress.json`, or `config/*_symbols.json` in
+  full. Use `diff_func.py --summary`, `register_sym.py --unmapped`, and
+  `score_unit.py` instead.
+- Use `inspect_ghidra.py --pair` over `.cache/ghidra/` for dual-version targets
+  (`ShineMap_v50`/`v51`), and `--disasm --around +0xXX --window N` for narrow
+  instruction windows instead of full `objdump` listings.
+- Cap manual micro-tuning at ~3–4 iterations per function: switch to
+  `auto_search.py --template` for `<25`-diff tweaks, or park the draft in
+  `wip/` and move on.
+- Isolate independent translation units in subagents (with `--build-dir` per
+  worker) or compact context between milestone commits.
+
 ## Optional compiler references (`../../MSVC6-decomp`, `../../MSVC6-tooling`)
 
-- **Start with [MSVC6-BEHAVIOR.md](MSVC6-BEHAVIOR.md):** Living reference of verified VC6 (`msvc6.0`/`6.4`/`6.5`) behaviors discovered during `shine-rust/decomp/` (pass pipeline, CFG/RPO, `cross_jump_into_fallthrough`, `block_mover`, stack packing, narrowing stores, intrinsics, EH flags, `.data`/`.bss` COMDATs, and open investigations). Check it before re-reading `../../MSVC6-decomp` or `../../MSVC6-tooling`, and update it in the same commit whenever a new VC6 behavior is confirmed by a real `wibo`/VC6 compile.
+- **Start with [MSVC6-QUICKREF.md](MSVC6-QUICKREF.md), then grep [MSVC6-BEHAVIOR.md](MSVC6-BEHAVIOR.md):** Living reference of verified VC6 (`msvc6.0`/`6.4`/`6.5`) behaviors discovered during `shine-rust/decomp/` (pass pipeline, CFG/RPO, `cross_jump_into_fallthrough`, `block_mover`, stack packing, narrowing stores, intrinsics, EH flags, `.data`/`.bss` COMDATs, and open investigations). Check it before re-reading `../../MSVC6-decomp` or `../../MSVC6-tooling`, and update `MSVC6-BEHAVIOR.md` in the same commit whenever a new VC6 behavior is confirmed by a real `wibo`/VC6 compile.
 
 Sibling repos next to `shine-rust/` (from the SMSG-decomp project). Neither is needed for the build/diff/verify loop; consult them only after `scripts/auto_search.py` has failed on a stubborn function (2-round cap).
 

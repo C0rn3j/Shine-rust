@@ -202,8 +202,18 @@ def write_progress(path: Path, target_entries: list[dict]) -> None:
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
+def _unit_matches_filter(unit: dict, filters: list[str]) -> bool:
+    src = unit["source"]
+    stem = Path(src).stem
+    return any(f in (src, stem) for f in filters)
+
+
 def diff_config(
-    config_path: Path, verbose: bool, only_diffs: bool
+    config_path: Path,
+    verbose: bool,
+    only_diffs: bool,
+    unit_filters: list[str] | None = None,
+    summary: bool = False,
 ) -> tuple[dict, int, int, int, int, int] | None:
     cfg = json.loads(config_path.read_text(encoding="utf-8"))
     dll_path = (DECOMP_ROOT / cfg["binary"]).resolve()
@@ -234,6 +244,14 @@ def diff_config(
     progress_units: list[dict] = []
 
     units = cfg.get("units", [])
+    if unit_filters:
+        units = [u for u in units if _unit_matches_filter(u, unit_filters)]
+        if not units:
+            print(
+                f"No unit matching {', '.join(unit_filters)!r} in {config_path.name}",
+                file=sys.stderr,
+            )
+            return None
     obj_paths: list[Path] = []
     for unit in units:
         obj_path = obj_path_for(unit)
@@ -249,9 +267,14 @@ def diff_config(
     else:
         parsed_objs = [parse_obj_functions(p) for p in obj_paths]
 
+    suppress_matches = only_diffs or summary
     for unit, (funcs, relocs) in zip(units, parsed_objs):
         compiler = unit.get("compiler", "msvc6.4")
-        print(f"=== {unit['source']} ({compiler}) ===")
+        header = f"=== {unit['source']} ({compiler}) ==="
+        unit_lines: list[str] = []
+        unit_has_diff = False
+        if not summary:
+            print(header)
         progress_funcs: list[dict] = []
         for fn in unit.get("functions", []):
             name = fn["name"]
@@ -264,7 +287,8 @@ def diff_config(
 
             comp_raw = funcs.get(symbol)
             if comp_raw is None:
-                print(f"  {name:34s} MISSING in obj (symbol: {symbol})")
+                unit_has_diff = True
+                unit_lines.append(f"  {name:34s} MISSING in obj (symbol: {symbol})")
                 progress_funcs.append({
                     "name": name,
                     "va": fn["va"],
@@ -294,21 +318,23 @@ def diff_config(
             if is_exact:
                 exact_funcs += 1
                 exact_bytes += len(orig)
+            else:
+                unit_has_diff = True
 
             status = "MATCH" if is_exact else "DIFF "
-            if not (only_diffs and is_exact):
-                print(
+            if not (suppress_matches and is_exact):
+                unit_lines.append(
                     f"  [{status}] {name:34s} orig={len(orig):3d}B comp={len(comp):3d}B "
                     f"raw={raw_count:3d} masked={m_count:3d}/{len(orig):3d} ({pct:5.1f}%) "
                     f"reloc={len(mask)}B"
                 )
             if not is_exact:
-                summary = first_diff_summary(orig, comp, mask)
-                if summary:
-                    print(f"          diffs: {summary}")
+                summary_txt = first_diff_summary(orig, comp, mask)
+                if summary_txt:
+                    unit_lines.append(f"          diffs: {summary_txt}")
                 if verbose:
-                    print(f"          orig: {orig.hex(' ')}")
-                    print(f"          comp: {comp.hex(' ')}")
+                    unit_lines.append(f"          orig: {orig.hex(' ')}")
+                    unit_lines.append(f"          comp: {comp.hex(' ')}")
 
             progress_funcs.append({
                 "name": name,
@@ -322,6 +348,15 @@ def diff_config(
                 "exact": is_exact,
                 "status": "match" if is_exact else "diff",
             })
+
+        if summary:
+            if unit_has_diff:
+                print(header)
+                for line in unit_lines:
+                    print(line)
+        else:
+            for line in unit_lines:
+                print(line)
 
         progress_units.append({
             "source": unit["source"],
@@ -357,6 +392,18 @@ def main() -> int:
         help="Suppress [MATCH] lines (print headers, diffs, and totals only)",
     )
     parser.add_argument(
+        "--summary",
+        "-s",
+        action="store_true",
+        help="Implies --only-diffs and hides unit headers that have no diffs",
+    )
+    parser.add_argument(
+        "--unit",
+        action="append",
+        default=None,
+        help="Filter to unit stem or source path (repeatable or comma-separated)",
+    )
+    parser.add_argument(
         "--write-progress",
         nargs="?",
         const=DEFAULT_PROGRESS_PATH,
@@ -372,6 +419,20 @@ def main() -> int:
     )
     args = parser.parse_args()
     set_build_dir(args.build_dir)
+
+    unit_filters: list[str] = []
+    for raw in args.unit or []:
+        for part in raw.split(","):
+            part = part.strip()
+            if part:
+                unit_filters.append(part)
+
+    if unit_filters and args.write_progress is not None:
+        print(
+            "--unit cannot be combined with --write-progress (would write partial progress)",
+            file=sys.stderr,
+        )
+        return 1
 
     try:
         config_paths = resolve_configs(args.config, args.target)
@@ -392,7 +453,13 @@ def main() -> int:
             if idx:
                 print()
             print(f"######## {config_path.name} ########")
-        res = diff_config(config_path, args.verbose, args.only_diffs)
+        res = diff_config(
+            config_path,
+            args.verbose,
+            args.only_diffs,
+            unit_filters=unit_filters or None,
+            summary=args.summary,
+        )
         if res is None:
             return 1
         entry, e_funcs, t_funcs, e_bytes, m_bytes, t_bytes = res
