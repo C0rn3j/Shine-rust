@@ -124,7 +124,7 @@ void AICallback_TakeNearItem_Think(CIdealObject* obj) {
                 COPY3(world->path.targets[item->currentWaypoint->hops].position, item->origin);
                 obj->world->path.InsertTargetDescriptorAt(item->currentWaypoint->hops + 1,
                     item->currentWaypoint, 0, item->origin, (int)item->currentWaypoint->groundObject,
-                    CHANGE_BY_POINT, 25);
+                    CHANGE_BY_POINT, BotMovement::DetourTarget | BotMovement::TriggerPoint);
                 break;
             }
             int items = ++g_nWaypoint_search_gen;

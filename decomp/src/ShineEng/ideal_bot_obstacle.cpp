@@ -1,5 +1,6 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
+#include "bot_obstacles.h"
 #include "waypoint_types.h"
 #include "waypoint_environment.h"
 #include "entity_client.h"
@@ -127,16 +128,18 @@ found:
     if (i < 0) goto fallback;
     if ((j = fromIndex) < 0 && (j = flaggedFrom) < 0) goto fallback;
     if (path.count < 60) {
-        if (mode == 2 || overrideMode || !clear) {
+        if (mode == BotMovement::NearDrop || overrideMode || !clear) {
             path.InsertTargetDescriptorAt(path.cursor, to, (unsigned char)i, to->origin, (int)to->groundObject,
-                                          CHANGE_BY_POINT, 0x38);
+                                          CHANGE_BY_POINT, BotMovement::DetourTarget | BotMovement::BrakeOnArrival);
             path.targets[path.cursor].position[2] -= 30;
         }
-        path.InsertTargetDescriptorAt(path.cursor, to, (unsigned char)i, 0, 0, CHANGE_BY_ENVPOINT, 0x18);
-        path.InsertTargetDescriptorAt(path.cursor, from, (unsigned char)j, 0, 0, CHANGE_BY_ENVPOINT, 0x18);
+        path.InsertTargetDescriptorAt(path.cursor, to, (unsigned char)i, 0, 0,
+                                      CHANGE_BY_ENVPOINT, BotMovement::DetourTarget);
+        path.InsertTargetDescriptorAt(path.cursor, from, (unsigned char)j, 0, 0,
+                                      CHANGE_BY_ENVPOINT, BotMovement::DetourTarget);
         if (overrideMode) {
             path.InsertTargetDescriptorAt(path.cursor, from, (unsigned char)j, from->origin, (int)from->groundObject,
-                                          CHANGE_BY_POINT, 0x38);
+                                          CHANGE_BY_POINT, BotMovement::DetourTarget | BotMovement::BrakeOnArrival);
             path.targets[path.cursor].position[2] -= 30;
         }
         DebugDrawBotNavigationMarkers();

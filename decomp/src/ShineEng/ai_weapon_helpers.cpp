@@ -1065,7 +1065,8 @@ void AICallback_Polish1A_Check(CIdealObject* obj, void*, CIdealObject* out) {
     for (int i = start; i < end; ++i) {
         if (i >= 64) return;
         CWaypointTargetDescriptor* current = &world->path.targets[i];
-        if (world->path.targets[i].type != CHANGE_BY_RPOINT || (world->path.targets[i].flags & 8) ||
+        if (world->path.targets[i].type != CHANGE_BY_RPOINT ||
+            (world->path.targets[i].flags & BotMovement::SkipPolish) ||
             !current->node || current->node->poiType == BotMovement::Ladder) continue;
         CWaypointNode* node = world->path.targets[i].node;
         unsigned char flags = node->envFlags[current->subIndex];
@@ -1143,7 +1144,7 @@ void AICallback_Polish1B_Check(CIdealObject* obj, void*, CIdealObject* out) {
         if (i == world->path.cursor) continue;
         if (i >= 64) return;
         CWaypointTargetDescriptor* current = &world->path.targets[i];
-        if (current->type != CHANGE_BY_RPOINT || (world->path.targets[i].flags & 8) ||
+        if (current->type != CHANGE_BY_RPOINT || (world->path.targets[i].flags & BotMovement::SkipPolish) ||
             !current->node || current->node->poiType == BotMovement::Ladder) continue;
         unsigned char flags = world->path.targets[i].node->envFlags[world->path.targets[i].subIndex];
         int index;

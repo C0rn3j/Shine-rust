@@ -368,7 +368,7 @@ int CIdealWorld::ComputeBotAvoidanceSteering(CEntity* obstacle, float* start, fl
                 path.targets[path.cursor].type = CHANGE_BY_ENVPOINT;
                 path.targets[path.cursor].subIndex = (unsigned char)i;
                 path.targets[path.cursor].flags &= ~BotMovement::TriggerPoint;
-                path.targets[path.cursor].flags |= 8;
+                path.targets[path.cursor].flags |= BotMovement::SkipPolish;
                 while (path.targets[path.cursor + 1].node == to)
                     if (!path.RemoveTargetDescriptorAt(path.cursor + 1)) break;
                 changed = true;
@@ -383,7 +383,7 @@ int CIdealWorld::ComputeBotAvoidanceSteering(CEntity* obstacle, float* start, fl
         if (WithinRadiusYX(to->origin, start, offset[2] - 18) && offset[2] > 32 &&
             path.targets[path.cursor].type == CHANGE_BY_ENVPOINT) {
             path.InsertTargetDescriptorAt(path.cursor, from, 0, from->origin, (int)from->groundObject,
-                                          CHANGE_BY_POINT, 0x38);
+                                          CHANGE_BY_POINT, DetourTarget | BrakeOnArrival);
             path.targets[path.cursor].position[2] -= 30;
             return 1;
         }

@@ -4,8 +4,14 @@
 #include "server_waypoints.h"
 
 namespace BotMovement {
-    // CWaypointTargetDescriptor::flags. Item detours also set TriggerPoint.
-    enum DescriptorFlags { TriggerPoint = 1, PruneTarget = 0x10 };
+    // CWaypointTargetDescriptor::flags, independent of the node's envFlags.
+    enum DescriptorFlags {
+        TriggerPoint = 0x01,
+        SkipPolish = 0x08,
+        PruneTarget = 0x10,
+        BrakeOnArrival = 0x20,
+        DetourTarget = SkipPolish | PruneTarget
+    };
 }
 
 // Points on a moving object follow the waypoint's displacement since sampling.

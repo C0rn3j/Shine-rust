@@ -1,5 +1,6 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
+#include "bot_obstacles.h"
 #include "waypoint_types.h"
 #include "waypoint_environment.h"
 #include "factories/server_objects.h"
@@ -9,6 +10,7 @@
 #include "waypoint_targets.h"
 #include "waypoint_triggers.h"
 #include "bot_ranges.h"
+#include "bot_vectors.h"
 
 extern "C" {
 extern CEntity** g_ppServer_entities;
@@ -16,7 +18,6 @@ extern NetworkCvar g_cvar_ai_trace_stats, g_cvar_sv_gravity, g_cvar_pl_maxspeed,
 extern float g_flServer_game_time;
 extern unsigned char g_byFastRandIndex;
 extern float g_aFastRandTable256[];
-extern unsigned g_aFastSqrtMantissaTable[];
 extern int g_nBotNav_debug_line;
 double __cdecl sqrt(double);
 }
@@ -24,25 +25,20 @@ void RecordStringAndValueOccurrence(char*, int);
 void VectorToPitchYawAngles(const float*, float*);
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
-enum NavigationObstacle { NoObstacle, BlockedTrace, NearDrop, MidpointDrop, LadderBlock, JumpClearance };
-
 using namespace BotMovement;
 
-static inline void Copy(float* out, const float* p) {
-    out[0] = p[0]; out[1] = p[1]; out[2] = p[2];
-}
 static inline void Delta(float* out, const float* a, const float* b) {
-    out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2];
+    out[0] = a[0] - b[0];
+    out[1] = a[1] - b[1];
+    out[2] = a[2] - b[2];
 }
-static inline void Scale(float* v, float s) {
-    v[0] *= s; v[1] *= s; v[2] *= s;
-}
+
 static inline void Offset(float* out, const float* a, const float* v, float s) {
-    out[0] = a[0]+v[0]*s; out[1] = a[1]+v[1]*s; out[2] = a[2]+v[2]*s;
+    out[0] = a[0] + v[0] * s;
+    out[1] = a[1] + v[1] * s;
+    out[2] = a[2] + v[2] * s;
 }
-static inline float Dot(const float* a, const float* b) {
-    return a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
-}
+
 static inline float FastSqrt(float square) {
     unsigned& bits = *(unsigned*)&square;
     if (!bits) return 0;
@@ -102,13 +98,16 @@ static inline bool InsideAngles(const float* a, const float* b, float radius) {
 int CIdealWorld::StepBotNavigationPath() {
     SHINE_GUARD("CIdeal_AI_World::mfCheckTrace") {
         Vector3 mins, maxs;
-        mins[0] = -15.1f; mins[1] = -15.1f; mins[2] = 0.9f;
-        maxs[0] = 15.1f; maxs[1] = 15.1f; maxs[2] = 63.1f;
+        mins[0] = -15.1f;
+        mins[1] = -15.1f;
+        mins[2] = 0.9f;
+        maxs[0] = 15.1f;
+        maxs[1] = 15.1f;
+        maxs[2] = 63.1f;
         bool ladder, grounded, swimming, firstPass;
         unsigned traceMask = 0x2010103;
         char overrideMode;
         Vector3 ladderDir;
-        float speed;
         if (owner->health <= 0) goto stop;
         if (path.creationTime < g_flServer_game_time && debugSubindex > 0) {
             if (path.stuck) return 0;
@@ -120,7 +119,9 @@ int CIdealWorld::StepBotNavigationPath() {
         }
         if (path.stuck) goto stop;
         Vector3 origin, target;
-        origin[0] = owner->origin[0]; origin[1] = owner->origin[1]; origin[2] = owner->origin[2];
+        origin[0] = owner->origin[0];
+        origin[1] = owner->origin[1];
+        origin[2] = owner->origin[2];
         origin[2] += 18;
         LINE(0x110d);
         if (ApplyBotArrivalBraking()) {
@@ -132,7 +133,9 @@ int CIdealWorld::StepBotNavigationPath() {
         ladder = false;
         grounded = (owner->flags & Grounded) != 0;
         swimming = owner->inWater > 0;
-        ladderDir[0] = 0; ladderDir[1] = 0; ladderDir[2] = 0;
+        ladderDir[0] = 0;
+        ladderDir[1] = 0;
+        ladderDir[2] = 0;
         ((CSBotObject*)owner)->BotUpdatePartialGroundFlag();
         ServerTraceResult tr;
         if (!path.direct && owner->currentWaypoint) {
@@ -172,12 +175,16 @@ int CIdealWorld::StepBotNavigationPath() {
                 } else if (CURRENT.type != CHANGE_BY_POINT_AND_JUMP &&
                            CURRENT.type != CHANGE_BY_POINT_AND_ROCKETJUMP && CURRENT.type != CHANGE_BY_GETTING_UP) {
                     Vector3 dir, start, end;
-                    dir[0] = target[0] - origin[0]; dir[1] = target[1] - origin[1]; dir[2] = target[2] - origin[2];
+                    dir[0] = target[0] - origin[0];
+                    dir[1] = target[1] - origin[1];
+                    dir[2] = target[2] - origin[2];
                     dir[2] = 0;
                     FastNormalize(dir);
                     Offset(start, target, dir, 40);
                     start[2] += 10;
-                    end[0] = start[0]; end[1] = start[1]; end[2] = start[2];
+                    end[0] = start[0];
+                    end[1] = start[1];
+                    end[2] = start[2];
                     end[2] -= 86;
                     PROBE(0x115f, start, end);
                     if (!tr.startSolid && tr.fraction == 1) {
@@ -194,7 +201,9 @@ int CIdealWorld::StepBotNavigationPath() {
                                 for (int i = 0; i < node->envPointCount; ++i) {
                                     Vector3 d;
                                     GetEnvironmentPoint(node, i, d);
-                                    d[0] = d[0] - node->origin[0]; d[1] = d[1] - node->origin[1]; d[2] = d[2] - node->origin[2];
+                                    d[0] = d[0] - node->origin[0];
+                                    d[1] = d[1] - node->origin[1];
+                                    d[2] = d[2] - node->origin[2];
                                     float dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
                                     if (dist < nearest) {
                                         best = i;
@@ -214,7 +223,7 @@ int CIdealWorld::StepBotNavigationPath() {
                             to[0] -= target[0];
                             to[1] -= target[1];
                             to[2] = 0;
-                            speed = Length(to) - 32;
+                            float speed = Length(to) - 32;
                             if (speed < 32) speed = 32;
                             double gravity = g_cvar_sv_gravity.numericValue;
                             float time = sqrt((fall + fall) / gravity);
@@ -240,11 +249,11 @@ int CIdealWorld::StepBotNavigationPath() {
                                 velocity[1] = owner->velocity[1] * inv;
                                 velocity[2] = owner->velocity[2] * inv;
                             }
-                            Scale(velocity, current);
+                            ScaleVector(velocity, current);
                             owner->velocity[0] += velocity[0];
                             owner->velocity[1] += velocity[1];
                             owner->velocity[2] += velocity[2];
-                            Scale(owner->velocity, 0.5f);
+                            ScaleVector(owner->velocity, 0.5f);
                         }
                     }
                 }
@@ -271,21 +280,21 @@ retry:
                     dir[0] = mover->maxs[0] + mover->mins[0];
                     dir[1] = mover->maxs[1] + mover->mins[1];
                     dir[2] = mover->maxs[2] + mover->mins[2];
-                    Scale(dir, 0.5f);
+                    ScaleVector(dir, 0.5f);
                     dir[0] += mover->origin[0];
                     dir[1] += mover->origin[1];
                     dir[2] += mover->origin[2];
-                    dir[0] = dir[0] - owner->origin[0]; dir[1] = dir[1] - owner->origin[1]; dir[2] = dir[2] - owner->origin[2];
+                    Delta(dir, dir, owner->origin);
                     dir[2] = 0;
                     FastNormalize(dir);
-                    Scale(dir, 40);
+                    ScaleVector(dir, 40);
                     float midSpeed = Length(owner->velocity);
                     if (midSpeed < 40) midSpeed = 40;
                     owner->velocity[0] += dir[0];
                     owner->velocity[1] += dir[1];
                     owner->velocity[2] += dir[2];
                     FastNormalize(owner->velocity);
-                    Scale(owner->velocity, midSpeed);
+                    ScaleVector(owner->velocity, midSpeed);
                 }
                 if (g_flServer_game_time - path.startWait > 3) {
 stuck:
@@ -300,8 +309,12 @@ stop:
                 // Direct travel can reach this test without filling the local target.
                 if (!ladder && target[2] > owner->origin[2] + 18 && WithinRadiusXY(target, owner->origin, 24)) {
                     Vector3 a, b;
-                    a[0] = owner->origin[0]; a[1] = owner->origin[1]; a[2] = owner->origin[2];
-                    b[0] = target[0]; b[1] = target[1]; b[2] = target[2];
+                    a[0] = owner->origin[0];
+                    a[1] = owner->origin[1];
+                    a[2] = owner->origin[2];
+                    b[0] = target[0];
+                    b[1] = target[1];
+                    b[2] = target[2];
                     a[2] += 2; b[2] += 2;
                     COUNT_TRACE(0x11e5);
                     TRACE(a, b);
@@ -378,19 +391,27 @@ stop:
                         LINE(0x1253);
                         if (!ladder && !owner->inWater && (owner->currentWaypoint->contents & WP_JUMP_PAD)) {
                             Vector3 dir, start, end;
-                            dir[0] = target[0] - origin[0]; dir[1] = target[1] - origin[1]; dir[2] = target[2] - origin[2];
+                            dir[0] = target[0] - origin[0];
+                            dir[1] = target[1] - origin[1];
+                            dir[2] = target[2] - origin[2];
                             float length = Normalize(dir);
                             float distance = 32;
                             if (owner->flags & PartialGround) distance = 16;
                             Offset(start, origin, dir, distance);
-                            end[0] = start[0]; end[1] = start[1]; end[2] = start[2]; end[2] -= 54;
+                            end[0] = start[0];
+                            end[1] = start[1];
+                            end[2] = start[2];
+                            end[2] -= 54;
                             PROBE(0x1263, start, end);
                             if (tr.fraction == 1) {
                                 mode = NearDrop;
                                 blocked = true;
                             } else if (length > 128) {
                                 Offset(start, origin, dir, length * 0.5);
-                                end[0] = start[0]; end[1] = start[1]; end[2] = start[2]; end[2] -= 54;
+                                end[0] = start[0];
+                                end[1] = start[1];
+                                end[2] = start[2];
+                                end[2] -= 54;
                                 PROBE(0x126f, start, end);
                                 if (tr.fraction == 1) { blocked = true; mode = MidpointDrop; }
                             }
@@ -418,7 +439,8 @@ stop:
                                 if (WithinRadiusXY(node->origin, origin, fabs(delta[2] - 18)) && delta[2] > 32 &&
                                     CURRENT.type == CHANGE_BY_ENVPOINT) {
                                     path.InsertTargetDescriptorAt(path.cursor, here, 0, here->origin,
-                                                                  (int)here->groundObject, CHANGE_BY_POINT, 0x38);
+                                                                  (int)here->groundObject, CHANGE_BY_POINT,
+                                                                  DetourTarget | BrakeOnArrival);
                                     CURRENT.position[2] -= 30;
                                     break;
                                 }
@@ -437,7 +459,10 @@ stop:
                                         path.stuck = -1;
                                         return 0;
                                     }
-                                    dest[0] = NEXT.position[0]; dest[1] = NEXT.position[1]; dest[2] = NEXT.position[2]; dest[2] += 18;
+                                    dest[0] = NEXT.position[0];
+                                    dest[1] = NEXT.position[1];
+                                    dest[2] = NEXT.position[2];
+                                    dest[2] += 18;
                                 }
                                 PROBE(0x12cb, origin, dest);
                                 if (tr.startSolid) PROBE(0x12cf, owner->origin, dest);
@@ -461,7 +486,9 @@ stop:
                             }
                             if (node == here) { path.stuck = -1; return 0; }
                             Vector3 delta;
-                            delta[0] = node->origin[0] - origin[0]; delta[1] = node->origin[1] - origin[1]; delta[2] = node->origin[2] - origin[2];
+                            delta[0] = node->origin[0] - origin[0];
+                            delta[1] = node->origin[1] - origin[1];
+                            delta[2] = node->origin[2] - origin[2];
                             float radius = Length(delta);
                             bool found = false;
                             for (int i = 0; i < node->envPointCount; ++i) {
@@ -487,15 +514,22 @@ stop:
                         }
                         if (!ladder && !swimming) { path.stuck = -1; return 0; }
                         Vector3 dir, angles, forward, right, up, side1, side2, start, end;
-                        dir[0] = target[0] - origin[0]; dir[1] = target[1] - origin[1]; dir[2] = target[2] - origin[2];
+                        dir[0] = target[0] - origin[0];
+                        dir[1] = target[1] - origin[1];
+                        dir[2] = target[2] - origin[2];
                         VectorToPitchYawAngles(dir, angles);
                         AnglesToForwardRightUpVectors(angles, forward, right, up);
-                        side1[0] = right[0]; side1[1] = right[1]; side1[2] = right[2]; side2[0] = right[0]; side2[1] = right[1]; side2[2] = right[2];
+                        CopyPosition(side1, right);
+                        CopyPosition(side2, right);
                         float draw = g_aFastRandTable256[g_byFastRandIndex++];
                         if ((int)(draw * 10.0) > 5) {
-                            side1[0] = -right[0]; side1[1] = -right[1]; side1[2] = -right[2];
+                            side1[0] = -right[0];
+                            side1[1] = -right[1];
+                            side1[2] = -right[2];
                         } else {
-                            side2[0] = -right[0]; side2[1] = -right[1]; side2[2] = -right[2];
+                            side2[0] = -right[0];
+                            side2[1] = -right[1];
+                            side2[2] = -right[2];
                         }
                         float step = 16;
                         int retried = 0;
@@ -504,7 +538,7 @@ stop:
                             Offset(end, target, side1, step);
                             PROBE(0x1333, start, end);
                             if (!tr.startSolid && tr.fraction == 1) {
-                                Scale(owner->velocity, -45.0f / (Length(owner->velocity) + 1));
+                                ScaleVector(owner->velocity, -45.0f / (Length(owner->velocity) + 1));
                                 Offset(owner->velocity, owner->velocity, side1, 320);
                                 break;
                             }
@@ -512,7 +546,7 @@ stop:
                             Offset(end, target, side2, step);
                             PROBE(0x1340, start, end);
                             if (!tr.startSolid && tr.fraction == 1) {
-                                Scale(owner->velocity, -45.0f / (Length(owner->velocity) + 1));
+                                ScaleVector(owner->velocity, -45.0f / (Length(owner->velocity) + 1));
                                 Offset(owner->velocity, owner->velocity, side2, 320);
                                 break;
                             }
@@ -524,15 +558,21 @@ stop:
                     }
                     case JumpClearance: {
                         Vector3 dir, start, end;
-                        dir[0] = target[0] - origin[0]; dir[1] = target[1] - origin[1]; dir[2] = target[2] - origin[2];
+                        Delta(dir, target, origin);
                         float speed = Length(owner->velocity);
                         FastNormalize(dir);
                         if ((dir[0] * owner->velocity[0] + dir[1] * owner->velocity[1] + dir[2] * owner->velocity[2]) <= speed * 0.2) {
                             double maxAirSpeed = g_cvar_pl_maxairspeed.numericValue;
                             if (speed >= maxAirSpeed) { path.stuck = -1; return 0; }
                         }
-                        start[0] = origin[0]; start[1] = origin[1]; start[2] = origin[2]; start[2] += 48;
-                        end[0] = target[0]; end[1] = target[1]; end[2] = target[2]; end[2] += 48;
+                        start[0] = origin[0];
+                        start[1] = origin[1];
+                        start[2] = origin[2];
+                        start[2] += 48;
+                        end[0] = target[0];
+                        end[1] = target[1];
+                        end[2] = target[2];
+                        end[2] += 48;
                         PROBE(0x1364, start, end);
                         if (tr.startSolid || tr.fraction != 1) { path.stuck = -1; return 0; }
                         PROBE(0x1369, end, target);
@@ -552,7 +592,9 @@ advance:
         }
         if (path.direct) {
             Vector3 diff;
-            diff[0] = mainObjective->point[0] - owner->origin[0]; diff[1] = mainObjective->point[1] - owner->origin[1]; diff[2] = mainObjective->point[2] - owner->origin[2];
+            diff[0] = mainObjective->point[0] - owner->origin[0];
+            diff[1] = mainObjective->point[1] - owner->origin[1];
+            diff[2] = mainObjective->point[2] - owner->origin[2];
             diff[0] = fabs(diff[0]) - 10;
             if (diff[0] < 0) diff[0] = 0;
             diff[1] = fabs(diff[1]) - 10;
@@ -652,16 +694,18 @@ advance:
                 }
                 case CHANGE_BY_POINT: {
                     LINE(0x142e);
-                    pos[0] = CURRENT.position[0]; pos[1] = CURRENT.position[1]; pos[2] = CURRENT.position[2];
+                    pos[0] = CURRENT.position[0];
+                    pos[1] = CURRENT.position[1];
+                    pos[2] = CURRENT.position[2];
                     if (grounded) down = -18;
                     if (ladder) down = -48;
-                    speed = 16;
-                    if (CURRENT.flags & 0x20) speed = 10;
+                    float arrivalRadius = 16;
+                    if (CURRENT.flags & BrakeOnArrival) arrivalRadius = 10;
                     bool reached = false;
-                    if (WithinRadiusXY(owner->origin, pos, speed)) {
+                    if (WithinRadiusXY(owner->origin, pos, arrivalRadius)) {
                         float dz = pos[2] - owner->origin[2];
                         if (dz < up && dz > down) reached = true;
-                    } else if (WithinRadiusXY(previous, pos, speed)) {
+                    } else if (WithinRadiusXY(previous, pos, arrivalRadius)) {
                         float dz = previous[2] - owner->origin[2];
                         if (dz < up && dz > down) reached = true;
                     } else if (WithinRadiusXY(recent, pos, 10)) {
@@ -669,9 +713,9 @@ advance:
                         if (dz < up && dz > down) reached = true;
                     }
                     if (reached) {
-                        if (grounded && (CURRENT.flags & 0x20)) {
+                        if (grounded && (CURRENT.flags & BrakeOnArrival)) {
                             float speed = Normalize(owner->velocity) - 100;
-                            if (speed > 0) Scale(owner->velocity, speed);
+                            if (speed > 0) ScaleVector(owner->velocity, speed);
                         }
                         ++path.cursor;
                     }
@@ -685,27 +729,31 @@ advance:
                         GetTargetDescriptorPosition(from, &PREVIOUS);
                         LINE(0x1465);
                         GetTargetDescriptorPosition(to, &CURRENT);
-                        dir[0] = to[0] - from[0]; dir[1] = to[1] - from[1]; dir[2] = to[2] - from[2];
+                        dir[0] = to[0] - from[0];
+                        dir[1] = to[1] - from[1];
+                        dir[2] = to[2] - from[2];
                         double gravity = g_cvar_sv_gravity.numericValue;
                         float time = sqrt(2 * dir[2] / gravity);
                         if (time < 0.01) time = 0.01f;
                         dir[2] = 0;
                         float speed;
                         {
-    float length = Length(dir);
-    if (length == 0) speed = 0; else {
-    float inv = 1.0f / length;
-    dir[0] *= inv; dir[1] *= inv;
-    speed = length;
-    }
-}
+                            float length = Length(dir);
+                            if (length == 0) speed = 0;
+                            else {
+                                float inv = 1.0f / length;
+                                dir[0] *= inv;
+                                dir[1] *= inv;
+                                speed = length;
+                            }
+                        }
                         speed /= time;
                         double cap = g_cvar_pl_maxspeed.numericValue;
                         if (speed > cap) speed = g_cvar_pl_maxspeed.numericValue;
                         Normalize(owner->velocity);
                         owner->velocity[0] = dir[0];
                         owner->velocity[1] = dir[1];
-                        Scale(owner->velocity, speed);
+                        ScaleVector(owner->velocity, speed);
                     }
                     break;
                 case CHANGE_BY_MGM_LINK:
@@ -783,10 +831,10 @@ advance:
                             GetTargetDescriptorPosition(from, &PREVIOUS);
                             LINE(0x14dd);
                             GetTargetDescriptorPosition(to, &CURRENT);
-                            dir[0] = to[0] - from[0]; dir[1] = to[1] - from[1]; dir[2] = to[2] - from[2];
+                            Delta(dir, to, from);
                             dir[2] = 0;
                             FastNormalize(dir);
-                            Scale(dir, 320);
+                            ScaleVector(dir, 320);
                             owner->velocity[0] = dir[0];
                             owner->velocity[1] = dir[1];
                             actionButtons |= JumpButton;
@@ -815,8 +863,8 @@ advance:
             if (advanced && firstPass) {
                 int nextType = CURRENT.type;
                 if (nextType == CHANGE_BY_RPOINT || nextType == CHANGE_BY_POINT || nextType == CHANGE_BY_ENVPOINT) {
-                firstPass = false;
-                goto retry;
+                    firstPass = false;
+                    goto retry;
                 }
             }
             if (path.cursor > 0 && PREVIOUS.type == CHANGE_BY_GETTING_UP) actionButtons |= JumpButton;

@@ -4,6 +4,7 @@
 #include "factories/server_objects.h"
 #include "item_defs.h"
 #include "waypoint_triggers.h"
+#include "waypoint_targets.h"
 
 extern "C" {
 extern NetworkCvar g_cvar_w_sonic_shot_size;
@@ -32,8 +33,8 @@ void AICallback_SlimPolish_Check(CIdealObject* obj, void*, CIdealObject* result)
         if (i == world->path.cursor) continue;
         if (i >= 64) break;
         CWaypointTargetDescriptor* desc = &world->path.targets[i];
-        if ((desc->type != CHANGE_BY_RPOINT && desc->type != CHANGE_BY_ENVPOINT) || (desc->flags & 8) ||
-            !desc->node || !HasHurtTrigger(desc->node)) continue;
+        if ((desc->type != CHANGE_BY_RPOINT && desc->type != CHANGE_BY_ENVPOINT) ||
+            (desc->flags & BotMovement::SkipPolish) || !desc->node || !HasHurtTrigger(desc->node)) continue;
         CWaypointNode* prev = world->path.targets[i - 1].node;
         CWaypointNode* current = world->path.targets[i].node;
         int next = i + 1;

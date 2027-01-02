@@ -3,6 +3,7 @@
 #include "bot_movement.h"
 #include "waypoint_types.h"
 #include "waypoint_environment.h"
+#include "waypoint_targets.h"
 #include "waypoint_hazards.h"
 #include "bot_ranges.h"
 
@@ -32,7 +33,7 @@ void AICallback_Polish1C_Check(CIdealObject* obj, void*, CIdealObject* result) {
         if (i == world->path.cursor) continue;
         if (i >= 64) break;
         CWaypointTargetDescriptor* desc = &world->path.targets[i];
-        if (desc->type != CHANGE_BY_RPOINT || (desc->flags & 8) ||
+        if (desc->type != CHANGE_BY_RPOINT || (desc->flags & BotMovement::SkipPolish) ||
             !desc->node || desc->node->poiType == BotMovement::Ladder) continue;
         unsigned char flags = desc->node->envFlags[desc->subIndex];
         if (flags & WaypointEnv::EdgeMask) continue;

@@ -415,6 +415,16 @@ the latest health or event-time sample. Unknown ammo types reuse a stack
 slot without assigning an index. The initial event filter excludes case
 32, so the final switch cannot reach its deletion arm.
 
+The [path descriptor flags](../decomp/src/ShineEng/waypoint_targets.h)
+apply to a single visit to a waypoint. [Obstacle detours](../decomp/src/ShineEng/ideal_bot_obstacle.cpp)
+(`100e3760`) combine `SkipPolish` and `PruneTarget` (`0x18`) on the
+inserted environment points. The extra explicit points add `BrakeOnArrival`
+(`0x20`): [path stepping](../decomp/src/ShineEng/ideal_bot_step.cpp)
+(`100d2a20`) tightens the current and previous XY checks from 16 to 10
+units. On grounded arrival it normalizes velocity in place, then rescales
+only if the old speed exceeds 100. [Pruning](../decomp/src/ShineEng/bot_path.cpp)
+(`100f7570`) removes up to eleven flagged entries before the cursor.
+
 [`SlimPolish_Check`](../decomp/src/ShineEng/ai_enemy_and_detour.cpp)
 (`100c0710`) looks up to four descriptors ahead for `trigger_hurt` in
 the first trigger slot. It checks for a safe neighbor common to the
