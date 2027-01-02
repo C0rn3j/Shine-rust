@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "33961f5bb4fff014ccd762f0c7018160215ac32c",
+  "revision": "5689d2cb3edf7dd4754b7d6aeb3cf95f7364917d",
   "targets": [
     {
       "name": "RendOGL",
@@ -17973,6 +17973,18 @@
               "reloc_bytes": 76,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::LoadSmaAnimationSections",
+              "va": "0x20020790",
+              "end_va": "0x20020bf7",
+              "orig_bytes": 1127,
+              "comp_bytes": 1127,
+              "raw_matched_bytes": 791,
+              "masked_matched_bytes": 1127,
+              "reloc_bytes": 372,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -18010,32 +18022,6 @@
               "reloc_bytes": 0,
               "exact": true,
               "status": "match"
-            }
-          ]
-        },
-        {
-          "source": "src/RendOGL/sma_sections.cpp",
-          "compiler": "msvc6.4",
-          "flags": [
-            "/nologo",
-            "/c",
-            "/O2",
-            "/G5",
-            "/GX",
-            "/Ob2"
-          ],
-          "functions": [
-            {
-              "name": "OGLSmdAnimationResource::LoadSmaAnimationSections",
-              "va": "0x20020790",
-              "end_va": "0x20020bf7",
-              "orig_bytes": 1127,
-              "comp_bytes": 1146,
-              "raw_matched_bytes": 733,
-              "masked_matched_bytes": 1071,
-              "reloc_bytes": 376,
-              "exact": false,
-              "status": "diff"
             }
           ]
         },

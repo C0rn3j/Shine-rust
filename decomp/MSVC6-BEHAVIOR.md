@@ -58,6 +58,14 @@ The 20-byte cross-jump scan stopped after seven versus five moves, changing
 which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 --phases` before assuming an isolated function has the original size estimates.
 
+An actual predecessor can also change whether VC6 duplicates an EH
+epilogue. With SP4 `/O2 /G5 /GX /Ob2`, `LoadSmaAnimationSections`
+(`0x20020790`) alone emits 1,146 bytes. Keeping the same headers and
+globals and adding just `LoadSmaBoneAliasGroup` before it produces the
+original 1,127 bytes. The success path at `+0x424` jumps to `+0x452`
+instead of repeating the register and `fs:[0]` restores and `ret 4`.
+The other four changes before the epilogue are branch displacements.
+
 ---
 
 ## CFG Layout, Cross-Jumping, Tail Sinking & Epilogue Cloning

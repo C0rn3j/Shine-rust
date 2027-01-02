@@ -9908,6 +9908,12 @@
           "symbol": "?LoadSmaBoneAliasGroup@OGLSmdAnimationResource@@QAEXH@Z",
           "va": "0x20020550",
           "end_va": "0x2002078d"
+        },
+        {
+          "name": "OGLSmdAnimationResource::LoadSmaAnimationSections",
+          "symbol": "?LoadSmaAnimationSections@OGLSmdAnimationResource@@QAEHPAD@Z",
+          "va": "0x20020790",
+          "end_va": "0x20020bf7"
         }
       ]
     },
@@ -9932,26 +9938,6 @@
           "name": "ExtractMatrix4x4AffineColumnsSmd",
           "va": "0x20016b30",
           "end_va": "0x20016b7f"
-        }
-      ]
-    },
-    {
-      "source": "src/RendOGL/sma_sections.cpp",
-      "compiler": "msvc6.4",
-      "flags": [
-        "/nologo",
-        "/c",
-        "/O2",
-        "/G5",
-        "/GX",
-        "/Ob2"
-      ],
-      "functions": [
-        {
-          "name": "OGLSmdAnimationResource::LoadSmaAnimationSections",
-          "symbol": "?LoadSmaAnimationSections@OGLSmdAnimationResource@@QAEHPAD@Z",
-          "va": "0x20020790",
-          "end_va": "0x20020bf7"
         }
       ]
     },
