@@ -1,11 +1,7 @@
 #ifndef SHINE_ENGINE_BOT_COMMANDS_H
 #define SHINE_ENGINE_BOT_COMMANDS_H
 
-enum EWeaponId {
-    WEAPON_PISTOL, WEAPON_MACHINEGUN, WEAPON_SHOTGUN, WEAPON_GRENADE_LAUNCHER,
-    WEAPON_RIFLE, WEAPON_ROCKET_LAUNCHER, WEAPON_HYPERBLASTER, WEAPON_ELEKTRA,
-    WEAPON_SUPERSONIC
-};
+#include "weapon_ids.h"
 
 namespace BotMovement {
     // CIdealWorld::actionButtons and allowedButtons use these masks.

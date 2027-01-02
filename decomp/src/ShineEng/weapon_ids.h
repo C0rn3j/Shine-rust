@@ -1,0 +1,11 @@
+#ifndef SHINE_ENGINE_WEAPON_IDS_H
+#define SHINE_ENGINE_WEAPON_IDS_H
+
+// Indices into g_items, also stored in the active and requested weapon stats.
+enum EWeaponId {
+    WEAPON_PISTOL, WEAPON_MACHINEGUN, WEAPON_SHOTGUN, WEAPON_GRENADE_LAUNCHER,
+    WEAPON_RIFLE, WEAPON_ROCKET_LAUNCHER, WEAPON_HYPERBLASTER, WEAPON_ELEKTRA,
+    WEAPON_SUPERSONIC
+};
+
+#endif

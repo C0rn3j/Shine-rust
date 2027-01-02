@@ -1,9 +1,10 @@
 #include "ai_weapon_helpers.h"
+#include "bot_inventory.h"
+#include "item_types.h"
 #include "ideal_path_controls.h"
 #include "waypoint_types.h"
 #include "waypoint_environment.h"
 #include "bot_path.h"
-#include "entity_client.h"
 #include "guard.h"
 #include "server_trace.h"
 #include "server_services.h"
@@ -71,33 +72,45 @@ void AICallback_GetItems_Check(CIdealObjective* obj, int, CIdealObject* out) {
 bool CheckEntityNeedsItemOrAmmo(int itemType, CEntity* bot) {
     CPlayerState* ps = bot->playerState;
     switch (itemType) {
-    case 0:
+    case Item::MedicalPack:
         if (bot->health > 90 && ps->autoHealActive) return false;
         break;
-    case 1: case 2: case 3:
+    case Item::SmallHealth: case Item::Health: case Item::LargeHealth:
         if (bot->health > 95) return false;
         break;
-    case 4:
+    case Item::MegaHealth:
         if (bot->health > 180) return false;
         break;
-    case 5: if (ps->ammo[3] > 190.0) return false; break;
-    case 6: if (ps->ammo[0] > 47.5) return false; break;
-    case 7: if (ps->ammo[1] > 47.5) return false; break;
-    case 8: if (ps->ammo[4] > 51.3) return false; break;
-    case 9: if (ps->ammo[2] > 190.0) return false; break;
-    case 10: if (ps->ammo[5] > 28.5) return false; break;
-    case 11: if (ps->ammo[6] > 190.0) return false; break;
+    case Item::Bullets: if (ps->ammo[Ammo::Bullets] > 190.0) return false; break;
+    case Item::Shells: if (ps->ammo[Ammo::Shells] > 47.5) return false; break;
+    case Item::Rockets: if (ps->ammo[Ammo::Rockets] > 47.5) return false; break;
+    case Item::Grenades: if (ps->ammo[Ammo::Grenades] > 51.3) return false; break;
+    case Item::Cells: if (ps->ammo[Ammo::Cells] > 190.0) return false; break;
+    case Item::Slugs: if (ps->ammo[Ammo::Slugs] > 28.5) return false; break;
+    case Item::ElektraAmmo: if (ps->ammo[Ammo::Elektra] > 190.0) return false; break;
     // The first four weapon checks fall through in this order.
-    case 14: if ((ps->stats[7] & 64) && ps->ammo[2] >= 200) return false;
-    case 15: if ((ps->stats[7] & 256) && ps->ammo[2] >= 200) return false;
-    case 17: if ((ps->stats[7] & 2) && ps->ammo[3] >= 200) return false;
-    case 16: if ((ps->stats[7] & 128) && ps->ammo[6] >= 200) return false;
-    case 18: if ((ps->stats[7] & 4) && ps->ammo[0] >= 50) return false; break;
-    case 20: if ((ps->stats[7] & 8) && ps->ammo[4] >= 54) return false; break;
-    case 22: if ((ps->stats[7] & 32) && ps->ammo[1] >= 50) return false; break;
-    case 25: if ((ps->stats[7] & 16) && ps->ammo[5] >= 30) return false; break;
-    case 29: case 30:
-        if (ps->stats[4] > 180) return false;
+    case Item::HyperBlaster:
+        if (HasWeaponAndAmmo(ps, WeaponBit::HyperBlaster, Ammo::Cells, 200)) return false;
+    case Item::Supersonic:
+        if (HasWeaponAndAmmo(ps, WeaponBit::Supersonic, Ammo::Cells, 200)) return false;
+    case Item::MachineGun:
+        if (HasWeaponAndAmmo(ps, WeaponBit::MachineGun, Ammo::Bullets, 200)) return false;
+    case Item::Elektra:
+        if (HasWeaponAndAmmo(ps, WeaponBit::Elektra, Ammo::Elektra, 200)) return false;
+    case Item::Shotgun:
+        if (HasWeaponAndAmmo(ps, WeaponBit::Shotgun, Ammo::Shells, 50)) return false;
+        break;
+    case Item::GrenadeLauncher:
+        if (HasWeaponAndAmmo(ps, WeaponBit::GrenadeLauncher, Ammo::Grenades, 54)) return false;
+        break;
+    case Item::RocketLauncher:
+        if (HasWeaponAndAmmo(ps, WeaponBit::RocketLauncher, Ammo::Rockets, 50)) return false;
+        break;
+    case Item::Railgun:
+        if (HasWeaponAndAmmo(ps, WeaponBit::Rifle, Ammo::Slugs, 30)) return false;
+        break;
+    case Item::CombatArmor: case Item::BodyArmor:
+        if (ps->stats[Stat::Armor] > 180) return false;
         break;
     }
     return true;
@@ -1401,7 +1414,7 @@ void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
         dir[1] = bot->origin[1] - enemy->origin[1];
         dir[2] = bot->origin[2] - enemy->origin[2];
         CPlayerState* ps = bot->playerState;
-        int weapons = ps->stats[7];
+        int weapons = ps->stats[Stat::WeaponMask];
         if (!dir[0] && !dir[1] && !dir[2]) dir[2] = 256;
         float distance = NormalizeFightingDirection(dir);
         if (distance < 512) {
@@ -1420,9 +1433,9 @@ void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
         if (dir[2] > 0.5) duelBase += 10;
         if (dir[2] > 0.7) duelBase += 10;
         float duel, pros, evas, adjusted;
-        if ((weapons & 16) && ps->ammo[5] > 0) {
+        if ((weapons & WeaponBit::Rifle) && ps->ammo[Ammo::Slugs] > 0) {
             duel = 20; pros = 15; evas = 10;
-            if (ps->ammo[5] > 5) { duel = 30; pros = 20; evas = 20; }
+            if (ps->ammo[Ammo::Slugs] > 5) { duel = 30; pros = 20; evas = 20; }
             if (distance > 512) { duel += 10; pros += 5; evas += 10; }
             if (distance > 1024) duel += 20;
             if (distance > 2048) duel += 40;
@@ -1435,11 +1448,11 @@ void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
             evas += evasBase;
             if (evas > bestEvas) { bestEvas = evas; evasWeapon = 4; }
         }
-        if ((weapons & 4) && ps->ammo[0] > 0) {
+        if ((weapons & WeaponBit::Shotgun) && ps->ammo[Ammo::Shells] > 0) {
             float closeDuel;
             pros = 10; evas = 2; closeDuel = 5;
             if (distance < 1024) pros += 10;
-            if (ps->ammo[0] > 10) pros += 10;
+            if (ps->ammo[Ammo::Shells] > 10) pros += 10;
             if (distance < 512) { pros += 30; evas = 22; closeDuel = 20; }
             if (distance < 200) pros += 30;
             pros += prosBase;
@@ -1449,9 +1462,9 @@ void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
             evas += evasBase;
             if (evas > bestEvas) { bestEvas = evas; evasWeapon = 2; }
         }
-        if ((weapons & 256) && g_cvar_w_sonic_shot_size.numericValue < ps->ammo[2]) {
+        if ((weapons & WeaponBit::Supersonic) && g_cvar_w_sonic_shot_size.numericValue < ps->ammo[Ammo::Cells]) {
             duel = 20;
-            if (ps->ammo[2] > 2*g_cvar_w_sonic_shot_size.numericValue) duel += 10;
+            if (ps->ammo[Ammo::Cells] > 2*g_cvar_w_sonic_shot_size.numericValue) duel += 10;
             if (distance < 512) duel -= 30;
             if (distance > 512) duel += 30;
             if (distance > 1024) duel += 30;
@@ -1459,8 +1472,8 @@ void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
             duel += duelBase;
             if (duel > bestDuel) { bestDuel = duel; duelWeapon = 8; }
             adjusted = 25;
-            if (ps->ammo[2] > 2*g_cvar_w_sonic_shot_size.numericValue) adjusted += 10;
-            if (ps->ammo[2] > 3*g_cvar_w_sonic_shot_size.numericValue) adjusted += 10;
+            if (ps->ammo[Ammo::Cells] > 2*g_cvar_w_sonic_shot_size.numericValue) adjusted += 10;
+            if (ps->ammo[Ammo::Cells] > 3*g_cvar_w_sonic_shot_size.numericValue) adjusted += 10;
             if (distance < 256) adjusted -= 20;
             if (distance > 256) adjusted += 30;
             if (distance > 512) adjusted += 30;
@@ -1468,13 +1481,13 @@ void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
             adjusted += evasBase;
             if (adjusted > bestEvas) { bestEvas = adjusted; evasWeapon = 8; }
         }
-        if ((weapons & 32) && ps->ammo[1] > 0) {
+        if ((weapons & WeaponBit::RocketLauncher) && ps->ammo[Ammo::Rockets] > 0) {
             float bonus = 0;
             if (dir[2] > 0) bonus += 10;
             if (dir[2] > 0.5) bonus += 10;
             if (dir[2] > 0.7) bonus += 10;
             duel = bonus + 15; pros = bonus + 20; evas = bonus + 15;
-            if (ps->ammo[1] > 5) { duel += 15; evas += 5; pros = 10; }
+            if (ps->ammo[Ammo::Rockets] > 5) { duel += 15; evas += 5; pros = 10; }
             if (distance < 150) { duel -= 30; pros -= 30; }
             else if (distance < 512) { duel += 30; pros += 30; evas += 50; }
             else if (distance < 1024) { duel += 10; evas += 20; }
@@ -1486,7 +1499,7 @@ void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
             evas += evasBase;
             if (evas > bestEvas) { bestEvas = evas; evasWeapon = 5; }
         }
-        if ((weapons & 8) && ps->ammo[4] > 0) {
+        if ((weapons & WeaponBit::GrenadeLauncher) && ps->ammo[Ammo::Grenades] > 0) {
             float grenadeDuel = 0;
             if (dir[2] < 0) {
                 grenadeDuel -= 10;
@@ -1496,7 +1509,7 @@ void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
             if (dir[2] > 0.5) grenadeDuel += 30;
             if (dir[2] > 0.7) grenadeDuel += 30;
             adjusted = grenadeDuel + 15; pros = grenadeDuel; evas = grenadeDuel + 35;
-            if (ps->ammo[4] > 5) { adjusted += 5; evas += 15; }
+            if (ps->ammo[Ammo::Grenades] > 5) { adjusted += 5; evas += 15; }
             if (distance < 256) { adjusted += 10; evas += 15; }
             else if (distance < 512) evas += 15;
             else if (distance < 1024) adjusted -= 10;
@@ -1508,10 +1521,10 @@ void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
             evas += evasBase;
             if (evas > bestEvas) { bestEvas = evas; evasWeapon = 3; }
         }
-        if ((weapons & 2) && ps->ammo[3] > 0) {
+        if ((weapons & WeaponBit::MachineGun) && ps->ammo[Ammo::Bullets] > 0) {
             duel = 15; pros = 40; evas = 5;
-            if (ps->ammo[3] > 15) { duel = 20; pros = 50; }
-            if (ps->ammo[3] > 50) { duel += 15; pros += 20; }
+            if (ps->ammo[Ammo::Bullets] > 15) { duel = 20; pros = 50; }
+            if (ps->ammo[Ammo::Bullets] > 50) { duel += 15; pros += 20; }
             if (distance < 256) { duel += 20; pros += 20; }
             else if (distance < 512) { duel += 10; pros += 10; }
             duel += duelBase;
@@ -1521,11 +1534,11 @@ void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
             evas += evasBase;
             if (evas > bestEvas) { bestEvas = evas; evasWeapon = 1; }
         }
-        if ((weapons & 64) && ps->ammo[2] > 0) {
+        if ((weapons & WeaponBit::HyperBlaster) && ps->ammo[Ammo::Cells] > 0) {
             duel = 15; pros = 10; evas = 5;
-            if (ps->ammo[2] > 15) { duel = 30; pros = 20; evas = 10; }
-            if (ps->ammo[2] > 50) { duel += 10; pros += 5; evas += 25; }
-            if (ps->ammo[2] > 100) { duel += 10; pros += 5; }
+            if (ps->ammo[Ammo::Cells] > 15) { duel = 30; pros = 20; evas = 10; }
+            if (ps->ammo[Ammo::Cells] > 50) { duel += 10; pros += 5; evas += 25; }
+            if (ps->ammo[Ammo::Cells] > 100) { duel += 10; pros += 5; }
             if (distance < 256) { duel += 20; pros += 20; evas += 15; }
             else if (distance < 512) { duel += 10; pros += 10; evas += 25; }
             duel += duelBase;
@@ -1536,11 +1549,11 @@ void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
             if (evas > bestEvas) { bestEvas = evas; evasWeapon = 6; }
         }
         // This last branch also selects weapon 6.
-        if ((weapons & 128) && ps->ammo[6] > 0) {
+        if ((weapons & WeaponBit::Elektra) && ps->ammo[Ammo::Elektra] > 0) {
             duel = 15; pros = 0; evas = 5;
-            if (ps->ammo[6] > 15) { duel = 30; pros = 15; evas = 10; }
-            if (ps->ammo[6] > 50) { duel += 10; pros += 45; evas += 25; }
-            if (ps->ammo[6] > 100) { duel += 10; pros += 25; }
+            if (ps->ammo[Ammo::Elektra] > 15) { duel = 30; pros = 15; evas = 10; }
+            if (ps->ammo[Ammo::Elektra] > 50) { duel += 10; pros += 45; evas += 25; }
+            if (ps->ammo[Ammo::Elektra] > 100) { duel += 10; pros += 25; }
             float range = distance;
             if (range > 2000) range = 2000;
             float bonus = range * 0.04;

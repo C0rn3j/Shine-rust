@@ -1,5 +1,6 @@
 #include "ideal_actor_callbacks.h"
 #include "ammo_slots.h"
+#include "weapon_bits.h"
 #include "item_kinds.h"
 #include "ideal_event_types.h"
 #include "item_types.h"
@@ -155,59 +156,59 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
         mask = (short)state->GetStorageWord0(1);
         state->WriteFloat(11, g_flServer_game_time);
         switch (event->subtype) {
-        case IdealEvent::FirePistol: state->SetStorageWord1(1, 1); break;
+        case IdealEvent::FirePistol: state->SetStorageWord1(1, WeaponBit::Pistol); break;
         case IdealEvent::FireMachineGun:
-            state->SetStorageWord1(1, 2);
-            mask |= 2;
+            state->SetStorageWord1(1, WeaponBit::MachineGun);
+            mask |= WeaponBit::MachineGun;
             ammo = (short)state->GetStorageWord1(2) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord1(2, ammo);
             break;
         case IdealEvent::FireShotgun:
-            state->SetStorageWord1(1, 4);
-            mask |= 4;
+            state->SetStorageWord1(1, WeaponBit::Shotgun);
+            mask |= WeaponBit::Shotgun;
             ammo = (short)state->GetStorageWord0(2) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord0(2, ammo);
             break;
         case IdealEvent::FireGrenadeLauncher:
-            state->SetStorageWord1(1, 8);
-            mask |= 8;
+            state->SetStorageWord1(1, WeaponBit::GrenadeLauncher);
+            mask |= WeaponBit::GrenadeLauncher;
             ammo = (short)state->GetStorageWord0(4) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord0(4, ammo);
             break;
         case IdealEvent::FireRifle:
-            state->SetStorageWord1(1, 16);
-            mask |= 16;
+            state->SetStorageWord1(1, WeaponBit::Rifle);
+            mask |= WeaponBit::Rifle;
             ammo = (short)state->GetStorageWord1(4) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord1(4, ammo);
             break;
         case IdealEvent::FireRocketLauncher:
-            state->SetStorageWord1(1, 32);
-            mask |= 32;
+            state->SetStorageWord1(1, WeaponBit::RocketLauncher);
+            mask |= WeaponBit::RocketLauncher;
             ammo = (short)state->GetStorageWord1(5) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord1(5, ammo);
             break;
         case IdealEvent::FireHyperBlaster:
-            state->SetStorageWord1(1, 64);
-            mask |= 64;
+            state->SetStorageWord1(1, WeaponBit::HyperBlaster);
+            mask |= WeaponBit::HyperBlaster;
             ammo = (short)state->GetStorageWord0(3) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord0(3, ammo);
             break;
         case IdealEvent::FireSupersonic:
-            state->SetStorageWord1(1, 256);
-            mask |= 256;
+            state->SetStorageWord1(1, WeaponBit::Supersonic);
+            mask |= WeaponBit::Supersonic;
             ammo = (short)state->GetStorageWord1(4) - g_cvar_w_sonic_shot_size.numericValue;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord1(4, ammo);
             break;
         case IdealEvent::FireElektra:
-            state->SetStorageWord1(1, 128);
-            mask |= 128;
+            state->SetStorageWord1(1, WeaponBit::Elektra);
+            mask |= WeaponBit::Elektra;
             ammo = (short)state->GetStorageWord1(5) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord1(5, ammo);

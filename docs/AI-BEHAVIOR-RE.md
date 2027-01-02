@@ -692,6 +692,19 @@ Insertion puts a new candidate before a previous one at equal distance.
 - **`AICallback_R_Fighting` (`0x100c26d0`, `OB_Fighting`)**: penalizes `S_Walk` by `-400.0`; boosts ammo pickups for the active weapon when low (`MG < 80`, `SG < 10 ×4`, `GL < 7 ×10`, `Rifle < 5 ×10`, `RL < 17 ×10`, `HB < 120 ×2`, `Elektra < 75 ×10`); boosts weapons by `+250.0` if unarmed or `+(120 - weighted_ammo)` if `< 120`. For target selection (`senttype 1`), applies `2.0s` anti-switch hysteresis (`-(2.0 - t) * 2600.0`), `1.5×` distance ratio, attacker priority, and human-player weighting (`digit_1 * 150 - 200`).
 - **`AICallback_R_FightingPros` (`0x100c3830`, `OB_FightingPros`)**: penalizes `senttypes 1,2,3,5,9` by `-1000.0`; for `S_TakeItem`, `-1000.0` (`-300.0` if enemy not visible within `3.0s`), else adds `dot(dir(bot→item), dir(bot→enemy)) * EvaluateBotItemGoalScore` when `dist(bot, enemy) <= dist(bot, item) * 1.7`.
 - **`GetEntityUsableWeaponsMask` (`0x100c0c80`)**: returns the bitmask of non-pistol owned weapons (`aStats[7] & ~1`) that currently have usable ammo (`>= 1`, and `cells > g_cvar_w_sonic_shot_size.numeric_value` for Sonic).
+- **[`HasEntityActiveWeaponAmmo`](../decomp/src/ShineEng/ai_item_scoring.cpp) (`0x100c0ba0`)**
+  accepts exactly one Supersonic shot's worth of cells. At that boundary
+  `GetEntityUsableWeaponsMask` clears the Supersonic bit. The active check
+  rejects the pistol and falls through from an empty weapon to later
+  weapon slots without checking ownership.
+- **`EvaluateBotCombatPower` (`0x100c1710`)** switches on the
+  [active weapon index](../decomp/src/ShineEng/player_animation.cpp)
+  using [ownership bits](../decomp/src/ShineEng/weapon_bits.h) as case
+  labels. Of the normal indices 0–8, only 2, 4 and 8 match. A shotgun
+  therefore gets a 50-point bonus if the machine gun is usable, a rifle
+  gets 50 for a usable shotgun, and Supersonic gets 80 for a usable
+  grenade launcher. `EvaluateEnemyThreatPower` (`0x100c11e0`) instead
+  reads a stored bit. Its HyperBlaster case tests the rocket launcher bit.
 - **Sentence debug output (`FormatIdealXDataShortDebugLine`, `0x100de3d0`)**: `pXData[0xf]` (`+0x3c`) holds `plus=` (accumulated float score), `pXData[7]` holds `fP=`, and `(pXData[1] >> 2) & 0x3f` holds `ExRu=` (executed rule count).
 
 The generic evasion rule (`100c3430`) starts item scores at a penalty of
