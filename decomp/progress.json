@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "30950a9124ee754057b81f1527f7afccf1814a7d",
+  "revision": "71bd757adc58a5d7f1ba8301bb52257d6f8bcd80",
   "targets": [
     {
       "name": "RendOGL",
@@ -106563,6 +106563,30 @@
               "status": "match"
             },
             {
+              "name": "CompareStringsPrefixNoCase",
+              "va": "0x0044e480",
+              "end_va": "0x0044e4d3",
+              "orig_bytes": 83,
+              "comp_bytes": 83,
+              "raw_matched_bytes": 83,
+              "masked_matched_bytes": 83,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadFileToBuffer",
+              "va": "0x0044e4e0",
+              "end_va": "0x0044e56b",
+              "orig_bytes": 139,
+              "comp_bytes": 139,
+              "raw_matched_bytes": 115,
+              "masked_matched_bytes": 139,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "StripExtensionInPlace",
               "va": "0x0044e570",
               "end_va": "0x0044e5a5",
@@ -106714,18 +106738,6 @@
               "comp_bytes": 95,
               "raw_matched_bytes": 95,
               "masked_matched_bytes": 95,
-              "reloc_bytes": 0,
-              "exact": true,
-              "status": "match"
-            },
-            {
-              "name": "CompareStringsPrefixNoCase",
-              "va": "0x0044e480",
-              "end_va": "0x0044e4d3",
-              "orig_bytes": 83,
-              "comp_bytes": 83,
-              "raw_matched_bytes": 83,
-              "masked_matched_bytes": 83,
               "reloc_bytes": 0,
               "exact": true,
               "status": "match"
@@ -107326,6 +107338,42 @@
             "/Ob2"
           ],
           "functions": [
+            {
+              "name": "InsertTJunctionVertex",
+              "va": "0x0042cd10",
+              "end_va": "0x0042cdd1",
+              "orig_bytes": 193,
+              "comp_bytes": 193,
+              "raw_matched_bytes": 181,
+              "masked_matched_bytes": 193,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindOrCreateTJunctionEdge",
+              "va": "0x0042cde0",
+              "end_va": "0x0042d0ec",
+              "orig_bytes": 780,
+              "comp_bytes": 780,
+              "raw_matched_bytes": 657,
+              "masked_matched_bytes": 780,
+              "reloc_bytes": 140,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CheckPointsCollinear",
+              "va": "0x0042d0f0",
+              "end_va": "0x0042d225",
+              "orig_bytes": 309,
+              "comp_bytes": 309,
+              "raw_matched_bytes": 297,
+              "masked_matched_bytes": 309,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
             {
               "name": "RegisterPatchTJunctionEdges",
               "va": "0x0042d230",
@@ -110051,6 +110099,30 @@
               "status": "match"
             },
             {
+              "name": "CompareStringsPrefixNoCase",
+              "va": "0x00469da0",
+              "end_va": "0x00469df3",
+              "orig_bytes": 83,
+              "comp_bytes": 83,
+              "raw_matched_bytes": 83,
+              "masked_matched_bytes": 83,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadFileToBuffer",
+              "va": "0x00469e40",
+              "end_va": "0x00469ecb",
+              "orig_bytes": 139,
+              "comp_bytes": 139,
+              "raw_matched_bytes": 115,
+              "masked_matched_bytes": 139,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "SetDefaultFileExtension",
               "va": "0x00469ed0",
               "end_va": "0x00469f2f",
@@ -110202,18 +110274,6 @@
               "comp_bytes": 61,
               "raw_matched_bytes": 61,
               "masked_matched_bytes": 61,
-              "reloc_bytes": 0,
-              "exact": true,
-              "status": "match"
-            },
-            {
-              "name": "CompareStringsPrefixNoCase",
-              "va": "0x00469da0",
-              "end_va": "0x00469df3",
-              "orig_bytes": 83,
-              "comp_bytes": 83,
-              "raw_matched_bytes": 83,
-              "masked_matched_bytes": 83,
               "reloc_bytes": 0,
               "exact": true,
               "status": "match"
@@ -110790,6 +110850,42 @@
             "/Ob2"
           ],
           "functions": [
+            {
+              "name": "InsertTJunctionVertex",
+              "va": "0x0042e0d0",
+              "end_va": "0x0042e191",
+              "orig_bytes": 193,
+              "comp_bytes": 193,
+              "raw_matched_bytes": 181,
+              "masked_matched_bytes": 193,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindOrCreateTJunctionEdge",
+              "va": "0x0042e1a0",
+              "end_va": "0x0042e4ac",
+              "orig_bytes": 780,
+              "comp_bytes": 780,
+              "raw_matched_bytes": 657,
+              "masked_matched_bytes": 780,
+              "reloc_bytes": 140,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CheckPointsCollinear",
+              "va": "0x0042e4b0",
+              "end_va": "0x0042e5e5",
+              "orig_bytes": 309,
+              "comp_bytes": 309,
+              "raw_matched_bytes": 297,
+              "masked_matched_bytes": 309,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
             {
               "name": "RegisterPatchTJunctionEdges",
               "va": "0x0042e5f0",

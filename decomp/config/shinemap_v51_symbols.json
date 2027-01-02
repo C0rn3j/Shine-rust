@@ -1211,6 +1211,16 @@
           "end_va": "0x00469d0a"
         },
         {
+          "name": "CompareStringsPrefixNoCase",
+          "va": "0x00469da0",
+          "end_va": "0x00469df3"
+        },
+        {
+          "name": "LoadFileToBuffer",
+          "va": "0x00469e40",
+          "end_va": "0x00469ecb"
+        },
+        {
           "name": "SetDefaultFileExtension",
           "va": "0x00469ed0",
           "end_va": "0x00469f2f"
@@ -1274,11 +1284,6 @@
           "name": "StripFileExtension",
           "va": "0x0046a1e0",
           "end_va": "0x0046a21d"
-        },
-        {
-          "name": "CompareStringsPrefixNoCase",
-          "va": "0x00469da0",
-          "end_va": "0x00469df3"
         }
       ]
     },
@@ -1577,6 +1582,21 @@
         "/Ob2"
       ],
       "functions": [
+        {
+          "name": "InsertTJunctionVertex",
+          "va": "0x0042e0d0",
+          "end_va": "0x0042e191"
+        },
+        {
+          "name": "FindOrCreateTJunctionEdge",
+          "va": "0x0042e1a0",
+          "end_va": "0x0042e4ac"
+        },
+        {
+          "name": "CheckPointsCollinear",
+          "va": "0x0042e4b0",
+          "end_va": "0x0042e5e5"
+        },
         {
           "name": "RegisterPatchTJunctionEdges",
           "va": "0x0042e5f0",

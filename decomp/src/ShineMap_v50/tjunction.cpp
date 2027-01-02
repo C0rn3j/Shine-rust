@@ -77,16 +77,20 @@ extern int g_nRotatedVerts;
 extern int g_nCantOrderVerts;
 
 static inline float NormalizeCopy(float* in, float* out) {
-    float length = sqrt(in[0]*in[0] + in[1]*in[1] + in[2]*in[2]);
+    double length = sqrt(in[0]*in[0] + in[1]*in[1] + in[2]*in[2]);
     if (length == 0.0) {
-        out[0] = out[1] = out[2] = 0.0f;
-        return 0.0f;
+        out[0] = out[1] = out[2] = 0;
+        return 0;
     }
-    float ilength = 1.0 / length;
+    double ilength = 1.0 / length;
     out[0] = in[0] * ilength;
     out[1] = in[1] * ilength;
     out[2] = in[2] * ilength;
     return length;
+}
+
+static inline float Dot3(const float* a, const float* b) {
+    return a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 }
 
 void InsertTJunctionVertex(float* point, TJunctionEdge* edge) {
@@ -94,9 +98,9 @@ void InsertTJunctionVertex(float* point, TJunctionEdge* edge) {
     delta[0] = point[0] - edge->origin[0];
     delta[1] = point[1] - edge->origin[1];
     delta[2] = point[2] - edge->origin[2];
-    float intercept = Dot(delta, edge->dir);
+    float d = delta[0]*edge->dir[0] + (delta[1]*edge->dir[1] + delta[2]*edge->dir[2]);
     TJunctionVertex* v = (TJunctionVertex*)AllocateCompilerMemory(sizeof(TJunctionVertex));
-    v->intercept = intercept;
+    v->intercept = d;
     v->xyz[0] = point[0];
     v->xyz[1] = point[1];
     v->xyz[2] = point[2];
@@ -111,7 +115,8 @@ void InsertTJunctionVertex(float* point, TJunctionEdge* edge) {
 
     TJunctionVertex* j;
     for (j = edge->chain.next; j != &edge->chain; j = j->next) {
-        if (v->intercept - j->intercept > -0.25 && v->intercept - j->intercept < 0.25) {
+        d = v->intercept - j->intercept;
+        if (d > -0.25 && d < 0.25) {
             FreeCompilerMemory(v);
             return;
         }
@@ -141,29 +146,33 @@ int FindOrCreateTJunctionEdge(float* start, float* end, int nonAxial) {
         if (g_nNumOriginalEdges == 0x10000) {
             AbortCompiler("MAX_ORIGINAL_EDGES");
         }
-        OriginalEdge* oe = &g_aOriginalEdges[g_nNumOriginalEdges++];
-        oe->dv[0] = (DrawVert*)start;
-        oe->dv[1] = (DrawVert*)end;
-        oe->length = len;
+        g_aOriginalEdges[g_nNumOriginalEdges].length = len;
+        g_aOriginalEdges[g_nNumOriginalEdges].dv[0] = (DrawVert*)start;
+        g_aOriginalEdges[g_nNumOriginalEdges].dv[1] = (DrawVert*)end;
+        g_nNumOriginalEdges++;
         return -1;
     }
 
     for (int i = 0; i < g_nNumEdgeLines; i++) {
         TJunctionEdge* e = &g_aEdgeLines[i];
-        float d = Dot(start, e->normal1) - e->dist1;
+        float d = e->normal1[1]*start[1] + e->normal1[0]*start[0] + e->normal1[2]*start[2] - e->dist1;
         if (d < -0.25 || d > 0.25) continue;
-        d = Dot(start, e->normal2) - e->dist2;
+        d = Dot(e->normal2, start) - e->dist2;
         if (d < -0.25 || d > 0.25) continue;
-        d = Dot(end, e->normal1) - e->dist1;
+        d = e->normal1[1]*end[1] + e->normal1[0]*end[0] + e->normal1[2]*end[2] - e->dist1;
         if (d < -0.25 || d > 0.25) continue;
-        d = Dot(end, e->normal2) - e->dist2;
+        d = Dot(e->normal2, end) - e->dist2;
         if (d < -0.25 || d > 0.25) continue;
         InsertTJunctionVertex(start, e);
         InsertTJunctionVertex(end, e);
         return i;
     }
 
+#ifdef SHINEMAP_V51
+    if (g_nNumEdgeLines >= 0x10000) {
+#else
     if (g_nNumEdgeLines == 0x10000) {
+#endif
         AbortCompiler("MAX_EDGE_LINES");
     }
     TJunctionEdge* e = &g_aEdgeLines[g_nNumEdgeLines++];
@@ -176,8 +185,8 @@ int FindOrCreateTJunctionEdge(float* start, float* end, int nonAxial) {
     e->dir[1] = dir[1];
     e->dir[2] = dir[2];
     BuildOrthonormalBasis(e->dir, e->normal1, e->normal2);
-    e->dist1 = Dot(e->origin, e->normal1);
-    e->dist2 = Dot(e->origin, e->normal2);
+    e->dist1 = Dot(e->normal1, e->origin);
+    e->dist2 = Dot(e->normal2, e->origin);
     InsertTJunctionVertex(start, e);
     InsertTJunctionVertex(end, e);
     return g_nNumEdgeLines - 1;
@@ -204,23 +213,20 @@ int CheckPointsCollinear(float* p0, float* p1, float* p2) {
     dir[0] = p2[0] - p0[0];
     dir[1] = p2[1] - p0[1];
     dir[2] = p2[2] - p0[2];
-    float length = sqrt(dir[0]*dir[0] + dir[1]*dir[1] + dir[2]*dir[2]);
-    if (length != 0.0) {
-        float ilength = 1.0 / length;
-        dir[0] *= ilength;
-        dir[1] *= ilength;
-        dir[2] *= ilength;
-        if (length != 0.0f) {
-            float d = v[0]*dir[0] + v[1]*dir[1] + v[2]*dir[2];
-            float diff[3];
-            diff[0] = v[0] - d * dir[0];
-            diff[1] = v[1] - d * dir[1];
-            diff[2] = v[2] - d * dir[2];
-            float dist = sqrt(diff[0]*diff[0] + diff[1]*diff[1] + diff[2]*diff[2]);
-            if (dist < 0.1) {
-                return 1;
-            }
-        }
+    if (NormalizeCopy(dir, dir) == 0.0f) {
+        return 0;
+    }
+    float d = v[0]*dir[0] + v[1]*dir[1] + v[2]*dir[2];
+    float scaled[3];
+    scaled[0] = dir[0] * d;
+    scaled[1] = dir[1] * d;
+    scaled[2] = dir[2] * d;
+    dir[0] = v[0] - scaled[0];
+    dir[1] = v[1] - scaled[1];
+    dir[2] = v[2] - scaled[2];
+    float dist = sqrt(dir[0]*dir[0] + dir[1]*dir[1] + dir[2]*dir[2]);
+    if (dist < 0.1) {
+        return 1;
     }
     return 0;
 }
@@ -280,12 +286,15 @@ void FixSurfaceTJunctions(MapDrawSurface* ds) {
         if (edgeIdx == -1) continue;
         TJunctionEdge* e = &g_aEdgeLines[edgeIdx];
 
-        float s = (dv->xyz[0] - e->origin[0]) * e->dir[0]
-                + (dv->xyz[1] - e->origin[1]) * e->dir[1]
-                + (dv->xyz[2] - e->origin[2]) * e->dir[2];
-        float t = (dv2->xyz[0] - e->origin[0]) * e->dir[0]
-                + (dv2->xyz[1] - e->origin[1]) * e->dir[1]
-                + (dv2->xyz[2] - e->origin[2]) * e->dir[2];
+        float delta[3];
+        delta[0] = dv->xyz[0] - e->origin[0];
+        delta[1] = dv->xyz[1] - e->origin[1];
+        delta[2] = dv->xyz[2] - e->origin[2];
+        float s = Dot(delta, e->dir);
+        delta[0] = dv2->xyz[0] - e->origin[0];
+        delta[1] = dv2->xyz[1] - e->origin[1];
+        delta[2] = dv2->xyz[2] - e->origin[2];
+        float t = Dot(delta, e->dir);
 
         TJunctionVertex* j;
         if (s < t) {
@@ -299,7 +308,7 @@ void FixSurfaceTJunctions(MapDrawSurface* ds) {
             } else {
                 if (j->intercept < t + 0.1) break;
             }
-            if ((s < t && j->intercept > s + 0.1) || (t < s && j->intercept < s - 0.1)) {
+            if ((s < t && j->intercept > s + 0.1) || (s > t && j->intercept < s - 0.1)) {
                 if (numVerts == 256) {
                     AbortCompiler("MAX_SURFACE_VERTS");
                 }
@@ -310,9 +319,8 @@ void FixSurfaceTJunctions(MapDrawSurface* ds) {
                 out->normal[0] = dv->normal[0];
                 out->normal[1] = dv->normal[1];
                 out->normal[2] = dv->normal[2];
-                float frac = (j->intercept - s) / (t - s);
                 for (int k = 0; k < 2; k++) {
-                    out->st[k] = dv->st[k] + frac * (dv2->st[k] - dv->st[k]);
+                    out->st[k] = dv->st[k] + ((j->intercept - s) / (t - s)) * (dv2->st[k] - dv->st[k]);
                 }
                 originalVerts[numVerts] = i;
                 numVerts++;
@@ -377,7 +385,7 @@ void FixTJunctions(MapEntity* ent) {
     g_nNumEdgeLines = 0;
     g_nNumOriginalEdges = 0;
 
-    int i;
+    int i, j;
     for (i = ent->firstDrawSurf; i < g_nMapDrawSurfaces; i++) {
         MapDrawSurface* ds = &g_aMapDrawSurfaces[i];
         if (ds->patch) {
@@ -388,7 +396,7 @@ void FixTJunctions(MapEntity* ent) {
 #else
         else if (!ds->miscModel) {
 #endif
-            for (int j = 0; j < ds->numVerts; j++) {
+            for (j = 0; j < ds->numVerts; j++) {
                 DrawVert* dv1 = &ds->verts[j];
                 DrawVert* dv2 = &ds->verts[(j + 1) % ds->numVerts];
                 dv1->lightmap[0] = (float)FindOrCreateTJunctionEdge(dv1->xyz, dv2->xyz, 0);

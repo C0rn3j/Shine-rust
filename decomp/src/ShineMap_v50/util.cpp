@@ -141,18 +141,23 @@ int CompareStringsPrefixNoCase(const char* left, const char* right, int count) {
     }
 }
 
+static inline unsigned FileLength(FILE* f) {
+    long pos = ftell(f);
+    fseek(f, 0, 2);
+    unsigned end = ftell(f);
+    fseek(f, pos, 0);
+    return end;
+}
+
 unsigned LoadFileToBuffer(const char* path, void** outBuf, int allowMissing, int* outSize) {
     FILE* f = fopen(path, "rb");
     if (!f) {
         *outBuf = 0;
         return (unsigned)-1;
     }
-    long pos = ftell(f);
-    fseek(f, 0, 2);
-    unsigned size = ftell(f);
-    fseek(f, pos, 0);
-    char* buf = (char*)AllocateCompilerMemory(size + 1);
-    buf[size] = 0;
+    unsigned size = FileLength(f);
+    void* buf = AllocateCompilerMemory(size + 1);
+    ((char*)buf)[size] = 0;
     if (fread(buf, 1, size, f) != size) {
         AbortCompiler("File read failure");
     }
