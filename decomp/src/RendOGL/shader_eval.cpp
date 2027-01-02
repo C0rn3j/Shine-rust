@@ -545,26 +545,27 @@ void __cdecl BatchAlphaFillFromEntityOneMinusAlpha(void) {
 void __cdecl GenerateVertDecayAlpha(uchar top_alpha, uchar bottom_alpha, short height) {
     float max_z = -99999.0f;
     float* pos = (float*)g_pBatch_vertex_buffer;
-    for (int i = 0; i < g_render_batch_vertex_count; i++) {
-        if (pos[2] > max_z)
-            max_z = pos[2];
-        pos = (float*)((uchar*)pos + g_batch_vertex_stride);
+    for (int i = 0; i < g_render_batch_vertex_count;
+         i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride)) {
+        float z = pos[2];
+        if (z > max_z)
+            max_z = z;
     }
     float ftop = (float)top_alpha;
     float fbot = (float)bottom_alpha;
     float fheight = (float)height;
-    float range = ftop - fbot;
-    pos = (float*)g_pBatch_vertex_buffer;
+    int j = 0;
     uchar* dst = (uchar*)g_pBatch_vertex_buffer + g_batch_color_field_offset + 3;
-    for (int j = 0; j < g_render_batch_vertex_count; j++) {
-        float t = 1.0f - (max_z - pos[2]) / fheight;
+    pos = (float*)g_pBatch_vertex_buffer;
+    for (; j < g_render_batch_vertex_count;
+         j++, dst += g_batch_vertex_stride, pos = (float*)((uchar*)pos + g_batch_vertex_stride)) {
+        float z = pos[2];
+        float t = 1.0f - (max_z - z) / fheight;
         if (t < 0.0f)
             t = 0.0f;
-        else if (t > 1.0f)
+        else if (t >= 1.0f)
             t = 1.0f;
-        *dst = (uchar)(int)(range * t + fbot);
-        dst += g_batch_vertex_stride;
-        pos = (float*)((uchar*)pos + g_batch_vertex_stride);
+        *dst = (uchar)(int)((ftop - fbot) * t + fbot);
     }
 }
 

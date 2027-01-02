@@ -368,6 +368,13 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **A named float can reverse the x87 subtraction encoding** (SP4
+  `/O2 /G5`, `GenerateVertDecayAlpha`, `0x200430e0`). In the second
+  loop, `max_z - pos[2]` emits `fld [esp+0xc]; fsub [ebx+8]`.
+  With `float z = pos[2]; max_z - z`, the same subtraction becomes
+  `fld [ebx+8]; fsubr [esp+0xc]` at `+0x8d`. This accounts for six
+  differing bytes at unchanged length, with no store for `z`.
+
 - **Copying float bits for an inverse square root can preserve the original
   x87 value** (SP4 `/O2 /G5`, `AccumulatePointLightSpecularAlpha`,
   `0x20042840`). Taking `&len2` for the integer seed emits `fstp` and

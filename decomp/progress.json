@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "6403d4881e8514a45dc705dd4528901078fa827b",
+  "revision": "fc7d711bf4189b1613075faf7b16fe905b1eeb2a",
   "targets": [
     {
       "name": "RendOGL",
@@ -7300,12 +7300,12 @@
               "va": "0x200430e0",
               "end_va": "0x200431d5",
               "orig_bytes": 245,
-              "comp_bytes": 235,
-              "raw_matched_bytes": 15,
-              "masked_matched_bytes": 67,
-              "reloc_bytes": 52,
-              "exact": false,
-              "status": "diff"
+              "comp_bytes": 245,
+              "raw_matched_bytes": 198,
+              "masked_matched_bytes": 245,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "ApplyRgbGenWaveformToBatchColors",
