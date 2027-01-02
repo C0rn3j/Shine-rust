@@ -207,6 +207,20 @@ omits weapon Elektra (16), which falls through to 30 seconds. Supersonic
 (15) uses the generic weapon estimate even though [weapon pickup](../decomp/src/ShineEng/item_spawns.cpp)
 (`10066b60`) uses the Sonic respawn cvar.
 
+[Pickup reporting](../decomp/src/ShineEng/item_reporting.h) sends event 59
+with the index into `g_items`. Clients with `predictItems` enabled get a
+player-state event; the other path adds a network event. [Client prediction](../decomp/src/ShineEng/client_models.cpp)
+stops predicting armor pickups at the [definition's](../decomp/src/ShineEng/item_defs.cpp)
+`maxQuantity` (50 for combat armor, 100 for body armor). The server's
+`PickupArmorItem` in [items.cpp](../decomp/src/ShineEng/items.cpp) accepts
+both types below 200 armor, or 500 when `new_game_test == 0x1d9e2`.
+It checks the limit again after reporting the pickup and adding the armor.
+
+[AI item events](../decomp/src/ShineEng/item_events.h) use event 29.
+The item is the target; the source is the picker for `Take` and the
+previous owner for `Drop`. A null source leaves the queued source number
+and type intact.
+
 The [game-mode dispatcher](../decomp/src/ShineEng/items.cpp) selects
 `CtfHandleFlagPickupOrCaptureAlternate` for CTF (`10006cb0`) and
 `CtfHandleFlagPickupOrCapture` for Assault (`10005ef0`). Both

@@ -1,5 +1,5 @@
 #include "startup.h"
-#include "ideal_event_types.h"
+#include "item_events.h"
 #include "item_reporting.h"
 #include "item_defs.h"
 #include "network_schedule.h"
@@ -10,7 +10,6 @@ extern CServer g_server;
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
 extern "C" {
-extern CWorldEventHeap g_Ideal_ai_event_heap;
 extern ShineEngineHost* g_pEngineHost;
 extern NetworkCvar g_cvar_new_game_test, g_cvar_i_Respawn_PowerUp;
 extern float g_flServer_game_time;
@@ -81,15 +80,7 @@ CEntity* __cdecl SpawnDroppedItemEntity(CEntity* owner, CItemDef* def) {
     velocity[0] *= 0.5f;
     velocity[1] *= 0.5f;
     velocity[2] *= 0.5f;
-    IdealEventRecord* event = item->QueueEvent(
-        &g_Ideal_ai_event_heap, AI_EVT_ITEM_ACTION, IdealEvent::ItemDrop, 0.15f, 1, 0, 0, 1024, 256);
-    if (event) {
-        event->source = owner;
-        if (owner) {
-            event->sourceNumber = owner->number;
-            event->sourceType = owner->entityType;
-        }
-    }
+    QueueItemTransfer(item, IdealEvent::ItemDrop, owner);
     item->LinkToWorld();
     return item;
 }
