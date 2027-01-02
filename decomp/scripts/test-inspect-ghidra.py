@@ -137,6 +137,88 @@ class InspectGhidraTests(unittest.TestCase):
         self.assertIn("7 insns omitted after", text)
         self.assertIn("> +000a", text)
 
+    def test_pair_addr_normalization_and_exact_pair(self):
+        (self.c50 / "00451200.c").write_text(
+            "// 00451200 Helper\n// void Helper(void)\n\n"
+            "void Helper(void) {\n"
+            "  FUN_00454cd2(DAT_097e10c4, s_Error_msg_00467af8);\n"
+            "  goto LAB_00451234;\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        (self.c51 / "0046cf00.c").write_text(
+            "// 0046cf00 Helper\n// void Helper(void)\n\n"
+            "void Helper(void) {\n"
+            "  FUN_00470d22(DAT_0b089db4, s_Error_msg_00487a2c);\n"
+            "  goto LAB_0046cf34;\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = inspect_ghidra.main([
+                "--target", "ShineMap_v50",
+                "--cache-dir", str(self.c50),
+                "--pair", "ShineMap_v51",
+                "--pair-cache-dir", str(self.c51),
+                "--va", "0x451200",
+            ])
+        self.assertEqual(rc, 0)
+        self.assertIn("[IDENTICAL (addr-only diff) in ShineMap_v51 @ 0x0046cf00]", out.getvalue())
+
+        out_exact = io.StringIO()
+        with contextlib.redirect_stdout(out_exact):
+            rc = inspect_ghidra.main([
+                "--target", "ShineMap_v50",
+                "--cache-dir", str(self.c50),
+                "--pair", "ShineMap_v51",
+                "--pair-cache-dir", str(self.c51),
+                "--va", "0x451200",
+                "--exact-pair",
+            ])
+        self.assertEqual(rc, 0)
+        self.assertIn("-  FUN_00454cd2(DAT_097e10c4, s_Error_msg_00467af8);", out_exact.getvalue())
+        self.assertIn("+  FUN_00470d22(DAT_0b089db4, s_Error_msg_00487a2c);", out_exact.getvalue())
+
+    def test_strings_and_strings_range(self):
+        fake_raw = b"Hello\x00\x00\x01\x02\x00World!\x00"
+        sections = [(len(fake_raw), 0x1000, len(fake_raw), 0)]
+        (self.c50 / "00451300.c").write_text(
+            "// 00451300 StrFn\n// void StrFn(void)\n\n"
+            "void StrFn(void) { puts(s_Hello_00401000); puts(&DAT_0040100a); }\n",
+            encoding="utf-8",
+        )
+        out = io.StringIO()
+        with (
+            patch.object(inspect_ghidra, "_load_pe_image", return_value=(fake_raw, 0x00400000, sections)),
+            contextlib.redirect_stdout(out),
+        ):
+            rc = inspect_ghidra.main([
+                "--target", "ShineMap_v50",
+                "--cache-dir", str(self.c50),
+                "--va", "0x451300",
+                "--strings",
+            ])
+        self.assertEqual(rc, 0)
+        text = out.getvalue()
+        self.assertIn("// Strings:", text)
+        self.assertIn("//   0x00401000: 'Hello'", text)
+        self.assertIn("//   0x0040100a: 'World!'", text)
+
+        out_rng = io.StringIO()
+        with (
+            patch.object(inspect_ghidra, "_load_pe_image", return_value=(fake_raw, 0x00400000, sections)),
+            contextlib.redirect_stdout(out_rng),
+        ):
+            rc = inspect_ghidra.main([
+                "--target", "ShineMap_v50",
+                "--strings-range", "0x00401000..0x00401011",
+            ])
+        self.assertEqual(rc, 0)
+        rtext = out_rng.getvalue()
+        self.assertIn("0x00401000: 'Hello'", rtext)
+        self.assertIn("0x0040100a: 'World!'", rtext)
+
 
 if __name__ == "__main__":
     unittest.main()

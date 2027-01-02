@@ -263,7 +263,12 @@ def run_register(args: argparse.Namespace) -> int:
             tmp_dir_ctx.cleanup()
 
     symbols = score_unit.dedupe_obj_symbols(funcs, relocs)
-    cfg_lookup, csv_lookup = score_unit._load_target_lookups(target, cfg)
+    cfg_lookup, csv_lookup, va_to_csv_name = score_unit._load_target_lookups(target, cfg)
+    annotations = score_unit.parse_source_va_annotations(src_path) if src_path.is_file() else {}
+    explicit_maps: dict[tuple[str | None, str], tuple[int, int | None]] = {}
+    for raw_map in args.maps or []:
+        t_scope, m_sym, m_va, m_end = score_unit.parse_map_spec(raw_map)
+        explicit_maps[(t_scope, m_sym)] = (m_va, m_end)
     reg_vas = _registered_vas(cfg)
 
     planned: list[tuple[dict, str]] = []
@@ -272,7 +277,13 @@ def run_register(args: argparse.Namespace) -> int:
     if args.all_matched:
         for sym, body, mask in symbols:
             disp_name, va, exp_end = score_unit.resolve_symbol_va(
-                target, sym, {}, cfg_lookup, csv_lookup
+                target,
+                sym,
+                explicit_maps,
+                cfg_lookup,
+                csv_lookup,
+                annotations=annotations,
+                va_to_csv_name=va_to_csv_name,
             )
             if va is None or va in reg_vas:
                 continue
@@ -298,7 +309,13 @@ def run_register(args: argparse.Namespace) -> int:
                 continue
 
             disp_name, found_va, found_end = score_unit.resolve_symbol_va(
-                target, matched_sym, {}, cfg_lookup, csv_lookup
+                target,
+                matched_sym,
+                explicit_maps,
+                cfg_lookup,
+                csv_lookup,
+                annotations=annotations,
+                va_to_csv_name=va_to_csv_name,
             )
             va = tm._parse_hex_int(args.va) if args.va else found_va
             end_va = tm._parse_hex_int(args.end_va) if args.end_va else found_end
@@ -354,6 +371,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--unit", help="Unit source path (e.g. src/ShineMap_v50/tjunction.cpp)")
     parser.add_argument("--func", action="append", default=[], help="Function name or symbol (repeatable)")
     parser.add_argument("--all-matched", action="store_true", help="Register all 100%%-matched new symbols in obj")
+    parser.add_argument(
+        "--map",
+        dest="maps",
+        action="append",
+        default=[],
+        help="Explicit symbol mapping [TARGET:]SYMBOL=0xVA[..0xENDVA] (repeatable)",
+    )
     parser.add_argument("--va", help="Explicit function start VA (hex, single --func only)")
     parser.add_argument("--end-va", help="Explicit function end VA (hex, single --func only)")
     parser.add_argument("--symbol", help="Explicit COFF symbol name (single --func only)")

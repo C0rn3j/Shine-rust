@@ -128,6 +128,49 @@ class DiffFuncCliTests(unittest.TestCase):
         self.assertIn("--unit cannot be combined with --write-progress", err.getvalue())
         self.assertFalse(progress.exists())
 
+    def test_write_progress_returns_delta_summary(self):
+        progress = self.root / "progress.json"
+        existing = {
+            "schema_version": 1,
+            "revision": "0" * 40,
+            "targets": [
+                {
+                    "name": "Fake",
+                    "units": [
+                        {
+                            "source": "src/Fake/alpha.cpp",
+                            "functions": [
+                                {"name": "AlphaFn", "orig_bytes": 4, "exact": True}
+                            ],
+                        }
+                    ],
+                },
+                {
+                    "name": "Sibling",
+                    "units": [],
+                },
+            ],
+        }
+        progress.write_text(json.dumps(existing), encoding="utf-8")
+        updated_fake = {
+            "name": "Fake",
+            "units": [
+                {
+                    "source": "src/Fake/alpha.cpp",
+                    "functions": [
+                        {"name": "AlphaFn", "orig_bytes": 4, "exact": True},
+                        {"name": "BetaFn", "orig_bytes": 10, "exact": True},
+                    ],
+                }
+            ],
+        }
+        with patch.object(diff_func.subprocess, "check_output", return_value="abc123\n"):
+            delta = diff_func.write_progress(progress, [updated_fake])
+        self.assertEqual(delta, "Fake +1 funcs (+10B); 0 other targets modified")
+        with patch.object(diff_func.subprocess, "check_output", return_value="abc123\n"):
+            delta_same = diff_func.write_progress(progress, [updated_fake])
+        self.assertEqual(delta_same, "no match delta; 0 other targets modified")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -70,7 +70,12 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
 
    Key flags: `--list-obj` (sizes without VA lookup), `--map [TARGET:]SYM=0xVA[..0xEND]`,
    `--source-for TARGET=PATH`, `--extra-flags "/GX"`, `--func <substr>`,
-   `--diff [name]`, `--diff-mode {raw,stack,struct}`, `--max-hunks N`, `--json`.
+   `--diff [name]` (suppresses `[UNMAP]` rows when naming a function without `--func`),
+   `--diff-mode {raw,stack,struct}`, `--max-hunks N`, `--json`. Both
+   `score_unit.py` and `register_sym.py` also read inline source comments of
+   the form `// @va [sym=<sym>] [name=<csv_name>] v50=0xVA[..0xEND] v51=0xVA[..0xEND]`
+   (following 1 level of local `#include "..."` wrappers, with `v50`/`v51`
+   aliases for `ShineMap_v50`/`ShineMap_v51`).
 
    To query unmapped functions or register strictly verified `100.0%` matches
    without reading large `config/*_symbols.json` files, use
@@ -83,16 +88,24 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
      --unit src/ShineMap_v50/tjunction.cpp --all-matched --dry-run
    ```
 
+   `register_sym.py` also accepts repeatable `--map [TARGET:]SYM=0xVA[..0xEND]`
+   so C++ ctors/dtors/overloads can be batch-registered with `--all-matched`.
+
    To query the existing `.cache/ghidra/` `.c` decompile cache (stripping
-   warning boilerplate, pairing v50/v51 with compact diffs) or grab a narrow
-   disassembly window without full-file reads, use
+   warning boilerplate, pairing v50/v51 with address-normalized diffs, or
+   resolving PE string literals) or grab a narrow disassembly window without
+   full-file reads, use
    [`scripts/inspect_ghidra.py`](scripts/inspect_ghidra.py):
 
    ```sh
    python3 scripts/inspect_ghidra.py --target ShineMap_v50 --range 0x451040..0x451400 --list --pair ShineMap_v51
-   python3 scripts/inspect_ghidra.py --target ShineMap_v50 --va 0x451040 --pair ShineMap_v51
+   python3 scripts/inspect_ghidra.py --target ShineMap_v50 --va 0x451040 --pair ShineMap_v51 --strings
+   python3 scripts/inspect_ghidra.py --target ShineMap_v50 --strings-range 0x467830..0x467fb0
    python3 scripts/inspect_ghidra.py --target ShineMap_v50 --va 0x42cc10 --disasm --around +0x40 --window 12
    ```
+
+   Pass `--exact-pair` to disable hex address suffix normalization (`DAT_*`,
+   `FUN_*`, `LAB_*`, `s_*_<VA>`) in `--pair` diffs.
 
    Or iterate on one or more standalone candidates with
    [`scripts/try_match.py`](scripts/try_match.py):
@@ -342,9 +355,14 @@ hypotheses and unresolved issues.
 - Avoid reading `README.md`, `progress.json`, or `config/*_symbols.json` in
   full. Use `diff_func.py --summary`, `register_sym.py --unmapped`, and
   `score_unit.py` instead.
-- Use `inspect_ghidra.py --pair` over `.cache/ghidra/` for dual-version targets
-  (`ShineMap_v50`/`v51`), and `--disasm --around +0xXX --window N` for narrow
-  instruction windows instead of full `objdump` listings.
+- Use `inspect_ghidra.py --pair` (address-normalized by default; `--strings` /
+  `--strings-range` for PE literals) over `.cache/ghidra/` for dual-version
+  targets (`ShineMap_v50`/`v51`), and `--disasm --around +0xXX --window N` for
+  narrow instruction windows instead of full `objdump` listings.
+- Check sibling targets (`src/ShineEng/`, `src/RendOGL/`) before decompiling
+  shared engine classes, and prefer `git diff -U0 decomp/progress.json | grep -E
+  '^[+-]\s*"(name|source)":'` (plus `diff_func.py --write-progress`'s delta
+  line) instead of dumping the full `progress.json` diff.
 - Cap manual micro-tuning at ~3–4 iterations per function: switch to
   `auto_search.py --template` for `<25`-diff tweaks, or park the draft in
   `wip/` and move on.

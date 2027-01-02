@@ -10,6 +10,7 @@ import difflib
 import json
 from pathlib import Path
 import re
+import struct
 import sys
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -24,6 +25,11 @@ GHIDRA_CACHE_ROOT = DECOMP_ROOT.parent / ".cache" / "ghidra"
 _RANGE_RE = re.compile(r"^(?:0x)?([0-9a-fA-F]+)\.\.(?:0x)?([0-9a-fA-F]+)$")
 _HEADER_VA_NAME_RE = re.compile(r"^//\s*(?:0x)?([0-9a-fA-F]+)\s+(.*)$")
 _WARNING_LINE_RE = re.compile(r"^\s*/\*\s*WARNING:.*?\*/\s*$")
+_DAT_VA_RE = re.compile(r"\b(_?(?:PTR_)?DAT_)[0-9a-fA-F]{6,8}\b")
+_FUN_LAB_VA_RE = re.compile(r"\b(FUN_|LAB_|SUB_)[0-9a-fA-F]{6,8}\b")
+_STR_LABEL_VA_RE = re.compile(r"\b((?:s_|u_)[A-Za-z0-9_]+?)_[0-9a-fA-F]{6,8}\b")
+_EXTRACT_STR_LABEL_RE = re.compile(r"\b(?:s_|u_)[A-Za-z0-9_]+?_([0-9a-fA-F]{6,8})\b")
+_EXTRACT_DAT_RE = re.compile(r"\b(?:PTR_)?DAT_([0-9a-fA-F]{6,8})\b")
 
 
 @dataclass
@@ -122,6 +128,123 @@ def _body_lines_without_header(text: str) -> list[str]:
     while idx < len(lines) and (lines[idx].startswith("//") or not lines[idx].strip()):
         idx += 1
     return lines[idx:]
+
+
+def normalize_ghidra_addrs(lines: list[str]) -> list[str]:
+    """Normalize Ghidra auto-generated hex VA suffixes for clean cross-version diffs."""
+    out: list[str] = []
+    for line in lines:
+        s = _DAT_VA_RE.sub(r"\1<VA>", line)
+        s = _FUN_LAB_VA_RE.sub(r"\1<VA>", s)
+        s = _STR_LABEL_VA_RE.sub(r"\1_<VA>", s)
+        out.append(s)
+    return out
+
+
+def _load_pe_image(target: str) -> tuple[bytes, int, list[tuple[int, int, int, int]]]:
+    cfg_path = diff_func.TARGET_CONFIGS.get(target)
+    if cfg_path is None or not cfg_path.is_file():
+        raise FileNotFoundError(f"Target config not found for {target!r}")
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    bin_path = (DECOMP_ROOT / cfg["binary"]).resolve()
+    raw = bin_path.read_bytes()
+    pe_off = struct.unpack_from("<I", raw, 0x3C)[0]
+    nsec = struct.unpack_from("<H", raw, pe_off + 6)[0]
+    opt_sz = struct.unpack_from("<H", raw, pe_off + 20)[0]
+    image_base = struct.unpack_from("<I", raw, pe_off + 24 + 28)[0]
+    sec_off = pe_off + 24 + opt_sz
+    sections: list[tuple[int, int, int, int]] = []
+    for i in range(nsec):
+        o = sec_off + i * 40
+        vsz, vrva, rsz, rptr = struct.unpack_from("<IIII", raw, o + 8)
+        sections.append((vsz, vrva, rsz, rptr))
+    return raw, image_base, sections
+
+
+def _read_pe_va(
+    raw: bytes,
+    image_base: int,
+    sections: list[tuple[int, int, int, int]],
+    va: int,
+    size: int,
+) -> bytes:
+    rva = va - image_base
+    if rva < 0:
+        return b""
+    for vsz, vrva, rsz, rptr in sections:
+        span = max(vsz, rsz)
+        if vrva <= rva < vrva + span:
+            off = rptr + (rva - vrva)
+            if off >= rptr + rsz:
+                return b""
+            avail = min(size, (rptr + rsz) - off, len(raw) - off)
+            if avail <= 0:
+                return b""
+            return raw[off : off + avail]
+    return b""
+
+
+def _is_printable_byte(b: int) -> bool:
+    return (0x20 <= b < 0x7F) or b in (9, 10, 13)
+
+
+def _read_pe_cstring(
+    raw: bytes,
+    image_base: int,
+    sections: list[tuple[int, int, int, int]],
+    va: int,
+    max_len: int = 256,
+) -> str | None:
+    buf = _read_pe_va(raw, image_base, sections, va, max_len)
+    if not buf:
+        return None
+    nul = buf.find(b"\x00")
+    if nul <= 0:
+        return None
+    sbytes = buf[:nul]
+    if not all(_is_printable_byte(b) for b in sbytes):
+        return None
+    return sbytes.decode("ascii")
+
+
+def extract_ghidra_string_vas(text: str) -> list[int]:
+    """Extract deduplicated hex VAs referenced by Ghidra string/DAT labels."""
+    seen: set[int] = set()
+    out: list[int] = []
+    for pat in (_EXTRACT_STR_LABEL_RE, _EXTRACT_DAT_RE):
+        for m in pat.finditer(text):
+            va = int(m.group(1), 16)
+            if va not in seen:
+                seen.add(va)
+                out.append(va)
+    return out
+
+
+def scan_pe_strings_range(
+    raw: bytes,
+    image_base: int,
+    sections: list[tuple[int, int, int, int]],
+    start_va: int,
+    end_va: int,
+    min_len: int = 2,
+) -> list[tuple[int, str]]:
+    """Scan a VA range in a PE image and return printable C strings."""
+    data = _read_pe_va(raw, image_base, sections, start_va, end_va - start_va)
+    results: list[tuple[int, str]] = []
+    i = 0
+    n = len(data)
+    while i < n:
+        if data[i] == 0:
+            i += 1
+            continue
+        j = data.find(b"\x00", i)
+        if j == -1:
+            break
+        sbytes = data[i:j]
+        if len(sbytes) >= min_len and all(_is_printable_byte(b) for b in sbytes):
+            results.append((start_va + i, sbytes.decode("ascii")))
+        i = j + 1
+    return results
 
 
 def _build_pair_map(entries: list[GhidraEntry]) -> tuple[dict[str, GhidraEntry], dict[str, GhidraEntry]]:
@@ -243,6 +366,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--func", action="append", default=[], help="Case-insensitive name substring (repeatable)")
     parser.add_argument("--list", action="store_true", help="Compact 1-line-per-function listing")
     parser.add_argument("--raw", action="store_true", help="Keep verbatim Ghidra output (no warning stripping)")
+    parser.add_argument("--exact-pair", action="store_true", help="Disable hex address normalization in --pair diffs")
+    parser.add_argument("--strings", action="store_true", help="Resolve referenced Ghidra string/DAT VAs from the target PE")
+    parser.add_argument("--strings-range", help="Scan a PE VA range 0xSTART..0xEND for printable C strings")
     parser.add_argument("--disasm", action="store_true", help="Disassemble original PE bytes instead of dumping .c")
     parser.add_argument("--end-va", help="Explicit end VA for --disasm (single --va only)")
     parser.add_argument("--around", help="Offset (+0xXX) or VA to center --disasm output on")
@@ -254,13 +380,24 @@ def main(argv: list[str] | None = None) -> int:
     try:
         vas = [tm._parse_hex_int(v) for v in args.va]
         va_range = _parse_va_range(args.range) if args.range else None
+        strings_range = _parse_va_range(args.strings_range) if args.strings_range else None
         explicit_end_va = tm._parse_hex_int(args.end_va) if args.end_va else None
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 1
 
+    if strings_range is not None:
+        try:
+            raw, image_base, sections = _load_pe_image(target)
+        except FileNotFoundError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        for va, s in scan_pe_strings_range(raw, image_base, sections, strings_range[0], strings_range[1]):
+            print(f"0x{va:08x}: {s!r}")
+        return 0
+
     if not vas and va_range is None and not args.func:
-        print("Specify at least one of --va, --range, or --func", file=sys.stderr)
+        print("Specify at least one of --va, --range, --func, or --strings-range", file=sys.stderr)
         return 1
 
     if args.disasm:
@@ -318,12 +455,31 @@ def main(argv: list[str] | None = None) -> int:
         print(f"({len(selected)} functions)")
         return 0
 
+    pe_data: tuple[bytes, int, list[tuple[int, int, int, int]]] | None = None
+    if args.strings:
+        try:
+            pe_data = _load_pe_image(target)
+        except FileNotFoundError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+
     for idx, e in enumerate(selected):
         if idx:
             print()
         raw_text = e.path.read_text(encoding="utf-8", errors="replace")
         text = raw_text if args.raw else strip_ghidra_boilerplate(raw_text)
         print(text, end="" if text.endswith("\n") else "\n")
+        if pe_data is not None:
+            raw, image_base, sections = pe_data
+            resolved: list[tuple[int, str]] = []
+            for sva in extract_ghidra_string_vas(text):
+                sval = _read_pe_cstring(raw, image_base, sections, sva)
+                if sval is not None:
+                    resolved.append((sva, sval))
+            if resolved:
+                print("// Strings:")
+                for sva, sval in resolved:
+                    print(f"//   0x{sva:08x}: {sval!r}")
         if pair_target:
             pe = _find_pair(e, pair_exact, pair_tail)
             if pe is None:
@@ -335,6 +491,24 @@ def main(argv: list[str] | None = None) -> int:
             body_b = _body_lines_without_header(p_text)
             if body_a == body_b:
                 print(f"// [IDENTICAL in {pair_target} @ 0x{pe.va:08x}]")
+            elif not args.exact_pair:
+                norm_a = normalize_ghidra_addrs(body_a)
+                norm_b = normalize_ghidra_addrs(body_b)
+                if norm_a == norm_b:
+                    print(f"// [IDENTICAL (addr-only diff) in {pair_target} @ 0x{pe.va:08x}]")
+                else:
+                    diff_lines = list(
+                        difflib.unified_diff(
+                            norm_a,
+                            norm_b,
+                            fromfile=f"{target}:0x{e.va:08x}",
+                            tofile=f"{pair_target}:0x{pe.va:08x}",
+                            n=3,
+                            lineterm="",
+                        )
+                    )
+                    for dl in diff_lines:
+                        print(dl)
             else:
                 diff_lines = list(
                     difflib.unified_diff(

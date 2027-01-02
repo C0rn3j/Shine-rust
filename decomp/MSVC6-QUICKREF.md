@@ -82,3 +82,13 @@ grep -n -i "<keyword>" decomp/MSVC6-BEHAVIOR.md
 - **`.data` string order:** emitted in post-`block_mover` final code order (fingerprints final CFG layout). Empty `""` is a `.bss` COMDAT.
 - **`throw()` on imports:** under `/EHsc-`, marking `_stricmp` / `strtok` `throw()` can switch `cmp eax, ebx` to `test eax, eax` and reorder spills.
 - **`.text$x` padding:** 16-byte aligned with `0xCC` (`INT3`).
+
+---
+
+## Workflow & CLI Cheat Sheet
+
+- **`inspect_ghidra.py --pair`:** normalizes `DAT_*` / `FUN_*` / `LAB_*` / `s_*_<VA>` suffixes by default (`--exact-pair` disables). Use `--strings` to resolve referenced PE strings inline or `--strings-range 0xSTART..0xEND` to dump a `.rdata` range.
+- **Inline `// @va` annotations:** place `// @va [sym=<sym>] [name=<csv_name>] v50=0x... [v51=0x...]` above a function; both `score_unit.py` and `register_sym.py --all-matched` honor them (including 1-level `#include "..."` wrappers).
+- **`auto_search.py --template` syntax:** use `/*@name: opt1 | opt2 @*/` inline or `/*@AXES {"name": ["opt1", "opt2"]} @*/` with `/*@name@*/` placeholders (no `/*@if ... @*/`).
+- **Compact progress check:** `git diff -U0 decomp/progress.json | grep -E '^[+-]\s*"(name|source)":'` (plus the 1-line delta printed by `diff_func.py --write-progress`).
+- **Check sibling targets first:** grep `src/ShineEng/` and `src/RendOGL/` for shared engine classes (e.g. `CResFile`) before reading Ghidra output from scratch.

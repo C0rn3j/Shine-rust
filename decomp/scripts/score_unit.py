@@ -23,11 +23,18 @@ import diff_func
 import try_match as tm
 
 DECOMP_ROOT = diff_func.DECOMP_ROOT
-_MAP_RE = re.compile(r"^(?:(?P<target>[A-Za-z0-9_]+):)?(?P<sym>[^=]+)=(?P<va>(?:0x)?[0-9a-fA-F]+)(?:\.\.(?P<end>(?:0x)?[0-9a-fA-F]+))?$")
+_MAP_RE = re.compile(r"^(?:(?P<target>[A-Za-z0-9_]+):(?!:))?(?P<sym>[^=]+)=(?P<va>(?:0x)?[0-9a-fA-F]+)(?:\.\.(?P<end>(?:0x)?[0-9a-fA-F]+))?$")
 _MSVC_METHOD_RE = re.compile(r"^\?([A-Za-z0-9_]+)@([A-Za-z0-9_]+)@@")
 _MSVC_CTOR_RE = re.compile(r"^\?\?0([A-Za-z0-9_]+)@@")
 _MSVC_DTOR_RE = re.compile(r"^\?\?1([A-Za-z0-9_]+)@@")
 _MSVC_SDTOR_RE = re.compile(r"^\?\?_G([A-Za-z0-9_]+)@@")
+_VA_ANNOT_RE = re.compile(r"^\s*//\s*@va\s+(.+)$")
+_LOCAL_INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+)"')
+_DECL_NAME_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*(?:::\~?[A-Za-z_][A-Za-z0-9_]*)?)\s*\(")
+_TARGET_ALIASES = {
+    "v50": "ShineMap_v50",
+    "v51": "ShineMap_v51",
+}
 
 
 @dataclass
@@ -48,6 +55,9 @@ class FuncScoreRow:
 
 
 def _canonical_target(name: str) -> str:
+    alias = _TARGET_ALIASES.get(name.lower())
+    if alias is not None:
+        return alias
     lookup = {k.lower(): k for k in diff_func.TARGET_CONFIGS}
     key = name.lower()
     if key not in lookup:
@@ -55,6 +65,89 @@ def _canonical_target(name: str) -> str:
             f"Unknown target {name!r} (expected one of: {', '.join(diff_func.TARGET_CONFIGS)})"
         )
     return lookup[key]
+
+
+def _infer_decl_sym_after(lines: list[str], start_idx: int) -> str | None:
+    for line in lines[start_idx + 1 :]:
+        s = line.strip()
+        if not s or s.startswith("//") or s.startswith("/*"):
+            continue
+        m = _DECL_NAME_RE.search(s)
+        if m:
+            return m.group(1)
+        return None
+    return None
+
+
+def _parse_va_annotations_file(
+    path: Path,
+    out: dict[tuple[str | None, str], tuple[int, int | None, str | None]],
+) -> list[Path]:
+    includes: list[Path] = []
+    if not path.is_file():
+        return includes
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    for idx, line in enumerate(lines):
+        inc = _LOCAL_INCLUDE_RE.match(line)
+        if inc:
+            cand = (path.parent / inc.group(1)).resolve()
+            if cand.is_file():
+                includes.append(cand)
+            continue
+        m = _VA_ANNOT_RE.match(line)
+        if not m:
+            continue
+        tokens = shlex.split(m.group(1))
+        sym_key: str | None = None
+        display_name: str | None = None
+        target_specs: list[tuple[str | None, int, int | None]] = []
+        for tok in tokens:
+            if "=" not in tok:
+                continue
+            k, v = tok.split("=", 1)
+            k_low = k.lower()
+            if k_low == "sym":
+                sym_key = v
+            elif k_low == "name":
+                display_name = v
+            else:
+                try:
+                    t_name = _canonical_target(k)
+                except ValueError:
+                    continue
+                if ".." in v:
+                    va_s, end_s = v.split("..", 1)
+                    va = tm._parse_hex_int(va_s)
+                    end_va: int | None = tm._parse_hex_int(end_s)
+                else:
+                    va = tm._parse_hex_int(v)
+                    end_va = None
+                target_specs.append((t_name, va, end_va))
+        if not target_specs:
+            continue
+        if sym_key is None:
+            sym_key = _infer_decl_sym_after(lines, idx)
+        if not sym_key:
+            continue
+        for t_name, va, end_va in target_specs:
+            out[(t_name, sym_key)] = (va, end_va, display_name)
+    return includes
+
+
+def parse_source_va_annotations(
+    source_path: Path,
+) -> dict[tuple[str | None, str], tuple[int, int | None, str | None]]:
+    """Parse `// @va [sym=...] [name=...] <target>=0xVA[..0xEND] ...` comments.
+
+    Follows up to 1 level of local `#include "..."` so wrapper files inherit
+    annotations from their included primary source.
+    """
+    out: dict[tuple[str | None, str], tuple[int, int | None, str | None]] = {}
+    includes = _parse_va_annotations_file(source_path, out)
+    for inc in includes:
+        if inc != source_path.resolve():
+            _parse_va_annotations_file(inc, out)
+    return out
 
 
 def _resolve_source_path(raw: str) -> Path:
@@ -220,8 +313,15 @@ def symbol_candidate_names(sym: str) -> list[str]:
     return cands
 
 
-def _load_target_lookups(target: str, cfg: dict) -> tuple[dict[str, tuple[str, int, int]], dict[str, tuple[str, int, int | None]]]:
-    """Build (cfg_lookup, csv_lookup) dicts mapping names/symbols to (display_name, va, end_va)."""
+def _load_target_lookups(
+    target: str,
+    cfg: dict,
+) -> tuple[
+    dict[str, tuple[str, int, int]],
+    dict[str, tuple[str, int, int | None]],
+    dict[int, str],
+]:
+    """Build (cfg_lookup, csv_lookup, va_to_csv_name) lookup dicts."""
     cfg_lookup: dict[str, tuple[str, int, int]] = {}
     for unit in cfg.get("units", []):
         for fn in unit.get("functions", []):
@@ -236,6 +336,7 @@ def _load_target_lookups(target: str, cfg: dict) -> tuple[dict[str, tuple[str, i
     inv_name = cfg.get("inventory") or target
     csv_path = DECOMP_ROOT.parent / "progress" / f"{inv_name}-function-quality.csv"
     csv_lookup: dict[str, tuple[str, int, int | None]] = {}
+    va_to_csv_name: dict[int, str] = {}
     if csv_path.is_file():
         with csv_path.open(newline="", encoding="utf-8") as fh:
             for row in csv.DictReader(fh):
@@ -246,11 +347,12 @@ def _load_target_lookups(target: str, cfg: dict) -> tuple[dict[str, tuple[str, i
                 rsize = int(row["body_size"])
                 rend = rva + rsize if rsize > 0 else None
                 entry = (rname, rva, rend)
+                va_to_csv_name.setdefault(rva, rname)
                 csv_lookup.setdefault(rname, entry)
                 if "::" in rname:
                     tail = rname.rsplit("::", 1)[1]
                     csv_lookup.setdefault(tail, entry)
-    return cfg_lookup, csv_lookup
+    return cfg_lookup, csv_lookup, va_to_csv_name
 
 
 def resolve_symbol_va(
@@ -259,14 +361,25 @@ def resolve_symbol_va(
     explicit_maps: dict[tuple[str | None, str], tuple[int, int | None]],
     cfg_lookup: dict[str, tuple[str, int, int]],
     csv_lookup: dict[str, tuple[str, int, int | None]],
+    *,
+    annotations: dict[tuple[str | None, str], tuple[int, int | None, str | None]] | None = None,
+    va_to_csv_name: dict[int, str] | None = None,
 ) -> tuple[str, int | None, int | None]:
     """Return (display_name, va, explicit_end_va)."""
     cands = symbol_candidate_names(sym)
+    va_names = va_to_csv_name or {}
     for scope in (target, None):
         for c in cands:
             if (scope, c) in explicit_maps:
                 va, end_va = explicit_maps[(scope, c)]
-                return c, va, end_va
+                return va_names.get(va, c), va, end_va
+    if annotations:
+        for scope in (target, None):
+            for c in cands:
+                if (scope, c) in annotations:
+                    va, end_va, annot_name = annotations[(scope, c)]
+                    disp = annot_name or va_names.get(va) or c
+                    return disp, va, end_va
     for c in cands:
         if c in cfg_lookup:
             name, va, end_va = cfg_lookup[c]
@@ -514,12 +627,19 @@ def main(argv: list[str] | None = None) -> int:
             all_payload[target] = items
             continue
 
-        cfg_lookup, csv_lookup = _load_target_lookups(target, cfg)
+        cfg_lookup, csv_lookup, va_to_csv_name = _load_target_lookups(target, cfg)
+        annotations = parse_source_va_annotations(src_path)
         rows: list[FuncScoreRow] = []
         diff_emitted = False
         for sym, body, mask in symbols:
             disp_name, va, exp_end = resolve_symbol_va(
-                target, sym, explicit_maps, cfg_lookup, csv_lookup
+                target,
+                sym,
+                explicit_maps,
+                cfg_lookup,
+                csv_lookup,
+                annotations=annotations,
+                va_to_csv_name=va_to_csv_name,
             )
             if not _row_matches_func_filters(sym, disp_name, args.func):
                 continue
@@ -558,8 +678,11 @@ def main(argv: list[str] | None = None) -> int:
                 f"=== {target}: {_rel_source_str(src_path)} ({compiler} {' '.join(flags)}) "
                 f"| {matched}/{matched + diffed} matched, {unmapped} unmapped ==="
             )
+            quiet_unmap = args.diff not in (None, "__first__") and not args.func
             for r in rows:
                 if args.unmatched_only and r.status == "MATCH":
+                    continue
+                if quiet_unmap and r.status == "UNMAP":
                     continue
                 print(_format_row(r))
             for r in rows:

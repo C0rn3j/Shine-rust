@@ -201,6 +201,60 @@ class RegisterSymTests(unittest.TestCase):
         self.assertIn("FakeV51: 0x00402000 (6B, unmapped)", text)
         self.assertNotIn("ExistingFn", text)
 
+    def test_all_matched_with_va_annotation_and_batch_map(self):
+        src_dir = self.decomp / "src" / "FakeV50"
+        src_dir.mkdir(parents=True)
+        src_file = src_dir / "annot.cpp"
+        src_file.write_text(
+            "// @va FakeV50=0x00401000\n"
+            "int CBar::Baz() { return 0; }\n",
+            encoding="utf-8",
+        )
+        out = io.StringIO()
+        with (
+            patch.object(
+                register_sym.diff_func,
+                "parse_obj_functions",
+                return_value=(
+                    {"?Baz@CBar@@QAEHXZ": b"\xa1\x00\x00\x00\x00\xc3"},
+                    {"?Baz@CBar@@QAEHXZ": {1, 2, 3, 4}},
+                ),
+            ),
+            contextlib.redirect_stdout(out),
+        ):
+            rc = register_sym.main([
+                "--target", "FakeV50",
+                "--unit", "src/FakeV50/annot.cpp",
+                "--all-matched",
+                "--obj", str(self.fake_obj),
+                "--dry-run",
+            ])
+        self.assertEqual(rc, 0)
+        self.assertIn("[added    ] FooFn  0x00401000..0x00401006 (6B exact) sym=?Baz@CBar@@QAEHXZ", out.getvalue())
+
+        out_map = io.StringIO()
+        with (
+            patch.object(
+                register_sym.diff_func,
+                "parse_obj_functions",
+                return_value=(
+                    {"?Baz@CBar@@QAEHXZ": b"\xa1\x00\x00\x00\x00\xc3"},
+                    {"?Baz@CBar@@QAEHXZ": {1, 2, 3, 4}},
+                ),
+            ),
+            contextlib.redirect_stdout(out_map),
+        ):
+            rc = register_sym.main([
+                "--target", "FakeV50",
+                "--unit", "src/FakeV50/nomap.cpp",
+                "--all-matched",
+                "--map", "CBar::Baz=0x00401000..0x00401006",
+                "--obj", str(self.fake_obj),
+                "--dry-run",
+            ])
+        self.assertEqual(rc, 0)
+        self.assertIn("[added    ] FooFn  0x00401000..0x00401006 (6B exact) sym=?Baz@CBar@@QAEHXZ", out_map.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

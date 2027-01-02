@@ -172,7 +172,45 @@ def first_diff_summary(orig: bytes, comp: bytes, mask: set[int], max_show: int =
     return ", ".join(diffs)
 
 
-def write_progress(path: Path, target_entries: list[dict]) -> None:
+def _target_match_totals(entry: dict) -> tuple[int, int]:
+    funcs = 0
+    bytes_matched = 0
+    for unit in entry.get("units", []):
+        for fn in unit.get("functions", []):
+            if fn.get("exact"):
+                funcs += 1
+                bytes_matched += int(fn.get("orig_bytes", 0))
+    return funcs, bytes_matched
+
+
+def format_progress_delta(
+    before: dict[str, dict],
+    after: dict[str, dict],
+    target_entries: list[dict],
+) -> str:
+    parts: list[str] = []
+    updated_names = {e["name"] for e in target_entries if e.get("name")}
+    for entry in target_entries:
+        name = entry.get("name", "?")
+        after_f, after_b = _target_match_totals(entry)
+        prev = before.get(name)
+        if prev is None:
+            parts.append(f"{name} +{after_f} funcs (+{after_b}B, new)")
+            continue
+        prev_f, prev_b = _target_match_totals(prev)
+        df = after_f - prev_f
+        db = after_b - prev_b
+        if df or db:
+            parts.append(f"{name} {df:+d} funcs ({db:+d}B)")
+    other_modified = sum(
+        1 for k in set(before) | set(after) if k not in updated_names and before.get(k) != after.get(k)
+    )
+    if not parts:
+        return f"no match delta; {other_modified} other targets modified"
+    return f"{', '.join(parts)}; {other_modified} other targets modified"
+
+
+def write_progress(path: Path, target_entries: list[dict]) -> str:
     revision = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=DECOMP_ROOT, text=True
     ).strip()
@@ -183,8 +221,11 @@ def write_progress(path: Path, target_entries: list[dict]) -> None:
             name = t.get("name")
             if name:
                 by_name[name] = t
+    before = dict(by_name)
     for entry in target_entries:
         by_name[entry["name"]] = entry
+
+    delta_summary = format_progress_delta(before, by_name, target_entries)
 
     canonical_order = list(TARGET_CONFIGS.keys())
     ordered_targets: list[dict] = []
@@ -200,6 +241,7 @@ def write_progress(path: Path, target_entries: list[dict]) -> None:
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return delta_summary
 
 
 def _unit_matches_filter(unit: dict, filters: list[str]) -> bool:
@@ -488,8 +530,8 @@ def main() -> int:
         )
 
     if args.write_progress is not None:
-        write_progress(args.write_progress, target_entries)
-        print(f"Wrote {args.write_progress}")
+        delta = write_progress(args.write_progress, target_entries)
+        print(f"Wrote {args.write_progress} ({delta})")
 
     return 0 if grand_exact_funcs == grand_total_funcs else 1
 
