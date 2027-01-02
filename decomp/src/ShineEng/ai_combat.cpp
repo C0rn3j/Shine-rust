@@ -1817,11 +1817,7 @@ static inline void ScoreRelativeHeight(CEntity* bot, CWaypointNode* const& node)
     node->landingScore += height;
 }
 
-static __forceinline void ChooseDuelTarget(Goal* goal, FightingProfile profile) {
-    CEntity* bot = goal->world->owner;
-    goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
-    if (!enemy) return;
+static __forceinline void EnsureCombatWaypoint(CEntity* bot) {
     if (!bot->currentWaypoint) {
         float where[3];
         where[2] = bot->origin[2] + 30;
@@ -1829,6 +1825,14 @@ static __forceinline void ChooseDuelTarget(Goal* goal, FightingProfile profile) 
         where[1] = bot->origin[1];
         bot->currentWaypoint = g_sBotWaypointGraph.FindNearestWaypointInGrid(where);
     }
+}
+
+static __forceinline void ChooseDuelTarget(Goal* goal, FightingProfile profile) {
+    CEntity* bot = goal->world->owner;
+    goal->ValidateEnemy();
+    CEntity* enemy = (CEntity*)goal->enemy;
+    if (!enemy) return;
+    EnsureCombatWaypoint(bot);
 
     CWaypointNode* start = bot->currentWaypoint;
     if (!start) return;
@@ -1906,15 +1910,7 @@ void AICallback_Ron_FightingDuel_GetTargetsFild(Goal* goal) {
     ChooseDuelTarget(goal, FightingRon);
 }
 
-void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
-    CEntity* bot = goal->world->owner;
-    goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
-    if (!enemy) return;
-    State* state = EnemyState(goal, enemy);
-    if (!state || !state->key) return;
-    float pos[3];
-
+static __forceinline CWaypointNode* UpdateEnemyWaypoint(State* state, CEntity* enemy, float* pos) {
     COPY(state->points[0], pos);
     pos[2] += 30;
     CWaypointNode* target;
@@ -1930,16 +1926,21 @@ void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
         pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment, 0);
     state->WriteDword(15, (unsigned)target);
     state->SetStorageWord0(14, environment);
+    return target;
+}
 
+void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
+    CEntity* bot = goal->world->owner;
+    goal->ValidateEnemy();
+    CEntity* enemy = (CEntity*)goal->enemy;
+    if (!enemy) return;
+    State* state = EnemyState(goal, enemy);
+    if (!state || !state->key) return;
+    float pos[3];
+    CWaypointNode* target = UpdateEnemyWaypoint(state, enemy, pos);
     if (!target) return;
 
-    if (!bot->currentWaypoint) {
-        float where[3];
-        where[2] = bot->origin[2] + 30;
-        where[0] = bot->origin[0];
-        where[1] = bot->origin[1];
-        bot->currentWaypoint = g_sBotWaypointGraph.FindNearestWaypointInGrid(where);
-    }
+    EnsureCombatWaypoint(bot);
     if (!bot->currentWaypoint) return;
     float initial = DistanceSq(bot->origin, pos) + 1000;
     CWaypointNode *nodes[256], *other[256];
@@ -1992,23 +1993,7 @@ static __forceinline void ChoosePursuitTarget(Goal* goal, FightingProfile profil
     State* state = EnemyState(goal, enemy);
     if (!state || !state->key) return;
     float pos[3];
-
-    COPY(state->points[0], pos);
-    pos[2] += 30;
-    CWaypointNode* target;
-    unsigned char environment;
-    if ((int)state->lastValue == 1) {
-        target = enemy->currentWaypoint;
-        environment = enemy->waypointEnvironment;
-    } else {
-        target = (CWaypointNode*)state->ReadDword(15);
-        environment = (unsigned char)state->GetStorageWord0(14);
-    }
-    target = g_sBotWaypointGraph.SearchIdealWaypointGraph(
-        pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment, 0);
-    state->WriteDword(15, (unsigned)target);
-    state->SetStorageWord0(14, environment);
-
+    CWaypointNode* target = UpdateEnemyWaypoint(state, enemy, pos);
     if (!target) return;
     float initial = DistanceSq(bot->origin, pos);
     if (!bot->currentWaypoint) return;
@@ -2076,47 +2061,7 @@ void AICallback_Ron_FightingPros_GetTargetsFild(Goal* goal) {
     ChoosePursuitTarget(goal, FightingRon);
 }
 
-void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {
-    goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
-    CEntity* bot = goal->world->owner;
-    if (!enemy) return;
-    State* state = EnemyState(goal, enemy);
-    goal->GetCircumstance("C_EnemyPredict", enemy);
-    if (!state || !state->key) return;
-    float pos[3];
-
-    COPY(state->points[0], pos);
-    pos[2] += 30;
-    CWaypointNode* target;
-    unsigned char environment;
-    if ((int)state->lastValue == 1) {
-        target = enemy->currentWaypoint;
-        environment = enemy->waypointEnvironment;
-    } else {
-        target = (CWaypointNode*)state->ReadDword(15);
-        environment = (unsigned char)state->GetStorageWord0(14);
-    }
-    target = g_sBotWaypointGraph.SearchIdealWaypointGraph(
-        pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment, 0);
-    state->WriteDword(15, (unsigned)target);
-    state->SetStorageWord0(14, environment);
-
-    if (!target) return;
-
-    if (!bot->currentWaypoint) {
-        float where[3];
-        where[2] = bot->origin[2] + 30;
-        where[0] = bot->origin[0];
-        where[1] = bot->origin[1];
-        bot->currentWaypoint = g_sBotWaypointGraph.FindNearestWaypointInGrid(where);
-    }
-    CWaypointNode* start = bot->currentWaypoint;
-    if (!start) return;
-    float initial = DistanceSq(bot->origin, pos) + 1000;
-    CWaypointNode *nodes[256], *other[256];
-    // The DLL relies on the nearby-item list having at most 24 eligible entries.
-    State* items[24];
+static __forceinline int CollectCombatItems(Goal* goal, State** items) {
     State* nearby = (State*)goal->GetCircumstance("C_Nearst_Items", 0);
     int itemCount = 0;
     if (nearby) {
@@ -2128,6 +2073,49 @@ void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {
                 items[itemCount++] = item;
         }
     }
+    return itemCount;
+}
+
+static __forceinline void ScoreCombatItems(Goal* goal, CEntity* bot, State** items, int itemCount) {
+    for (int i = 0; i < itemCount; ++i) {
+        State* item = items[i];
+        CEntity* ent = (CEntity*)item->key;
+        int type = ent->spawnParam;
+        float score = ScoreBotItemGoalVariantD(type, bot, goal, ent);
+        if (score > 0) ((CEntity*)item->key)->currentWaypoint->landingScore += score;
+    }
+}
+
+static __forceinline void SelectWaypointItem(Goal* goal, CWaypointNode* best, State** items, int itemCount) {
+    for (int i = 0; i < itemCount; ++i) {
+        if (best == ((CEntity*)items[i]->key)->currentWaypoint) {
+            goal->moveTo = MOVE_TO_TARGITEM;
+            goal->item = (CEntity*)items[i]->key;
+            break;
+        }
+    }
+}
+
+void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {
+    goal->ValidateEnemy();
+    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* bot = goal->world->owner;
+    if (!enemy) return;
+    State* state = EnemyState(goal, enemy);
+    goal->GetCircumstance("C_EnemyPredict", enemy);
+    if (!state || !state->key) return;
+    float pos[3];
+    CWaypointNode* target = UpdateEnemyWaypoint(state, enemy, pos);
+    if (!target) return;
+
+    EnsureCombatWaypoint(bot);
+    CWaypointNode* start = bot->currentWaypoint;
+    if (!start) return;
+    float initial = DistanceSq(bot->origin, pos) + 1000;
+    CWaypointNode *nodes[256], *other[256];
+    // The DLL relies on the nearby-item list having at most 24 eligible entries.
+    State* items[24];
+    int itemCount = CollectCombatItems(goal, items);
     int n = start->CollectWaypointsBfs(nodes, 256, 12);
     int i;
     for (i = 0; i < n; ++i) {
@@ -2139,13 +2127,7 @@ void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {
             relative *= 20;
         nodes[i]->landingScore += relative * 10;
     }
-    for (i = 0; i < itemCount; ++i) {
-        State* item = items[i];
-        CEntity* ent = (CEntity*)item->key;
-        int type = ent->spawnParam;
-        float score = ScoreBotItemGoalVariantD(type, bot, goal, ent);
-        if (score > 0) ((CEntity*)item->key)->currentWaypoint->landingScore += score;
-    }
+    ScoreCombatItems(goal, bot, items, itemCount);
     target->CollectWaypointsBfs(other, 256, 12);
     if (n <= 0) return;
     CWaypointNode* best = 0;
@@ -2178,13 +2160,7 @@ void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {
     goal->moveTo = MOVE_TO_TARG_POI;
     COPY(destination, goal->point);
     goal->SetStorageDword(1, target->number);
-    for (i = 0; i < itemCount; ++i) {
-        if (best == ((CEntity*)items[i]->key)->currentWaypoint) {
-            goal->moveTo = MOVE_TO_TARGITEM;
-            goal->item = (CEntity*)items[i]->key;
-            break;
-        }
-    }
+    SelectWaypointItem(goal, best, items, itemCount);
 }
 
 void AICallback_Gregor_FightingDuel_GetTargetsFild(Goal* goal) {
@@ -2192,41 +2168,19 @@ void AICallback_Gregor_FightingDuel_GetTargetsFild(Goal* goal) {
     CEntity* bot = goal->world->owner;
     CEntity* enemy = (CEntity*)goal->enemy;
     if (!enemy) return;
-    if (!bot->currentWaypoint) {
-        float where[3];
-        where[2] = bot->origin[2] + 30;
-        where[0] = bot->origin[0];
-        where[1] = bot->origin[1];
-        bot->currentWaypoint = g_sBotWaypointGraph.FindNearestWaypointInGrid(where);
-    }
+    EnsureCombatWaypoint(bot);
 
     CWaypointNode* start = bot->currentWaypoint;
     if (!start) return;
     CWaypointNode* nodes[256];
     // The DLL relies on the nearby-item list having at most 24 eligible entries.
     State* items[24];
-    State* nearby = (State*)goal->GetCircumstance("C_Nearst_Items", 0);
-    int itemCount = 0;
-    if (nearby) {
-        for (int j = 0; j < nearby->lastValue; ++j) {
-            CEntity* ent = (CEntity*)nearby->ReadDword(j);
-            State* item = (State*)goal->GetCircumstance("C_ItemState", ent);
-            if (item && item->ReadFloat(1) <= g_flServer_game_time && item->key &&
-                ((CEntity*)item->key)->currentWaypoint)
-                items[itemCount++] = item;
-        }
-    }
+    int itemCount = CollectCombatItems(goal, items);
     int n = start->CollectWaypointsBfs(nodes, 256, 10);
     int i;
     for (i = 0; i < n; ++i)
         nodes[i]->landingScore = 0;
-    for (i = 0; i < itemCount; ++i) {
-        State* item = items[i];
-        CEntity* ent = (CEntity*)item->key;
-        int type = ent->spawnParam;
-        float score = ScoreBotItemGoalVariantD(type, bot, goal, ent);
-        if (score > 0) ((CEntity*)item->key)->currentWaypoint->landingScore += score;
-    }
+    ScoreCombatItems(goal, bot, items, itemCount);
     float highest = -1000000;
     CWaypointNode* best = 0;
     float forward[3];
@@ -2286,13 +2240,7 @@ void AICallback_Gregor_FightingDuel_GetTargetsFild(Goal* goal) {
     goal->moveTo = MOVE_TO_RPOINT;
     COPY(delta, goal->point);
     goal->SetStorageDword(1, start->number);
-    for (i = 0; i < itemCount; ++i) {
-        if (best == ((CEntity*)items[i]->key)->currentWaypoint) {
-            goal->moveTo = MOVE_TO_TARGITEM;
-            goal->item = (CEntity*)items[i]->key;
-            break;
-        }
-    }
+    SelectWaypointItem(goal, best, items, itemCount);
 }
 
 // Return visibility. Prediction can replace the last sighting without making the enemy visible.
