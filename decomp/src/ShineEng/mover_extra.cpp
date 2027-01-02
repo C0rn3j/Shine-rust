@@ -379,6 +379,10 @@ void CSAirCarBirthObject::OnSpawn() {
                                       FormatVector3IntToRingBuffer(absMin));
 }
 
+static inline bool IsCraneCorner(const char* name) {
+    return !strcmp(name, "kran_path_corner") || !strcmp(name, "cran_path_corner");
+}
+
 void CSBoxStackObject::ResolveTarget() {
     if (!targetName)
         return;
@@ -389,8 +393,7 @@ void CSBoxStackObject::ResolveTarget() {
         targetObject->backTargetObject = this;
         return;
     }
-    if (!strcmp(targetObject->className, "kran_path_corner") ||
-        !strcmp(targetObject->className, "cran_path_corner")) {
+    if (IsCraneCorner(targetObject->className)) {
         CSCranPathCornerObject* path = (CSCranPathCornerObject*)targetObject;
         path->linkedTargets[path->linkCount] = this;
         ++path->linkCount;
@@ -979,98 +982,92 @@ void CSTriggerPushObject::OnSpawn() {
     LinkToWorld();
 }
 
-// The available-stack search in the DLL assumes the map fits 64 corners per direction
-// and 256 choices. Its random index uses RAND_MAX as the divisor, including the endpoint.
+// Only pickup checks these limits. Delivery assumes the map fits both arrays.
+enum { MaxCraneCorners = 64, MaxCraneChoices = 256 };
+enum CraneDirection { ForwardPath, BackwardPath };
+
 struct CraneDestination {
-    int backward;
+    CraneDirection direction;
     CEntity* corner;
     CSBoxStackObject* stack;
     int length;
     int link;
 };
 
-static __forceinline int SelectCranePath(CSMGMCranObject* crane, bool occupied) {
-    CraneDestination choices[256];
-    CEntity* forward[64];
-    CEntity* backward[64];
-    int nf = 0, nb = 0, count = 0;
+static inline bool CollectCraneDestinations(CEntity* corner, int depth, CraneDirection direction,
+                                            bool pickup, CraneDestination* choices, int& count) {
+    if (!IsCraneCorner(corner->className))
+        return false;
+    CSCranPathCornerObject* path = (CSCranPathCornerObject*)corner;
+    if (path->linkCount > 0) {
+        for (int i = 0; i < path->linkCount; ++i) {
+            CSBoxStackObject* stack = (CSBoxStackObject*)path->linkedTargets[i];
+            if (pickup ? stack->boxCount > 0 : stack->boxCount < stack->maxBoxCount) {
+                choices[count].link = i;
+                choices[count].length = depth + 1;
+                choices[count].corner = corner;
+                choices[count].stack = stack;
+                choices[count].direction = direction;
+                ++count;
+                if (pickup && count >= MaxCraneChoices)
+                    break;
+            }
+        }
+        if (pickup && count >= MaxCraneChoices)
+            return true;
+    }
+    return false;
+}
+
+// Keep the inclusive RAND_MAX endpoint and the two separate pickup retries.
+static inline int RandomCraneIndex(int count) {
+    return rand() * count / 32767;
+}
+
+static __forceinline int SelectCranePath(CSMGMCranObject* crane, bool pickup) {
+    CraneDestination choices[MaxCraneChoices];
+    CEntity* forward[MaxCraneCorners];
+    CEntity* backward[MaxCraneCorners];
+    int forwardCount = 0, backwardCount = 0, count = 0;
     if (!crane->targetObject)
         crane->targetObject = PickRandomEntityByTargetName(crane->targetName);
     CEntity* cursor = crane->targetObject;
     crane->queueCount = 0;
     while (cursor) {
-        forward[nf] = cursor;
-        if (!strcmp(cursor->className, "kran_path_corner") ||
-            !strcmp(cursor->className, "cran_path_corner")) {
-            CSCranPathCornerObject* path = (CSCranPathCornerObject*)cursor;
-            if (path->linkCount > 0) {
-                for (int i = 0; i < path->linkCount; ++i) {
-                    CSBoxStackObject* stack = (CSBoxStackObject*)path->linkedTargets[i];
-                    if (occupied ? stack->boxCount > 0 : stack->boxCount < stack->maxBoxCount) {
-                        choices[count].link = i;
-                        choices[count].length = nf + 1;
-                        choices[count].corner = cursor;
-                        choices[count].stack = stack;
-                        choices[count].backward = 0;
-                        ++count;
-                        if (occupied && count >= 256)
-                            break;
-                    }
-                }
-                if (occupied && count >= 256)
-                    break;
-            }
-        }
+        forward[forwardCount] = cursor;
+        if (CollectCraneDestinations(cursor, forwardCount, ForwardPath, pickup, choices, count))
+            break;
         cursor->targetObject = PickRandomEntityByTargetName(cursor->targetName);
         cursor = cursor->targetObject;
-        ++nf;
-        if (occupied && nf >= 64)
+        ++forwardCount;
+        if (pickup && forwardCount >= MaxCraneCorners)
             break;
     }
     if (!crane->targetObject)
         crane->targetObject = PickRandomEntityByTargetName(crane->targetName);
     cursor = crane->targetObject->backTargetObject;
     while (cursor) {
-        backward[nb] = cursor;
-        if (!strcmp(cursor->className, "kran_path_corner") ||
-            !strcmp(cursor->className, "cran_path_corner")) {
-            CSCranPathCornerObject* path = (CSCranPathCornerObject*)cursor;
-            if (path->linkCount > 0) {
-                for (int i = 0; i < path->linkCount; ++i) {
-                    CSBoxStackObject* stack = (CSBoxStackObject*)path->linkedTargets[i];
-                    if (occupied ? stack->boxCount > 0 : stack->boxCount < stack->maxBoxCount) {
-                        choices[count].link = i;
-                        choices[count].length = nb + 1;
-                        choices[count].corner = cursor;
-                        choices[count].stack = stack;
-                        choices[count].backward = 1;
-                        ++count;
-                        if (occupied && count >= 256)
-                            break;
-                    }
-                }
-                if (occupied && count >= 256)
-                    break;
-            }
-        }
+        backward[backwardCount] = cursor;
+        if (CollectCraneDestinations(cursor, backwardCount, BackwardPath, pickup, choices, count))
+            break;
         cursor = cursor->backTargetObject;
-        ++nb;
-        if (occupied && nb >= 64)
+        ++backwardCount;
+        if (pickup && backwardCount >= MaxCraneCorners)
             break;
     }
     if (!count)
         return -1;
-    int index = rand() * count / 32767;
-    if (occupied && choices[index].stack == crane->lastStack)
-        index = rand() * count / 32767;
-    if (occupied && choices[index].stack == crane->lastStack)
-        index = rand() * count / 32767;
+    int index = RandomCraneIndex(count);
+    if (pickup && choices[index].stack == crane->lastStack)
+        index = RandomCraneIndex(count);
+    if (pickup && choices[index].stack == crane->lastStack)
+        index = RandomCraneIndex(count);
     crane->stackLinkIndex = choices[index].link;
     crane->queueCount = choices[index].length;
     crane->targetCorner = choices[index].corner;
     crane->targetStack = choices[index].stack;
     int length = crane->queueCount;
-    if (!choices[index].backward) {
+    if (choices[index].direction == ForwardPath) {
         for (int i = 0; i < length; ++i)
             crane->queue[i] = forward[i];
     } else {
