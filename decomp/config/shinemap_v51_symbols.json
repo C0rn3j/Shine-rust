@@ -2439,6 +2439,430 @@
           "symbol": "?ParseClientEffect@BakeEffectorManager@@QAEXPAUBakeEffector@@PAD1@Z"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v51/proctree_random.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ProcTree_RandomRange",
+          "va": "0x00448de0",
+          "end_va": "0x00448e1d",
+          "symbol": "?Next@ProcRandom@@QAENXZ"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/proctree_trig.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ProcTree_StaticInitHelper",
+          "va": "0x00448e20",
+          "end_va": "0x00448ef3",
+          "symbol": "_$E4"
+        },
+        {
+          "name": "ProcTree_StaticDtor",
+          "va": "0x00448f00",
+          "end_va": "0x00448f28",
+          "symbol": "_$E2"
+        },
+        {
+          "name": "ProcTree_SampleBranchNoise",
+          "va": "0x00448f30",
+          "end_va": "0x00448fb2",
+          "symbol": "?InterpolateProceduralSinCos@@YA?AUProcTrigPair@@N@Z"
+        },
+        {
+          "name": "ProcTree_PerlinNoise",
+          "va": "0x00448fc0",
+          "end_va": "0x00449110",
+          "symbol": "?LookupProceduralSinCosQuadrant@@YA?AUProcTrigPair@@H@Z"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/proctree_random_tree.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "FUN_004472a0",
+          "va": "0x004472a0",
+          "end_va": "0x004472b5",
+          "symbol": "_$E2"
+        },
+        {
+          "name": "ProcTree_SeedRandom",
+          "va": "0x004472c0",
+          "end_va": "0x004472db",
+          "symbol": "??0ProcRandomTreeNode@@QAE@XZ"
+        },
+        {
+          "name": "ProcTree_FreeSubtree",
+          "va": "0x004472e0",
+          "end_va": "0x00447315",
+          "symbol": "??1ProcRandomTreeNode@@QAE@XZ"
+        },
+        {
+          "name": "ProcTree_SpawnChildBranchA",
+          "va": "0x00447320",
+          "end_va": "0x004473b8",
+          "symbol": "?Child0@ProcRandomTreeNode@@QAEPAU1@XZ"
+        },
+        {
+          "name": "ProcTree_SpawnChildBranchB",
+          "va": "0x004473c0",
+          "end_va": "0x00447458",
+          "symbol": "?Child1@ProcRandomTreeNode@@QAEPAU1@XZ"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/proctree_leaves.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "ProcTree_ResetState",
+          "va": "0x00447460",
+          "end_va": "0x004474cd",
+          "symbol": "??0ProcDetailMesh@@QAE@PAUBakeEffector@@HM@Z"
+        },
+        {
+          "name": "ProcTree_DeleteBranchData",
+          "va": "0x004474d0",
+          "end_va": "0x004474ee",
+          "symbol": "??_GProcDetailMesh@@UAEPAXI@Z"
+        },
+        {
+          "name": "ProcTree_GeomHelperA",
+          "va": "0x00447950",
+          "end_va": "0x00447975",
+          "symbol": "_ScaleVector3Procedural"
+        },
+        {
+          "name": "ProcTree_GeomHelperB",
+          "va": "0x00447980",
+          "end_va": "0x00447999",
+          "symbol": "?Set@ProcVec3@@QAEAAU1@MMM@Z"
+        },
+        {
+          "name": "ProcTree_GeomHelperC",
+          "va": "0x004479a0",
+          "end_va": "0x004479b9",
+          "symbol": "?Copy@ProcVec3@@QAEAAU1@ABU1@@Z"
+        },
+        {
+          "name": "ProcTree_GeomHelperD",
+          "va": "0x004479c0",
+          "end_va": "0x00447a1a",
+          "symbol": "?TransformPoint@ProcMatrix4x4@@QBE?AUProcVec3@@ABU2@@Z"
+        },
+        {
+          "name": "ProcTree_FreeBranchMesh",
+          "va": "0x00447a20",
+          "end_va": "0x00447af5",
+          "symbol": "??1ProcDetailMesh@@UAE@XZ"
+        },
+        {
+          "name": "ProcTree_NoopCallback",
+          "va": "0x00447b00",
+          "end_va": "0x00447b01",
+          "symbol": "?Slot04@ProcDetailMesh@@UAEXXZ"
+        },
+        {
+          "name": "FUN_00447b10",
+          "va": "0x00447b10",
+          "end_va": "0x00447b13",
+          "symbol": "?Slot28@ProcDetailMesh@@UAEXPAX0@Z"
+        },
+        {
+          "name": "ProcTree::ProcTree_AppendMeshArrayD",
+          "va": "0x00447c30",
+          "end_va": "0x00447c71",
+          "symbol": "?Grow@?$ProcTArray@UProcVec3@@@@QAEXH@Z"
+        },
+        {
+          "name": "ProcTree::ProcTree_AppendMeshArrayE",
+          "va": "0x00447c80",
+          "end_va": "0x00447cc2",
+          "symbol": "?Grow@?$ProcTArray@UProcUV@@@@QAEXH@Z"
+        },
+        {
+          "name": "CSmdModel::AppendSmdArrayEntryE",
+          "va": "0x00448d90",
+          "end_va": "0x00448dd2",
+          "symbol": "?Grow@?$ProcTArray@I@@QAEXH@Z"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/proctree_branches.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "ProcTree_BuildRootBranch",
+          "va": "0x00445da0",
+          "end_va": "0x00445f4f",
+          "symbol": "??0ProcMeshBranch@@QAE@PAUProcTree@@PAUProcStripMesh@@PAUProcDetailMesh@@PAUProcRandomTreeNode@@@Z"
+        },
+        {
+          "name": "ProcTree_BranchHelperA",
+          "va": "0x00446b40",
+          "end_va": "0x00446b61",
+          "symbol": "?Length@ProcVec3@@QBEMXZ"
+        },
+        {
+          "name": "ProcTree_BranchHelperB",
+          "va": "0x00446b70",
+          "end_va": "0x00446be4",
+          "symbol": "?SetMatrix4x4Words@ProcMatrix4x4@@QAEAAU1@MMMMMMMMMMMMMMMM@Z"
+        },
+        {
+          "name": "ProcTree_BranchHelperC",
+          "va": "0x00446bf0",
+          "end_va": "0x00446c6e",
+          "symbol": "_MultiplyMatrix4x4Procedural"
+        },
+        {
+          "name": "ProcTree_FreeBranchList",
+          "va": "0x00446d90",
+          "end_va": "0x00446dd9",
+          "symbol": "??1ProcMeshBranch@@QAE@XZ"
+        },
+        {
+          "name": "ProcTree_InitLeafTable",
+          "va": "0x00446de0",
+          "end_va": "0x00446eef",
+          "symbol": "??0ProcStripMesh@@QAE@PAUBakeEffector@@H@Z"
+        },
+        {
+          "name": "FUN_00446ef0",
+          "va": "0x00446ef0",
+          "end_va": "0x00446ef7",
+          "symbol": "??1ProcRendElement@@UAE@XZ"
+        },
+        {
+          "name": "FUN_00446f00",
+          "va": "0x00446f00",
+          "end_va": "0x00446f05",
+          "symbol": "?Slot0c@ProcRendElement@@UAEHI@Z"
+        },
+        {
+          "name": "FUN_00446f10",
+          "va": "0x00446f10",
+          "end_va": "0x00446f15",
+          "symbol": "?Slot08@ProcRendElement@@UAEHII@Z"
+        },
+        {
+          "name": "FUN_00446f20",
+          "va": "0x00446f20",
+          "end_va": "0x00446f23",
+          "symbol": "?Slot1c@ProcRendElement@@UAEXIII@Z"
+        },
+        {
+          "name": "ProcTree_AllocLeafState",
+          "va": "0x00446f30",
+          "end_va": "0x00446f89",
+          "symbol": "?CopyConstruct@ProcRendElement@@UAEPAU1@XZ"
+        },
+        {
+          "name": "FUN_00446f90",
+          "va": "0x00446f90",
+          "end_va": "0x00446f98",
+          "symbol": "?Slot24@ProcRendElement@@UAEHIII@Z"
+        },
+        {
+          "name": "FUN_00446fa0",
+          "va": "0x00446fa0",
+          "end_va": "0x00446fa3",
+          "symbol": "?Slot18@ProcRendElement@@UAEXII@Z"
+        },
+        {
+          "name": "FUN_00446fb0",
+          "va": "0x00446fb0",
+          "end_va": "0x00446fd0",
+          "symbol": "??_GProcRendElement@@UAEPAXI@Z"
+        },
+        {
+          "name": "ProcTree::ProcTree_DeleteBranchNoise",
+          "va": "0x00446fd0",
+          "end_va": "0x00446fee",
+          "symbol": "??_GProcStripMesh@@UAEPAXI@Z"
+        },
+        {
+          "name": "BuildProcTreeBranches",
+          "va": "0x00446ff0",
+          "end_va": "0x0044714e",
+          "symbol": "?AppendVertex@ProcStripMesh@@QAEHABUProcVec3@@ABUProcUV@@0M@Z"
+        },
+        {
+          "name": "ProcTree_AppendBranchEntry",
+          "va": "0x00447150",
+          "end_va": "0x004471a9",
+          "symbol": "?AppendIndex@ProcStripMesh@@QAEXH@Z"
+        },
+        {
+          "name": "ProcTree_FreeBranchNoise",
+          "va": "0x004471b0",
+          "end_va": "0x00447296",
+          "symbol": "??1ProcStripMesh@@UAE@XZ"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/proctree.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "ProcTree_SetParamA",
+          "va": "0x00447cd0",
+          "end_va": "0x00447ce1",
+          "symbol": "?SetParamA@ProcTree@@QAEXPAUBakeEffector@@@Z"
+        },
+        {
+          "name": "ProcTree_SetParamB",
+          "va": "0x00447cf0",
+          "end_va": "0x00447d01",
+          "symbol": "?SetParamB@ProcTree@@QAEXPAUBakeEffector@@@Z"
+        },
+        {
+          "name": "ProcTree::ProcTree_Delete",
+          "va": "0x00447e00",
+          "end_va": "0x00447e1e",
+          "symbol": "??_GProcTree@@UAEPAXI@Z"
+        },
+        {
+          "name": "ProcTree_Destroy",
+          "va": "0x00448310",
+          "end_va": "0x00448384",
+          "symbol": "??1ProcTree@@UAE@XZ"
+        },
+        {
+          "name": "ProcTree_SetParamC",
+          "va": "0x00448390",
+          "end_va": "0x004483a3",
+          "symbol": "?SetParamC@ProcTree@@QAEXPAM@Z"
+        },
+        {
+          "name": "ProcTree_SetParamD",
+          "va": "0x004483b0",
+          "end_va": "0x004483e7",
+          "symbol": "?SetParamD@ProcTree@@QAEXPAH@Z"
+        },
+        {
+          "name": "ProcTree_SetParamE",
+          "va": "0x004483f0",
+          "end_va": "0x00448403",
+          "symbol": "?SetParamE@ProcTree@@QAEXPAM@Z"
+        },
+        {
+          "name": "ProcTree_SetParamF",
+          "va": "0x00448410",
+          "end_va": "0x0044843f",
+          "symbol": "?SetParamF@ProcTree@@QAEXPAM@Z"
+        },
+        {
+          "name": "ProcTree_SetParamG",
+          "va": "0x00448440",
+          "end_va": "0x00448453",
+          "symbol": "?SetParamG@ProcTree@@QAEXPAM@Z"
+        },
+        {
+          "name": "ProcTree_SetParamH",
+          "va": "0x00448460",
+          "end_va": "0x00448473",
+          "symbol": "?SetParamH@ProcTree@@QAEXPAM@Z"
+        },
+        {
+          "name": "ProcTree_SetParamI",
+          "va": "0x00448480",
+          "end_va": "0x00448493",
+          "symbol": "?SetParamI@ProcTree@@QAEXPAH@Z"
+        },
+        {
+          "name": "ProcTree_SetParamJ",
+          "va": "0x004484a0",
+          "end_va": "0x004484b3",
+          "symbol": "?SetParamJ@ProcTree@@QAEXPAM@Z"
+        },
+        {
+          "name": "ProcTree_SetParamK",
+          "va": "0x004484c0",
+          "end_va": "0x004484d3",
+          "symbol": "?SetParamK@ProcTree@@QAEXPAM@Z"
+        },
+        {
+          "name": "ProcTree_SetParamL",
+          "va": "0x004484e0",
+          "end_va": "0x004484f3",
+          "symbol": "?SetParamL@ProcTree@@QAEXPAM@Z"
+        },
+        {
+          "name": "ProcTree_BranchVtableHelper",
+          "va": "0x00448cc0",
+          "end_va": "0x00448d4f",
+          "symbol": "?Slot14@ProcTree@@UAEHPAX0@Z"
+        },
+        {
+          "name": "FUN_00448d50",
+          "va": "0x00448d50",
+          "end_va": "0x00448d5f",
+          "symbol": "?Slot0c@ProcTree@@UAEHI@Z"
+        },
+        {
+          "name": "FUN_00448d60",
+          "va": "0x00448d60",
+          "end_va": "0x00448d65",
+          "symbol": "?Slot08@ProcTree@@UAEHII@Z"
+        }
+      ]
     }
   ]
 }

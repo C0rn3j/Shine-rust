@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "671bf21c424bf59923a734e4ad1beaa3df096583",
+  "revision": "82f78a8c3e01995bddcbfea47c6b72450d565239",
   "targets": [
     {
       "name": "RendOGL",
@@ -113603,6 +113603,772 @@
               "raw_matched_bytes": 146,
               "masked_matched_bytes": 192,
               "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/proctree_random.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "ProcTree_RandomRange",
+              "va": "0x00448de0",
+              "end_va": "0x00448e1d",
+              "orig_bytes": 61,
+              "comp_bytes": 61,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 61,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/proctree_trig.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ProcTree_StaticInitHelper",
+              "va": "0x00448e20",
+              "end_va": "0x00448ef3",
+              "orig_bytes": 211,
+              "comp_bytes": 211,
+              "raw_matched_bytes": 167,
+              "masked_matched_bytes": 211,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_StaticDtor",
+              "va": "0x00448f00",
+              "end_va": "0x00448f28",
+              "orig_bytes": 40,
+              "comp_bytes": 40,
+              "raw_matched_bytes": 18,
+              "masked_matched_bytes": 40,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SampleBranchNoise",
+              "va": "0x00448f30",
+              "end_va": "0x00448fb2",
+              "orig_bytes": 130,
+              "comp_bytes": 130,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 130,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_PerlinNoise",
+              "va": "0x00448fc0",
+              "end_va": "0x00449110",
+              "orig_bytes": 336,
+              "comp_bytes": 336,
+              "raw_matched_bytes": 294,
+              "masked_matched_bytes": 336,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/proctree_random_tree.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "FUN_004472a0",
+              "va": "0x004472a0",
+              "end_va": "0x004472b5",
+              "orig_bytes": 21,
+              "comp_bytes": 21,
+              "raw_matched_bytes": 13,
+              "masked_matched_bytes": 21,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SeedRandom",
+              "va": "0x004472c0",
+              "end_va": "0x004472db",
+              "orig_bytes": 27,
+              "comp_bytes": 27,
+              "raw_matched_bytes": 21,
+              "masked_matched_bytes": 27,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_FreeSubtree",
+              "va": "0x004472e0",
+              "end_va": "0x00447315",
+              "orig_bytes": 53,
+              "comp_bytes": 53,
+              "raw_matched_bytes": 37,
+              "masked_matched_bytes": 53,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SpawnChildBranchA",
+              "va": "0x00447320",
+              "end_va": "0x004473b8",
+              "orig_bytes": 152,
+              "comp_bytes": 152,
+              "raw_matched_bytes": 139,
+              "masked_matched_bytes": 152,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SpawnChildBranchB",
+              "va": "0x004473c0",
+              "end_va": "0x00447458",
+              "orig_bytes": 152,
+              "comp_bytes": 152,
+              "raw_matched_bytes": 139,
+              "masked_matched_bytes": 152,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/proctree_leaves.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "ProcTree_ResetState",
+              "va": "0x00447460",
+              "end_va": "0x004474cd",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 106,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_DeleteBranchData",
+              "va": "0x004474d0",
+              "end_va": "0x004474ee",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_GeomHelperA",
+              "va": "0x00447950",
+              "end_va": "0x00447975",
+              "orig_bytes": 37,
+              "comp_bytes": 37,
+              "raw_matched_bytes": 37,
+              "masked_matched_bytes": 37,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_GeomHelperB",
+              "va": "0x00447980",
+              "end_va": "0x00447999",
+              "orig_bytes": 25,
+              "comp_bytes": 25,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 25,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_GeomHelperC",
+              "va": "0x004479a0",
+              "end_va": "0x004479b9",
+              "orig_bytes": 25,
+              "comp_bytes": 25,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 25,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_GeomHelperD",
+              "va": "0x004479c0",
+              "end_va": "0x00447a1a",
+              "orig_bytes": 90,
+              "comp_bytes": 90,
+              "raw_matched_bytes": 90,
+              "masked_matched_bytes": 90,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_FreeBranchMesh",
+              "va": "0x00447a20",
+              "end_va": "0x00447af5",
+              "orig_bytes": 213,
+              "comp_bytes": 213,
+              "raw_matched_bytes": 189,
+              "masked_matched_bytes": 213,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_NoopCallback",
+              "va": "0x00447b00",
+              "end_va": "0x00447b01",
+              "orig_bytes": 1,
+              "comp_bytes": 1,
+              "raw_matched_bytes": 1,
+              "masked_matched_bytes": 1,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FUN_00447b10",
+              "va": "0x00447b10",
+              "end_va": "0x00447b13",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree::ProcTree_AppendMeshArrayD",
+              "va": "0x00447c30",
+              "end_va": "0x00447c71",
+              "orig_bytes": 65,
+              "comp_bytes": 65,
+              "raw_matched_bytes": 59,
+              "masked_matched_bytes": 65,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree::ProcTree_AppendMeshArrayE",
+              "va": "0x00447c80",
+              "end_va": "0x00447cc2",
+              "orig_bytes": 66,
+              "comp_bytes": 66,
+              "raw_matched_bytes": 60,
+              "masked_matched_bytes": 66,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSmdModel::AppendSmdArrayEntryE",
+              "va": "0x00448d90",
+              "end_va": "0x00448dd2",
+              "orig_bytes": 66,
+              "comp_bytes": 66,
+              "raw_matched_bytes": 60,
+              "masked_matched_bytes": 66,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/proctree_branches.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "ProcTree_BuildRootBranch",
+              "va": "0x00445da0",
+              "end_va": "0x00445f4f",
+              "orig_bytes": 431,
+              "comp_bytes": 431,
+              "raw_matched_bytes": 412,
+              "masked_matched_bytes": 431,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_BranchHelperA",
+              "va": "0x00446b40",
+              "end_va": "0x00446b61",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 33,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_BranchHelperB",
+              "va": "0x00446b70",
+              "end_va": "0x00446be4",
+              "orig_bytes": 116,
+              "comp_bytes": 116,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 116,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_BranchHelperC",
+              "va": "0x00446bf0",
+              "end_va": "0x00446c6e",
+              "orig_bytes": 126,
+              "comp_bytes": 126,
+              "raw_matched_bytes": 123,
+              "masked_matched_bytes": 126,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_FreeBranchList",
+              "va": "0x00446d90",
+              "end_va": "0x00446dd9",
+              "orig_bytes": 73,
+              "comp_bytes": 73,
+              "raw_matched_bytes": 53,
+              "masked_matched_bytes": 73,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_InitLeafTable",
+              "va": "0x00446de0",
+              "end_va": "0x00446eef",
+              "orig_bytes": 271,
+              "comp_bytes": 271,
+              "raw_matched_bytes": 256,
+              "masked_matched_bytes": 271,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FUN_00446ef0",
+              "va": "0x00446ef0",
+              "end_va": "0x00446ef7",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FUN_00446f00",
+              "va": "0x00446f00",
+              "end_va": "0x00446f05",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FUN_00446f10",
+              "va": "0x00446f10",
+              "end_va": "0x00446f15",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FUN_00446f20",
+              "va": "0x00446f20",
+              "end_va": "0x00446f23",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_AllocLeafState",
+              "va": "0x00446f30",
+              "end_va": "0x00446f89",
+              "orig_bytes": 89,
+              "comp_bytes": 89,
+              "raw_matched_bytes": 83,
+              "masked_matched_bytes": 89,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FUN_00446f90",
+              "va": "0x00446f90",
+              "end_va": "0x00446f98",
+              "orig_bytes": 8,
+              "comp_bytes": 8,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 8,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FUN_00446fa0",
+              "va": "0x00446fa0",
+              "end_va": "0x00446fa3",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FUN_00446fb0",
+              "va": "0x00446fb0",
+              "end_va": "0x00446fd0",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree::ProcTree_DeleteBranchNoise",
+              "va": "0x00446fd0",
+              "end_va": "0x00446fee",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildProcTreeBranches",
+              "va": "0x00446ff0",
+              "end_va": "0x0044714e",
+              "orig_bytes": 350,
+              "comp_bytes": 350,
+              "raw_matched_bytes": 320,
+              "masked_matched_bytes": 350,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_AppendBranchEntry",
+              "va": "0x00447150",
+              "end_va": "0x004471a9",
+              "orig_bytes": 89,
+              "comp_bytes": 89,
+              "raw_matched_bytes": 83,
+              "masked_matched_bytes": 89,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_FreeBranchNoise",
+              "va": "0x004471b0",
+              "end_va": "0x00447296",
+              "orig_bytes": 230,
+              "comp_bytes": 230,
+              "raw_matched_bytes": 203,
+              "masked_matched_bytes": 230,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/proctree.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "ProcTree_SetParamA",
+              "va": "0x00447cd0",
+              "end_va": "0x00447ce1",
+              "orig_bytes": 17,
+              "comp_bytes": 17,
+              "raw_matched_bytes": 17,
+              "masked_matched_bytes": 17,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SetParamB",
+              "va": "0x00447cf0",
+              "end_va": "0x00447d01",
+              "orig_bytes": 17,
+              "comp_bytes": 17,
+              "raw_matched_bytes": 17,
+              "masked_matched_bytes": 17,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree::ProcTree_Delete",
+              "va": "0x00447e00",
+              "end_va": "0x00447e1e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_Destroy",
+              "va": "0x00448310",
+              "end_va": "0x00448384",
+              "orig_bytes": 116,
+              "comp_bytes": 116,
+              "raw_matched_bytes": 100,
+              "masked_matched_bytes": 116,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SetParamC",
+              "va": "0x00448390",
+              "end_va": "0x004483a3",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SetParamD",
+              "va": "0x004483b0",
+              "end_va": "0x004483e7",
+              "orig_bytes": 55,
+              "comp_bytes": 55,
+              "raw_matched_bytes": 55,
+              "masked_matched_bytes": 55,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SetParamE",
+              "va": "0x004483f0",
+              "end_va": "0x00448403",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SetParamF",
+              "va": "0x00448410",
+              "end_va": "0x0044843f",
+              "orig_bytes": 47,
+              "comp_bytes": 47,
+              "raw_matched_bytes": 38,
+              "masked_matched_bytes": 47,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SetParamG",
+              "va": "0x00448440",
+              "end_va": "0x00448453",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SetParamH",
+              "va": "0x00448460",
+              "end_va": "0x00448473",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SetParamI",
+              "va": "0x00448480",
+              "end_va": "0x00448493",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SetParamJ",
+              "va": "0x004484a0",
+              "end_va": "0x004484b3",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SetParamK",
+              "va": "0x004484c0",
+              "end_va": "0x004484d3",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_SetParamL",
+              "va": "0x004484e0",
+              "end_va": "0x004484f3",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ProcTree_BranchVtableHelper",
+              "va": "0x00448cc0",
+              "end_va": "0x00448d4f",
+              "orig_bytes": 143,
+              "comp_bytes": 143,
+              "raw_matched_bytes": 139,
+              "masked_matched_bytes": 143,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FUN_00448d50",
+              "va": "0x00448d50",
+              "end_va": "0x00448d5f",
+              "orig_bytes": 15,
+              "comp_bytes": 15,
+              "raw_matched_bytes": 15,
+              "masked_matched_bytes": 15,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FUN_00448d60",
+              "va": "0x00448d60",
+              "end_va": "0x00448d65",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
               "exact": true,
               "status": "match"
             }
