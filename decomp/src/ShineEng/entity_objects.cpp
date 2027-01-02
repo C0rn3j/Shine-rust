@@ -14,6 +14,7 @@
 
 #include "server_services.h"
 #include "item_defs.h"
+#include "item_pickup.h"
 
 extern "C" {
 extern float g_flServer_game_time;
@@ -409,19 +410,8 @@ bool CSPowerupItemObject::Pickup(CEntity* picker) {
     return PickupOrActivateItemEntity(this, picker) != 0;
 }
 
-inline void CSBaseItemObject::NotifyPickup(CEntity* picker) {
-    IdealEventRecord* event = QueueEvent(&g_Ideal_ai_event_heap, 29, 1, 0.15f, 1, 0, 0, 1024, 256);
-    if (event) {
-        event->source = picker;
-        if (picker) {
-            event->sourceNumber = picker->number;
-            event->sourceType = picker->entityType;
-        }
-    }
-}
-
 bool CSAmmoItemObject::Pickup(CEntity* picker) {
-    if (g_serverServices.GameRulesGetCurrentType() == 6 && teamNumber && teamNumber != picker->teamNumber)
+    if (WrongAssaultTeam(this, picker))
         return false;
     if (!ItemInvokePickupCallback(picker, itemCount))
         return false;
@@ -434,7 +424,7 @@ bool CSAmmoItemObject::Pickup(CEntity* picker) {
 bool CSArmorItemObject::Pickup(CEntity* picker) {
     if (!picker->playerState)
         return false;
-    if (g_serverServices.GameRulesGetCurrentType() == 6 && teamNumber && teamNumber != picker->teamNumber)
+    if (WrongAssaultTeam(this, picker))
         return false;
     if (!itemDef)
         return false;
@@ -453,7 +443,7 @@ bool CSArmorItemObject::Pickup(CEntity* picker) {
 }
 
 bool CSMedicalPackObject::Pickup(CEntity* picker) {
-    if (g_serverServices.GameRulesGetCurrentType() == 6 && teamNumber && teamNumber != picker->teamNumber)
+    if (WrongAssaultTeam(this, picker))
         return false;
     if (!itemDef)
         return false;

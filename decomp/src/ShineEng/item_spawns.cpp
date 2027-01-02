@@ -2,6 +2,7 @@
 #include "server_services.h"
 #include "server_waypoints.h"
 #include "rules_profile.h"
+#include "item_pickup.h"
 
 extern int g_nWaypoint_search_gen;
 extern CReferenceMap g_sBotWaypointGraph;
@@ -295,20 +296,8 @@ bool CSFlagObject::Pickup(CEntity* picker) {
     return result != 0;
 }
 
-// Shared inline definition from entity_objects.cpp.
-inline void CSBaseItemObject::NotifyPickup(CEntity* picker) {
-    IdealEventRecord* event = QueueEvent(&g_Ideal_ai_event_heap, 29, 1, 0.15f, 1, 0, 0, 1024, 256);
-    if (event) {
-        event->source = picker;
-        if (picker) {
-            event->sourceNumber = picker->number;
-            event->sourceType = picker->entityType;
-        }
-    }
-}
-
 bool CSHealthItemObject::Pickup(CEntity* picker) {
-    if (g_serverServices.GameRulesGetCurrentType() == 6 && teamNumber && teamNumber != picker->teamNumber)
+    if (WrongAssaultTeam(this, picker))
         return false;
     if (!itemDef)
         return false;
@@ -344,7 +333,7 @@ bool CSHealthItemObject::Pickup(CEntity* picker) {
 }
 
 bool CSWeaponItemObject::Pickup(CEntity* picker) {
-    if (g_serverServices.GameRulesGetCurrentType() == 6 && teamNumber && teamNumber != picker->teamNumber)
+    if (WrongAssaultTeam(this, picker))
         return false;
     if (!itemDef)
         return false;
