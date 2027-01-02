@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "71bd757adc58a5d7f1ba8301bb52257d6f8bcd80",
+  "revision": "4d5f97f497ef406451b5c5eaea026996cc940d85",
   "targets": [
     {
       "name": "RendOGL",
@@ -7216,12 +7216,12 @@
               "va": "0x20042aa0",
               "end_va": "0x20042c64",
               "orig_bytes": 452,
-              "comp_bytes": 447,
-              "raw_matched_bytes": 204,
-              "masked_matched_bytes": 309,
+              "comp_bytes": 452,
+              "raw_matched_bytes": 347,
+              "masked_matched_bytes": 452,
               "reloc_bytes": 108,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "ComputeDirectionalVertexColor",

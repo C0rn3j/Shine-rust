@@ -742,6 +742,13 @@ selected by the effector index.
 
 ### View and light
 
+`ComputeVertexSpecularRgb` (`0x20042aa0`) squares the nonnegative
+view/reflection dot product twice, scales by 255, rounds and caps the
+highlight at 255. A negative dot gives zero highlight. Each channel then
+adds one quarter of the corresponding integer sun color. These final
+byte additions wrap: a highlight of 255 plus a channel offset of 1
+produces 0. The routine leaves alpha untouched.
+
 `AccumulatePointLightSpecularAlpha` (`0x20042840`) normalizes the
 light direction while retaining the squared vertex-to-light distance
 for the cutoff and attenuation `(radius - distance²) / radius`.

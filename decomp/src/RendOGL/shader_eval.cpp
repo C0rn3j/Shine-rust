@@ -353,48 +353,50 @@ void __cdecl ComputeVertexSpecularAlphaWithPointLights(void) {
 
 // 0x20042aa0: ComputeVertexSpecularRgb
 void __cdecl ComputeVertexSpecularRgb(void) {
-    int ar = (int)g_OGLObjectTransformState.aSun_color[0] >> 2;
-    int ag = (int)g_OGLObjectTransformState.aSun_color[1] >> 2;
-    int ab = (int)g_OGLObjectTransformState.aSun_color[2] >> 2;
+    int ambient[3];
+    ambient[0] = (int)g_OGLObjectTransformState.aSun_color[0] >> 2;
+    ambient[1] = (int)g_OGLObjectTransformState.aSun_color[1] >> 2;
+    ambient[2] = (int)g_OGLObjectTransformState.aSun_color[2] >> 2;
     float* pos = (float*)g_pBatch_vertex_buffer;
     uchar* dst = (uchar*)g_pBatch_vertex_buffer + g_batch_color_field_offset;
     for (int i = 0; i < g_render_batch_vertex_count; i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride), dst += g_batch_vertex_stride) {
         float* n = g_pBatch_vertex_buffer_base + i * 4;
-        float d = g_OGLObjectTransformState.aLocal_sun_dir[0] * n[0] +
-                  g_OGLObjectTransformState.aLocal_sun_dir[2] * n[2] +
-                  g_OGLObjectTransformState.aLocal_sun_dir[1] * n[1];
-        float rx = (d * n[0] + d * n[0]) - g_OGLObjectTransformState.aLocal_sun_dir[0];
-        float ry = (d * n[1] + d * n[1]) - g_OGLObjectTransformState.aLocal_sun_dir[1];
-        float rz = (d * n[2] + d * n[2]) - g_OGLObjectTransformState.aLocal_sun_dir[2];
-        float vx = g_OGLObjectTransformState.aLocal_view_origin[0] - pos[0];
-        float vy = g_OGLObjectTransformState.aLocal_view_origin[1] - pos[1];
-        float vz = g_OGLObjectTransformState.aLocal_view_origin[2] - pos[2];
-        float len2 = vz * vz + vy * vy + vx * vx;
+        float d = g_OGLObjectTransformState.aLocal_sun_dir[0] * n[0];
+        d += g_OGLObjectTransformState.aLocal_sun_dir[2] * n[2];
+        d += g_OGLObjectTransformState.aLocal_sun_dir[1] * n[1];
+        float r[3];
+        r[0] = (d * n[0] + d * n[0]) - g_OGLObjectTransformState.aLocal_sun_dir[0];
+        r[1] = (d * n[1] + d * n[1]) - g_OGLObjectTransformState.aLocal_sun_dir[1];
+        r[2] = (d * n[2] + d * n[2]) - g_OGLObjectTransformState.aLocal_sun_dir[2];
+        float v[3];
+        v[0] = g_OGLObjectTransformState.aLocal_view_origin[0] - pos[0];
+        v[1] = g_OGLObjectTransformState.aLocal_view_origin[1] - pos[1];
+        v[2] = g_OGLObjectTransformState.aLocal_view_origin[2] - pos[2];
+        float len2 = v[2] * v[2] + v[1] * v[1] + v[0] * v[0];
         float xhalf = len2 * 0.5f;
         uint bits = 0x5f3759dfu - (*(uint*)&len2 >> 1);
         float inv = *(float*)&bits;
         inv = (1.5f - (xhalf * inv * inv)) * inv;
         if (inv != 0.0f) {
-            vx *= inv;
-            vy *= inv;
-            vz *= inv;
+            v[0] *= inv;
+            v[1] *= inv;
+            v[2] *= inv;
         }
-        float spec = vz * rz + vy * ry + vx * rx;
+        float spec = v[2] * r[2];
+        spec += v[1] * r[1];
+        spec += v[0] * r[0];
         int val;
         if (spec < 0.0f) {
             val = 0;
         } else {
-            val = QRoundSigned(spec * spec * spec * spec * 255.0f);
+            spec *= spec;
+            val = QRoundSigned(spec * spec * 255.0f);
             if (val > 255)
                 val = 255;
         }
-        uchar cr = (uchar)ar;
-        uchar cg = (uchar)ag;
-        uchar cb = (uchar)ab;
-        uchar cv = (uchar)val;
-        dst[0] = (uchar)(cv + cr);
-        dst[1] = (uchar)(cg + cv);
-        dst[2] = (uchar)(cb + cv);
+        dst[0] = (uchar)(ambient[0] + val);
+        dst[1] = (uchar)(ambient[1] + val);
+        dst[2] = (uchar)(ambient[2] + val);
     }
 }
 

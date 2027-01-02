@@ -368,6 +368,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Staged dot products can change x87 evaluation even with the same
+  term order** (SP4 `/O2 /G5`, `ComputeVertexSpecularRgb`, `0x20042aa0`).
+  Initializing a float with the first product and using two `+=` statements
+  for each dot product matches 452 bytes. Collapsing only the sun/normal
+  dot into a single expression gives 454 bytes; collapsing only the
+  view/reflection dot gives 446. Keep the two accumulations separate
+  when checking the normal loads and x87 stack order.
+
 - **Explicit template arguments can avoid a VC6 front-end crash** (SP4
   `/O2 /G5 /GX /Ob2`, `gl_cleanup.cpp`). Deducing `T` in
   `ClearProgramRegistry(OGLTArray<T*>&)` from `OGLPixelShader::registry`
