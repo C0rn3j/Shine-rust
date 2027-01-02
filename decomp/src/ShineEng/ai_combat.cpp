@@ -1756,12 +1756,16 @@ void AICallback_Gregor_Fighting_Control_Think(CIdealObject* obj, void* event) {
     SHINE_UNGUARD
 }
 
-static inline void ScoreWaterExit(CEntity* bot, CWaypointNode* const& node, double weight) {
+static inline void ScoreWaterLift(CEntity* bot, CWaypointNode* const& node, double weight) {
     if (bot->inWater > 0 && node->origin[2] > bot->origin[2] + 40) {
         float lift = node->origin[2] - (bot->origin[2] + 40);
         if (lift > 256) lift = 256;
         node->landingScore += lift * weight;
     }
+}
+
+static inline void ScoreWaterExit(CEntity* bot, CWaypointNode* const& node, double weight) {
+    ScoreWaterLift(bot, node, weight);
     if (node->hasWater) node->landingScore -= 450;
     if (node->poiType == BotMovement::Ladder) node->landingScore -= 1000;
 }
@@ -1866,6 +1870,48 @@ void AICallback_Ron_FightingDuel_GetTargetsFild(Goal* goal) {
     ChooseDuelTarget(goal, FightingRon);
 }
 
+static __forceinline void ScoreEvasionDistance(CWaypointNode** nodes, int n, float* pos, float initial) {
+    for (int i = 0; i < n; ++i) {
+        nodes[i]->landingScore = (float)(nodes[i]->hops * 10);
+        float relative = DistanceSq(pos, nodes[i]->origin) / initial - 1;
+        if (relative > 20)
+            relative = 20;
+        else if (relative < 0)
+            relative *= 20;
+        nodes[i]->landingScore += relative * 10;
+    }
+}
+
+// The enemy's BFS replaces the hop counts used in the distance pass.
+static __forceinline CWaypointNode* ChooseEvasionWaypoint(CEntity* bot, CWaypointNode** nodes, int n,
+                                                         float* pos, FightingProfile profile) {
+    CWaypointNode* best = 0;
+    float highest = -1000000;
+    for (int i = 0; i < n; ++i) {
+        if (nodes[i]->searchGeneration == g_nWaypoint_search_gen)
+            nodes[i]->landingScore += nodes[i]->hops * 5;
+        else
+            nodes[i]->landingScore += 200;
+        if (profile == FightingGregor)
+            ScoreWaterLift(bot, nodes[i], 1.2);
+        else
+            ScoreWaterExit(bot, nodes[i], 1.2);
+        ScoreRelativeHeight(bot, nodes[i]);
+        nodes[i]->landingScore += 256 - nodes[i]->envPointCount;
+        nodes[i]->landingScore += (8 - nodes[i]->neighborCount) * 10;
+        if (nodes[i]->groundObject) nodes[i]->landingScore -= 500;
+        float delta[3];
+        SUB(nodes[i]->origin, pos, delta);
+        nodes[i]->landingScore += Root(DOT(delta, delta)) * 0.04;
+        nodes[i]->landingScore += delta[2] * 0.05;
+        if (nodes[i]->landingScore > highest) {
+            highest = nodes[i]->landingScore;
+            best = nodes[i];
+        }
+    }
+    return best;
+}
+
 void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
     CEntity* bot = goal->world->owner;
     goal->ValidateEnemy();
@@ -1882,39 +1928,10 @@ void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
     float initial = DistanceSq(bot->origin, pos) + 1000;
     CWaypointNode *nodes[256], *other[256];
     int n = bot->currentWaypoint->CollectWaypointsBfs(nodes, 256, 12);
-    int i;
-    for (i = 0; i < n; ++i) {
-        nodes[i]->landingScore = (float)(nodes[i]->hops * 10);
-        float relative = DistanceSq(pos, nodes[i]->origin) / initial - 1;
-        if (relative > 20)
-            relative = 20;
-        else if (relative < 0)
-            relative *= 20;
-        nodes[i]->landingScore += relative * 10;
-    }
+    ScoreEvasionDistance(nodes, n, pos, initial);
     target->CollectWaypointsBfs(other, 256, 12);
     if (n <= 0) return;
-    CWaypointNode* best = 0;
-    float highest = -1000000;
-    for (i = 0; i < n; ++i) {
-        if (nodes[i]->searchGeneration == g_nWaypoint_search_gen)
-            nodes[i]->landingScore += nodes[i]->hops * 5;
-        else
-            nodes[i]->landingScore += 200;
-        ScoreWaterExit(bot, nodes[i], 1.2);
-        ScoreRelativeHeight(bot, nodes[i]);
-        nodes[i]->landingScore += 256 - nodes[i]->envPointCount;
-        nodes[i]->landingScore += (8 - nodes[i]->neighborCount) * 10;
-        if (nodes[i]->groundObject) nodes[i]->landingScore -= 500;
-        float delta[3];
-        SUB(nodes[i]->origin, pos, delta);
-        nodes[i]->landingScore += Root(DOT(delta, delta)) * 0.04;
-        nodes[i]->landingScore += delta[2] * 0.05;
-        if (nodes[i]->landingScore > highest) {
-            highest = nodes[i]->landingScore;
-            best = nodes[i];
-        }
-    }
+    CWaypointNode* best = ChooseEvasionWaypoint(bot, nodes, n, pos, FightingRon);
     float destination[3];
     COPY(best->origin, destination);
     goal->moveTo = MOVE_TO_TARG_POI;
@@ -2019,44 +2036,11 @@ void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {
     State* items[24];
     int itemCount = CollectCombatItems(goal, items);
     int n = start->CollectWaypointsBfs(nodes, 256, 12);
-    int i;
-    for (i = 0; i < n; ++i) {
-        nodes[i]->landingScore = (float)(nodes[i]->hops * 10);
-        float relative = DistanceSq(pos, nodes[i]->origin) / initial - 1;
-        if (relative > 20)
-            relative = 20;
-        else if (relative < 0)
-            relative *= 20;
-        nodes[i]->landingScore += relative * 10;
-    }
+    ScoreEvasionDistance(nodes, n, pos, initial);
     ScoreCombatItems(goal, bot, items, itemCount);
     target->CollectWaypointsBfs(other, 256, 12);
     if (n <= 0) return;
-    CWaypointNode* best = 0;
-    float highest = -1000000;
-    for (i = 0; i < n; ++i) {
-        if (nodes[i]->searchGeneration == g_nWaypoint_search_gen)
-            nodes[i]->landingScore += nodes[i]->hops * 5;
-        else
-            nodes[i]->landingScore += 200;
-        if (bot->inWater > 0 && nodes[i]->origin[2] > bot->origin[2] + 40) {
-            float lift = nodes[i]->origin[2] - (bot->origin[2] + 40);
-            if (lift > 256) lift = 256;
-            nodes[i]->landingScore += lift * 1.2;
-        }
-        ScoreRelativeHeight(bot, nodes[i]);
-        nodes[i]->landingScore += 256 - nodes[i]->envPointCount;
-        nodes[i]->landingScore += (8 - nodes[i]->neighborCount) * 10;
-        if (nodes[i]->groundObject) nodes[i]->landingScore -= 500;
-        float delta[3];
-        SUB(nodes[i]->origin, pos, delta);
-        nodes[i]->landingScore += Root(DOT(delta, delta)) * 0.04;
-        nodes[i]->landingScore += delta[2] * 0.05;
-        if (nodes[i]->landingScore > highest) {
-            highest = nodes[i]->landingScore;
-            best = nodes[i];
-        }
-    }
+    CWaypointNode* best = ChooseEvasionWaypoint(bot, nodes, n, pos, FightingGregor);
     float destination[3];
     COPY(best->origin, destination);
     goal->moveTo = MOVE_TO_TARG_POI;

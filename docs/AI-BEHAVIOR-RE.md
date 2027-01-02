@@ -693,6 +693,13 @@ entries within 192 units when the cached score is zero, or 64 otherwise.
   total. The first eligible item at the winning waypoint becomes the target,
   even if a later item contributed more. The original code assumes at most
   24 eligible items and does not check the array bound.
+- **[Ron and Gregor's evasion waypoints](../decomp/src/ShineEng/ai_combat.cpp)**:
+  The first search scores distance from the enemy and adds 10 points per
+  hop from the bot. Gregor adds pickup scores before the second search.
+  That search starts at the enemy's waypoint and replaces hop counts on
+  the nodes it reaches. Those nodes gain 5 points per enemy hop; the
+  remaining candidates gain 200. Both bots reward climbing out of water,
+  but only Ron subtracts 450 for water and 1,000 for a ladder.
 - **`AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`)**:
   - Runs two 12-hop, 256-node BFS sweeps from the bot's and enemy's nearest reference points.
   - Scores each candidate waypoint by: inverse enemy distance `min(bot_enemy_d2 / (max(d2, 10000) + 10000), 20) * 10`, enemy reachability `(32 - enemy_hops) * 10` (or `-400`), water escape `min(z - (bot.z + 40), 256) * 1.2`, `trigger_hurt` penalty (`-450`), high ground `clamp((z - bot.z) * 0.3, -512, 512)`, enemy proximity `(1000 - d) * 0.1`, enemy `dz * 0.05`, flanking bonus `(1 - dot(enemy_forward, dir_enemy_to_v)) * 100`, and leave-current-node penalty (`-200`).
