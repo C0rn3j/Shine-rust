@@ -2340,6 +2340,98 @@
           "symbol": "?ParseEffectorBody@BakeEffectorManager@@QAEPAUBakeEffector@@PAU2@PAD1@Z"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v50/leak.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "NoOpStub",
+          "va": "0x0042e8c0",
+          "end_va": "0x0042e8c1"
+        },
+        {
+          "name": "WriteLeakTrail",
+          "va": "0x0042e8d0",
+          "end_va": "0x0042ea4e"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/world_objects.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ComputePlaneBasisVectors",
+          "va": "0x0042c5c0",
+          "end_va": "0x0042c675"
+        },
+        {
+          "name": "AddWorldModels",
+          "va": "0x0042c7e0",
+          "end_va": "0x0042c982"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/map.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ResolveBrushContentsFromSides",
+          "va": "0x0042f1c0",
+          "end_va": "0x0042f28a"
+        },
+        {
+          "name": "ParseMapBrush",
+          "va": "0x0042fda0",
+          "end_va": "0x00430050"
+        },
+        {
+          "name": "LoadMapFile",
+          "va": "0x00430590",
+          "end_va": "0x004307f4"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/map_parse.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ParseBrushSides",
+          "va": "0x0042f9b0",
+          "end_va": "0x0042fcc9"
+        }
+      ]
     }
   ]
 }

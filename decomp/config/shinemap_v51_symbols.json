@@ -3101,6 +3101,98 @@
           "symbol": "?StartSmdAnimationActionWithFrameRanges@CSmdAnimModel@@QAEHPAUSmaModelAnimState@@PADIHHHHPAUSmaActionFrameEvent@@P6AXPAX@ZMH@Z"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v51/leak.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "WriteLeakTrail",
+          "va": "0x0042fc80",
+          "end_va": "0x0042fe04"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/world_objects.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ComputePlaneBasisVectors",
+          "va": "0x0042dc10",
+          "end_va": "0x0042dcc5"
+        },
+        {
+          "name": "AddWorldEffects",
+          "va": "0x0042ddf0",
+          "end_va": "0x0042e0c6"
+        },
+        {
+          "name": "AddWorldModels",
+          "va": "0x00450ec0",
+          "end_va": "0x00451105"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/map.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "RemoveDuplicateBrushPlanes",
+          "va": "0x004317f0",
+          "end_va": "0x00431968"
+        },
+        {
+          "name": "ParseMapBrush",
+          "va": "0x00431970",
+          "end_va": "0x00431c05"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/map_parse.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ParseBrushSides",
+          "va": "0x00431480",
+          "end_va": "0x004317e4"
+        },
+        {
+          "name": "ParseMapObject",
+          "va": "0x00431ea0",
+          "end_va": "0x00432272"
+        }
+      ]
     }
   ]
 }

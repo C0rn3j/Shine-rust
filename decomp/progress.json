@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "fc5320948089e17703a41313e48a91fbbb07894a",
+  "revision": "d2bdf25109f118a8e951177efac7e2d249fce464",
   "targets": [
     {
       "name": "RendOGL",
@@ -108893,6 +108893,154 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/leak.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "NoOpStub",
+              "va": "0x0042e8c0",
+              "end_va": "0x0042e8c1",
+              "orig_bytes": 1,
+              "comp_bytes": 1,
+              "raw_matched_bytes": 1,
+              "masked_matched_bytes": 1,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "WriteLeakTrail",
+              "va": "0x0042e8d0",
+              "end_va": "0x0042ea4e",
+              "orig_bytes": 382,
+              "comp_bytes": 382,
+              "raw_matched_bytes": 324,
+              "masked_matched_bytes": 382,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/world_objects.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ComputePlaneBasisVectors",
+              "va": "0x0042c5c0",
+              "end_va": "0x0042c675",
+              "orig_bytes": 181,
+              "comp_bytes": 181,
+              "raw_matched_bytes": 172,
+              "masked_matched_bytes": 181,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AddWorldModels",
+              "va": "0x0042c7e0",
+              "end_va": "0x0042c982",
+              "orig_bytes": 418,
+              "comp_bytes": 418,
+              "raw_matched_bytes": 284,
+              "masked_matched_bytes": 418,
+              "reloc_bytes": 168,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/map.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ResolveBrushContentsFromSides",
+              "va": "0x0042f1c0",
+              "end_va": "0x0042f28a",
+              "orig_bytes": 202,
+              "comp_bytes": 202,
+              "raw_matched_bytes": 188,
+              "masked_matched_bytes": 202,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseMapBrush",
+              "va": "0x0042fda0",
+              "end_va": "0x00430050",
+              "orig_bytes": 688,
+              "comp_bytes": 688,
+              "raw_matched_bytes": 492,
+              "masked_matched_bytes": 688,
+              "reloc_bytes": 208,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadMapFile",
+              "va": "0x00430590",
+              "end_va": "0x004307f4",
+              "orig_bytes": 612,
+              "comp_bytes": 612,
+              "raw_matched_bytes": 353,
+              "masked_matched_bytes": 612,
+              "reloc_bytes": 292,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/map_parse.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ParseBrushSides",
+              "va": "0x0042f9b0",
+              "end_va": "0x0042fcc9",
+              "orig_bytes": 793,
+              "comp_bytes": 793,
+              "raw_matched_bytes": 595,
+              "masked_matched_bytes": 793,
+              "reloc_bytes": 252,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -114828,6 +114976,154 @@
               "raw_matched_bytes": 314,
               "masked_matched_bytes": 322,
               "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/leak.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "WriteLeakTrail",
+              "va": "0x0042fc80",
+              "end_va": "0x0042fe04",
+              "orig_bytes": 388,
+              "comp_bytes": 388,
+              "raw_matched_bytes": 330,
+              "masked_matched_bytes": 388,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/world_objects.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ComputePlaneBasisVectors",
+              "va": "0x0042dc10",
+              "end_va": "0x0042dcc5",
+              "orig_bytes": 181,
+              "comp_bytes": 181,
+              "raw_matched_bytes": 172,
+              "masked_matched_bytes": 181,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AddWorldEffects",
+              "va": "0x0042ddf0",
+              "end_va": "0x0042e0c6",
+              "orig_bytes": 726,
+              "comp_bytes": 726,
+              "raw_matched_bytes": 577,
+              "masked_matched_bytes": 726,
+              "reloc_bytes": 184,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AddWorldModels",
+              "va": "0x00450ec0",
+              "end_va": "0x00451105",
+              "orig_bytes": 581,
+              "comp_bytes": 581,
+              "raw_matched_bytes": 421,
+              "masked_matched_bytes": 581,
+              "reloc_bytes": 200,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/map.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "RemoveDuplicateBrushPlanes",
+              "va": "0x004317f0",
+              "end_va": "0x00431968",
+              "orig_bytes": 376,
+              "comp_bytes": 376,
+              "raw_matched_bytes": 358,
+              "masked_matched_bytes": 376,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseMapBrush",
+              "va": "0x00431970",
+              "end_va": "0x00431c05",
+              "orig_bytes": 661,
+              "comp_bytes": 661,
+              "raw_matched_bytes": 497,
+              "masked_matched_bytes": 661,
+              "reloc_bytes": 196,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/map_parse.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ParseBrushSides",
+              "va": "0x00431480",
+              "end_va": "0x004317e4",
+              "orig_bytes": 868,
+              "comp_bytes": 868,
+              "raw_matched_bytes": 656,
+              "masked_matched_bytes": 868,
+              "reloc_bytes": 276,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseMapObject",
+              "va": "0x00431ea0",
+              "end_va": "0x00432272",
+              "orig_bytes": 978,
+              "comp_bytes": 978,
+              "raw_matched_bytes": 752,
+              "masked_matched_bytes": 978,
+              "reloc_bytes": 276,
               "exact": true,
               "status": "match"
             }
