@@ -1,5 +1,4 @@
 #include "ideal_classes.h"
-#include "ideal_internal_events.h"
 #include "bot_fighting_modes.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -18,8 +17,6 @@
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
-
-typedef void CombatSelector(CIdealObjective*, int*, int*, int*, int*, int*, int*);
 
 extern "C" {
 extern NetworkCvar g_cvar_pl_maxspeed, g_cvar_sv_gravity, g_cvar_w_max_lead_dist;
@@ -135,7 +132,7 @@ static inline float UnitDirection(float* v, float* unit) {
 extern "C" {
 
 static __forceinline void ConsiderFightingTargets(CIdealObjective* obj, void* event,
-                                                  CombatSelector* evaluate, double interval, int deadPenalty,
+                                                  WeaponEvaluator evaluate, double interval, int deadPenalty,
                                                   int lowHealthWeight, int skillWeight) {
     obj->nextThink = g_flServer_game_time + interval;
     CEntity* owner = obj->world->owner;
@@ -536,31 +533,9 @@ void AICallback_Baster_Fighting_Control_Think(CIdealObjective* obj, void* event)
     } SHINE_UNGUARD
 }
 
-static __forceinline void HandleFightingEvent(CIdealObjective* obj, IdealEventRecord* event,
-                                              CombatSelector* evaluate, bool requireSource) {
-    CEntity* owner = obj->world->owner;
-    if (!event) return;
-    switch (event->type) {
-    case AI_EVT_INTERNAL:
-        if (event->subtype == IdealEvent::NeedToMove || event->subtype == IdealEvent::UnderAttack ||
-            event->subtype == IdealEvent::EnemyVisible || event->subtype == IdealEvent::EnemyNearby) {
-            if (obj->nextThink - g_flServer_game_time > 0.1)
-                obj->ScheduleNextThink(g_flServer_game_time);
-            else if (obj->nextThink + 1 < g_flServer_game_time)
-                obj->ScheduleNextThink(g_flServer_game_time);
-        }
-        break;
-    case AI_EVT_ITEM_ACTION:
-        if ((!requireSource || event->source) && event->source == owner &&
-            event->subtype == IdealEvent::ItemTake)
-            SelectBotFightingWeapon(obj, evaluate);
-        break;
-    }
-}
-
 void AICallback_Baster_Fighting_Control_event_entry(CIdealObjective* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Fighting_Control_event_entry") {
-        HandleFightingEvent(obj, event, BotSelectCombatWeapons_10075d60, true);
+        HandleFightingEvent(obj, event, BotSelectCombatWeapons_10075d60);
     } SHINE_UNGUARD
 }
 

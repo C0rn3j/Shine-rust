@@ -2,6 +2,7 @@
 #define SHINE_ENGINE_BOT_FIGHTING_MODES_H
 
 #include "ideal_classes.h"
+#include "ideal_internal_events.h"
 #include "entity_client.h"
 #include "ai_weapon_callbacks.h"
 #include "weapon_ids.h"
@@ -98,6 +99,28 @@ static __forceinline void CheckFightingChild(CIdealObjective* goal, IdealEventRe
     OfferFightingMode(goal, group, "S_NewDuel", "OB_FightingDuel", duel, duelScore);
     OfferFightingMode(goal, group, "S_NewPros", "OB_FightingPros", pros, prosScore);
     OfferFightingMode(goal, group, "S_NewEvas", "OB_FightingEvas", evas, evasScore);
+}
+
+static __forceinline void HandleFightingEvent(CIdealObject* obj, IdealEventRecord* event,
+                                              WeaponEvaluator evaluate, bool requireSource = true) {
+    CEntity* owner = obj->world->owner;
+    if (!event) return;
+    switch (event->type) {
+    case AI_EVT_INTERNAL:
+        if (event->subtype == IdealEvent::NeedToMove || event->subtype == IdealEvent::UnderAttack ||
+            event->subtype == IdealEvent::EnemyVisible || event->subtype == IdealEvent::EnemyNearby) {
+            if (obj->nextThink - g_flServer_game_time > 0.1)
+                obj->ScheduleNextThink(g_flServer_game_time);
+            else if (obj->nextThink + 1 < g_flServer_game_time)
+                obj->ScheduleNextThink(g_flServer_game_time);
+        }
+        break;
+    case AI_EVT_ITEM_ACTION:
+        if ((!requireSource || event->source) && event->source == owner &&
+            event->subtype == IdealEvent::ItemTake)
+            SelectBotFightingWeapon((CIdealObjective*)obj, evaluate);
+        break;
+    }
 }
 
 #endif

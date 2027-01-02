@@ -2,7 +2,6 @@
 #include "item_types.h"
 #include "item_spawn_flags.h"
 #include "ideal_classes.h"
-#include "ideal_internal_events.h"
 #include "bot_fighting_modes.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -31,9 +30,9 @@ int GetEntityActiveWeaponIndex(CEntity*);
 double __cdecl sqrt(double);
 #pragma intrinsic(sqrt, fabs)
 
-void BotSelectCombatWeapons_10082c40(Goal*, int*, int*, int*, int*, int*, int*);
-void BotSelectCombatWeapons_100886f0(Goal*, int*, int*, int*, int*, int*, int*);
-void BotSelectCombatWeapons_1008dd40(Goal*, int*, int*, int*, int*, int*, int*);
+CombatSelector BotSelectCombatWeapons_10082c40;
+CombatSelector BotSelectCombatWeapons_100886f0;
+CombatSelector BotSelectCombatWeapons_1008dd40;
 float ScoreBotItemGoalVariantB(int, CEntity*, CIdealObject*, CEntity*);
 float EvaluateBotItemPickupScore(int, CEntity*, CIdealObject*, CEntity*);
 float ScoreBotItemGoalVariantC(int, CEntity*, CIdealObject*, CEntity*);
@@ -863,43 +862,23 @@ void AICallback_R_Lr300_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule, 
 void AICallback_R_Baster_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule, false); }
 void AICallback_R_Ron_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule, false); }
 
-static __forceinline void HandleFightingEvent(CIdealObject* obj, IdealEventRecord* event, FightingProfile profile) {
-    CEntity* bot = obj->world->owner;
-    if (!event) return;
-    switch (event->type) {
-    case AI_EVT_ITEM_ACTION:
-        if (event->source && event->source == bot && event->subtype == IdealEvent::ItemTake)
-            SelectBotFightingWeapon((Goal*)obj, FightingEvaluator(profile));
-        break;
-    case AI_EVT_INTERNAL:
-        if (event->subtype == IdealEvent::NeedToMove || event->subtype == IdealEvent::UnderAttack ||
-            event->subtype == IdealEvent::EnemyVisible || event->subtype == IdealEvent::EnemyNearby) {
-            if (obj->nextThink - g_flServer_game_time > 0.1)
-                obj->ScheduleNextThink(g_flServer_game_time);
-            else if (obj->nextThink + 1 < g_flServer_game_time)
-                obj->ScheduleNextThink(g_flServer_game_time);
-        }
-        break;
-    }
-}
-
 void AICallback_Lr300_Fighting_Control_event_entry(CIdealObject* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Fighting_Control_event_entry") {
-        HandleFightingEvent(obj, event, FightingLr300);
+        HandleFightingEvent(obj, event, FightingEvaluator(FightingLr300));
     }
     SHINE_UNGUARD
 }
 
 void AICallback_Ron_Fighting_Control_event_entry(CIdealObject* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Fighting_Control_event_entry") {
-        HandleFightingEvent(obj, event, FightingRon);
+        HandleFightingEvent(obj, event, FightingEvaluator(FightingRon));
     }
     SHINE_UNGUARD
 }
 
 void AICallback_Gregor_Fighting_Control_event_entry(CIdealObject* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Gregor_Fighting_Control_event_entry") {
-        HandleFightingEvent(obj, event, FightingGregor);
+        HandleFightingEvent(obj, event, FightingEvaluator(FightingGregor));
     }
     SHINE_UNGUARD
 }

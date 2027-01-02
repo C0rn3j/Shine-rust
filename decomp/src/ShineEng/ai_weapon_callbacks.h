@@ -12,7 +12,9 @@ bool __cdecl CheckOrRequestBotWeapon(int weapon, CEntity*, CIdealObject*);
 void __cdecl PredictBotProjectileTargetPos(CEntity*, float leadTime, float* out);
 }
 
-typedef void (__cdecl *WeaponEvaluator)(CIdealObjective*, int*, int*, int*, int*, int*, int*);
+typedef void __cdecl CombatSelector(CIdealObjective*, int* duelWeapon, int* duelScore,
+                                    int* pursuitWeapon, int* pursuitScore, int* evasionWeapon, int* evasionScore);
+typedef CombatSelector* WeaponEvaluator;
 int __cdecl SelectBotFightingWeapon(CIdealObjective*, WeaponEvaluator);
 float __cdecl ScoreWeaponRangeEffectiveness(int weapon, float distance);
 
