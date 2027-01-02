@@ -18,6 +18,15 @@ typedef char CheckObjectiveCarryingOffset[IDEAL_OFFSET(CIdealObjective, carrying
 typedef char CheckObjectiveEnemyOffset[IDEAL_OFFSET(CIdealObjective, enemy) == 0x98 ? 1 : -1];
 typedef char CheckObjectiveDefendedOffset[IDEAL_OFFSET(CIdealObjective, defended) == 0x9c ? 1 : -1];
 typedef char CheckObjectiveItemOffset[IDEAL_OFFSET(CIdealObjective, item) == 0xa0 ? 1 : -1];
+typedef char CheckWorldVisibleOffset[IDEAL_OFFSET(CIdealWorld, visibleWaypoints) == 0x1c64 ? 1 : -1];
+typedef char CheckVisibleWaypoints[sizeof(CIdealWorld::VisibleWaypoints) == 0x50c ? 1 : -1];
+typedef char CheckVisibleOriginOffset[IDEAL_OFFSET(CIdealWorld::VisibleWaypoints, origin) == 8 ? 1 : -1];
+typedef char CheckVisibleNodesOffset[IDEAL_OFFSET(CIdealWorld::VisibleWaypoints, nodes) == 0xc ? 1 : -1];
+typedef char CheckVisibleHopsOffset[IDEAL_OFFSET(CIdealWorld::VisibleWaypoints, hops) == 0x40c ? 1 : -1];
+typedef char CheckStandingSize[sizeof(CIdealWorld::StandingChecks) == 0x1c ? 1 : -1];
+typedef char CheckStandingOffset[IDEAL_OFFSET(CIdealWorld, standingChecks) == 8 ? 1 : -1];
+typedef char CheckStandingResults[IDEAL_OFFSET(CIdealWorld::StandingChecks, results) == 0x14 ? 1 : -1];
+typedef char CheckStandingCount[IDEAL_OFFSET(CIdealWorld::StandingChecks, count) == 0x18 ? 1 : -1];
 #undef IDEAL_OFFSET
 
 extern "C" void* __cdecl memset(void*, int, unsigned);

@@ -1,5 +1,5 @@
 #include "ideal_classes.h"
-#include "bot_destinations.h"
+#include "bot_movement.h"
 #include "guard.h"
 #include "waypoint_triggers.h"
 
@@ -39,33 +39,32 @@ extern "C" void AICallback_Walk_GetTargetsFild(CIdealObjective* obj) {
         }
         if (!owner->currentWaypoint || !owner->currentWaypoint->cluster) return;
         CWaypointCluster* start = owner->currentWaypoint->cluster;
-#define CLUSTER_MARK(c) (*(int*)&(c)->field64[4])
-        CLUSTER_MARK(start) = ++g_nWaypoint_search_gen;
+        start->searchGeneration = ++g_nWaypoint_search_gen;
         obj->world->RefreshBotVisibleWaypoints();
-        int count = obj->world->visibleCount;
+        int count = obj->world->visibleWaypoints.count;
         CWaypointNode* nodes[512];
         bool distant = false;
         if (count < 10) {
             CWaypointCluster* cluster = 0;
             distant = true;
-            CLUSTER_MARK(start) = ++g_nWaypoint_search_gen;
+            start->searchGeneration = ++g_nWaypoint_search_gen;
             for (int i = 0; i < start->neighborCount; ++i)
-                CLUSTER_MARK(start->neighbors[i]) = g_nWaypoint_search_gen;
+                start->neighbors[i]->searchGeneration = g_nWaypoint_search_gen;
             for (i = 0; i < 20; ++i) {
                 int index = (int)floor(RANDOM_UNIT * g_sBotWaypointGraph.clusterCount);
                 if (index == g_sBotWaypointGraph.clusterCount) --index;
                 if (index < 0) index = 0;
                 cluster = g_sBotWaypointGraph.clusters[index];
-                if (cluster && CLUSTER_MARK(cluster) != g_nWaypoint_search_gen && cluster->neighborCount > 0) break;
+                if (cluster && cluster->searchGeneration != g_nWaypoint_search_gen && cluster->neighborCount > 0)
+                    break;
             }
             if (cluster) {
                 int index = (int)floor(RANDOM_UNIT * cluster->pointCount);
                 if (index == cluster->pointCount) index = 0;
                 if (cluster->points[index]) count = cluster->points[index]->CollectWaypointsBfs(nodes, 512, 18);
-                else for (i = 0; i < count; ++i) nodes[i] = obj->world->visibleNodes[i];
-            } else for (i = 0; i < count; ++i) nodes[i] = obj->world->visibleNodes[i];
-        } else for (int i = 0; i < count; ++i) nodes[i] = obj->world->visibleNodes[i];
-#undef CLUSTER_MARK
+                else for (i = 0; i < count; ++i) nodes[i] = obj->world->visibleWaypoints.nodes[i];
+            } else for (i = 0; i < count; ++i) nodes[i] = obj->world->visibleWaypoints.nodes[i];
+        } else for (int i = 0; i < count; ++i) nodes[i] = obj->world->visibleWaypoints.nodes[i];
         float scale = count / 64.0;
         if (scale > 1) scale = (scale - 1) * 0.3 + 1.0;
         if (scale > 2) scale = (scale - 2) * 0.3 + 2.0;

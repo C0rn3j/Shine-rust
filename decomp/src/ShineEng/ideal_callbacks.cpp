@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "ideal_operation_types.h"
 #include "console_variables.h"
 #include "guard.h"
 #include "entity_client.h"
@@ -263,7 +264,8 @@ extern "C" CEntity** g_ppServer_entities;
 void CIdealSentence::QueueOperation(void* event, CIdealInstructionObject*, ShineIntrusiveLink* head) {
     SHINE_GUARD("CIdeal_Sentence_Object::mfPutChildsPossibleOperation") {
         operation = 0;
-        CIdealOperationEntry* op = world->CreateIdealOperationEntry(event, this, 0, 3, 0, 0, 0, 0, 0);
+        CIdealOperationEntry* op = world->CreateIdealOperationEntry(
+            event, this, 0, IdealOp::Direct, 0, 0, 0, 0, 0);
         if (op) {
             op->child.InsertAfter(head);
             IdealEventRecord* record = (IdealEventRecord*)event;

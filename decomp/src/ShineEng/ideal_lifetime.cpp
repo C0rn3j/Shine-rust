@@ -22,12 +22,12 @@ CIdealWorld::CIdealWorld() {
     memset(pages, 0, sizeof(pages));
     markedCount = 0;
     for (int k = 0; k < 32; ++k) markedNodes[k] = 0;
-    visibleOrigin = 0;
-    visibleCount = field1c68 = 0;
-    waypointCache[0] = waypointCache[1] = waypointCache[2] = waypointCache[3] = 0;
-    waypointResults[0] = waypointResults[1] = waypointResults[2] = waypointResults[3] = 0;
-    waypointCheckCount = 0;
-    waypointCheckTime = 0;
+    visibleWaypoints.origin = 0;
+    visibleWaypoints.count = visibleWaypoints.field04 = 0;
+    standingChecks.nodes[0] = standingChecks.nodes[1] = standingChecks.nodes[2] = standingChecks.nodes[3] = 0;
+    standingChecks.results[0] = standingChecks.results[1] = standingChecks.results[2] = standingChecks.results[3] = 0;
+    standingChecks.count = 0;
+    standingChecks.time = 0;
     tracePage = 1;
     traceLines = 0;
     debugSubindex = 0;

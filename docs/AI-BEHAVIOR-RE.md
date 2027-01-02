@@ -168,6 +168,29 @@ positions, angles and time before releasing the call guard.
 
 ### Operations and extended data (static analysis)
 
+The [objective](../decomp/src/ShineEng/ideal_classes.h) stores a waypoint
+node at `+0x90` and four entity pointers: carrier (`+0x94`), enemy (`+0x98`),
+defended entity (`+0x9c`) and item (`+0xa0`). The item and enemy validators
+(`0x100eaff0`, `0x100eb050`) require server bucket membership and an entity
+number other than −1. Only the enemy validator also requires player state.
+
+Two [world caches](../decomp/src/ShineEng/ideal_object.h) serve separate purposes:
+
+- `+0x08`, 28 bytes: standing checks (`0x100de1c0`). A lookup at the same
+  server time scans all four slots, including old results. The fifth and
+  later writes reuse slot 3. Save files store the time and count followed
+  by four node-number/result pairs.
+- `+0x1c64`, `0x50c` bytes: visible waypoints (`0x100e2610`). A changed
+  origin triggers a breadth-first search of up to 256 nodes and 32 hops
+  if the new origin exists. With the same origin, the world restores the
+  cached hop counts and stamps the nodes with the new search generation.
+  The word at `+0x1c68` is cleared on initialization; its purpose is unknown.
+
+The [walk target callback](../decomp/src/ShineEng/ai_walk_targets.cpp)
+marks the starting cluster and its neighbors with the search generation
+at cluster offset `+0x68` (`0x100bb702`, `0x100bb720`). The candidate test
+at `0x100bb779` reads the same word.
+
 The [object kind](../decomp/src/ShineEng/ideal_object.h) is a four-bit
 index into both the live and template lists. `GetIdealObjectTypeName`
 (`0x100e1220`) names IDs 1–10. The [factory](../decomp/src/ShineEng/ideal_factory.cpp)
@@ -182,6 +205,18 @@ slots of 68 bytes, each starting with a 64-byte operation. `0x100cd1f0`
 increments the used count before testing `>= 80`, so a freshly reset pool
 returns only 79 successful indices. `0x100cd6b0` restores the free indices
 in ascending order and resets the pending list.
+
+The [selection policy names](../decomp/src/ShineEng/ideal_operation_types.h)
+describe behavior at `0x100cdc70`. Sentence flag 1 permits negative scores
+in the initial filter; flag 2 requires the best score in the script
+category. Equal scores retain the earlier candidate.
+
+| Policy | Effect |
+|---|---|
+| 1 | Inactivation propagates to children. The original loop repeatedly reads the first link. |
+| 2 | Compare the operation and its active children. Reactivate the winner only for a nonnegative score. |
+| 3 | Direct operation; skips the group winner pass. |
+| 5 | Like 2, but permits negative scores in both the initial filter and winner pass. |
 
 The [evaluation loop](../decomp/src/ShineEng/ideal_frame.cpp) passes a
 slot to `CIdealRule::Evaluate` (`0x100ebc50`), which stores its address at

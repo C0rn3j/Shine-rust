@@ -1,6 +1,7 @@
 // Include order affects the argument reloads in the CTF capture path on VC6.
 #include "registration_targets.h"
 #include "server_services.h"
+#include "ideal_event_types.h"
 #include "game_flags.h"
 
 extern "C" {
@@ -175,9 +176,6 @@ void __cdecl AssaultReturnFlag(CEntity* flag) {
     g_pAssault_dropped_flag_entity = 0;
     flag->removedOrInvalid = 1;
 }
-
-// Keep event declarations near the first use for VC6 capture-path load order.
-#include "ideal_event_types.h"
 
 void __cdecl AssaultFlagTouch(CEntity* flag, CEntity* other, ShineCollisionPlane* plane, ShineCollisionSurface* surface) {
     if (surface && (surface->flags & 4) && plane->normal[2] != -1.0) {

@@ -206,14 +206,14 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
         if (!owner->currentWaypoint) return false;
         ++g_nWaypoint_search_gen;
         RefreshBotVisibleWaypoints();
-        int visible = visibleCount;
+        int visible = visibleWaypoints.count;
         int generation = g_nWaypoint_search_gen;
         landingGeneration = generation;
         ++g_nWaypoint_search_gen;
         CWaypointNode* ledges[24];
         int n = 0;
         for (i = 0; i < visible; ++i) {
-            CWaypointNode* node = visibleNodes[i];
+            CWaypointNode* node = visibleWaypoints.nodes[i];
             if (!node) continue; if (!node->coverOrDuel) continue;
             ledges[n++] = node;
             if (n >= 24) break;

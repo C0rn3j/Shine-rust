@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "ideal_operation_types.h"
 #include "ideal_event_types.h"
 #include "ideal_path_controls.h"
 #include "ideal_actor_callbacks.h"
@@ -794,7 +795,7 @@ void AICallback_CTF_Main_event_entry(CIdealObject* obj, void* payload) {
             score = hops * 0.07;
         }
         CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-            event, sentence, obj, 3, item, 0, 0, 0, 0);
+            event, sentence, obj, IdealOp::Direct, item, 0, 0, 0, 0);
         if (op) {
             op->score += 250;
             op->world.InsertAfter(&obj->world->pendingOps);
@@ -861,7 +862,7 @@ void AICallback_ASS_Main_event_entry(CIdealObject* obj, void* payload) {
             score = hops * 0.07;
         }
         CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-            event, sentence, obj, 3, item, 0, 0, 0, 0);
+            event, sentence, obj, IdealOp::Direct, item, 0, 0, 0, 0);
         if (op) {
             op->score += 250;
             op->world.InsertAfter(&obj->world->pendingOps);
@@ -1308,7 +1309,7 @@ void AICallback_ASS_CarrierDefender_Think(CIdealObjective* obj, void* event) {
             CIdealObject* sentence = obj->GetSentence("S_TakeItem");
             if (!sentence) return;
             CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                event, sentence, obj, 3, g_pAssault_dropped_flag_entity, 0, 0, 0, 0);
+                event, sentence, obj, IdealOp::Direct, g_pAssault_dropped_flag_entity, 0, 0, 0, 0);
             if (op) {
                 op->score += 2500;
                 op->world.InsertAfter(&obj->world->pendingOps);
@@ -1323,7 +1324,8 @@ static inline void PursueCarrier(CIdealObjective* obj, CEntity* owner, CEntity* 
     CIdealObject* sentence = obj->GetSentence("S_NewPros");
     if (!sentence) return;
     CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-        0, sentence, obj, 2, enemy, 0, GetEntityActiveWeaponIndex(owner), (int)"OB_FightingPros", 0);
+        0, sentence, obj, IdealOp::BestNonnegative, enemy, 0,
+        GetEntityActiveWeaponIndex(owner), (int)"OB_FightingPros", 0);
     if (op) {
         op->score = score;
         op->child.InsertAfter(&op->child);
@@ -1354,7 +1356,7 @@ void AICallback_ASS_FlagReturn_Think(CIdealObjective* obj, int event) {
     CIdealObject* sentence = obj->GetSentence("S_TakeItem");
     if (sentence && g_pAssault_dropped_flag_entity && GetClientActiveOverlayMode() == 2) {
         CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-            (void*)event, sentence, obj, 3, g_pAssault_dropped_flag_entity, 0, 0, 0, 0);
+            (void*)event, sentence, obj, IdealOp::Direct, g_pAssault_dropped_flag_entity, 0, 0, 0, 0);
         if (op) {
             op->score += 1500;
             op->world.InsertAfter(&obj->world->pendingOps);
@@ -1410,7 +1412,7 @@ void AICallback_CTF_FlagReturn_Think(CIdealObjective* obj, int event) {
     CIdealObject* sentence = obj->GetSentence("S_TakeItem");
     if (!sentence) return;
     CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-        (void*)event, sentence, obj, 3, flag, 0, 0, 0, 0);
+        (void*)event, sentence, obj, IdealOp::Direct, flag, 0, 0, 0, 0);
     if (op) {
         op->score += 1500;
         op->world.InsertAfter(&obj->world->pendingOps);
@@ -1542,7 +1544,7 @@ void AICallback_DOM_POINTS_DEFENDER_Think(CIdealObjective* obj, void* event) {
     if (item->teamNumber != owner->teamNumber) {
         CIdealObject* sentence = obj->GetSentence("DOM_S_Check_Point");
         CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-            event, sentence, obj, 3, item, 0, 0, 0, 0);
+            event, sentence, obj, IdealOp::Direct, item, 0, 0, 0, 0);
         if (op) {
             op->score = 18000;
             op->world.InsertAfter(&obj->world->pendingOps);
@@ -1693,7 +1695,7 @@ static inline float FlagPointDistance(CIdealCircumstance* state, int i, CEntity*
     if (sentence) { \
         line = first + 4; \
         CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry( \
-            (void*)event, sentence, obj, 3, flag, 0, 0, 0, 0); \
+            (void*)event, sentence, obj, IdealOp::Direct, flag, 0, 0, 0, 0); \
         if (op) { \
             op->score += 1700; \
             line = first + 9; \
@@ -1742,7 +1744,7 @@ void AICallback_ASS_Carrier_Check(void* value, int event, void* result) {
             if (sentence) {
                 g_nAiAssCarrierCheckLine = 747;
                 CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                    (void*)event, sentence, obj, 3, flag, 0, 0, 0, 0);
+                    (void*)event, sentence, obj, IdealOp::Direct, flag, 0, 0, 0, 0);
                 if (op) {
                     op->score += 1700;
                     g_nAiAssCarrierCheckLine = 752;
@@ -2129,7 +2131,7 @@ static inline void QueueCarrier(CIdealObjective* obj, int event, char* name) {
     CIdealObject* sentence = obj->GetSentence(name);
     if (sentence) {
         CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-            (void*)event, sentence, obj, 3, 0, 0, 0, 0, 0);
+            (void*)event, sentence, obj, IdealOp::Direct, 0, 0, 0, 0, 0);
         if (op) op->world.InsertAfter(&obj->world->pendingOps);
     }
 }
@@ -3225,23 +3227,23 @@ void AICallback_DOM_FREE_WALKER_Think(CIdealObjective* obj, void* event, CIdealP
     }
     if (count > 0) {
         obj->world->RefreshBotVisibleWaypoints();
-        float scale = obj->world->visibleCount * (1.0 / 48);
+        float scale = obj->world->visibleWaypoints.count * (1.0 / 48);
         if (scale > 1) scale = (scale - 1) * 0.4 + 1;
         if (scale > 2) scale = (scale - 2) * 0.4 + 2;
         CIdealObject* sentence = obj->GetSentence("DOM_S_Check_Point");
         CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(
-            event, 0, 0, 2, 0, 0, 0, 0, 0);
+            event, 0, 0, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
         if (group) {
             group->world.InsertAfter(&obj->world->pendingOps);
             CIdealObject* goal = obj->LookupIdealObjectInBucket("DOM_OB_Main", 0, 3, true);
             for (int i = 0; i < count; ++i) {
                 CEntity* point = points[i];
                 CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                    event, sentence, obj, 2, point, 0, 0, 0, 0);
+                    event, sentence, obj, IdealOp::BestNonnegative, point, 0, 0, 0, 0);
                 if (!op) continue;
                 op->args[0] = 0x3f800000; // 1.0f
                 op->score = 1000;
-                op->type = 2;
+                op->type = IdealOp::BestNonnegative;
                 if (goal && point == (CEntity*)goal->GetStorageDword(6)) op->score -= 1000;
                 if (!point->currentWaypoint) {
                     float center[3];
@@ -3328,13 +3330,13 @@ void AICallback_DOM_ATTACK_ENEMY_POINTS_Think(CIdealObjective* obj, void* event,
     }
     if (count > 0) {
         obj->world->RefreshBotVisibleWaypoints();
-        float scale = obj->world->visibleCount * (1.0 / 48);
+        float scale = obj->world->visibleWaypoints.count * (1.0 / 48);
         if (scale > 1) scale = (scale - 1) * 0.4 + 1;
         if (scale > 2) scale = (scale - 2) * 0.4 + 2;
         CIdealObject* sentence = obj->GetSentence("DOM_S_Check_Point");
         CIdealObject* goal = obj->LookupIdealObjectInBucket("DOM_OB_Main", 0, 3, true);
         CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(
-            event, 0, 0, 2, 0, 0, 0, 0, 0);
+            event, 0, 0, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
         if (group) {
             group->world.InsertAfter(&obj->world->pendingOps);
             CIdealExtendedData* data = obj->GetCircumstance("DOM_C_TeamState", 0)->extended;
@@ -3349,11 +3351,11 @@ void AICallback_DOM_ATTACK_ENEMY_POINTS_Think(CIdealObjective* obj, void* event,
             for (int i = 0; i < count; ++i) {
                 CEntity* point = points[i];
                 CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                    event, sentence, obj, 2, point, 0, 0, 0, 0);
+                    event, sentence, obj, IdealOp::BestNonnegative, point, 0, 0, 0, 0);
                 if (!op) continue;
                 op->args[0] = 0;
                 op->score = 1000;
-                op->type = 2;
+                op->type = IdealOp::BestNonnegative;
                 if (goal && point == (CEntity*)goal->GetStorageDword(6)) op->score -= 1000;
                 if (!point->currentWaypoint) {
                     float center[3];
@@ -3435,23 +3437,23 @@ void AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective* obj, void* event) {
         }
         if (count > 0) {
             obj->world->RefreshBotVisibleWaypoints();
-            float scale = obj->world->visibleCount * (1.0 / 48);
+            float scale = obj->world->visibleWaypoints.count * (1.0 / 48);
             if (scale > 1) scale = (scale - 1) * 0.4 + 1;
             if (scale > 2) scale = (scale - 2) * 0.4 + 2;
             CIdealObject* sentence = obj->GetSentence("DOM_S_Check_Point");
             obj->LookupIdealObjectInBucket("DOM_OB_Main", 0, 3, true);
             CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(
-                event, 0, 0, 2, 0, 0, 0, 0, 0);
+                event, 0, 0, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
             if (group) {
                 group->world.InsertAfter(&obj->world->pendingOps);
                 CIdealObject* goal = obj->LookupIdealObjectInBucket("DOM_OB_Main", 0, 3, true);
                 for (int i = 0; i < count; ++i) {
                     CEntity* point = points[i];
                     CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                        event, sentence, obj, 2, point, 0, 0, 0, 0);
+                        event, sentence, obj, IdealOp::BestNonnegative, point, 0, 0, 0, 0);
                     if (!op) continue;
                     op->args[0] = 0;
-                    op->type = 2;
+                    op->type = IdealOp::BestNonnegative;
                     if (!point->currentWaypoint) {
                         float center[3];
                         center[0] = point->maxs[0] + point->mins[0];

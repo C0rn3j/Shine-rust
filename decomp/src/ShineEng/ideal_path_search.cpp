@@ -29,15 +29,16 @@ void CIdealWorld::FindReachableWaypointsForTargetList(CWaypointNode* start, CWay
 }
 
 unsigned char CIdealWorld::CheckBotStandingOnValidWaypoint() {
-    if (waypointCheckTime == g_flServer_game_time) {
+    if (standingChecks.time == g_flServer_game_time) {
         // The lookup scans all four slots, including results from earlier frames.
-        for (int i = 0; i < 4; ++i)
-            if (waypointCache[i] == owner->currentWaypoint) return waypointResults[i];
+        for (int i = 0; i < StandingChecks::Capacity; ++i)
+            if (standingChecks.nodes[i] == owner->currentWaypoint) return standingChecks.results[i];
     }
-    if (waypointCheckTime != g_flServer_game_time) waypointCheckCount = 0;
-    waypointCheckTime = g_flServer_game_time;
-    if (waypointCheckCount > 3) waypointCheckCount = 3;
-    waypointCache[waypointCheckCount] = owner->currentWaypoint;
+    if (standingChecks.time != g_flServer_game_time) standingChecks.count = 0;
+    standingChecks.time = g_flServer_game_time;
+    if (standingChecks.count > StandingChecks::Capacity - 1)
+        standingChecks.count = StandingChecks::Capacity - 1;
+    standingChecks.nodes[standingChecks.count] = owner->currentWaypoint;
     float probe[3];
     probe[0] = owner->origin[0];
     probe[1] = owner->origin[1];
@@ -64,12 +65,12 @@ unsigned char CIdealWorld::CheckBotStandingOnValidWaypoint() {
             goto failed;
     }
 success:
-    waypointResults[waypointCheckCount] = 1;
-    ++waypointCheckCount;
+    standingChecks.results[standingChecks.count] = 1;
+    ++standingChecks.count;
     return 1;
 failed:
-    waypointResults[waypointCheckCount] = 0;
-    ++waypointCheckCount;
+    standingChecks.results[standingChecks.count] = 0;
+    ++standingChecks.count;
     return 0;
 }
 

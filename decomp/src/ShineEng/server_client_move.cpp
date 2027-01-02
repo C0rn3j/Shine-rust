@@ -1,7 +1,9 @@
 #include "startup.h"
 #include "ideal_event_types.h"
 #include "server_movement.h"
+#include "player_stats.h"
 #include "player_move.h"
+#include "player_render_flags.h"
 #include "network_schedule.h"
 #include "item_defs.h"
 #include "rules_profile.h"
@@ -119,7 +121,7 @@ void ClientMovementProcessor::ServerUpdateClientButtonState(CEntity* ent, CUserC
     CPlayerState* ps = ent->playerState;
     if (!ps)
         return;
-    ps->renderFlags &= ~(0x8000 | 4);
+    ps->renderFlags &= ~(PlayerRender::Firing | PlayerRender::Talking);
     ps->oldWeaponButtons = ps->weaponButtons;
     ps->weaponButtons = (short)cmd->buttons;
     if ((ps->oldWeaponButtons ^ ps->weaponButtons) & ps->weaponButtons & 1)
@@ -241,7 +243,7 @@ void ClientMovementProcessor::ServerProcessClientMoveCommand(CEntity* ent, CUser
         ps->renderFlags &= ~0x700;
     if (ent->movementType == 8)
         ps->movementType = 1;
-    else if (ps->stats[0] <= 0)
+    else if (ps->stats[Stat::Health] <= 0)
         ps->movementType = 3;
     else if (g_nLevel_freeze_players)
         ps->movementType = 2;
@@ -265,7 +267,7 @@ void ClientMovementProcessor::ServerProcessClientMoveCommand(CEntity* ent, CUser
     if (ps->eventSequence != firstEvent)
         ent->eventTime = g_flServer_sim_time;
     g_playerMoveLocals.PlayerStateToClientEntityState(ps, &ent->number, 1);
-    if (!(ps->renderFlags & 0x8000))
+    if (!(ps->renderFlags & PlayerRender::Firing))
         ps->field440 = 0;
     Copy3(ent->origin, ps->origin);
     Copy3(ent->velocity, ps->velocity);
@@ -302,7 +304,7 @@ void ClientMovementProcessor::ServerProcessClientMoveCommand(CEntity* ent, CUser
     ps->oldWeaponButtons = ps->weaponButtons;
     ps->weaponButtons = (short)cmd->buttons;
     ps->latchedWeaponButtons |= ~ps->oldWeaponButtons & ps->weaponButtons;
-    if (ps->stats[0] <= 0) {
+    if (ps->stats[Stat::Health] <= 0) {
         if (g_flServer_sim_time > ps->respawnTime) {
             if (Value(g_cvar_g_forceRespawn) > 0 &&
                 g_flServer_sim_time - ps->respawnTime > Value(g_cvar_g_forceRespawn)) {
@@ -390,9 +392,9 @@ void ClientMovementProcessor::ServerApplyClientUserInfo(CClient* client, char* i
     value = InfoStringValueForKey(info, "cl_menu");
     if (*value) {
         if (atoi(value))
-            client->playerState->renderFlags |= 2;
+            client->playerState->renderFlags |= PlayerRender::Menu;
         else
-            client->playerState->renderFlags &= ~2;
+            client->playerState->renderFlags &= ~PlayerRender::Menu;
     }
     value = InfoStringValueForKey(info, "rate");
     if (*value) {
@@ -423,9 +425,9 @@ void ClientMovementProcessor::ServerApplyClientUserInfo(CClient* client, char* i
     value = InfoStringValueForKey(info, "cl_console");
     if (*value) {
         if (atoi(value))
-            client->playerState->renderFlags |= 1;
+            client->playerState->renderFlags |= PlayerRender::Console;
         else
-            client->playerState->renderFlags &= ~1;
+            client->playerState->renderFlags &= ~PlayerRender::Console;
     }
     value = InfoStringValueForKey(info, "cl_autoswitch");
     if (*value) {

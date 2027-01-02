@@ -207,13 +207,13 @@ bool CIdealWorld::FindBotRocketJumpShortcut(CIdealObjective* objective, CWaypoin
         if (!owner || !owner->currentWaypoint) return false;
         ++g_nWaypoint_search_gen;
         RefreshBotVisibleWaypoints();
-        int total = visibleCount;
+        int total = visibleWaypoints.count;
         float best = -1000;
         CWaypointNode* launch = 0;
         int index = -1, selected = -1;
         owner->GetEntityJumpSpeed();
         for (int i = 0; i < total; ++i) {
-            CWaypointNode* node = visibleNodes[i];
+            CWaypointNode* node = visibleWaypoints.nodes[i];
             if (node->origin[2] >= goal[2] && !node->coverOrDuel) continue;
             float margin = CalculateBotRocketJumpScore(node->origin, goal);
             if (margin <= -256 || margin <= best) continue;

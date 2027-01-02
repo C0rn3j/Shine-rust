@@ -67,9 +67,9 @@ void AICallback_SlimPolish_Think(CIdealObject* obj) {
         bot->currentWaypoint->triggers[0]->touchDebounceTime > 0) {
         world->AddIdealObjectUniqueEntry(bot->currentWaypoint);
         world->RefreshBotVisibleWaypoints();
-        int count = world->visibleCount;
+        int count = world->visibleWaypoints.count;
         for (int i = 0; i < count; ++i) {
-            CWaypointNode* node = world->visibleNodes[i];
+            CWaypointNode* node = world->visibleWaypoints.nodes[i];
             if (node->hops > 8) break;
             if ((node->contents & WP_TRIGGER_HURT) && IsHurtTriggerName(node->triggers[0]->className) &&
                 node->triggers[0]->touchDebounceTime > 0 &&

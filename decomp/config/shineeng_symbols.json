@@ -39167,7 +39167,7 @@
           "name": "CIdealWorld::CreateIdealOperationEntry",
           "va": "0x100de620",
           "end_va": "0x100de720",
-          "symbol": "?CreateIdealOperationEntry@CIdealWorld@@QAEPAUCIdealOperationEntry@@PAXPAUCIdealObject@@1IPAUCEntity@@HHHH@Z"
+          "symbol": "?CreateIdealOperationEntry@CIdealWorld@@QAEPAUCIdealOperationEntry@@PAXPAUCIdealObject@@1W4Selection@IdealOp@@PAUCEntity@@HHHH@Z"
         },
         {
           "name": "ValidateAllIdealXDataPointers",
@@ -47848,17 +47848,17 @@
           "size": 8
         },
         {
-          "symbol": "$T3650",
+          "symbol": "$T3652",
           "va": "0x1015c7a0",
           "size": 12
         },
         {
-          "symbol": "$T3667",
+          "symbol": "$T3669",
           "va": "0x1015c7b0",
           "size": 24
         },
         {
-          "symbol": "$T3678",
+          "symbol": "$T3680",
           "va": "0x1015c7c8",
           "size": 12
         },

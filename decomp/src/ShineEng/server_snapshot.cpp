@@ -96,13 +96,14 @@ void CServer::ServerBuildClientSnapshot(CEntity* entity, ShineSizeBuffer* msg) {
             from = 0;
             delta = 0;
         }
+        const unsigned prolongedNoDelta = 8;
         if (!delta) {
             client->suppressCount += 1;
-            if (client->suppressCount > 50) client->playerState->renderFlags |= 8;
-            else client->playerState->renderFlags &= ~8;
+            if (client->suppressCount > 50) client->playerState->renderFlags |= prolongedNoDelta;
+            else client->playerState->renderFlags &= ~prolongedNoDelta;
         } else {
             client->suppressCount = 0;
-            client->playerState->renderFlags &= ~8;
+            client->playerState->renderFlags &= ~prolongedNoDelta;
         }
         g_networkMessages.NetworkMessageWriteByte(msg, 26);
         g_networkMessages.NetworkMessageWrite32Bits_100011b0(msg, client->frameSequence);

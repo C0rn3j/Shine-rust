@@ -148,6 +148,7 @@ struct CIdealSentence : CIdealObject {
 
     void QueueOperation(void*, CIdealInstructionObject*, ShineIntrusiveLink*);
     void RunSentence();
+    enum Flags { AllowNegativeScore = 1, RequireBestInCategory = 2 };
     CIdealOperationEntry* operation;
     int flags;
     char* procedureName;

@@ -125,10 +125,10 @@ void AICallback_Lr300_FightingEvas_GetTargetsFild(Goal* goal) {
         }
     }
     goal->world->RefreshBotVisibleWaypoints();
-    int n = goal->world->visibleCount;
+    int n = goal->world->visibleWaypoints.count;
     int i;
     for (i = 0; i < n; ++i) {
-        CWaypointNode* node = goal->world->visibleNodes[i];
+        CWaypointNode* node = goal->world->visibleWaypoints.nodes[i];
         node->landingScore = (float)(node->hops * 10);
         float relative = DistanceSq(pos, node->origin) / initial - 1;
         if (relative > 20)
@@ -143,7 +143,7 @@ void AICallback_Lr300_FightingEvas_GetTargetsFild(Goal* goal) {
     float highest = -1000000;
     CWaypointNode* best = 0;
     for (i = 0; i < n; ++i) {
-        CWaypointNode* node = goal->world->visibleNodes[i];
+        CWaypointNode* node = goal->world->visibleWaypoints.nodes[i];
         node->dropScore = 0;
         if (threats && threats->lastValue > 0) {
             for (int j = 0; j < threats->lastValue; ++j) {

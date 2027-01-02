@@ -1,5 +1,6 @@
 #include "bot_movement.h"
 #include "ideal_dump_helpers.h"
+#include "ideal_actor_callbacks.h"
 #include "ideal_classes.h"
 #include "bot_path.h"
 #include "startup.h"
@@ -12,7 +13,6 @@ extern "C" {
 extern char g_szEmptyString[];
 extern float g_flServer_game_time;
 extern _iobuf* g_pIdealDumpFile;
-int __cdecl GetEntityActiveWeaponIndex(CEntity*);
 __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
 __declspec(dllimport) _iobuf* __cdecl fopen(const char*, const char*);
 __declspec(dllimport) int __cdecl fflush(_iobuf*);

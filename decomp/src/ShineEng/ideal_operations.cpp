@@ -133,7 +133,7 @@ void CIdealWorld::ResetIdealOperationPool() {
 }
 
 CIdealOperationEntry* CIdealWorld::CreateIdealOperationEntry(void* event, CIdealObject* sentence,
-        CIdealObject* source, unsigned type, CEntity* target, int a, int b, int c, int) {
+        CIdealObject* source, IdealOp::Selection type, CEntity* target, int a, int b, int c, int) {
     CIdealOperationEntry* op = AllocateIdealOperationSlot();
     if (!op) return 0;
     op->event = event;

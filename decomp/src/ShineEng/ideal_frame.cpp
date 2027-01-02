@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "ideal_operation_types.h"
 #include "ideal_trace.h"
 #include "bot_movement.h"
 #include "class_metadata.h"
@@ -209,8 +210,8 @@ void CIdealWorld::CountActiveIdealXDataByType() {
     int i;
     for (i = 0; i < operationCount; ++i) {
         if (operations[i].unused || !operations[i].prototype) continue;
-        if (!(((CIdealSentence*)operations[i].prototype)->flags & 1) &&
-            operations[i].type != 5 && operations[i].score < 0)
+        if (!(((CIdealSentence*)operations[i].prototype)->flags & CIdealSentence::AllowNegativeScore) &&
+            operations[i].type != IdealOp::BestAnyScore && operations[i].score < 0)
             operations[i].inactive = 1;
         if (operations[i].inactive) continue;
         int type = operations[i].prototype->objectType;
@@ -225,13 +226,13 @@ void CIdealWorld::CountActiveIdealXDataByType() {
     }
     for (i = 0; i < operationCount; ++i) {
         if (operations[i].unused || !operations[i].prototype || operations[i].inactive) continue;
-        if ((((CIdealSentence*)operations[i].prototype)->flags & 2) &&
+        if ((((CIdealSentence*)operations[i].prototype)->flags & CIdealSentence::RequireBestInCategory) &&
             best[operations[i].prototype->objectType].op != &operations[i])
             operations[i].inactive = 1;
     }
     for (i = 0; i < operationCount; ++i) {
         if (operations[i].unused || !operations[i].prototype || !operations[i].inactive) continue;
-        if (operations[i].type == 1) {
+        if (operations[i].type == IdealOp::CascadeInactive) {
             ShineIntrusiveLink* head = &operations[i].child;
             // The original repeatedly reads head->next here.
             for (ShineIntrusiveLink* p = head->next; p != head; p = head->next)
@@ -240,7 +241,8 @@ void CIdealWorld::CountActiveIdealXDataByType() {
     }
     for (i = 0; i < operationCount; ++i) {
         if (operations[i].unused || !operations[i].prototype || operations[i].inactive) continue;
-        if (operations[i].type != 2 && operations[i].type != 5) continue;
+        if (operations[i].type != IdealOp::BestNonnegative &&
+            operations[i].type != IdealOp::BestAnyScore) continue;
         IdealOperationSlot* winner = &operations[i];
         float score = operations[i].score;
         ShineIntrusiveLink* head = &operations[i].child;
@@ -256,7 +258,7 @@ void CIdealWorld::CountActiveIdealXDataByType() {
         }
         for (p = head->next; p != head; p = p->next)
             ChildOperation(p)->inactive = 1;
-        if (operations[i].type == 2 && score < 0) continue;
+        if (operations[i].type == IdealOp::BestNonnegative && score < 0) continue;
         winner->inactive = 0;
     }
 }
@@ -329,7 +331,7 @@ void CIdealSentence::RunSentence() {
             if (g_cvar_ai_write_bot_log.integerValue && g_cvar_ai_sentence_logout.integerValue) {
                 char text[16000] = { g_szEmptyString[0] };
                 FormatIdealXDataDebugLine(text, operation);
-                if (operation->type == 2 && operation->child.next != &operation->child) {
+                if (operation->type == IdealOp::BestNonnegative && operation->child.next != &operation->child) {
                     WriteIdealDebugLogFormatted(world, "Run sentence :%s; Ty=%i; ST=%i; %s\n",
                                                 name, objectType, subtype, text);
                     LOG_HISTORY(world, (IdealOperationSlot*)operation)

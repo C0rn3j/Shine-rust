@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "ideal_operation_types.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
 #include "ideal_path_controls.h"
@@ -323,7 +324,7 @@ void AICallback_Fighting_Control_Think(CIdealObject* obj, void* context, CIdealO
                 CIdealObject* begin = obj->GetSentence("S_BeginNewFighting");
                 if (begin) {
                     CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(
-                        context, 0, 0, 5, 0, 0, 0, 0, 0);
+                        context, 0, 0, IdealOp::BestAnyScore, 0, 0, 0, 0, 0);
                     if (group) {
                         group->world.InsertAfter(&obj->world->pendingOps);
                         int skill = obj->world->GetIndexedClampedDigitFromAIString(1);
@@ -335,7 +336,7 @@ void AICallback_Fighting_Control_Think(CIdealObject* obj, void* context, CIdealO
                             float seen = (int)state->ReadDword(11);
                             if (g_flServer_game_time - seen > 25 || !state->key) continue;
                             CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                                context, begin, 0, 5, (CEntity*)list->ReadDword(i), 0, 0, 0, 0);
+                                context, begin, 0, IdealOp::BestAnyScore, (CEntity*)list->ReadDword(i), 0, 0, 0, 0);
                             if (!op) break;
                             op->child.InsertAfter(&group->child);
                             if (enemy->entityType != 41) op->score += skill * 75 - 100;

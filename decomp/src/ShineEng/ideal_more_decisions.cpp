@@ -155,9 +155,9 @@ void AICallback_Mario_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
     }
     float base = DistanceSquared(owner->origin, point) + 1000;
     obj->world->RefreshBotVisibleWaypoints();
-    int count = obj->world->visibleCount;
+    int count = obj->world->visibleWaypoints.count;
     for (int i = 0; i < count; ++i) {
-        CWaypointNode* node = obj->world->visibleNodes[i];
+        CWaypointNode* node = obj->world->visibleWaypoints.nodes[i];
         node->landingScore = node->hops * 10;
         float ratio = DistanceSquared(point, node->origin) / base - 1;
         if (ratio > 20) ratio = 20;
@@ -170,7 +170,7 @@ void AICallback_Mario_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
     float bestScore = -1000000;
     CWaypointNode* best = 0;
     for (i = 0; i < count; ++i) {
-        CWaypointNode* node = obj->world->visibleNodes[i];
+        CWaypointNode* node = obj->world->visibleWaypoints.nodes[i];
         if (node->searchGeneration == g_nWaypoint_search_gen)
             node->landingScore += node->hops * 5;
         else node->landingScore += 200;

@@ -2,6 +2,7 @@
 #define SHINE_ENGINE_BOT_FIGHTING_MODES_H
 
 #include "ideal_classes.h"
+#include "ideal_operation_types.h"
 #include "ideal_internal_events.h"
 #include "entity_client.h"
 #include "ai_weapon_callbacks.h"
@@ -22,7 +23,7 @@ __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
             CIdealObject* sentence = goal->GetSentence("S_New" #mode);                                     \
             if (sentence) {                                                                                \
                 CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(                         \
-                    0, sentence, goal, 2, goal->enemy, 0, weapon, (int)"OB_Fighting" #mode, 0);  \
+                    0, sentence, goal, IdealOp::BestNonnegative, goal->enemy, 0, weapon, (int)"OB_Fighting" #mode, 0);  \
                 if (!op) {                                                                                 \
                     procedure->result = 0;                                                                 \
                     return;                                                                                \
@@ -40,7 +41,7 @@ static inline void OfferFightingMode(CIdealObjective* goal, CIdealOperationEntry
         CIdealObject* sentence = goal->GetSentence(sentenceName);
         if (sentence) {
             CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
-                0, sentence, goal, 2, goal->enemy, 0, weapon, (int)objectiveName, 0);
+                0, sentence, goal, IdealOp::BestNonnegative, goal->enemy, 0, weapon, (int)objectiveName, 0);
             if (op) {
                 op->score = (float)score;
                 op->child.InsertAfter(&group->child);
@@ -57,7 +58,8 @@ static __forceinline void OfferFightingModes(CIdealObjective* goal, WeaponEvalua
                                              FightingTargetSetup setup) {
     int duel, pros, evas, duelScore, prosScore, evasScore;
     evaluate(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-    CIdealOperationEntry* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
+    CIdealOperationEntry* group = goal->world->CreateIdealOperationEntry(
+        0, 0, 0, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
     if (setup == CheckGroupBeforeInsert && !group) return;
     group->world.InsertAfter(&goal->world->pendingOps);
     if (setup == ValidateEnemyAfterInsert) goal->ValidateEnemy();
@@ -112,7 +114,8 @@ static __forceinline void CheckFightingChild(CIdealObjective* goal, IdealEventRe
             (CIdealCircumstance*)goal->GetCircumstance("C_EnemyState", goal->enemy);
         if (state && state->key && (int)state->lastValue == 0) duelScore = evasScore = -1000;
     }
-    CIdealOperationEntry* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
+    CIdealOperationEntry* group = goal->world->CreateIdealOperationEntry(
+        0, 0, 0, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
     if (!group) return;
     group->world.InsertAfter(&goal->world->pendingOps);
     OfferFightingMode(goal, group, "S_NewDuel", "OB_FightingDuel", duel, duelScore);

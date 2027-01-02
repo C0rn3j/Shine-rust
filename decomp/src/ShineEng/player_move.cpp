@@ -1,5 +1,6 @@
 #include "player_move.h"
 #include "player_stats.h"
+#include "player_render_flags.h"
 #include "guard.h"
 #include "input_buttons.h"
 
@@ -690,19 +691,19 @@ void CPlayerMoveLocals::ExecutePlayerMoveStep(CPlayerMove* move) {
     pm->waterType = 0;
     pm->waterLevel = 0;
     if (pm->cmd.buttons & BUTTON_WALK)
-        pm->ps->renderFlags |= 0x10000000;
+        pm->ps->renderFlags |= PlayerRender::Walking;
     else
-        pm->ps->renderFlags &= ~0x10000000;
+        pm->ps->renderFlags &= ~PlayerRender::Walking;
     if (pm->cmd.buttons & BUTTON_TALK)
-        pm->ps->renderFlags |= 4;
+        pm->ps->renderFlags |= PlayerRender::Talking;
     else
-        pm->ps->renderFlags &= ~4;
+        pm->ps->renderFlags &= ~PlayerRender::Talking;
     // This render flag uses the weapon index directly as the ammo slot.
     if (!(pm->ps->movementFlags & PMF_RESPAWNED) && pm->ps->movementType != PM_INTERMISSION &&
         (pm->cmd.buttons & BUTTON_ATTACK) && pm->ps->ammo[pm->ps->stats[Stat::Weapon]])
-        pm->ps->renderFlags |= 0x8000;
+        pm->ps->renderFlags |= PlayerRender::Firing;
     else
-        pm->ps->renderFlags &= ~0x8000;
+        pm->ps->renderFlags &= ~PlayerRender::Firing;
     if (pm->ps->stats[Stat::Health] > 0 && !(pm->cmd.buttons & (BUTTON_ATTACK | BUTTON_JUMP)))
         pm->ps->movementFlags &= ~PMF_RESPAWNED;
     if (move->cmd.buttons & BUTTON_TALK) {

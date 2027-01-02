@@ -1,4 +1,5 @@
 #include "ai_weapon_helpers.h"
+#include "ideal_operation_types.h"
 #include "ideal_internal_events.h"
 #include "bot_inventory.h"
 #include "item_types.h"
@@ -57,7 +58,7 @@ void AICallback_GetItems_Check(CIdealObjective* obj, int, CIdealObject* out) {
                 CIdealObject* use = obj->GetSentence("S_UseMedipack");
                 if (use) {
                     CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                        0, use, 0, 3, 0, 0, 0, 0, 0);
+                        0, use, 0, IdealOp::Direct, 0, 0, 0, 0, 0);
                     if (op) {
                         op->score = 1;
                         op->target = 0;
@@ -195,7 +196,7 @@ void AICallback_OriginControl_Check(CIdealObject* obj, void* context, CIdealObje
                 CIdealObject* landing = obj->GetSentence("S_Landing");
                 if (landing) {
                     CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                        context, landing, 0, 3, 0, 0, 0, 0, 0);
+                        context, landing, 0, IdealOp::Direct, 0, 0, 0, 0, 0);
                     if (op) {
                         op->score = 300;
                         op->child.InsertAfter(&obj->world->pendingOps);
@@ -241,7 +242,7 @@ void AICallback_Walk_Check(CIdealObjective* obj, int, CIdealObject* out) {
         CIdealObject* sentence = obj->GetSentence(sentenceName); \
         if (sentence) { \
             CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry( \
-                0, sentence, obj, 2, obj->enemy, 0, weapon, (int)goal, 0); \
+                0, sentence, obj, IdealOp::BestNonnegative, obj->enemy, 0, weapon, (int)goal, 0); \
             if (op) { \
                 op->score = (float)weight; \
                 op->child.InsertAfter(&group->child); \
@@ -319,7 +320,8 @@ void AICallback_Fighting_Check(CIdealObjective* obj, int, CIdealObject* out) {
             EvaluateBotFightingWeaponScores(obj, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
             if (choose) {
                 obj->SetStorageDword(1, (int)(g_flServer_game_time * 10));
-                CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
+                CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(
+                    0, 0, 0, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
                 if (!group) goto done;
                 group->world.InsertAfter(&obj->world->pendingOps);
                 ADD_STYLE("S_NewDuel", "OB_FightingDuel", duel, duelScore)
@@ -328,7 +330,7 @@ void AICallback_Fighting_Check(CIdealObjective* obj, int, CIdealObject* out) {
                 CIdealObject* sentence = obj->GetSentence("S_DuringSooting");
                 if (sentence) {
                     CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                        0, sentence, obj, 2, obj->enemy, 0, duel, 0, 0);
+                        0, sentence, obj, IdealOp::BestNonnegative, obj->enemy, 0, duel, 0, 0);
                     if (!op) goto done;
                     op->score = 100;
                     op->child.InsertAfter(&group->child);
@@ -337,7 +339,7 @@ void AICallback_Fighting_Check(CIdealObjective* obj, int, CIdealObject* out) {
                 CIdealObject* sentence = obj->GetSentence("S_DuringSooting");
                 if (sentence) {
                     CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                        0, sentence, obj, 3, obj->enemy, 0, duel, 0, 0);
+                        0, sentence, obj, IdealOp::Direct, obj->enemy, 0, duel, 0, 0);
                     if (!op) goto done;
                     op->score = 100;
                     if (evading) op->args[1] = evas;
@@ -469,7 +471,8 @@ void AICallback_EnemyTracking_Check(CIdealObject* obj, void*, void* out) {
 }
 
 #define QUEUE_STYLES \
-    CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0); \
+    CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry( \
+        0, 0, 0, IdealOp::BestNonnegative, 0, 0, 0, 0, 0); \
     if (group) { \
         group->world.InsertAfter(&obj->world->pendingOps); \
         ADD_STYLE("S_NewDuel", "OB_FightingDuel", duel, duelScore) \
@@ -851,7 +854,7 @@ void AICallback_FindItem_event_entry(CIdealObject* obj, int eventId) {
         case AI_EVT_ITEM_ACTION:
             if (e->subtype != IdealEvent::ItemDrop) return;
             obj->world->RefreshBotVisibleWaypoints();
-            int visibleCount = obj->world->visibleCount;
+            int visibleCount = obj->world->visibleWaypoints.count;
             float visibility = visibleCount * (1.0 / 48);
             if (visibility > 1) visibility = (visibility - 1) * 0.4 + 1;
             if (visibility > 2) visibility = (visibility - 2) * 0.4 + 2;
@@ -860,9 +863,10 @@ void AICallback_FindItem_event_entry(CIdealObject* obj, int eventId) {
             CEntity* bot = obj->world->owner;
             CIdealCircumstance* state = (CIdealCircumstance*)obj->GetCircumstance("C_ItemState", item);
             if (!item || !state || state->key != (int)item) return;
-            CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(e, sentence, obj, 2, item, 0, 0, 0, 0);
+            CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
+                e, sentence, obj, IdealOp::BestNonnegative, item, 0, 0, 0, 0);
             if (!op) return;
-            op->type = 2;
+            op->type = IdealOp::BestNonnegative;
             int failures = (signed char)state->GetStorageByte(4, 3);
             float& priority = *(float*)&op->args[0];
             priority = 0;
@@ -1260,7 +1264,7 @@ void AICallback_FindItem_Think(CIdealObjective* obj, int eventId, int context) {
         }
         if (nearest && nearest->lastValue >= 0) {
             obj->world->RefreshBotVisibleWaypoints();
-            int count = obj->world->visibleCount;
+            int count = obj->world->visibleWaypoints.count;
             float scale = count / 48.0;
             if (scale > 1) scale = (scale - 1) * 0.4 + 1.0;
             if (scale > 2) scale = (scale - 2) * 0.4 + 2.0;
@@ -1272,7 +1276,7 @@ void AICallback_FindItem_Think(CIdealObjective* obj, int eventId, int context) {
             origin[1] = owner->origin[1];
             origin[2] = owner->origin[2];
             CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(
-                (void*)eventId, 0, 0, 2, 0, 0, 0, 0, 0);
+                (void*)eventId, 0, 0, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
             if (group) {
                 group->world.InsertAfter(&obj->world->pendingOps);
                 for (int n = 0; n < nearest->lastValue; ++n) {
@@ -1309,9 +1313,9 @@ void AICallback_FindItem_Think(CIdealObjective* obj, int eventId, int context) {
                     }
                     if (!allowed) continue;
                     CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                        (void*)eventId, take, obj, 2, item, 0, 0, 0, 0);
+                        (void*)eventId, take, obj, IdealOp::BestNonnegative, item, 0, 0, 0, 0);
                     if (!op) continue;
-                    op->type = 2;
+                    op->type = IdealOp::BestNonnegative;
                     int attempts = (signed char)state->GetStorageByte(4, 3);
                     (*(float*)&op->args[0]) = 0;
                     op->score = -50 * attempts;
@@ -1364,7 +1368,7 @@ void AICallback_FindItem_Think(CIdealObjective* obj, int eventId, int context) {
                     op->child.InsertAfter(&group->child);
                 }
                 CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                    (void*)eventId, walk, obj, 2, 0, 0, 0, 0, 0);
+                    (void*)eventId, walk, obj, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
                 if (op) {
                     float score = 0;
                     if (elapsed < 0.5) score = (0.55 - elapsed) * 1000.0;

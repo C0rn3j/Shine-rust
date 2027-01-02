@@ -48,11 +48,11 @@ void CIdealWorld::SaveIdealObjectsMapFile(char* directory) {
     else fprintf(g_pIdealMapSaveFile, "\n", aiFile);
     fprintf(g_pIdealMapSaveFile, "%i\n", owner->uniqueId);
     fprintf(g_pIdealMapSaveFile, "%i\n", field04);
-    fprintf(g_pIdealMapSaveFile, "%.3f\n", waypointCheckTime);
-    fprintf(g_pIdealMapSaveFile, "%i\n", waypointCheckCount);
-    for (i = 0; i < 4; ++i) {
-        if (waypointCache[i])
-            fprintf(g_pIdealMapSaveFile, "%i %i\n", waypointCache[i]->number, waypointResults[i]);
+    fprintf(g_pIdealMapSaveFile, "%.3f\n", standingChecks.time);
+    fprintf(g_pIdealMapSaveFile, "%i\n", standingChecks.count);
+    for (i = 0; i < StandingChecks::Capacity; ++i) {
+        if (standingChecks.nodes[i])
+            fprintf(g_pIdealMapSaveFile, "%i %i\n", standingChecks.nodes[i]->number, standingChecks.results[i]);
         else
             fprintf(g_pIdealMapSaveFile, "-1 0\n");
     }
@@ -114,15 +114,15 @@ void CIdealWorld::LoadIdealObjectsMapFile(char* directory) {
     if (g_server.ServerFindLiveObjectById(value) != owner)
         g_pEngineHost->PrintFormatted(3, "Error in save file %s\n", path);
     fscanf(g_pIdealMapLoadFile, "%i\n", &field04);
-    fscanf(g_pIdealMapLoadFile, "%f\n", &waypointCheckTime);
-    fscanf(g_pIdealMapLoadFile, "%i\n", &waypointCheckCount);
-    for (int i = 0; i < 4; ++i) {
+    fscanf(g_pIdealMapLoadFile, "%f\n", &standingChecks.time);
+    fscanf(g_pIdealMapLoadFile, "%i\n", &standingChecks.count);
+    for (int i = 0; i < StandingChecks::Capacity; ++i) {
         fscanf(g_pIdealMapLoadFile, "%i %i\n", &value, &result);
         if (value >= 0 && value < g_sBotWaypointGraph.nodeCount)
-            waypointCache[i] = g_sBotWaypointGraph.nodes[value];
+            standingChecks.nodes[i] = g_sBotWaypointGraph.nodes[value];
         else
-            waypointCache[i] = 0;
-        waypointResults[i] = result != 0;
+            standingChecks.nodes[i] = 0;
+        standingChecks.results[i] = result != 0;
     }
     fscanf(g_pIdealMapLoadFile, "%i\n", &traceLines);
     fscanf(g_pIdealMapLoadFile, "%i\n", &tracePage);

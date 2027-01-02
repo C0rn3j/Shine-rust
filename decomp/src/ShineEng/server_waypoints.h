@@ -176,7 +176,9 @@ struct CWaypointCluster : CShineObject {
     CEntity* groundObject;
     Vector3 cargoOrigin, cargoAngles, angles;
     WaypointAttachment attachment;
-    char field64[10];
+    char field64[4];
+    int searchGeneration;
+    char field6c[2];
     short number;
     int field70;
     Vector3 origin;

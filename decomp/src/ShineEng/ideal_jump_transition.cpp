@@ -132,14 +132,14 @@ bool CIdealWorld::FindBotJumpPathToTarget(CIdealObjective* objective, CWaypointN
         if (!owner || !owner->currentWaypoint) return false;
         ++g_nWaypoint_search_gen;
         RefreshBotVisibleWaypoints();
-        int total = visibleCount;
+        int total = visibleWaypoints.count;
         float best = -2000;
         CWaypointNode* launch = 0;
         int selected = -1, index = -1;
         Vector3 selectedPoint;
         CWaypointNode* landing = 0;
         for (int i = 0; i < total; ++i) {
-            CWaypointNode* node = visibleNodes[i];
+            CWaypointNode* node = visibleWaypoints.nodes[i];
             if (node->poiType == BotMovement::Ladder) continue;
             if (node->origin[2] >= goal[2] && !node->coverOrDuel) continue;
             float margin = CalculateBotJumpHeightMargin(node->origin, goal);

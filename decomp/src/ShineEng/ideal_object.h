@@ -7,6 +7,7 @@
 #include "world_events.h"
 #include "bot_input.h"
 #include "bot_path.h"
+#include "ideal_operation_types.h"
 
 // CIdealObject::type and world bucket indices. Three named kinds have no factory case.
 // The signed script category (objectType) and operation type are separate.
@@ -97,10 +98,13 @@ template<class T> struct IdealArray {
 
 struct CIdealWorld : CShineObject {
     int field04;
-    float waypointCheckTime;
-    CWaypointNode* waypointCache[4];
-    unsigned char waypointResults[4];
-    int waypointCheckCount;
+    struct StandingChecks {
+        enum { Capacity = 4 };
+        float time;
+        CWaypointNode* nodes[Capacity];
+        unsigned char results[Capacity];
+        int count;
+    } standingChecks;
     char field24[0x88 - 0x24];
     unsigned char eventIndices[64];
     unsigned short hashSlots[256];
@@ -156,10 +160,13 @@ struct CIdealWorld : CShineObject {
     IdealArray<unsigned char> operationIndices;
     CIdealWorldBuckets events;
     CIdealBucketTable sentences;
-    int visibleCount, field1c68;
-    CWaypointNode* visibleOrigin;
-    CWaypointNode* visibleNodes[256];
-    unsigned char visibleHops[256];
+    struct VisibleWaypoints {
+        enum { Capacity = 256 };
+        int count, field04;
+        CWaypointNode* origin;
+        CWaypointNode* nodes[Capacity];
+        unsigned char hops[Capacity];
+    } visibleWaypoints;
     IdealStringPage* pages[64];
     int nextObjectId;
     IdealTraceEntry* trace;
@@ -192,7 +199,7 @@ struct CIdealWorld : CShineObject {
     bool InitializeIdealObjectFromTemplate(CIdealObject*);
     CIdealObject* FindIdealObjectByName(char*, CEntity*, int);
     CIdealOperationEntry* CreateIdealOperationEntry(void*, CIdealObject*, CIdealObject*,
-                                                    unsigned, CEntity*, int, int, int, int);
+                                                    IdealOp::Selection, CEntity*, int, int, int, int);
     int AcquireObjectIndex();
     int AcquireTemplateIndex();
     int PopOperationIndex();

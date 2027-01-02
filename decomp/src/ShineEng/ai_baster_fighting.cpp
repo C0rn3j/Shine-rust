@@ -138,10 +138,10 @@ void AICallback_Baster_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
     int itemCount = CollectItems(self, items);
 
     self->world->RefreshBotVisibleWaypoints();
-    int count = self->world->visibleCount;
+    int count = self->world->visibleWaypoints.count;
     int i;
     for (i = 0; i < count; ++i) {
-        CWaypointNode* node = self->world->visibleNodes[i];
+        CWaypointNode* node = self->world->visibleWaypoints.nodes[i];
         node->landingScore = node->hops * 10;
         float ratio = DistanceSquared(point, node->origin) / base - 1;
         if (ratio > 20) ratio = 20;
@@ -156,7 +156,7 @@ void AICallback_Baster_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
     float bestScore = -1000000;
     CWaypointNode* best = 0;
     for (i = 0; i < count; ++i) {
-        CWaypointNode* node = self->world->visibleNodes[i];
+        CWaypointNode* node = self->world->visibleWaypoints.nodes[i];
         if (node->searchGeneration == g_nWaypoint_search_gen)
             node->landingScore += node->hops * 5;
         else node->landingScore += 200;
@@ -226,10 +226,10 @@ void AICallback_Baster_FightingPros_GetTargetsFild(CIdealObjective* obj) {
     int itemCount = CollectItems(self, items);
 
     self->world->RefreshBotVisibleWaypoints();
-    int count = self->world->visibleCount;
+    int count = self->world->visibleWaypoints.count;
     int i;
     for (i = 0; i < count; ++i) {
-        CWaypointNode* node = obj->world->visibleNodes[i];
+        CWaypointNode* node = obj->world->visibleWaypoints.nodes[i];
         float square = DistanceSquared(point, node->origin);
         if (square < 10000) square = 10000;
         float ratio = base / (square + 10000);
@@ -246,7 +246,7 @@ void AICallback_Baster_FightingPros_GetTargetsFild(CIdealObjective* obj) {
     float bestScore = -1000000;
     CWaypointNode* best = 0;
     for (i = 0; i < count; ++i) {
-        CWaypointNode* node = obj->world->visibleNodes[i];
+        CWaypointNode* node = obj->world->visibleWaypoints.nodes[i];
         if (node->searchGeneration == g_nWaypoint_search_gen)
             node->landingScore += (4 - node->hops) * 50;
         else node->landingScore -= 400;

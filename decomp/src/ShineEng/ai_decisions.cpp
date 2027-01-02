@@ -132,7 +132,8 @@ static __forceinline void ConsiderFightingTargets(CIdealObjective* obj, void* ev
     if (!nearEnemies || nearEnemies->lastValue <= 0) return;
     CIdealObject* sentence = obj->GetSentence("S_BeginNewFighting");
     if (!sentence) return;
-    CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(event, 0, 0, 5, 0, 0, 0, 0, 0);
+    CIdealOperationEntry* group = obj->world->CreateIdealOperationEntry(
+        event, 0, 0, IdealOp::BestAnyScore, 0, 0, 0, 0, 0);
     if (!group) return;
     group->world.InsertAfter(&obj->world->pendingOps);
     int skill = obj->world->GetIndexedClampedDigitFromAIString(1);
@@ -144,7 +145,7 @@ static __forceinline void ConsiderFightingTargets(CIdealObjective* obj, void* ev
         int visible = (int)state->lastValue;
         float health = state->ReadFloat(6);
         CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-            event, sentence, 0, 5, (CEntity*)nearEnemies->ReadDword(i), 0, 0, 0, 0);
+            event, sentence, 0, IdealOp::BestAnyScore, (CEntity*)nearEnemies->ReadDword(i), 0, 0, 0, 0);
         if (!op) return;
         if (health <= 0) op->score -= deadPenalty;
         else if (health <= 25) op->score += (30 - health) * lowHealthWeight;
@@ -201,7 +202,7 @@ void AICallback_Mario_FindItem_Think(CIdealObjective* obj, void* event, CIdealPr
         if (nearest && nearest->lastValue >= 0) {
             if (start) {
                 self->world->RefreshBotVisibleWaypoints();
-                count = self->world->visibleCount;
+                count = self->world->visibleWaypoints.count;
             }
             float scale = count / 48.0;
             if (scale > 1) scale = (scale - 1) * 0.4 + 1.0;
@@ -210,7 +211,8 @@ void AICallback_Mario_FindItem_Think(CIdealObjective* obj, void* event, CIdealPr
             CIdealObject* walk = proc->GetSentence("S_Walk");
             float origin[3];
             COPY3(origin, owner->origin);
-            CIdealOperationEntry* group = self->world->CreateIdealOperationEntry(event, 0, 0, 2, 0, 0, 0, 0, 0);
+            CIdealOperationEntry* group = self->world->CreateIdealOperationEntry(
+                event, 0, 0, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
             if (group) {
                 group->world.InsertAfter(&self->world->pendingOps);
                 float strength = owner->health - 50 + (owner->playerState->stats[Stat::Armor] - 50) * 0.4;
@@ -278,9 +280,9 @@ void AICallback_Mario_FindItem_Think(CIdealObjective* obj, void* event, CIdealPr
                         if (Within3D(state->points[j], origin, 64)) { weight = 0; break; }
                     if (!weight) continue;
                     CIdealOperationEntry* op = self->world->CreateIdealOperationEntry(
-                        event, take, obj, 2, (CEntity*)nearest->ReadDword(n), 0, 0, 0, 0);
+                        event, take, obj, IdealOp::BestNonnegative, (CEntity*)nearest->ReadDword(n), 0, 0, 0, 0);
                     if (!op) continue;
-                    op->type = 2;
+                    op->type = IdealOp::BestNonnegative;
                     int attempts = (signed char)state->GetStorageByte(4, 3);
                     ITEM_WEIGHT = 0;
                     op->score = -30 * attempts + risk;
@@ -334,7 +336,7 @@ void AICallback_Mario_FindItem_Think(CIdealObjective* obj, void* event, CIdealPr
                     op->child.InsertAfter(&group->child);
                 }
                 CIdealOperationEntry* op = self->world->CreateIdealOperationEntry(
-                    event, walk, obj, 2, 0, 0, 0, 0, 0);
+                    event, walk, obj, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
                 if (op) {
                     float score = 0;
                     if (elapsed < 0.5) score = (0.55 - elapsed) * 1000.0;
@@ -706,7 +708,7 @@ void AICallback_Baster_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     CIdealCircumstance* items[24];
     int itemCount = CollectCombatItems(obj, items);
     obj->world->RefreshBotVisibleWaypoints();
-    int count = obj->world->visibleCount;
+    int count = obj->world->visibleWaypoints.count;
     // Baster resets each visible node's score in the loop below.
     ScoreCombatItems(obj, owner, items, itemCount, ScoreBotItemGoalVariantA);
     float bestScore = -1000000;
@@ -722,7 +724,7 @@ void AICallback_Baster_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     point[1] = state->points[0][1];
     point[2] = state->points[0][2] + 30;
     for (int i = 0; i < count; ++i) {
-        CWaypointNode* node = obj->world->visibleNodes[i];
+        CWaypointNode* node = obj->world->visibleWaypoints.nodes[i];
         ScoreDuelTerrain(owner, node, point);
         float position[3];
         SUB3(position, node->origin, point);
@@ -831,7 +833,8 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
             BotSelectCombatWeapons_10075d60(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
             if (choose) {
                 goal->SetStorageDword(1, (int)g_flServer_game_time);
-                CIdealOperationEntry* group = goal->world->CreateIdealOperationEntry(0, 0, goal, 2, 0, 0, 0, 0, 0);
+                CIdealOperationEntry* group = goal->world->CreateIdealOperationEntry(
+                    0, 0, goal, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
                 if (!group) { procedure->result = 0; return; }
                 group->world.InsertAfter(&goal->world->pendingOps);
                 CHECK_OFFER(Duel, duel, duelScore);
@@ -840,7 +843,7 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
                 CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
                 if (sentence) {
                     CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
-                        0, sentence, goal, 2, goal->enemy, 0, duel, 0, 0);
+                        0, sentence, goal, IdealOp::BestNonnegative, goal->enemy, 0, duel, 0, 0);
                     if (!op) { procedure->result = 0; return; }
                     op->score = 100;
                     op->child.InsertAfter(&group->child);
@@ -849,7 +852,7 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
                 CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
                 if (sentence) {
                     CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
-                        0, sentence, goal, 3, goal->enemy, 0, duel, 0, 0);
+                        0, sentence, goal, IdealOp::Direct, goal->enemy, 0, duel, 0, 0);
                     if (!op) { procedure->result = 0; return; }
                     if (evading) op->args[1] = evas;
                     else if (pursuing) op->args[1] = pros;
@@ -881,7 +884,8 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
         }
         if (choose) {
             goal->SetStorageDword(1, (int)g_flServer_game_time);
-            CIdealOperationEntry* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
+            CIdealOperationEntry* group = goal->world->CreateIdealOperationEntry(
+                0, 0, 0, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
             if (!group) goto done;
             group->world.InsertAfter(&goal->world->pendingOps);
             OfferFightingMode(goal, group, "S_NewDuel", "OB_FightingDuel", duel, duelScore);
@@ -891,7 +895,7 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
                 CIdealObject* sentence = goal->GetSentence("S_NewPros");
                 if (sentence) {
                     CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
-                        0, sentence, goal, 2, goal->enemy, 0, pros, (int)"OB_FightingPros", 0);
+                        0, sentence, goal, IdealOp::BestNonnegative, goal->enemy, 0, pros, (int)"OB_FightingPros", 0);
                     if (op) {
                         op->score = prosScore + (g_flServer_game_time - time) * 5;
                         op->child.InsertAfter(&group->child);
@@ -902,7 +906,7 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
             CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
             if (sentence) {
                 CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
-                    0, sentence, goal, 2, goal->enemy, 0, duel, 0, 0);
+                    0, sentence, goal, IdealOp::BestNonnegative, goal->enemy, 0, duel, 0, 0);
                 if (!op) goto done;
                 op->score = 100;
                 op->child.InsertAfter(&group->child);
@@ -911,7 +915,7 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
             CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
             if (sentence) {
                 CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
-                    0, sentence, goal, 3, goal->enemy, 0, duel, 0, 0);
+                    0, sentence, goal, IdealOp::Direct, goal->enemy, 0, duel, 0, 0);
                 if (!op) goto done;
                 op->score = 100;
                 op->world.InsertAfter(&goal->world->pendingOps);
@@ -1198,9 +1202,9 @@ void AICallback_Mario_FightingPros_GetTargetsFild(CIdealObjective* obj) {
     float base = DistanceSquared(owner->origin, point);
     if (!owner->currentWaypoint) return;
     obj->world->RefreshBotVisibleWaypoints();
-    int count = obj->world->visibleCount;
+    int count = obj->world->visibleWaypoints.count;
     for (int i = 0; i < count; ++i) {
-        CWaypointNode* node = obj->world->visibleNodes[i];
+        CWaypointNode* node = obj->world->visibleWaypoints.nodes[i];
         float square = DistanceSquared(point, node->origin);
         if (square < 10000) square = 10000;
         float ratio = base / (square + 10000);
@@ -1215,7 +1219,7 @@ void AICallback_Mario_FightingPros_GetTargetsFild(CIdealObjective* obj) {
     float bestScore = -1000000;
     CWaypointNode* best = 0;
     for (i = 0; i < count; ++i) {
-        CWaypointNode* node = obj->world->visibleNodes[i];
+        CWaypointNode* node = obj->world->visibleWaypoints.nodes[i];
         if (node->searchGeneration == g_nWaypoint_search_gen)
             node->landingScore += (20 - node->hops) * 10;
         else node->landingScore -= 400;
@@ -1249,7 +1253,7 @@ void AICallback_Mario_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     CWaypointNode* start = owner->currentWaypoint;
     if (!start) return;
     obj->world->RefreshBotVisibleWaypoints();
-    int count = obj->world->visibleCount;
+    int count = obj->world->visibleWaypoints.count;
     float bestScore = -1000000;
     CWaypointNode* best = 0;
     float forward[3];
@@ -1260,7 +1264,7 @@ void AICallback_Mario_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     COPY3(point, state->points[0]);
     point[2] += 30;
     for (int i = 0; i < count; ++i) {
-        CWaypointNode* node = obj->world->visibleNodes[i];
+        CWaypointNode* node = obj->world->visibleWaypoints.nodes[i];
         ScoreDuelTerrain(owner, node, point);
         ScoreDuelApproach(owner, node, enemy, forward);
         if (node->landingScore > bestScore) {

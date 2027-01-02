@@ -138,7 +138,7 @@ void AICallback_Lr300_FindItem_Think(Goal* goal, void* event, CIdealProcedure* p
         }
         if (nearby && nearby->lastValue >= 0) {
             world->RefreshBotVisibleWaypoints();
-            int visible = self->world->visibleCount;
+            int visible = self->world->visibleWaypoints.count;
             float visibility = visible / 48.0;
             if (visibility > 1) visibility = (visibility - 1) * 0.4 + 1.0;
             if (visibility > 2) visibility = (visibility - 2) * 0.4 + 2.0;
@@ -146,7 +146,8 @@ void AICallback_Lr300_FindItem_Think(Goal* goal, void* event, CIdealProcedure* p
             CIdealObject* walk = self->GetSentence("S_Walk");
             float start[3];
             COPY(bot->origin, start);
-            Operation* group = self->world->CreateIdealOperationEntry(event, 0, 0, 2, 0, 0, 0, 0, 0);
+            Operation* group = self->world->CreateIdealOperationEntry(
+                event, 0, 0, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
             if (group) {
                 group->world.InsertAfter(&self->world->pendingOps);
                 float need = (75 - bot->health) + (40 - bot->playerState->stats[Stat::Armor]) * 0.25;
@@ -235,9 +236,9 @@ void AICallback_Lr300_FindItem_Think(Goal* goal, void* event, CIdealProcedure* p
                     }
                     if (!factor) continue;
                     Operation* op = self->world->CreateIdealOperationEntry(
-                        event, take, goal, 2, (CEntity*)nearby->ReadDword(index), 0, 0, 0, 0);
+                        event, take, goal, IdealOp::BestNonnegative, (CEntity*)nearby->ReadDword(index), 0, 0, 0, 0);
                     if (!op) continue;
-                    op->type = 2;
+                    op->type = IdealOp::BestNonnegative;
                     int attempts = (signed char)item->GetStorageByte(4, 3);
                     op->args[0] = 0;
                     op->score = -30 * attempts + danger;
@@ -282,7 +283,8 @@ void AICallback_Lr300_FindItem_Think(Goal* goal, void* event, CIdealProcedure* p
                     }
                     op->child.InsertAfter(&group->child);
                 }
-                Operation* step = self->world->CreateIdealOperationEntry(event, walk, goal, 2, 0, 0, 0, 0, 0);
+                Operation* step = self->world->CreateIdealOperationEntry(
+                    event, walk, goal, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
                 if (step) {
                     float score = 0;
                     if (age < 0.5)
@@ -458,7 +460,8 @@ static __forceinline void CheckFighting(Goal* goal, CIdealProcedure* procedure,
         FightingEvaluator(profile)(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
         if (start) {
             goal->SetStorageDword(1, (int)g_flServer_game_time);
-            Operation* group = goal->world->CreateIdealOperationEntry(0, 0, goal, 2, 0, 0, 0, 0, 0);
+            Operation* group = goal->world->CreateIdealOperationEntry(
+                0, 0, goal, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
             if (!group) {
                 procedure->result = 0;
                 return;
@@ -469,7 +472,8 @@ static __forceinline void CheckFighting(Goal* goal, CIdealProcedure* procedure,
             CHECK_OFFER(Evas, evas, evasScore);
             CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
             if (sentence) {
-                Operation* op = goal->world->CreateIdealOperationEntry(0, sentence, goal, 2,
+                Operation* op = goal->world->CreateIdealOperationEntry(
+                    0, sentence, goal, IdealOp::BestNonnegative,
                                                                        goal->enemy, 0, duel, 0, 0);
                 if (!op) {
                     procedure->result = 0;
@@ -481,7 +485,7 @@ static __forceinline void CheckFighting(Goal* goal, CIdealProcedure* procedure,
         } else if (shoot) {
             CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
             if (sentence) {
-                Operation* op = goal->world->CreateIdealOperationEntry(0, sentence, goal, 3,
+                Operation* op = goal->world->CreateIdealOperationEntry(0, sentence, goal, IdealOp::Direct,
                                                                        goal->enemy, 0, duel, 0, 0);
                 if (!op) {
                     procedure->result = 0;
@@ -593,7 +597,8 @@ void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure
         world->actionButtons = BotMovement::AddCombatWeaponRequest(world->actionButtons, duel);
     } else if (start) {
         goal->SetStorageDword(1, (int)g_flServer_game_time);
-        Operation* group = goal->world->CreateIdealOperationEntry(0, 0, goal, 2, 0, 0, 0, 0, 0);
+        Operation* group = goal->world->CreateIdealOperationEntry(
+            0, 0, goal, IdealOp::BestNonnegative, 0, 0, 0, 0, 0);
         if (!group) {
             procedure->result = 0;
             return;
@@ -604,7 +609,8 @@ void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure
         CHECK_OFFER(Evas, evas, evasScore);
         CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
         if (sentence) {
-            Operation* op = goal->world->CreateIdealOperationEntry(0, sentence, goal, 2,
+            Operation* op = goal->world->CreateIdealOperationEntry(
+                0, sentence, goal, IdealOp::BestNonnegative,
                                                                    goal->enemy, 0, duel, 0, 0);
             if (!op) {
                 procedure->result = 0;
@@ -616,7 +622,7 @@ void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure
     } else if (shoot) {
         CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
         if (sentence) {
-            Operation* op = goal->world->CreateIdealOperationEntry(0, sentence, goal, 3,
+            Operation* op = goal->world->CreateIdealOperationEntry(0, sentence, goal, IdealOp::Direct,
                                                                    goal->enemy, 0, duel, 0, 0);
             if (!op) {
                 procedure->result = 0;
@@ -1522,7 +1528,8 @@ static __forceinline void ConsiderFightingTargets(CIdealObject* obj, void* event
     if (!nearest || nearest->lastValue <= 0) return;
     CIdealObject* sentence = obj->GetSentence("S_BeginNewFighting");
     if (!sentence) return;
-    Operation* group = obj->world->CreateIdealOperationEntry(event, 0, 0, 5, 0, 0, 0, 0, 0);
+    Operation* group = obj->world->CreateIdealOperationEntry(
+        event, 0, 0, IdealOp::BestAnyScore, 0, 0, 0, 0, 0);
     if (!group) return;
     group->world.InsertAfter(&obj->world->pendingOps);
     int skill = obj->world->GetIndexedClampedDigitFromAIString(1);
@@ -1534,7 +1541,7 @@ static __forceinline void ConsiderFightingTargets(CIdealObject* obj, void* event
         int visible = (int)state->lastValue;
         float health = state->ReadFloat(6);
         Operation* op = obj->world->CreateIdealOperationEntry(
-            event, sentence, 0, 5, (CEntity*)nearest->ReadDword(i), 0, 0, 0, 0);
+            event, sentence, 0, IdealOp::BestAnyScore, (CEntity*)nearest->ReadDword(i), 0, 0, 0, 0);
         if (!op) return;
         if (health <= 0)
             op->score -= deadPenalty;

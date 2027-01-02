@@ -380,20 +380,21 @@ int CIdealWorld::GetClassSize() {
 extern int g_nWaypoint_search_gen, g_nMarkedWaypointGeneration;
 
 void CIdealWorld::RefreshBotVisibleWaypoints() {
-    if (visibleOrigin != owner->currentWaypoint) {
-        visibleOrigin = owner->currentWaypoint;
+    if (visibleWaypoints.origin != owner->currentWaypoint) {
+        visibleWaypoints.origin = owner->currentWaypoint;
         if (!owner->currentWaypoint) {
-            visibleCount = 0;
+            visibleWaypoints.count = 0;
             return;
         }
-        visibleCount = owner->currentWaypoint->CollectWaypointsBfs(visibleNodes, 256, 32);
-        for (int i = 0; i < visibleCount; ++i)
-            visibleHops[i] = visibleNodes[i]->hops;
+        visibleWaypoints.count = owner->currentWaypoint->CollectWaypointsBfs(
+            visibleWaypoints.nodes, VisibleWaypoints::Capacity, 32);
+        for (int i = 0; i < visibleWaypoints.count; ++i)
+            visibleWaypoints.hops[i] = visibleWaypoints.nodes[i]->hops;
     } else {
         ++g_nWaypoint_search_gen;
-        for (int i = 0; i < visibleCount; ++i) {
-            visibleNodes[i]->hops = visibleHops[i];
-            visibleNodes[i]->searchGeneration = g_nWaypoint_search_gen;
+        for (int i = 0; i < visibleWaypoints.count; ++i) {
+            visibleWaypoints.nodes[i]->hops = visibleWaypoints.hops[i];
+            visibleWaypoints.nodes[i]->searchGeneration = g_nWaypoint_search_gen;
         }
     }
 }
