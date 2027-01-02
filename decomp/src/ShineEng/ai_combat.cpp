@@ -9,13 +9,13 @@
 #include "waypoint_hazards.h"
 #include "bot_ranges.h"
 
-#include "server_waypoints.h"
+#include "bot_combat_waypoints.h"
 #include "server_services.h"
 #include "ai_weapon_helpers.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
+#include "bot_combat_math.h"
 
-extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
@@ -24,9 +24,6 @@ typedef CIdealCircumstance State;
 typedef CIdealObjective Goal;
 
 extern "C" {
-extern float g_flServer_game_time;
-extern unsigned g_aFastSqrtMantissaTable[];
-extern CEntity** g_ppServer_entities;
 extern NetworkCvar g_cvar_sv_gravity, g_cvar_w_max_lead_dist, g_cvar_w_pistol_hspread,
     g_cvar_w_pistol_vspread, g_cvar_w_shotgun_hspread, g_cvar_w_shotgun_vspread, g_cvar_w_sonic_shot_size;
 bool HasEntityActiveWeaponAmmo(CEntity*);
@@ -41,30 +38,9 @@ void BotSelectCombatWeapons_1008dd40(Goal*, int*, int*, int*, int*, int*, int*);
 float ScoreBotItemGoalVariantB(int, CEntity*, CIdealObject*, CEntity*);
 float EvaluateBotItemPickupScore(int, CEntity*, CIdealObject*, CEntity*);
 float ScoreBotItemGoalVariantC(int, CEntity*, CIdealObject*, CEntity*);
-float ScoreBotItemGoalVariantD(int, CEntity*, CIdealObject*, CEntity*);
 unsigned GetEntityUsableWeaponsMask(CEntity*);
 float EvaluateEnemyThreatPower(CIdealObject*, float*);
 float GetEnemyEstimatedEffectiveHealth(CIdealObject*);
-
-#define DOT(a, b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2])
-#define SUB(a, b, v)                                                                                         \
-    do {                                                                                                     \
-        (v)[0] = (a)[0] - (b)[0];                                                                            \
-        (v)[1] = (a)[1] - (b)[1];                                                                            \
-        (v)[2] = (a)[2] - (b)[2];                                                                            \
-    } while (0)
-#define COPY(a, v)                                                                                           \
-    do {                                                                                                     \
-        (v)[0] = (a)[0];                                                                                     \
-        (v)[1] = (a)[1];                                                                                     \
-        (v)[2] = (a)[2];                                                                                     \
-    } while (0)
-
-static inline float DistanceSq(float* a, float* b) {
-    float v[3];
-    SUB(a, b, v);
-    return DOT(v, v);
-}
 
 static inline float RangeSq(float* a, float* b) {
     float v[3];
@@ -72,15 +48,6 @@ static inline float RangeSq(float* a, float* b) {
     v[1] = a[1] - b[1];
     v[0] = a[0] - b[0];
     return DOT(v, v);
-}
-
-// VC6/x86: use the same binary32 mantissa lookup and exponent adjustment as the engine.
-static inline float Root(float square) {
-    unsigned& bits = *(unsigned*)&square;
-    if (!bits) return 0;
-    bits = g_aFastSqrtMantissaTable[(bits >> 8) & 0xffff] |
-           ((((bits - 0x3f800000) >> 1) + 0x3f800000) & 0x7f800000);
-    return square;
 }
 
 static inline float FastNormalize(float* v) {
@@ -91,17 +58,6 @@ static inline float FastNormalize(float* v) {
     v[1] *= scale;
     v[2] *= scale;
     return d;
-}
-
-static inline void NormalizeFromSquare(float* v, float square) {
-    unsigned bits = 0x5f3759df - (*(unsigned*)&square >> 1);
-    float scale = *(float*)&bits;
-    scale *= 1.5f - scale * scale * (square * 0.5f);
-    if (scale) {
-        v[0] *= scale;
-        v[1] *= scale;
-        v[2] *= scale;
-    }
 }
 
 static inline float Normalize(float* v, float* out) {
@@ -1910,25 +1866,6 @@ void AICallback_Ron_FightingDuel_GetTargetsFild(Goal* goal) {
     ChooseDuelTarget(goal, FightingRon);
 }
 
-static __forceinline CWaypointNode* UpdateEnemyWaypoint(State* state, CEntity* enemy, float* pos) {
-    COPY(state->points[0], pos);
-    pos[2] += 30;
-    CWaypointNode* target;
-    unsigned char environment;
-    if ((int)state->lastValue == 1) {
-        target = enemy->currentWaypoint;
-        environment = enemy->waypointEnvironment;
-    } else {
-        target = (CWaypointNode*)state->ReadDword(15);
-        environment = (unsigned char)state->GetStorageWord0(14);
-    }
-    target = g_sBotWaypointGraph.SearchIdealWaypointGraph(
-        pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment, 0);
-    state->WriteDword(15, (unsigned)target);
-    state->SetStorageWord0(14, environment);
-    return target;
-}
-
 void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
     CEntity* bot = goal->world->owner;
     goal->ValidateEnemy();
@@ -2059,41 +1996,6 @@ void AICallback_Lr300_FightingPros_GetTargetsFild(Goal* goal) {
 
 void AICallback_Ron_FightingPros_GetTargetsFild(Goal* goal) {
     ChoosePursuitTarget(goal, FightingRon);
-}
-
-static __forceinline int CollectCombatItems(Goal* goal, State** items) {
-    State* nearby = (State*)goal->GetCircumstance("C_Nearst_Items", 0);
-    int itemCount = 0;
-    if (nearby) {
-        for (int j = 0; j < nearby->lastValue; ++j) {
-            CEntity* ent = (CEntity*)nearby->ReadDword(j);
-            State* item = (State*)goal->GetCircumstance("C_ItemState", ent);
-            if (item && item->ReadFloat(1) <= g_flServer_game_time && item->key &&
-                ((CEntity*)item->key)->currentWaypoint)
-                items[itemCount++] = item;
-        }
-    }
-    return itemCount;
-}
-
-static __forceinline void ScoreCombatItems(Goal* goal, CEntity* bot, State** items, int itemCount) {
-    for (int i = 0; i < itemCount; ++i) {
-        State* item = items[i];
-        CEntity* ent = (CEntity*)item->key;
-        int type = ent->spawnParam;
-        float score = ScoreBotItemGoalVariantD(type, bot, goal, ent);
-        if (score > 0) ((CEntity*)item->key)->currentWaypoint->landingScore += score;
-    }
-}
-
-static __forceinline void SelectWaypointItem(Goal* goal, CWaypointNode* best, State** items, int itemCount) {
-    for (int i = 0; i < itemCount; ++i) {
-        if (best == ((CEntity*)items[i]->key)->currentWaypoint) {
-            goal->moveTo = MOVE_TO_TARGITEM;
-            goal->item = (CEntity*)items[i]->key;
-            break;
-        }
-    }
 }
 
 void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {

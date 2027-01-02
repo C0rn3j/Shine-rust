@@ -686,6 +686,13 @@ entries within 192 units when the cached score is zero, or 64 otherwise.
   enemy with `(1 - dot) * 200` and adds up to 250 for a side approach
   using `max(0, 1 - dot²)⁴`. If an item occupies the winning waypoint,
   the objective switches from moving to a point (1) to pursuing the item (6).
+  Gregor's pursuit, duel and evasion callbacks share the same
+  [pickup rules](../decomp/src/ShineEng/bot_combat_waypoints.h). They collect
+  items whose respawn time has passed or equals the current time and whose
+  entity has a waypoint. Each positive item score adds to its waypoint's
+  total. The first eligible item at the winning waypoint becomes the target,
+  even if a later item contributed more. The original code assumes at most
+  24 eligible items and does not check the array bound.
 - **`AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`)**:
   - Runs two 12-hop, 256-node BFS sweeps from the bot's and enemy's nearest reference points.
   - Scores each candidate waypoint by: inverse enemy distance `min(bot_enemy_d2 / (max(d2, 10000) + 10000), 20) * 10`, enemy reachability `(32 - enemy_hops) * 10` (or `-400`), water escape `min(z - (bot.z + 40), 256) * 1.2`, `trigger_hurt` penalty (`-450`), high ground `clamp((z - bot.z) * 0.3, -512, 512)`, enemy proximity `(1000 - d) * 0.1`, enemy `dz * 0.05`, flanking bonus `(1 - dot(enemy_forward, dir_enemy_to_v)) * 100`, and leave-current-node penalty (`-200`).
