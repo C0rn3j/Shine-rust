@@ -151,11 +151,11 @@ void __cdecl AICallback_CTF_CarrierDefender_GetTargetsFild(CIdealObjective*);  /
 void __cdecl AICallback_CTF_FlagReturn_Check(CIdealObjective*, int, CIdealObject*);  // 10095880
 void __cdecl AICallback_CTF_FlagReturn_Think(CIdealObjective*, int);  // 10095950
 void __cdecl AICallback_CTF_FlagReturn_GetTargetsFild(CIdealObjective*);  // 10095c40
-void __cdecl AICallback_CTF_R_Main(CIdealObject*);  // 10095f20
-void __cdecl AICallback_CTF_R_Carrier(CIdealObject*);  // 100967d0
-void __cdecl AICallback_CTF_R_BaseDefender(CIdealObject*);  // 10096c60
+void __cdecl AICallback_CTF_R_Main(CIdealRule*);  // 10095f20
+void __cdecl AICallback_CTF_R_Carrier(CIdealRule*);  // 100967d0
+void __cdecl AICallback_CTF_R_BaseDefender(CIdealRule*);  // 10096c60
 void __cdecl AICallback_CTF_R_CarrierDefender(CIdealRule*);  // 10097280
-void __cdecl AICallback_CTF_R_FlagReturn(CIdealObjective*);  // 10097460
+void __cdecl AICallback_CTF_R_FlagReturn(CIdealRule*);  // 10097460
 void __cdecl AICallback_CTF_S_Carrier(CIdealObject*);  // 10097600
 void __cdecl AICallback_CTF_S_UpdateSoldier(CIdealObject*, int);  // 10097740
 void __cdecl AICallback_DOM_C_TeamState_Init(CIdealCircumstance*);  // 10097830
@@ -272,10 +272,10 @@ void __cdecl AICallback_Polish1C_Check(CIdealObject*, void*, CIdealObject*);  //
 void __cdecl AICallback_SlimPolish_Check(CIdealObject*, void*, CIdealObject*);  // 100c0710
 void __cdecl AICallback_SlimPolish_Think(CIdealObject*);  // 100c0a20
 void __cdecl AICallback_R_BaseGetItem(CIdealRule*);  // 100c1be0
-void __cdecl AICallback_R_TakeItem(CIdealObject*);  // 100c23e0
+void __cdecl AICallback_R_TakeItem(CIdealRule*);  // 100c23e0
 void __cdecl AICallback_R_Fighting(CIdealRule*);  // 100c26d0
 void __cdecl AICallback_R_BaseOrgCtrl(CIdealRule*);  // 100c2e60
-void __cdecl AICallback_R_Fighting_Control(CIdealObject*);  // 100c3170
+void __cdecl AICallback_R_Fighting_Control(CIdealRule*);  // 100c3170
 void __cdecl AICallback_R_Landing(CIdealRule*);  // 100c3370
 void __cdecl AICallback_R_FightingEvas(CIdealRule*);  // 100c3430
 void __cdecl AICallback_R_FightingPros(CIdealRule*);  // 100c3830

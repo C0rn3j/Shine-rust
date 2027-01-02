@@ -463,9 +463,9 @@ void AICallback_R_BaseGetItem(CIdealRule* obj) {
     }
 }
 
-void AICallback_R_TakeItem(CIdealObject* obj) {
+void AICallback_R_TakeItem(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     CEntity* bot = obj->world->owner;
     if (!op) return;
     CIdealObjective* goal = (CIdealObjective*)obj->parent;
@@ -584,9 +584,9 @@ void AICallback_R_BaseOrgCtrl(CIdealRule* rule) {
     }
 }
 
-void AICallback_R_Fighting_Control(CIdealObject* obj) {
+void AICallback_R_Fighting_Control(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* bot = obj->world->owner;
     if (!bot) return;

@@ -974,9 +974,9 @@ void AICallback_DOM_R_OtherAttacker(CIdealRule* rule) {
     }
 }
 
-void AICallback_ASS_R_Carrier(CIdealObject* obj) {
+void AICallback_ASS_R_Carrier(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* owner = obj->world->owner;
     if (!owner) return;
@@ -1213,9 +1213,9 @@ void AICallback_CTF_CarrierDefender_Think(CIdealObjective* obj) {
         obj->world->path.stuck = -3;
 }
 
-void AICallback_CTF_R_FlagReturn(CIdealObjective* obj) {
+void AICallback_CTF_R_FlagReturn(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* owner = obj->world->owner;
     if (!owner) return;
@@ -1560,9 +1560,9 @@ void AICallback_DOM_POINTS_DEFENDER_Think(CIdealObjective* obj, void* event) {
     }
 }
 
-void AICallback_ASS_R_FlagReturn(CIdealObject* obj) {
+void AICallback_ASS_R_FlagReturn(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* owner = obj->world->owner;
     if (!owner) return;
@@ -1827,9 +1827,9 @@ void AICallback_CTF_Carrier_Check(CIdealObjective* obj, int event, CIdealObject*
 #undef CHECK_ITEM_POINTS
 #undef TAKE_FLAG
 
-void AICallback_CTF_R_Carrier(CIdealObject* obj) {
+void AICallback_CTF_R_Carrier(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* owner = obj->world->owner;
     if (!owner) return;
@@ -2381,9 +2381,9 @@ void AICallback_DOM_R_PointsDefender(CIdealRule* obj) {
     }
 }
 
-void AICallback_CTF_R_BaseDefender(CIdealObject* obj) {
+void AICallback_CTF_R_BaseDefender(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* owner = obj->world->owner;
     if (!owner) return;
@@ -2465,9 +2465,9 @@ void AICallback_CTF_R_BaseDefender(CIdealObject* obj) {
     }
 }
 
-void AICallback_ASS_R_BaseDefender(CIdealObject* obj) {
+void AICallback_ASS_R_BaseDefender(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* owner = obj->world->owner;
     if (!owner) return;
@@ -2568,9 +2568,9 @@ static inline void RelativePoint(float* point, float* origin) {
     point[0] -= origin[0]; point[1] -= origin[1]; point[2] -= origin[2];
 }
 
-void AICallback_R_Gregor_BaseGetItem(CIdealObject* obj, int, int, int) {
+void AICallback_R_Gregor_BaseGetItem(CIdealRule* obj, int, int, int) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* owner = obj->world->owner;
     if (!owner) return;
@@ -2639,9 +2639,9 @@ void AICallback_R_Gregor_BaseGetItem(CIdealObject* obj, int, int, int) {
     }
 }
 
-void AICallback_R_Gregor_TakeItem(CIdealObject* obj) {
+void AICallback_R_Gregor_TakeItem(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     CEntity* owner = obj->world->owner;
     if (!op) return;
     CIdealObjective* parent = (CIdealObjective*)obj->parent;
@@ -2738,9 +2738,9 @@ static inline void GetCombatDirections(CEntity* bot, CEntity* item, float* toIte
 
 float GetEnemyEstimatedEffectiveHealth(CIdealObject*);
 
-void AICallback_R_Gregor_Fighting(CIdealObject* obj, int) {
+void AICallback_R_Gregor_Fighting(CIdealRule* obj, int) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* owner = obj->world->owner;
     if (!owner) return;
@@ -2873,9 +2873,9 @@ void AICallback_R_Gregor_Fighting(CIdealObject* obj, int) {
     }
 }
 
-void AICallback_R_Gregor_FightingEvas(CIdealObject* obj) {
+void AICallback_R_Gregor_FightingEvas(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* owner = obj->world->owner;
     if (!owner) return;
@@ -2927,9 +2927,9 @@ void AICallback_R_Gregor_FightingEvas(CIdealObject* obj) {
     }
 }
 
-void AICallback_R_Gregor_FightingDuel(CIdealObject* rule) {
+void AICallback_R_Gregor_FightingDuel(CIdealRule* rule) {
     if (!rule) return;
-    CIdealOperationEntry* op = ((CIdealRule*)rule)->operation;
+    CIdealOperationEntry* op = rule->operation;
     if (!op) return;
     CEntity* owner = rule->world->owner;
     if (!owner) return;
@@ -2970,9 +2970,9 @@ void AICallback_R_Gregor_FightingDuel(CIdealObject* rule) {
     }
 }
 
-void AICallback_R_Gregor_FightingPros(CIdealObject* rule) {
+void AICallback_R_Gregor_FightingPros(CIdealRule* rule) {
     if (!rule) return;
-    CIdealOperationEntry* op = ((CIdealRule*)rule)->operation;
+    CIdealOperationEntry* op = rule->operation;
     if (!op) return;
     CEntity* owner = rule->world->owner;
     if (!owner) return;
@@ -3528,9 +3528,9 @@ static inline bool ItemIs(CEntity* item, ShineClassHierarchyNode* type) {
     return false;
 }
 
-void AICallback_ASS_R_Main(CIdealObject* obj) {
+void AICallback_ASS_R_Main(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* owner = obj->world->owner;
     if (!owner) return;
@@ -3622,9 +3622,9 @@ void AICallback_ASS_R_Main(CIdealObject* obj) {
     }
 }
 
-void AICallback_CTF_R_Main(CIdealObject* obj) {
+void AICallback_CTF_R_Main(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = ((CIdealRule*)obj)->operation;
+    CIdealOperationEntry* op = obj->operation;
     if (!op) return;
     CEntity* owner = obj->world->owner;
     if (!owner) return;

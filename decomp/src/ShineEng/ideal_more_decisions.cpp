@@ -56,9 +56,9 @@ static inline float QuickLength(float* v) {
 
 extern "C" {
 
-void AICallback_R_Baster_BaseGetItem(CIdealObject* rule, int, int, int) {
+void AICallback_R_Baster_BaseGetItem(CIdealRule* rule, int, int, int) {
     if (!rule) return;
-    CIdealOperationEntry* op = ((CIdealRule*)rule)->operation;
+    CIdealOperationEntry* op = rule->operation;
     if (!op) return;
     CEntity* owner = rule->world->owner;
     if (!owner) return;
@@ -193,9 +193,9 @@ void AICallback_Mario_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
     obj->SetStorageDword(1, start->number);
 }
 
-void AICallback_R_Mario_BaseGetItem(CIdealObject* rule, int, int procedure, int) {
+void AICallback_R_Mario_BaseGetItem(CIdealRule* rule, int, int procedure, int) {
     if (!rule) return;
-    CIdealOperationEntry* op = ((CIdealRule*)rule)->operation;
+    CIdealOperationEntry* op = rule->operation;
     if (!op) return;
     CEntity* owner = rule->world->owner;
     if (!owner) return;
