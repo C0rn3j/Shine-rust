@@ -3198,6 +3198,26 @@
       ]
     },
     {
+      "source": "src/RendD3D8/smd_cleanup.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "DestroySmdAnimationActions",
+          "symbol": "??1OGLSmdAnimationResource@@QAE@XZ",
+          "va": "0x2001ccd0",
+          "end_va": "0x2001cded"
+        }
+      ]
+    },
+    {
       "source": "src/RendD3D8/smd_events.cpp",
       "compiler": "msvc6.4",
       "flags": [

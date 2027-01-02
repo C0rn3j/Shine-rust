@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "b6a46bb0ceddc800353a5e40fc3fa852c9b73626",
+  "revision": "fc5320948089e17703a41313e48a91fbbb07894a",
   "targets": [
     {
       "name": "RendOGL",
@@ -19002,12 +19002,12 @@
               "va": "0x2001cc80",
               "end_va": "0x2001cd9d",
               "orig_bytes": 285,
-              "comp_bytes": 309,
-              "raw_matched_bytes": 62,
-              "masked_matched_bytes": 97,
+              "comp_bytes": 285,
+              "raw_matched_bytes": 251,
+              "masked_matched_bytes": 285,
               "reloc_bytes": 48,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -101463,6 +101463,32 @@
               "raw_matched_bytes": 93,
               "masked_matched_bytes": 103,
               "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendD3D8/smd_cleanup.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "DestroySmdAnimationActions",
+              "va": "0x2001ccd0",
+              "end_va": "0x2001cded",
+              "orig_bytes": 285,
+              "comp_bytes": 285,
+              "raw_matched_bytes": 251,
+              "masked_matched_bytes": 285,
+              "reloc_bytes": 48,
               "exact": true,
               "status": "match"
             }

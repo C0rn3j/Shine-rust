@@ -383,6 +383,13 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **An inlined count accessor can change register allocation inside a
+  nested destructor** (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/smd_cleanup.cpp`,
+  `0x2001cc80`). With `#pragma inline_depth(3)` and an out-of-line
+  track-array free, `tracks.Count()` puts the inner index in EDI and
+  keeps zero in EBX. Direct `tracks.count` produces 281 bytes instead
+  of 285. Removing the depth limit with `Count()` inlines the parameter
+  array cleanup at `+0xa2` and grows the function to 308 bytes.
 - **A variadic virtual call can prevent merging caller cleanups** (SP4
   `/O2 /G5 /GX /Ob2`, `src/RendOGL/script_files.cpp`, `0x200389d0`).
   After `fclose(fp)`, a virtual `__cdecl Fatal(format, size, path)`
