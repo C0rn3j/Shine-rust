@@ -1,3 +1,7 @@
+#include "weapon_bits.h"
+#include "player_stats.h"
+#include "ammo_slots.h"
+#include "item_types.h"
 #include "ideal_classes.h"
 #include "ideal_internal_events.h"
 #include "entity_client.h"
@@ -190,10 +194,10 @@ void AICallback_Lr300_FindItem_Think(Goal* goal, void* event, CIdealProcedure* p
             Operation* group = self->world->CreateIdealOperationEntry(event, 0, 0, 2, 0, 0, 0, 0, 0);
             if (group) {
                 group->world.InsertAfter(&self->world->pendingOps);
-                float need = (75 - bot->health) + (40 - bot->playerState->stats[4]) * 0.25;
+                float need = (75 - bot->health) + (40 - bot->playerState->stats[Stat::Armor]) * 0.25;
                 unsigned weapons = GetEntityUsableWeaponsMask(bot);
                 if (!weapons) need -= 65;
-                if ((weapons & 16) && bot->health > 30) need += 50;
+                if ((weapons & WeaponBit::Rifle) && bot->health > 30) need += 50;
                 // Original fixed-capacity arrays; a missing enemy leaves its state slot unset.
                 CEntity* enemies[24];
                 State* states[24];
@@ -421,8 +425,8 @@ static __forceinline void ScoreBaseItem(CIdealRule* rule, bool requireDirectTarg
     if (op->prototype->objectType != 6) return;
     if (busy) op->score -= 20000;
     if (!target && !source) return;
-    if (source && source->entityType == 55) target = source;
-    if (target->entityType != 55) return;
+    if (source && source->entityType == Item::Pickup) target = source;
+    if (target->entityType != Item::Pickup) return;
     // Mario continues with op->target even when the item came from the event.
     if (requireDirectTarget && !op->target) return;
     State* item = (State*)rule->GetCircumstance("C_ItemState", op->target);
@@ -738,13 +742,13 @@ static __forceinline void CheckFightingChild(Goal* goal, IdealEventRecord* event
         }
     } else if (reason != 5 && reason != 8 && reason != 9 && name) {
         if (!_stricmp(name, "OB_FightingDuel")) {
-            duel = 0;
+            duel = WEAPON_PISTOL;
             duelScore = -1000;
         } else if (!_stricmp(name, "OB_FightingPros")) {
-            pros = 0;
+            pros = WEAPON_PISTOL;
             prosScore = -1000;
         } else {
-            evas = 0;
+            evas = WEAPON_PISTOL;
             evasScore = -1000;
         }
     }
@@ -856,29 +860,29 @@ void AICallback_R_Lr300_FightingDuel(CIdealRule* rule) { ScoreDuelItem(rule); }
 void AICallback_R_Ron_FightingDuel(CIdealRule* rule) { ScoreDuelItem(rule); }
 
 static inline void AddEvasionPickupBonus(Operation* op, CEntity* bot, CPlayerState* ps) {
-    if (!op->target || op->target->entityType != 55) return;
+    if (!op->target || op->target->entityType != Item::Pickup) return;
     switch (op->target->spawnParam) {
-    case 14:
-    case 15:
-    case 16:
-    case 17:
-    case 18:
-    case 20:
-    case 22:
-    case 25:
-        if (!ps->stats[7]) op->score += 250;
+    case Item::HyperBlaster:
+    case Item::Supersonic:
+    case Item::Elektra:
+    case Item::MachineGun:
+    case Item::Shotgun:
+    case Item::GrenadeLauncher:
+    case Item::RocketLauncher:
+    case Item::Railgun:
+        if (!ps->stats[Stat::WeaponMask]) op->score += 250;
         break;
-    case 0:
+    case Item::MedicalPack:
         if (!ps->autoHealActive) {
             op->score += 100;
             if (bot->health < 50) op->score += 50;
             if (bot->health < 25) op->score += 200;
         }
         break;
-    case 1:
-    case 2:
-    case 3:
-    case 4:
+    case Item::SmallHealth:
+    case Item::Health:
+    case Item::LargeHealth:
+    case Item::MegaHealth:
         if (bot->health < 25)
             op->score += 200;
         else if (bot->health < 50)
@@ -903,7 +907,7 @@ void AICallback_R_Mario_FightingEvas(CIdealRule* rule) {
     case 6:
         if (op->prototype->subtype) return;
         op->score -= 100;
-        if (bot->health > 40) op->score -= (bot->health + bot->playerState->stats[4] - 40) * 3;
+        if (bot->health > 40) op->score -= (bot->health + bot->playerState->stats[Stat::Armor] - 40) * 3;
         if (bot->enemy) {
             State* state = EnemyState(rule, bot->enemy);
             if (state && state->key) {
@@ -1028,7 +1032,7 @@ void AICallback_R_Mario_FightingPros(CIdealRule* rule) {
     case 6:
         if (op->prototype->subtype) return;
         op->score -= 1000;
-        if (bot->health > 40) op->score -= (bot->health + bot->playerState->stats[4] - 40) * 5;
+        if (bot->health > 40) op->score -= (bot->health + bot->playerState->stats[Stat::Armor] - 40) * 5;
         if (!op->target) return;
         float value = ScoreBotItemGoalVariantB(op->target->spawnParam, bot, rule, op->target);
         if (!bot->enemy) return;
@@ -1109,7 +1113,7 @@ float EvaluateBotItemPickupScore(int kind, CEntity* bot, CIdealObject* obj, CEnt
     float score = 0;
     unsigned weapons = GetEntityUsableWeaponsMask(bot);
     switch (kind) {
-    case 0:
+    case Item::MedicalPack:
         if (!ps->autoHealActive) {
             score = 1500;
             if (health < 75) score += (80 - health) * 15;
@@ -1118,16 +1122,16 @@ float EvaluateBotItemPickupScore(int kind, CEntity* bot, CIdealObject* obj, CEnt
         else
             score = -100;
         break;
-    case 1:
-    case 2:
-    case 3:
+    case Item::SmallHealth:
+    case Item::Health:
+    case Item::LargeHealth:
         if (health < 25) score += 400;
         if (health < 100) {
             score += (100 - health) * 3.6;
         } else
             score -= 100;
         break;
-    case 4:
+    case Item::MegaHealth:
         if (health < 25) score += 800;
         if (health < 190)
             score += (270 - health) * 5;
@@ -1135,49 +1139,49 @@ float EvaluateBotItemPickupScore(int kind, CEntity* bot, CIdealObject* obj, CEnt
             score -= 100;
         break;
     // The local adjusted scores keep the separate VC6 ammunition bonus paths.
-    case 5:
-        score = (200 - ps->ammo[3]) * 0.25;
-        if (ps->stats[7] & 2) {
+    case Item::Bullets:
+        score = (200 - ps->ammo[Ammo::Bullets]) * 0.25;
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::MachineGun) {
             score *= 4;
             if (!weapons) score += 120;
         }
         break;
-    case 6:
-        score = (float)(50 - ps->ammo[0]);
-        if (ps->stats[7] & 4) {
+    case Item::Shells:
+        score = (float)(50 - ps->ammo[Ammo::Shells]);
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::Shotgun) {
             score *= 1.2;
             if (!weapons) score += 100;
             break;
         }
         score *= 0.3;
         break;
-    case 7:
-        if (ps->ammo[1] < 20)
-            score = (float)(170 - ps->ammo[1] * 3);
+    case Item::Rockets:
+        if (ps->ammo[Ammo::Rockets] < 20)
+            score = (float)(170 - ps->ammo[Ammo::Rockets] * 3);
         else
-            score = (float)(60 - ps->ammo[1]);
-        if (ps->stats[7] & 32) {
+            score = (float)(60 - ps->ammo[Ammo::Rockets]);
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher) {
             score *= 1.5;
             if (!weapons) score += 200;
             break;
         }
         score *= 0.4;
         break;
-    case 8:
-        if (ps->ammo[4] < 20)
-            score = (float)(190 - ps->ammo[4] * 4);
+    case Item::Grenades:
+        if (ps->ammo[Ammo::Grenades] < 20)
+            score = (float)(190 - ps->ammo[Ammo::Grenades] * 4);
         else
-            score = (float)(54 - ps->ammo[4]);
-        if (ps->stats[7] & 8) {
+            score = (float)(54 - ps->ammo[Ammo::Grenades]);
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::GrenadeLauncher) {
             score *= 1.5;
             if (!weapons) score += 100;
             break;
         }
         score *= 0.4;
         break;
-    case 9:
-        score = (float)(200 - ps->ammo[2]);
-        if (ps->stats[7] & 0x140) {
+    case Item::Cells:
+        score = (float)(200 - ps->ammo[Ammo::Cells]);
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::CellWeapons) {
             score *= 1.2;
             if (!weapons) {
                 float adjusted = score + 100;
@@ -1187,106 +1191,109 @@ float EvaluateBotItemPickupScore(int kind, CEntity* bot, CIdealObject* obj, CEnt
         }
         score *= 0.4;
         break;
-    case 10:
-        score = (float)((40 - ps->ammo[5]) * 4);
+    case Item::Slugs:
+        score = (float)((40 - ps->ammo[Ammo::Slugs]) * 4);
         break;
-    case 11:
-        score = (200 - ps->ammo[6]) * 1.4;
-        if (ps->stats[7] & 128) {
+    case Item::ElektraAmmo:
+        score = (200 - ps->ammo[Ammo::Elektra]) * 1.4;
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::Elektra) {
             score *= 1.5;
             if (!weapons) score += 300;
         }
         break;
-    case 17:
+    case Item::MachineGun:
         if (!weapons) score += 580;
-        if ((ps->stats[7] & 64) && ps->ammo[2] >= 40)
+        if ((ps->stats[Stat::WeaponMask] & WeaponBit::HyperBlaster) && ps->ammo[Ammo::Cells] >= 40)
             score -= 10;
-        else if ((ps->stats[7] & 8) && ps->ammo[4] >= 10)
+        else if ((ps->stats[Stat::WeaponMask] & WeaponBit::GrenadeLauncher) && ps->ammo[Ammo::Grenades] >= 10)
             score -= 20;
-        else if ((ps->stats[7] & 32) && ps->ammo[1] >= 5)
+        else if ((ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher) && ps->ammo[Ammo::Rockets] >= 5)
             score -= 10;
-        if (!(ps->stats[7] & 2)) score += 110;
-        score += 100 - ps->ammo[3];
-        if (!(ps->stats[7] & 16)) score += 30;
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::MachineGun)) score += 110;
+        score += 100 - ps->ammo[Ammo::Bullets];
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Rifle)) score += 30;
         break;
-    case 18:
+    case Item::Shotgun:
         if (!weapons) score += 400;
-        if ((ps->stats[7] & 64) && ps->ammo[2] >= 40)
+        if ((ps->stats[Stat::WeaponMask] & WeaponBit::HyperBlaster) && ps->ammo[Ammo::Cells] >= 40)
             score += 10;
-        else if ((ps->stats[7] & 8) && ps->ammo[4] >= 5)
+        else if ((ps->stats[Stat::WeaponMask] & WeaponBit::GrenadeLauncher) && ps->ammo[Ammo::Grenades] >= 5)
             score += 10;
-        else if ((ps->stats[7] & 32) && ps->ammo[1] >= 5)
+        else if ((ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher) && ps->ammo[Ammo::Rockets] >= 5)
             score += 10;
-        else if (!(ps->stats[7] & 4))
+        else if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Shotgun))
             score += 60;
         else
-            score += 40 - ps->ammo[0];
+            score += 40 - ps->ammo[Ammo::Shells];
         break;
-    case 20:
+    case Item::GrenadeLauncher:
         if (!weapons) score += 520;
-        if (!(ps->stats[7] & 8))
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::GrenadeLauncher))
             score += 350;
         else
-            score += (50 - ps->ammo[4]) * 4;
+            score += (50 - ps->ammo[Ammo::Grenades]) * 4;
         break;
-    case 25:
+    case Item::Railgun:
         if (!weapons) score = 2400;
-        if (!(weapons & 16)) score += 1400;
-        if (!(ps->stats[7] & 16))
+        if (!(weapons & WeaponBit::Rifle)) score += 1400;
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Rifle))
             score += TimeSinceEnemy(obj, bot, 50) * 100 + 700;
         else
-            score += (50 - ps->ammo[5]) * 20;
+            score += (50 - ps->ammo[Ammo::Slugs]) * 20;
         break;
-    case 22:
+    case Item::RocketLauncher:
         if (!weapons) score += 900;
-        if (!(ps->stats[7] & 32))
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher))
             score += 180;
         else
-            score += 60 - ps->ammo[1];
+            score += 60 - ps->ammo[Ammo::Rockets];
         break;
-    case 14:
+    case Item::HyperBlaster:
         if (!weapons) score += 650;
-        if (!(ps->stats[7] & 64))
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::HyperBlaster))
             score += 115;
         else
-            score += 160 - ps->ammo[2];
+            score += 160 - ps->ammo[Ammo::Cells];
         break;
-    case 15:
+    case Item::Supersonic:
         if (!weapons) score += 320;
-        if (!(ps->stats[7] & 256))
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Supersonic))
             score += 150;
         else
-            score += 200 - ps->ammo[2];
+            score += 200 - ps->ammo[Ammo::Cells];
         break;
-    case 16:
+    case Item::Elektra:
         if (!weapons) score += 920;
-        if (!(ps->stats[7] & 128))
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Elektra))
             score += 350;
         else
-            score += (200 - ps->ammo[6]);
+            score += (200 - ps->ammo[Ammo::Elektra]);
         break;
-    case 29:
-    case 30:
-        if (bot->health < 100 && ps->stats[4] < 180) score += (100 - bot->health) * 4;
-        if (ps->stats[4] < 200) score += (200 - ps->stats[4]) * 5;
-        if (ps->stats[4] < bot->health) score += (bot->health - ps->stats[4]) * 5;
-        if ((ps->stats[4] < 10 && (ps->stats[7] & 32)) || ps->ammo[1] > 0) score += 1800;
-        if (((ps->stats[4] < 200 && (ps->stats[7] & 32)) || ps->ammo[1] > 0))
-            score += (200 - ps->stats[4]) * 10;
+    case Item::CombatArmor:
+    case Item::BodyArmor:
+        if (bot->health < 100 && ps->stats[Stat::Armor] < 180) score += (100 - bot->health) * 4;
+        if (ps->stats[Stat::Armor] < 200) score += (200 - ps->stats[Stat::Armor]) * 5;
+        if (ps->stats[Stat::Armor] < bot->health) score += (bot->health - ps->stats[Stat::Armor]) * 5;
+        if ((ps->stats[Stat::Armor] < 10 && (ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher)) ||
+            ps->ammo[Ammo::Rockets] > 0)
+            score += 1800;
+        if ((ps->stats[Stat::Armor] < 200 && (ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher)) ||
+            ps->ammo[Ammo::Rockets] > 0)
+            score += (200 - ps->stats[Stat::Armor]) * 10;
         break;
-    case 33:
+    case Item::Protector:
         score = 1500;
         break;
-    case 34:
+    case Item::RedFlag:
         if (bot->playerState && bot->playerState->persistent[1] == 1) score = 500;
         break;
-    case 35:
+    case Item::BlueFlag:
         if (bot->playerState && bot->playerState->persistent[1] == 2) score = 500;
         break;
-    case 31:
+    case Item::Fatality:
         score = 500;
         break;
-    case 32:
+    case Item::Boomerang:
         score = 500;
         break;
     case 36:
@@ -1296,7 +1303,9 @@ float EvaluateBotItemPickupScore(int kind, CEntity* bot, CIdealObject* obj, CEnt
     if (item && (item->spawnFlags & 0x8000)) {
         if (item->flags & 512) {
             score *= 1.4;
-            if (item->spawnParam == 22 && (ps->ammo[1] < 50 || (!(ps->stats[7] & 32)))) score += 300;
+            if (item->spawnParam == Item::RocketLauncher &&
+                (ps->ammo[Ammo::Rockets] < 50 || !(ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher)))
+                score += 300;
         } else
             score -= 1900;
     }
@@ -1326,7 +1335,7 @@ float ScoreBotItemGoalVariantC(int kind, CEntity* bot, CIdealObject* obj, CEntit
     float score = 0;
     unsigned weapons = GetEntityUsableWeaponsMask(bot);
     switch (kind) {
-    case 0:
+    case Item::MedicalPack:
         if (!ps->autoHealActive) {
             score = 1500;
             if (health < 75) score += (80 - health) * 15;
@@ -1335,16 +1344,16 @@ float ScoreBotItemGoalVariantC(int kind, CEntity* bot, CIdealObject* obj, CEntit
         else
             score = -100;
         break;
-    case 1:
-    case 2:
-    case 3:
+    case Item::SmallHealth:
+    case Item::Health:
+    case Item::LargeHealth:
         if (health < 25) score += 500;
         if (health < 100) {
             score += (100 - health) * 7 + 100;
         } else
             score -= 100;
         break;
-    case 4:
+    case Item::MegaHealth:
         if (health < 25) score += 700;
         if (health < 200)
             score += (250 - health) * 7;
@@ -1352,16 +1361,16 @@ float ScoreBotItemGoalVariantC(int kind, CEntity* bot, CIdealObject* obj, CEntit
             score -= 100;
         break;
     // The local adjusted scores keep the separate VC6 ammunition bonus paths.
-    case 5:
-        score = (200 - ps->ammo[3]) * 0.5;
-        if (ps->stats[7] & 2) {
+    case Item::Bullets:
+        score = (200 - ps->ammo[Ammo::Bullets]) * 0.5;
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::MachineGun) {
             score *= 4;
             if (!weapons) score += 320;
         }
         break;
-    case 6:
-        score = (float)(50 - ps->ammo[0]);
-        if (ps->stats[7] & 4) {
+    case Item::Shells:
+        score = (float)(50 - ps->ammo[Ammo::Shells]);
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::Shotgun) {
             score *= 1.2;
             if (!weapons) {
                 float adjusted = score + 120;
@@ -1371,12 +1380,12 @@ float ScoreBotItemGoalVariantC(int kind, CEntity* bot, CIdealObject* obj, CEntit
         }
         score *= 0.3;
         break;
-    case 7:
-        if (ps->ammo[1] < 20)
-            score = (float)(90 - ps->ammo[1] * 2);
+    case Item::Rockets:
+        if (ps->ammo[Ammo::Rockets] < 20)
+            score = (float)(90 - ps->ammo[Ammo::Rockets] * 2);
         else
-            score = (float)(60 - ps->ammo[1]);
-        if (ps->stats[7] & 32) {
+            score = (float)(60 - ps->ammo[Ammo::Rockets]);
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher) {
             score *= 1.5;
             if (!weapons) {
                 float adjusted = score + 320;
@@ -1386,12 +1395,12 @@ float ScoreBotItemGoalVariantC(int kind, CEntity* bot, CIdealObject* obj, CEntit
         }
         score *= 0.4;
         break;
-    case 8:
-        if (ps->ammo[4] < 20)
-            score = (float)(70 - ps->ammo[4] * 2);
+    case Item::Grenades:
+        if (ps->ammo[Ammo::Grenades] < 20)
+            score = (float)(70 - ps->ammo[Ammo::Grenades] * 2);
         else
-            score = (float)(54 - ps->ammo[4]);
-        if (ps->stats[7] & 8) {
+            score = (float)(54 - ps->ammo[Ammo::Grenades]);
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::GrenadeLauncher) {
             score *= 1.5;
             if (!weapons) {
                 float adjusted = score + 120;
@@ -1401,104 +1410,106 @@ float ScoreBotItemGoalVariantC(int kind, CEntity* bot, CIdealObject* obj, CEntit
         }
         score *= 0.4;
         break;
-    case 9:
-        score = (float)(200 - ps->ammo[2]);
-        if (ps->stats[7] & 0x140) {
+    case Item::Cells:
+        score = (float)(200 - ps->ammo[Ammo::Cells]);
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::CellWeapons) {
             score *= 3.2;
             if (!weapons) score += 420;
             break;
         }
         score *= 0.6;
         break;
-    case 10:
-        score = (float)((40 - ps->ammo[5]) * 8);
-        if (ps->stats[7] & 16) {
+    case Item::Slugs:
+        score = (float)((40 - ps->ammo[Ammo::Slugs]) * 8);
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::Rifle) {
             score *= 1.5;
             if (!weapons) score += 120;
             break;
         }
         score *= 0.3;
         break;
-    case 11:
-        score = (float)((200 - ps->ammo[6]) * 2);
-        if (ps->stats[7] & 128) {
+    case Item::ElektraAmmo:
+        score = (float)((200 - ps->ammo[Ammo::Elektra]) * 2);
+        if (ps->stats[Stat::WeaponMask] & WeaponBit::Elektra) {
             score *= 1.5;
             if (!weapons) score += 300;
         }
         break;
-    case 17:
+    case Item::MachineGun:
         if (!weapons) score = 1580;
-        if (!(ps->stats[7] & 2)) score += TimeSinceEnemy(obj, bot, 45) * 40 + 210;
-        score += 200 - ps->ammo[3];
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::MachineGun)) score += TimeSinceEnemy(obj, bot, 45) * 40 + 210;
+        score += 200 - ps->ammo[Ammo::Bullets];
         break;
-    case 18:
+    case Item::Shotgun:
         if (!weapons) score += 350;
-        if (!(ps->stats[7] & 4))
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Shotgun))
             score += 60;
         else
-            score += 40 - ps->ammo[0];
+            score += 40 - ps->ammo[Ammo::Shells];
         break;
-    case 20:
+    case Item::GrenadeLauncher:
         if (!weapons) score += 420;
-        if (!(ps->stats[7] & 8))
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::GrenadeLauncher))
             score += 150;
         else
-            score += (50 - ps->ammo[4]);
+            score += (50 - ps->ammo[Ammo::Grenades]);
         break;
-    case 25:
+    case Item::Railgun:
         if (!weapons) score += 500;
-        if (!(ps->stats[7] & 16))
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Rifle))
             score += 230;
         else
-            score += (50 - ps->ammo[5]) * 6;
+            score += (50 - ps->ammo[Ammo::Slugs]) * 6;
         break;
-    case 22:
+    case Item::RocketLauncher:
         if (!weapons) score += 800;
-        if (!(ps->stats[7] & 32))
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher))
             score += 180;
         else
-            score += 60 - ps->ammo[1];
+            score += 60 - ps->ammo[Ammo::Rockets];
         break;
-    case 14:
+    case Item::HyperBlaster:
         if (!weapons) score = 1350;
-        if (!(ps->stats[7] & 64))
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::HyperBlaster))
             score += TimeSinceEnemy(obj, bot, 50) * 150 + 115;
         else
-            score += 160 - ps->ammo[2];
+            score += 160 - ps->ammo[Ammo::Cells];
         break;
-    case 15:
+    case Item::Supersonic:
         if (!weapons) score += 320;
-        if (!(ps->stats[7] & 256))
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Supersonic))
             score += 150;
         else
-            score += 200 - ps->ammo[2];
+            score += 200 - ps->ammo[Ammo::Cells];
         break;
-    case 16:
+    case Item::Elektra:
         if (!weapons) score += 620;
-        if (!(ps->stats[7] & 128))
+        if (!(ps->stats[Stat::WeaponMask] & WeaponBit::Elektra))
             score += 750;
         else
-            score += (200 - ps->ammo[6]) * 4;
+            score += (200 - ps->ammo[Ammo::Elektra]) * 4;
         break;
-    case 29:
-    case 30:
-        if (bot->health < 100 && ps->stats[4] < 180) score += (100 - bot->health) * 4;
-        if (ps->stats[4] < 200) score += (200 - ps->stats[4]) * 5;
-        if ((ps->stats[4] < 10 && (ps->stats[7] & 32)) || ps->ammo[1] > 0) score += 1000;
+    case Item::CombatArmor:
+    case Item::BodyArmor:
+        if (bot->health < 100 && ps->stats[Stat::Armor] < 180) score += (100 - bot->health) * 4;
+        if (ps->stats[Stat::Armor] < 200) score += (200 - ps->stats[Stat::Armor]) * 5;
+        if ((ps->stats[Stat::Armor] < 10 && (ps->stats[Stat::WeaponMask] & WeaponBit::RocketLauncher)) ||
+            ps->ammo[Ammo::Rockets] > 0)
+            score += 1000;
         break;
-    case 31:
+    case Item::Fatality:
         score = 2500;
         break;
-    case 34:
+    case Item::RedFlag:
         if (bot->playerState && bot->playerState->persistent[1] == 1) score = 500;
         break;
-    case 35:
+    case Item::BlueFlag:
         if (bot->playerState && bot->playerState->persistent[1] == 2) score = 500;
         break;
-    case 33:
+    case Item::Protector:
         score = 500;
         break;
-    case 32:
+    case Item::Boomerang:
         score = 500;
         break;
     case 36:
@@ -1508,7 +1519,7 @@ float ScoreBotItemGoalVariantC(int kind, CEntity* bot, CIdealObject* obj, CEntit
     if (item && (item->spawnFlags & 0x8000)) {
         if (item->flags & 512) {
             score *= 1.7;
-            if (item->spawnParam == 22 && (ps->ammo[1] < 50)) score += 300;
+            if (item->spawnParam == Item::RocketLauncher && (ps->ammo[Ammo::Rockets] < 50)) score += 300;
         } else
             score -= 1000;
     }
@@ -1571,10 +1582,10 @@ void AICallback_R_Lr300_TakeItem(CIdealRule* rule) {
             op->score -= penalty;
             if (!item) return;
             if (!GetEntityUsableWeaponsMask(bot)) {
-                if (item->spawnParam >= 13 && item->spawnParam <= 28) op->score -= penalty;
-                if (item->spawnParam == 25) op->score -= 100;
+                if (item->spawnParam >= Item::PlasmaGun && item->spawnParam <= 28) op->score -= penalty;
+                if (item->spawnParam == Item::Railgun) op->score -= 100;
             }
-            if (item->spawnParam >= 0 && item->spawnParam <= 4 && bot->health < 75)
+            if (item->spawnParam >= Item::MedicalPack && item->spawnParam <= Item::MegaHealth && bot->health < 75)
                 op->score -= (75 - bot->health) * penalty * 0.05;
         }
         break;
@@ -1596,15 +1607,16 @@ void AICallback_R_Lr300_TakeItem(CIdealRule* rule) {
         case 2:
             if (!weapons)
                 op->score -= 80;
-            else if (!(weapons & 500))
+            else if (!(weapons & (WeaponBit::Shotgun | WeaponBit::Rifle | WeaponBit::RocketLauncher |
+                                 WeaponBit::CellWeapons | WeaponBit::Elektra)))
                 op->score -= 40;
-            if (ps->stats[4] < 20 && bot->health < 30)
+            if (ps->stats[Stat::Armor] < 20 && bot->health < 30)
                 op->score -= 20;
-            else if (ps->stats[4] < 50 || bot->health < 25)
+            else if (ps->stats[Stat::Armor] < 50 || bot->health < 25)
                 op->score -= 10;
             break;
         case 0: {
-            if (op->target->entityType != 55) return;
+            if (op->target->entityType != Item::Pickup) return;
             if (CheckEntityNeedsItemOrAmmo(op->target->spawnParam, bot)) {
                 PenalizeRespawn(rule, op);
                 float score = EvaluateBotItemPickupScore(op->target->spawnParam, bot, rule, op->target);
@@ -1658,10 +1670,10 @@ void AICallback_R_Ron_TakeItem(CIdealRule* rule) {
             op->score -= penalty;
             if (!item) return;
             if (!GetEntityUsableWeaponsMask(bot)) {
-                if (item->spawnParam >= 13 && item->spawnParam <= 28) op->score -= penalty;
-                if (item->spawnParam == 22) op->score -= 100;
+                if (item->spawnParam >= Item::PlasmaGun && item->spawnParam <= 28) op->score -= penalty;
+                if (item->spawnParam == Item::RocketLauncher) op->score -= 100;
             }
-            if (item->spawnParam >= 0 && item->spawnParam <= 4 && bot->health < 75)
+            if (item->spawnParam >= Item::MedicalPack && item->spawnParam <= Item::MegaHealth && bot->health < 75)
                 op->score -= (75 - bot->health) * penalty * 0.02;
         }
         break;
@@ -1676,7 +1688,7 @@ void AICallback_R_Ron_TakeItem(CIdealRule* rule) {
     case 6:
         switch (op->prototype->subtype) {
         case 0:
-            if (op->target && op->target->entityType == 55) {
+            if (op->target && op->target->entityType == Item::Pickup) {
                 float delta[3];
                 SUB(bot->origin, op->target->origin, delta);
                 float candidate = Root(DOT(delta, delta));
@@ -2291,7 +2303,7 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
     int duelBias = 0, pursuitBias = 0, evasionBias = 0;
     CEntity* bot = goal->world->owner;
     int active = GetEntityActiveWeaponIndex(bot);
-    int weapons = bot->playerState->stats[7];
+    int weapons = bot->playerState->stats[Stat::WeaponMask];
     bool loaded = HasEntityActiveWeaponAmmo(bot);
     State* state = EnemyState(goal, enemy);
     State* prediction = (State*)goal->GetCircumstance("C_EnemyPredict", enemy);
@@ -2339,9 +2351,9 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
     float currentScore, weaponRating, sonicAmmo, rocketHeight;
     short ammo;
     float bestDuel, bestPursuit, bestEvasion, rating, pursuitScore, evasionScore, value, adjustment, bonus;
-    duel = 0;
-    evasion = 0;
-    pursuit = 0;
+    duel = WEAPON_PISTOL;
+    evasion = WEAPON_PISTOL;
+    pursuit = WEAPON_PISTOL;
     // Pistol baseline for all three choices.
     if (g_cvar_w_max_lead_dist.numericValue < distance) {
         bestEvasion = -10000.0f;
@@ -2371,7 +2383,7 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
     }
 
     // Rifle
-    if (((weapons & 0x10) != 0) && (ammo = bot->playerState->ammo[5], 0 < ammo)) {
+    if (((weapons & WeaponBit::Rifle) != 0) && (ammo = bot->playerState->ammo[Ammo::Slugs], 0 < ammo)) {
         pursuitScore = 35.0;
         evasionScore = 75.0;
         rating = 120.0;
@@ -2397,33 +2409,33 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
             evasionScore -= value;
         }
         if (visible) {
-            if (active == 4) {
+            if (active == WEAPON_RIFLE) {
                 rating += 700.0f;
                 pursuitScore += 400.0f;
                 evasionScore += 500.0f;
-            } else if ((loaded) && (active != 0)) {
+            } else if ((loaded) && (active != WEAPON_PISTOL)) {
                 rating -= 50.0f;
                 pursuitScore -= 50.0f;
                 evasionScore -= 50.0f;
             }
         }
         if ((float)duelBias + rating > bestDuel) {
-            duel = 4;
+            duel = WEAPON_RIFLE;
             bestDuel = (float)duelBias + rating;
         }
         if ((float)pursuitBias + pursuitScore > bestPursuit) {
-            pursuit = 4;
+            pursuit = WEAPON_RIFLE;
             bestPursuit = (float)pursuitBias + pursuitScore;
         }
         currentScore = (float)evasionBias + evasionScore;
         if (currentScore > bestEvasion) {
             bestEvasion = currentScore;
-            evasion = 4;
+            evasion = WEAPON_RIFLE;
         }
     }
 
     // Shotgun
-    if (((weapons & 4) != 0) && (ammo = bot->playerState->ammo[0], 0 < ammo)) {
+    if (((weapons & WeaponBit::Shotgun) != 0) && (ammo = bot->playerState->ammo[Ammo::Shells], 0 < ammo)) {
         if (g_cvar_w_max_lead_dist.numericValue < distance) {
             weaponRating = -10000.0;
         } else {
@@ -2457,12 +2469,12 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
             bonus += 30.0f;
         }
         if (visible) {
-            if (active == 2 && weaponRating > 0) {
+            if (active == WEAPON_SHOTGUN && weaponRating > 0) {
                 adjustment += 100.0f;
                 bonus += 100.0f;
                 value += 100.0f;
             } else {
-                if ((loaded) && (active != 0)) {
+                if ((loaded) && (active != WEAPON_PISTOL)) {
                     adjustment -= 100.0f;
                     bonus -= 100.0f;
                     value -= 100.0f;
@@ -2470,23 +2482,23 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
             }
         }
         if (bonus + (float)pursuitBias > bestPursuit) {
-            pursuit = 2;
+            pursuit = WEAPON_SHOTGUN;
             bestPursuit = bonus + (float)pursuitBias;
         }
         if (adjustment + (float)duelBias > bestDuel) {
-            duel = 2;
+            duel = WEAPON_SHOTGUN;
             bestDuel = adjustment + (float)duelBias;
         }
         currentScore = value + (float)evasionBias;
         if (currentScore > bestEvasion) {
             bestEvasion = currentScore;
-            evasion = 2;
+            evasion = WEAPON_SHOTGUN;
         }
     }
 
     // Supersonic
-    if ((weapons & 0x100) != 0) {
-        sonicAmmo = (float)(int)bot->playerState->ammo[2];
+    if ((weapons & WeaponBit::Supersonic) != 0) {
+        sonicAmmo = (float)(int)bot->playerState->ammo[Ammo::Cells];
         if (g_cvar_w_sonic_shot_size.numericValue < sonicAmmo) {
             adjustment = 20.0f;
             if (sonicAmmo > g_cvar_w_sonic_shot_size.numericValue * 3.0f) {
@@ -2505,7 +2517,7 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
                 adjustment += 20.0f;
             }
             if (adjustment + (float)duelBias > bestDuel) {
-                duel = 8;
+                duel = WEAPON_SUPERSONIC;
                 bestDuel = adjustment + (float)duelBias;
             }
             adjustment = 25.0f;
@@ -2530,14 +2542,14 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
             currentScore = adjustment + (float)evasionBias;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 8;
+                evasion = WEAPON_SUPERSONIC;
             }
         }
     }
 
     // Rocket launcher
-    if ((weapons & 0x20) != 0) {
-        ammo = bot->playerState->ammo[1];
+    if ((weapons & WeaponBit::RocketLauncher) != 0) {
+        ammo = bot->playerState->ammo[Ammo::Rockets];
         if (0 < ammo) {
             rocketHeight = 0.0;
             if (delta[2] > 0)
@@ -2580,35 +2592,35 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
                 }
             }
             if (visible) {
-                if (active == 5) {
+                if (active == WEAPON_ROCKET_LAUNCHER) {
                     value += 300.0f;
                     pursuitScore += 300.0f;
                     evasionScore += 300.0f;
-                } else if ((loaded) && (active != 0)) {
+                } else if ((loaded) && (active != WEAPON_PISTOL)) {
                     value -= 80.0f;
                     pursuitScore -= 80.0f;
                     evasionScore -= 80.0f;
                 }
             }
             if (value + (float)duelBias > bestDuel) {
-                duel = 5;
+                duel = WEAPON_ROCKET_LAUNCHER;
                 bestDuel = value + (float)duelBias;
             }
             if ((float)pursuitBias + pursuitScore > bestPursuit) {
-                pursuit = 5;
+                pursuit = WEAPON_ROCKET_LAUNCHER;
                 bestPursuit = (float)pursuitBias + pursuitScore;
             }
             currentScore = (float)evasionBias + evasionScore;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 5;
+                evasion = WEAPON_ROCKET_LAUNCHER;
             }
         }
     }
 
     // Grenade launcher
-    if ((weapons & 8) != 0) {
-        ammo = bot->playerState->ammo[4];
+    if ((weapons & WeaponBit::GrenadeLauncher) != 0) {
+        ammo = bot->playerState->ammo[Ammo::Grenades];
         if (0 < ammo) {
             pursuitScore = 0;
             float heightScore = 0.0f;
@@ -2644,34 +2656,34 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
                 value -= 150;
             }
             if (visible) {
-                if (active == 3) {
+                if (active == WEAPON_GRENADE_LAUNCHER) {
                     weaponRating += 100.0f;
                     pursuitScore += 100.0f;
                     value += 100.0f;
-                } else if ((loaded) && (active != 0)) {
+                } else if ((loaded) && (active != WEAPON_PISTOL)) {
                     weaponRating -= 100.0f;
                     pursuitScore -= 100.0f;
                     value -= 100.0f;
                 }
             }
             if (weaponRating + (float)duelBias > bestDuel) {
-                duel = 3;
+                duel = WEAPON_GRENADE_LAUNCHER;
                 bestDuel = weaponRating + (float)duelBias;
             }
             if ((float)pursuitBias + pursuitScore > bestPursuit) {
-                pursuit = 3;
+                pursuit = WEAPON_GRENADE_LAUNCHER;
                 bestPursuit = (float)pursuitBias + pursuitScore;
             }
             currentScore = value + (float)evasionBias;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 3;
+                evasion = WEAPON_GRENADE_LAUNCHER;
             }
         }
     }
 
     // Machine gun
-    if (((weapons & 2) != 0) && (ammo = bot->playerState->ammo[3], 0 < ammo)) {
+    if (((weapons & WeaponBit::MachineGun) != 0) && (ammo = bot->playerState->ammo[Ammo::Bullets], 0 < ammo)) {
         value = 15.0f;
         pursuitScore = 40.0;
         evasionScore = 35.0;
@@ -2692,34 +2704,34 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
             pursuitScore += 10;
         }
         if (visible) {
-            if (active == 1) {
+            if (active == WEAPON_MACHINEGUN) {
                 value += 170.0f;
                 pursuitScore += 270.0f;
                 evasionScore = 205.0;
-            } else if ((loaded) && (active != 0)) {
+            } else if ((loaded) && (active != WEAPON_PISTOL)) {
                 value -= 80.0f;
                 pursuitScore -= 80.0f;
                 evasionScore = -45.0;
             }
         }
         if (value + (float)duelBias > bestDuel) {
-            duel = 1;
+            duel = WEAPON_MACHINEGUN;
             bestDuel = value + (float)duelBias;
         }
         if ((float)pursuitBias + pursuitScore > bestPursuit) {
-            pursuit = 1;
+            pursuit = WEAPON_MACHINEGUN;
             bestPursuit = (float)pursuitBias + pursuitScore;
         }
         currentScore = (float)evasionBias + evasionScore;
         if (currentScore > bestEvasion) {
             bestEvasion = currentScore;
-            evasion = 1;
+            evasion = WEAPON_MACHINEGUN;
         }
     }
 
     // Hyperblaster
-    if ((weapons & 0x40) != 0) {
-        ammo = bot->playerState->ammo[2];
+    if ((weapons & WeaponBit::HyperBlaster) != 0) {
+        ammo = bot->playerState->ammo[Ammo::Cells];
         if (0 < ammo) {
             value = 15.0f;
             pursuitScore = 10.0;
@@ -2749,34 +2761,35 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
                 evasionScore += 25;
             }
             if (visible) {
-                if (active == 6) {
+                if (active == WEAPON_HYPERBLASTER) {
                     value += 200.0f;
                     pursuitScore += 200.0f;
                     evasionScore += 200.0f;
-                } else if ((loaded) && (active != 0)) {
+                } else if ((loaded) && (active != WEAPON_PISTOL)) {
                     value -= 70.0f;
                     pursuitScore -= 70.0f;
                     evasionScore -= 70.0f;
                 }
             }
             if (value + (float)duelBias > bestDuel) {
-                duel = 6;
+                duel = WEAPON_HYPERBLASTER;
                 bestDuel = value + (float)duelBias;
             }
             if ((float)pursuitBias + pursuitScore > bestPursuit) {
-                pursuit = 6;
+                pursuit = WEAPON_HYPERBLASTER;
                 bestPursuit = (float)pursuitBias + pursuitScore;
             }
             currentScore = (float)evasionBias + evasionScore;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 6;
+                evasion = WEAPON_HYPERBLASTER;
             }
         }
     }
 
     // Elektra
-    if (((weapons & 0x80) == 0) || (ammo = bot->playerState->ammo[6], ammo <= 0)) goto writeChoices;
+    if (((weapons & WeaponBit::Elektra) == 0) || (ammo = bot->playerState->ammo[Ammo::Elektra], ammo <= 0))
+        goto writeChoices;
     value = 75.0f;
     pursuitScore = 50.0;
     evasionScore = 45.0;
@@ -2797,24 +2810,24 @@ void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDue
         pursuitScore += 10;
     }
     if (visible) {
-        if (active == 7) {
+        if (active == WEAPON_ELEKTRA) {
             value += 500.0f;
             pursuitScore += 500.0f;
             evasionScore = 545.0;
-        } else if ((loaded) && (active != 0)) {
+        } else if ((loaded) && (active != WEAPON_PISTOL)) {
             value -= 50.0f;
             pursuitScore -= 50.0f;
             evasionScore = -5.0;
         }
     }
     if ((float)duelBias + value > bestDuel) {
-        duel = 7;
+        duel = WEAPON_ELEKTRA;
     }
     if ((float)pursuitBias + pursuitScore > bestPursuit) {
-        pursuit = 7;
+        pursuit = WEAPON_ELEKTRA;
     }
     if ((float)evasionBias + evasionScore > bestEvasion) {
-        evasion = 7;
+        evasion = WEAPON_ELEKTRA;
     }
 writeChoices:
     // The score outputs receive the mode biases used in the comparisons.
@@ -2847,7 +2860,7 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
     int duelBias = 0, pursuitBias = 0, evasionBias = 0;
     CEntity* bot = goal->world->owner;
     int active = GetEntityActiveWeaponIndex(bot);
-    int weapons = bot->playerState->stats[7];
+    int weapons = bot->playerState->stats[Stat::WeaponMask];
     bool loaded = HasEntityActiveWeaponAmmo(bot);
     State* state = EnemyState(goal, enemy);
     State* prediction = (State*)goal->GetCircumstance("C_EnemyPredict", enemy);
@@ -2891,7 +2904,7 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
     float currentScore, rocketHeight, grenadeHeight;
     short ammo;
     float bestDuel, bestPursuit, bestEvasion, rating, pursuitScore, evasionScore, value, adjustment, bonus;
-    duel = pursuit = evasion = 0;
+    duel = pursuit = evasion = WEAPON_PISTOL;
     // Pistol baseline for all three choices.
     if (g_cvar_w_max_lead_dist.numericValue < distance) {
         bestEvasion = -10000.0f;
@@ -2921,7 +2934,7 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
     }
 
     // Rifle
-    if (((weapons & 0x10) != 0) && (ammo = bot->playerState->ammo[5], 0 < ammo)) {
+    if (((weapons & WeaponBit::Rifle) != 0) && (ammo = bot->playerState->ammo[Ammo::Slugs], 0 < ammo)) {
         value = 20.0f;
         pursuitScore = 15.0;
         evasionScore = 10.0;
@@ -2943,11 +2956,11 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
             value += 40.0f;
         }
         if (visible) {
-            if (active == 4) {
+            if (active == WEAPON_RIFLE) {
                 value += 100.0f;
                 pursuitScore += 100.0f;
                 evasionScore += 100.0f;
-            } else if ((loaded) && (active != 0)) {
+            } else if ((loaded) && (active != WEAPON_PISTOL)) {
                 value -= 100.0f;
                 pursuitScore -= 100.0f;
                 evasionScore -= 100.0f;
@@ -2956,23 +2969,23 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
         currentScore = value + (float)duelBias;
         if (currentScore > bestDuel) {
             bestDuel = currentScore;
-            duel = 4;
+            duel = WEAPON_RIFLE;
         }
         currentScore = (float)pursuitBias + pursuitScore;
         if (currentScore > bestPursuit) {
             bestPursuit = currentScore;
-            pursuit = 4;
+            pursuit = WEAPON_RIFLE;
         }
         currentScore = (float)evasionBias + evasionScore;
         if (currentScore > bestEvasion) {
             bestEvasion = currentScore;
-            evasion = 4;
+            evasion = WEAPON_RIFLE;
         }
     }
 
     // Shotgun
-    if ((weapons & 4) != 0) {
-        ammo = bot->playerState->ammo[0];
+    if ((weapons & WeaponBit::Shotgun) != 0) {
+        ammo = bot->playerState->ammo[Ammo::Shells];
         if (0 < ammo) {
             if (g_cvar_w_max_lead_dist.numericValue < distance) {
                 rating = -10000.0;
@@ -3004,12 +3017,12 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
                 adjustment += 15.0f;
             }
             if (visible) {
-                if (active == 2 && rating > 0) {
+                if (active == WEAPON_SHOTGUN && rating > 0) {
                     adjustment += 120.0f;
                     bonus += 120.0f;
                     value += 120.0f;
                 } else {
-                    if ((loaded) && (active != 0)) {
+                    if ((loaded) && (active != WEAPON_PISTOL)) {
                         adjustment -= 100.0f;
                         bonus -= 100.0f;
                         value -= 100.0f;
@@ -3022,24 +3035,24 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
             currentScore = bonus + (float)pursuitBias;
             if (currentScore > bestPursuit) {
                 bestPursuit = currentScore;
-                pursuit = 2;
+                pursuit = WEAPON_SHOTGUN;
             }
             currentScore = adjustment + (float)duelBias;
             if (currentScore > bestDuel) {
                 bestDuel = currentScore;
-                duel = 2;
+                duel = WEAPON_SHOTGUN;
             }
             currentScore = value + (float)evasionBias;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 2;
+                evasion = WEAPON_SHOTGUN;
             }
         }
     }
 
     // Supersonic
-    if ((weapons & 0x100) != 0) {
-        rating = (float)(int)bot->playerState->ammo[2];
+    if ((weapons & WeaponBit::Supersonic) != 0) {
+        rating = (float)(int)bot->playerState->ammo[Ammo::Cells];
         if (g_cvar_w_sonic_shot_size.numericValue < rating) {
             adjustment = 20.0f;
             if (rating > g_cvar_w_sonic_shot_size.numericValue * 3.0f) {
@@ -3060,7 +3073,7 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
             currentScore = adjustment + (float)duelBias;
             if (currentScore > bestDuel) {
                 bestDuel = currentScore;
-                duel = 8;
+                duel = WEAPON_SUPERSONIC;
             }
             adjustment = 25.0f;
             if (g_cvar_w_sonic_shot_size.numericValue + g_cvar_w_sonic_shot_size.numericValue < rating) {
@@ -3082,23 +3095,23 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
                 adjustment += 30.0f;
             }
             if (visible) {
-                if (active == 8) {
+                if (active == WEAPON_SUPERSONIC) {
                     adjustment += 100.0f;
-                } else if ((loaded) && (active != 0)) {
+                } else if ((loaded) && (active != WEAPON_PISTOL)) {
                     adjustment -= 100.0f;
                 }
             }
             currentScore = adjustment + (float)evasionBias;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 8;
+                evasion = WEAPON_SUPERSONIC;
             }
         }
     }
 
     // Rocket launcher
-    if ((weapons & 0x20) != 0) {
-        ammo = bot->playerState->ammo[1];
+    if ((weapons & WeaponBit::RocketLauncher) != 0) {
+        ammo = bot->playerState->ammo[Ammo::Rockets];
         if (0 < ammo) {
             rocketHeight = 0.0;
             if (delta[2] > 0)
@@ -3141,11 +3154,11 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
                 }
             }
             if (visible) {
-                if (active == 5) {
+                if (active == WEAPON_ROCKET_LAUNCHER) {
                     value += 300.0f;
                     pursuitScore += 300.0f;
                     evasionScore += 300.0f;
-                } else if ((loaded) && (active != 0)) {
+                } else if ((loaded) && (active != WEAPON_PISTOL)) {
                     value -= 50.0f;
                     pursuitScore -= 50.0f;
                     evasionScore -= 50.0f;
@@ -3154,24 +3167,24 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
             currentScore = value + (float)duelBias;
             if (currentScore > bestDuel) {
                 bestDuel = currentScore;
-                duel = 5;
+                duel = WEAPON_ROCKET_LAUNCHER;
             }
             currentScore = (float)pursuitBias + pursuitScore;
             if (currentScore > bestPursuit) {
                 bestPursuit = currentScore;
-                pursuit = 5;
+                pursuit = WEAPON_ROCKET_LAUNCHER;
             }
             currentScore = (float)evasionBias + evasionScore;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 5;
+                evasion = WEAPON_ROCKET_LAUNCHER;
             }
         }
     }
 
     // Grenade launcher
-    if ((weapons & 8) != 0) {
-        ammo = bot->playerState->ammo[4];
+    if ((weapons & WeaponBit::GrenadeLauncher) != 0) {
+        ammo = bot->playerState->ammo[Ammo::Grenades];
         if (0 < ammo) {
             grenadeHeight = 0.0;
             if ((delta[2] < 0.0f) && (grenadeHeight = -10.0, distance > 200.0f)) {
@@ -3206,11 +3219,11 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
                 evasionScore -= 15;
             }
             if (visible) {
-                if (active == 3) {
+                if (active == WEAPON_GRENADE_LAUNCHER) {
                     value += 150.0f;
                     pursuitScore = *(volatile float*)&pursuitScore + 150;
                     evasionScore += 150.0f;
-                } else if ((loaded) && (active != 0)) {
+                } else if ((loaded) && (active != WEAPON_PISTOL)) {
                     value -= 200.0f;
                     pursuitScore = *(volatile float*)&pursuitScore - 200;
                     evasionScore -= 200.0f;
@@ -3219,23 +3232,23 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
             currentScore = value + (float)duelBias;
             if (currentScore > bestDuel) {
                 bestDuel = currentScore;
-                duel = 3;
+                duel = WEAPON_GRENADE_LAUNCHER;
             }
             currentScore = (float)pursuitBias + pursuitScore;
             if (currentScore > bestPursuit) {
                 bestPursuit = currentScore;
-                pursuit = 3;
+                pursuit = WEAPON_GRENADE_LAUNCHER;
             }
             currentScore = (float)evasionBias + evasionScore;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 3;
+                evasion = WEAPON_GRENADE_LAUNCHER;
             }
         }
     }
 
     // Machine gun
-    if (((weapons & 2) != 0) && (ammo = bot->playerState->ammo[3], 0 < ammo)) {
+    if (((weapons & WeaponBit::MachineGun) != 0) && (ammo = bot->playerState->ammo[Ammo::Bullets], 0 < ammo)) {
         value = 15.0f;
         pursuitScore = 40.0;
         evasionScore = 5.0;
@@ -3256,11 +3269,11 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
             pursuitScore += 10;
         }
         if (visible) {
-            if (active == 1) {
+            if (active == WEAPON_MACHINEGUN) {
                 value += 200.0f;
                 pursuitScore += 300.0f;
                 evasionScore = 205.0;
-            } else if ((loaded) && (active != 0)) {
+            } else if ((loaded) && (active != WEAPON_PISTOL)) {
                 value -= 50.0f;
                 pursuitScore -= 50.0f;
                 evasionScore = -45.0;
@@ -3269,23 +3282,23 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
         currentScore = value + (float)duelBias;
         if (currentScore > bestDuel) {
             bestDuel = currentScore;
-            duel = 1;
+            duel = WEAPON_MACHINEGUN;
         }
         currentScore = (float)pursuitBias + pursuitScore;
         if (currentScore > bestPursuit) {
             bestPursuit = currentScore;
-            pursuit = 1;
+            pursuit = WEAPON_MACHINEGUN;
         }
         currentScore = (float)evasionBias + evasionScore;
         if (currentScore > bestEvasion) {
             bestEvasion = currentScore;
-            evasion = 1;
+            evasion = WEAPON_MACHINEGUN;
         }
     }
 
     // Hyperblaster
-    if ((weapons & 0x40) != 0) {
-        ammo = bot->playerState->ammo[2];
+    if ((weapons & WeaponBit::HyperBlaster) != 0) {
+        ammo = bot->playerState->ammo[Ammo::Cells];
         if (0 < ammo) {
             value = 15.0f;
             pursuitScore = 10.0;
@@ -3315,11 +3328,11 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
                 evasionScore += 25;
             }
             if (visible) {
-                if (active == 6) {
+                if (active == WEAPON_HYPERBLASTER) {
                     value += 400.0f;
                     pursuitScore += 400.0f;
                     evasionScore += 400.0f;
-                } else if ((loaded) && (active != 0)) {
+                } else if ((loaded) && (active != WEAPON_PISTOL)) {
                     value -= 40.0f;
                     pursuitScore -= 40.0f;
                     evasionScore -= 40.0f;
@@ -3328,23 +3341,24 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
             currentScore = value + (float)duelBias;
             if (currentScore > bestDuel) {
                 bestDuel = currentScore;
-                duel = 6;
+                duel = WEAPON_HYPERBLASTER;
             }
             currentScore = (float)pursuitBias + pursuitScore;
             if (currentScore > bestPursuit) {
                 bestPursuit = currentScore;
-                pursuit = 6;
+                pursuit = WEAPON_HYPERBLASTER;
             }
             currentScore = (float)evasionBias + evasionScore;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 6;
+                evasion = WEAPON_HYPERBLASTER;
             }
         }
     }
 
     // Elektra
-    if (((weapons & 0x80) == 0) || (ammo = bot->playerState->ammo[6], ammo <= 0)) goto writeChoices;
+    if (((weapons & WeaponBit::Elektra) == 0) || (ammo = bot->playerState->ammo[Ammo::Elektra], ammo <= 0))
+        goto writeChoices;
     value = 25.0f;
     pursuitScore = 60.0;
     evasionScore = 15.0;
@@ -3365,24 +3379,24 @@ void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDue
         pursuitScore += 10;
     }
     if (visible) {
-        if (active == 7) {
+        if (active == WEAPON_ELEKTRA) {
             value += 300.0f;
             pursuitScore += 300.0f;
             evasionScore = 315.0;
-        } else if ((loaded) && (active != 0)) {
+        } else if ((loaded) && (active != WEAPON_PISTOL)) {
             value -= 20.0f;
             pursuitScore -= 20.0f;
             evasionScore = -5.0;
         }
     }
     if ((float)duelBias + value > bestDuel) {
-        duel = 7;
+        duel = WEAPON_ELEKTRA;
     }
     if ((float)pursuitBias + pursuitScore > bestPursuit) {
-        pursuit = 7;
+        pursuit = WEAPON_ELEKTRA;
     }
     if ((float)evasionBias + evasionScore > bestEvasion) {
-        evasion = 7;
+        evasion = WEAPON_ELEKTRA;
     }
 writeChoices:
     // The score outputs receive the mode biases used in the comparisons.
@@ -3415,7 +3429,7 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
     int duelBias = 0, pursuitBias = 0, evasionBias = 0;
     CEntity* bot = goal->world->owner;
     int active = GetEntityActiveWeaponIndex(bot);
-    int weapons = bot->playerState->stats[7];
+    int weapons = bot->playerState->stats[Stat::WeaponMask];
 
     State* state = EnemyState(goal, enemy);
     State* prediction = (State*)goal->GetCircumstance("C_EnemyPredict", enemy);
@@ -3459,7 +3473,7 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
     float currentScore, sonicRating, rocketHeight, grenadeHeight;
     short ammo;
     float bestDuel, bestPursuit, bestEvasion, rating, pursuitScore, evasionScore, value, adjustment, bonus;
-    duel = pursuit = evasion = 0;
+    duel = pursuit = evasion = WEAPON_PISTOL;
     // Pistol baseline for all three choices.
     if (g_cvar_w_max_lead_dist.numericValue < distance) {
         bestEvasion = -10000.0f;
@@ -3489,7 +3503,7 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
     }
 
     // Rifle
-    if (((weapons & 0x10) != 0) && (ammo = bot->playerState->ammo[5], 0 < ammo)) {
+    if (((weapons & WeaponBit::Rifle) != 0) && (ammo = bot->playerState->ammo[Ammo::Slugs], 0 < ammo)) {
         value = 20.0f;
         pursuitScore = 15.0;
         evasionScore = 10.0;
@@ -3511,11 +3525,11 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
             value += 40.0f;
         }
         if (visible) {
-            if (active == 4) {
+            if (active == WEAPON_RIFLE) {
                 value += 100.0f;
                 pursuitScore += 100.0f;
                 evasionScore += 100.0f;
-            } else if (active != 0) {
+            } else if (active != WEAPON_PISTOL) {
                 value -= 100.0f;
                 pursuitScore -= 100.0f;
                 evasionScore -= 100.0f;
@@ -3524,23 +3538,23 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
         currentScore = value + (float)duelBias;
         if (currentScore > bestDuel) {
             bestDuel = currentScore;
-            duel = 4;
+            duel = WEAPON_RIFLE;
         }
         currentScore = (float)pursuitBias + pursuitScore;
         if (currentScore > bestPursuit) {
             bestPursuit = currentScore;
-            pursuit = 4;
+            pursuit = WEAPON_RIFLE;
         }
         currentScore = (float)evasionBias + evasionScore;
         if (currentScore > bestEvasion) {
             bestEvasion = currentScore;
-            evasion = 4;
+            evasion = WEAPON_RIFLE;
         }
     }
 
     // Shotgun
-    if ((weapons & 4) != 0) {
-        ammo = bot->playerState->ammo[0];
+    if ((weapons & WeaponBit::Shotgun) != 0) {
+        ammo = bot->playerState->ammo[Ammo::Shells];
         if (0 < ammo) {
             if (g_cvar_w_max_lead_dist.numericValue < distance) {
                 rating = -10000.0;
@@ -3575,11 +3589,11 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
                 bonus += 30.0f;
             }
             if (visible) {
-                if (active == 2 && rating > 0) {
+                if (active == WEAPON_SHOTGUN && rating > 0) {
                     adjustment += 100.0f;
                     bonus += 100.0f;
                     value += 100.0f;
-                } else if (active != 0) {
+                } else if (active != WEAPON_PISTOL) {
                     adjustment -= 100.0f;
                     bonus -= 100.0f;
                     value -= 100.0f;
@@ -3588,24 +3602,24 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
             currentScore = bonus + (float)pursuitBias;
             if (currentScore > bestPursuit) {
                 bestPursuit = currentScore;
-                pursuit = 2;
+                pursuit = WEAPON_SHOTGUN;
             }
             currentScore = adjustment + (float)duelBias;
             if (currentScore > bestDuel) {
                 bestDuel = currentScore;
-                duel = 2;
+                duel = WEAPON_SHOTGUN;
             }
             currentScore = value + (float)evasionBias;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 2;
+                evasion = WEAPON_SHOTGUN;
             }
         }
     }
 
     // Supersonic
-    if ((weapons & 0x100) != 0) {
-        value = (float)(int)bot->playerState->ammo[2];
+    if ((weapons & WeaponBit::Supersonic) != 0) {
+        value = (float)(int)bot->playerState->ammo[Ammo::Cells];
         if (g_cvar_w_sonic_shot_size.numericValue < value) {
             sonicRating = 200.0;
             if (value > g_cvar_w_sonic_shot_size.numericValue * 3.0f) {
@@ -3643,10 +3657,10 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
                 adjustment += 130.0f;
             }
             if (visible) {
-                if (active == 8) {
+                if (active == WEAPON_SUPERSONIC) {
                     sonicRating += 100.0f;
                     adjustment += 100.0f;
-                } else if (active != 0) {
+                } else if (active != WEAPON_PISTOL) {
                     sonicRating -= 100.0f;
                     adjustment -= 100.0f;
                 }
@@ -3654,19 +3668,19 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
             currentScore = sonicRating + (float)duelBias;
             if (currentScore > bestDuel) {
                 bestDuel = currentScore;
-                duel = 8;
+                duel = WEAPON_SUPERSONIC;
             }
             currentScore = adjustment + (float)evasionBias;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 8;
+                evasion = WEAPON_SUPERSONIC;
             }
         }
     }
 
     // Rocket launcher
-    if ((weapons & 0x20) != 0) {
-        ammo = bot->playerState->ammo[1];
+    if ((weapons & WeaponBit::RocketLauncher) != 0) {
+        ammo = bot->playerState->ammo[Ammo::Rockets];
         if (0 < ammo) {
             value = 25.0f;
             pursuitScore = 20.0;
@@ -3718,11 +3732,11 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
                 }
             }
             if (visible) {
-                if (active == 5) {
+                if (active == WEAPON_ROCKET_LAUNCHER) {
                     value += 300.0f;
                     pursuitScore += 300.0f;
                     evasionScore += 300.0f;
-                } else if (active != 0) {
+                } else if (active != WEAPON_PISTOL) {
                     value -= 300.0f;
                     pursuitScore -= 300.0f;
                     evasionScore -= 300.0f;
@@ -3731,24 +3745,24 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
             currentScore = value + (float)duelBias;
             if (currentScore > bestDuel) {
                 bestDuel = currentScore;
-                duel = 5;
+                duel = WEAPON_ROCKET_LAUNCHER;
             }
             currentScore = (float)pursuitBias + pursuitScore;
             if (currentScore > bestPursuit) {
                 bestPursuit = currentScore;
-                pursuit = 5;
+                pursuit = WEAPON_ROCKET_LAUNCHER;
             }
             currentScore = (float)evasionBias + evasionScore;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 5;
+                evasion = WEAPON_ROCKET_LAUNCHER;
             }
         }
     }
 
     // Grenade launcher
-    if ((weapons & 8) != 0) {
-        ammo = bot->playerState->ammo[4];
+    if ((weapons & WeaponBit::GrenadeLauncher) != 0) {
+        ammo = bot->playerState->ammo[Ammo::Grenades];
         if (0 < ammo) {
             value = 15.0f;
             pursuitScore = 0.0;
@@ -3791,11 +3805,11 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
                 evasionScore -= 15;
             }
             if (visible) {
-                if (active == 3) {
+                if (active == WEAPON_GRENADE_LAUNCHER) {
                     value += 100.0f;
                     pursuitScore += 100.0f;
                     evasionScore += 100.0f;
-                } else if (active != 0) {
+                } else if (active != WEAPON_PISTOL) {
                     value -= 200.0f;
                     pursuitScore -= 200.0f;
                     evasionScore -= 200.0f;
@@ -3804,23 +3818,23 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
             currentScore = value + (float)duelBias;
             if (currentScore > bestDuel) {
                 bestDuel = currentScore;
-                duel = 3;
+                duel = WEAPON_GRENADE_LAUNCHER;
             }
             currentScore = (float)pursuitBias + pursuitScore;
             if (currentScore > bestPursuit) {
                 bestPursuit = currentScore;
-                pursuit = 3;
+                pursuit = WEAPON_GRENADE_LAUNCHER;
             }
             currentScore = (float)evasionBias + evasionScore;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 3;
+                evasion = WEAPON_GRENADE_LAUNCHER;
             }
         }
     }
 
     // Machine gun
-    if (((weapons & 2) != 0) && (ammo = bot->playerState->ammo[3], 0 < ammo)) {
+    if (((weapons & WeaponBit::MachineGun) != 0) && (ammo = bot->playerState->ammo[Ammo::Bullets], 0 < ammo)) {
         value = 15.0f;
         pursuitScore = 40.0;
         evasionScore = 5.0;
@@ -3841,11 +3855,11 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
             pursuitScore += 10;
         }
         if (visible) {
-            if (active == 1) {
+            if (active == WEAPON_MACHINEGUN) {
                 value += 300.0f;
                 pursuitScore += 300.0f;
                 evasionScore = 305.0;
-            } else if (active != 0) {
+            } else if (active != WEAPON_PISTOL) {
                 value -= 200.0f;
                 pursuitScore -= 200.0f;
                 evasionScore = -195.0;
@@ -3854,23 +3868,23 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
         currentScore = value + (float)duelBias;
         if (currentScore > bestDuel) {
             bestDuel = currentScore;
-            duel = 1;
+            duel = WEAPON_MACHINEGUN;
         }
         currentScore = (float)pursuitBias + pursuitScore;
         if (currentScore > bestPursuit) {
             bestPursuit = currentScore;
-            pursuit = 1;
+            pursuit = WEAPON_MACHINEGUN;
         }
         currentScore = (float)evasionBias + evasionScore;
         if (currentScore > bestEvasion) {
             bestEvasion = currentScore;
-            evasion = 1;
+            evasion = WEAPON_MACHINEGUN;
         }
     }
 
     // Hyperblaster
-    if ((weapons & 0x40) != 0) {
-        ammo = bot->playerState->ammo[2];
+    if ((weapons & WeaponBit::HyperBlaster) != 0) {
+        ammo = bot->playerState->ammo[Ammo::Cells];
         if (0 < ammo) {
             value = 15.0f;
             pursuitScore = 10.0;
@@ -3900,11 +3914,11 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
                 evasionScore += 25;
             }
             if (visible) {
-                if (active == 6) {
+                if (active == WEAPON_HYPERBLASTER) {
                     value += 200.0f;
                     pursuitScore += 200.0f;
                     evasionScore += 200.0f;
-                } else if (active != 0) {
+                } else if (active != WEAPON_PISTOL) {
                     value -= 200.0f;
                     pursuitScore -= 200.0f;
                     evasionScore -= 200.0f;
@@ -3913,23 +3927,24 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
             currentScore = value + (float)duelBias;
             if (currentScore > bestDuel) {
                 bestDuel = currentScore;
-                duel = 6;
+                duel = WEAPON_HYPERBLASTER;
             }
             currentScore = (float)pursuitBias + pursuitScore;
             if (currentScore > bestPursuit) {
                 bestPursuit = currentScore;
-                pursuit = 6;
+                pursuit = WEAPON_HYPERBLASTER;
             }
             currentScore = (float)evasionBias + evasionScore;
             if (currentScore > bestEvasion) {
                 bestEvasion = currentScore;
-                evasion = 6;
+                evasion = WEAPON_HYPERBLASTER;
             }
         }
     }
 
     // Elektra
-    if (((weapons & 0x80) == 0) || (ammo = bot->playerState->ammo[6], ammo <= 0)) goto writeChoices;
+    if (((weapons & WeaponBit::Elektra) == 0) || (ammo = bot->playerState->ammo[Ammo::Elektra], ammo <= 0))
+        goto writeChoices;
     value = 25.0f;
     pursuitScore = 60.0;
     evasionScore = 15.0;
@@ -3950,24 +3965,24 @@ void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDue
         pursuitScore += 10;
     }
     if (visible) {
-        if (active == 7) {
+        if (active == WEAPON_ELEKTRA) {
             value += 200.0f;
             pursuitScore += 200.0f;
             evasionScore = 215.0;
-        } else if (active != 0) {
+        } else if (active != WEAPON_PISTOL) {
             value -= 200.0f;
             pursuitScore -= 200.0f;
             evasionScore = -185.0;
         }
     }
     if ((float)duelBias + value > bestDuel) {
-        duel = 7;
+        duel = WEAPON_ELEKTRA;
     }
     if ((float)pursuitBias + pursuitScore > bestPursuit) {
-        pursuit = 7;
+        pursuit = WEAPON_ELEKTRA;
     }
     if ((float)evasionBias + evasionScore > bestEvasion) {
-        evasion = 7;
+        evasion = WEAPON_ELEKTRA;
     }
 writeChoices:
     // The score outputs receive the mode biases used in the comparisons.
@@ -4006,51 +4021,59 @@ void AICallback_R_Lr300_Fighting(CIdealRule* rule) {
     if (previous && previous->key) health = GetEnemyEstimatedEffectiveHealth(previous);
     switch (op->prototype->objectType) {
     case 6: {
-        if (op->prototype->subtype || !op->target || op->target->entityType != 55) return;
+        if (op->prototype->subtype || !op->target || op->target->entityType != Item::Pickup) return;
         unsigned weapons = GetEntityUsableWeaponsMask(bot);
         op->score -= (80 - health) * 8;
         switch (op->target->spawnParam) {
-        case 14:
-        case 15:
-        case 16:
-        case 17:
-        case 18:
-        case 20:
-        case 22:
-        case 25:
+        case Item::HyperBlaster:
+        case Item::Supersonic:
+        case Item::Elektra:
+        case Item::MachineGun:
+        case Item::Shotgun:
+        case Item::GrenadeLauncher:
+        case Item::RocketLauncher:
+        case Item::Railgun:
             if (!weapons)
                 op->score += 1250;
             else {
-                unsigned flags = ps->stats[7];
+                unsigned flags = ps->stats[Stat::WeaponMask];
                 float ammo =
-                    (float)((int)((flags >> 3) & 1) * ps->ammo[4] * 7 +
-                            (int)((flags >> 4) & 1) * ps->ammo[5] * 8 +
-                            (int)((flags >> 5) & 1) * ps->ammo[1] * 10 +
-                            (int)((flags >> 6) & 1) * ps->ammo[2] + (int)((flags >> 1) & 1) * ps->ammo[3] +
-                            (int)((flags >> 2) & 1) * ps->ammo[0]);
+                    (float)((int)((flags >> WEAPON_GRENADE_LAUNCHER) & 1) * ps->ammo[Ammo::Grenades] * 7 +
+                            (int)((flags >> WEAPON_RIFLE) & 1) * ps->ammo[Ammo::Slugs] * 8 +
+                            (int)((flags >> WEAPON_ROCKET_LAUNCHER) & 1) * ps->ammo[Ammo::Rockets] * 10 +
+                            (int)((flags >> WEAPON_HYPERBLASTER) & 1) * ps->ammo[Ammo::Cells] +
+                            (int)((flags >> WEAPON_MACHINEGUN) & 1) * ps->ammo[Ammo::Bullets] +
+                            (int)((flags >> WEAPON_SHOTGUN) & 1) * ps->ammo[Ammo::Shells]);
                 if (ammo < 120) op->score += 120 - ammo;
             }
             break;
-        case 5:
-            if (ps->stats[2] == 1 && ps->ammo[3] < 80) op->score += 80 - ps->ammo[3];
+        case Item::Bullets:
+            if (ps->stats[Stat::Weapon] == WEAPON_MACHINEGUN && ps->ammo[Ammo::Bullets] < 80)
+                op->score += 80 - ps->ammo[Ammo::Bullets];
             break;
-        case 6:
-            if (ps->stats[2] == 2 && ps->ammo[0] < 10) op->score += (10 - ps->ammo[0]) * 4;
+        case Item::Shells:
+            if (ps->stats[Stat::Weapon] == WEAPON_SHOTGUN && ps->ammo[Ammo::Shells] < 10)
+                op->score += (10 - ps->ammo[Ammo::Shells]) * 4;
             break;
-        case 7:
-            if (ps->stats[2] == 5 && ps->ammo[1] < 17) op->score += (17 - ps->ammo[1]) * 10;
+        case Item::Rockets:
+            if (ps->stats[Stat::Weapon] == WEAPON_ROCKET_LAUNCHER && ps->ammo[Ammo::Rockets] < 17)
+                op->score += (17 - ps->ammo[Ammo::Rockets]) * 10;
             break;
-        case 8:
-            if (ps->stats[2] == 3 && ps->ammo[4] < 7) op->score += (7 - ps->ammo[4]) * 10;
+        case Item::Grenades:
+            if (ps->stats[Stat::Weapon] == WEAPON_GRENADE_LAUNCHER && ps->ammo[Ammo::Grenades] < 7)
+                op->score += (7 - ps->ammo[Ammo::Grenades]) * 10;
             break;
-        case 9:
-            if (ps->stats[2] == 6 && ps->ammo[2] < 120) op->score += (120 - ps->ammo[2]) * 2;
+        case Item::Cells:
+            if (ps->stats[Stat::Weapon] == WEAPON_HYPERBLASTER && ps->ammo[Ammo::Cells] < 120)
+                op->score += (120 - ps->ammo[Ammo::Cells]) * 2;
             break;
-        case 10:
-            if (ps->stats[2] == 4 && ps->ammo[5] < 5) op->score += (5 - ps->ammo[5]) * 10;
+        case Item::Slugs:
+            if (ps->stats[Stat::Weapon] == WEAPON_RIFLE && ps->ammo[Ammo::Slugs] < 5)
+                op->score += (5 - ps->ammo[Ammo::Slugs]) * 10;
             break;
-        case 11:
-            if (ps->stats[2] == 7 && ps->ammo[6] < 50) op->score += (50 - ps->ammo[6]) * 10;
+        case Item::ElektraAmmo:
+            if (ps->stats[Stat::Weapon] == WEAPON_ELEKTRA && ps->ammo[Ammo::Elektra] < 50)
+                op->score += (50 - ps->ammo[Ammo::Elektra]) * 10;
             break;
         }
         break;
