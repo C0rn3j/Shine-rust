@@ -13,6 +13,11 @@ typedef char CheckTraceNextOffset[IDEAL_OFFSET(IdealTraceEntry, next) == 8 ? 1 :
 typedef char CheckTraceInputOffset[IDEAL_OFFSET(IdealTraceEntry, input) == 12 ? 1 : -1];
 typedef char CheckTraceOutputOffset[IDEAL_OFFSET(IdealTraceEntry, output) == 16 ? 1 : -1];
 typedef char CheckProcedureCallbackOffset[IDEAL_OFFSET(CIdealProcedure, callback) == 0x78 ? 1 : -1];
+typedef char CheckObjectiveWaypointOffset[IDEAL_OFFSET(CIdealObjective, waypoint) == 0x90 ? 1 : -1];
+typedef char CheckObjectiveCarryingOffset[IDEAL_OFFSET(CIdealObjective, carrying) == 0x94 ? 1 : -1];
+typedef char CheckObjectiveEnemyOffset[IDEAL_OFFSET(CIdealObjective, enemy) == 0x98 ? 1 : -1];
+typedef char CheckObjectiveDefendedOffset[IDEAL_OFFSET(CIdealObjective, defended) == 0x9c ? 1 : -1];
+typedef char CheckObjectiveItemOffset[IDEAL_OFFSET(CIdealObjective, item) == 0xa0 ? 1 : -1];
 #undef IDEAL_OFFSET
 
 extern "C" void* __cdecl memset(void*, int, unsigned);
@@ -52,7 +57,8 @@ CIdealObjective::CIdealObjective() {
     checkName = 0;
     prevMainGoal = 0;
     moveTo = MOVE_TO_NONE;
-    waypoint = enemy = defended = carrying = 0;
+    enemy = defended = carrying = 0;
+    waypoint = 0;
     point[0] = point[1] = point[2] = 0;
     item = 0;
     value = time = 0;

@@ -473,7 +473,7 @@ void AICallback_R_TakeItem(CIdealRule* obj) {
     CEntity* item = 0;
     if (goal && goal->type == IdealKind::Objective) {
         goal->ValidateItem();
-        item = (CEntity*)goal->item;
+        item = goal->item;
         if (item) {
             float x = bot->origin[0] - item->origin[0];
             float y = bot->origin[1] - item->origin[1];

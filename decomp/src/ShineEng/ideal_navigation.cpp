@@ -70,13 +70,13 @@ bool CIdealWorld::UpdateBotIdealNavigationAndCombat(CIdealObjective* objective) 
             break;
         case MOVE_TO_RPOINT:
             if (!objective->waypoint) break;
-            targets[0] = (CWaypointNode*)objective->waypoint;
+            targets[0] = objective->waypoint;
             haveTarget = true;
             CopyPoint(positions[0], targets[0]->origin);
             count = 1;
             break;
         case MOVE_TO_CARRYING:
-            CopyPoint(positions[0], ((CEntity*)objective->carrying)->origin);
+            CopyPoint(positions[0], objective->carrying->origin);
             targets[0] = g_sBotWaypointGraph.FindNearestWaypointInGrid(positions[0]);
             if (targets[0]) haveTarget = true;
             count = 1;
@@ -87,13 +87,13 @@ bool CIdealWorld::UpdateBotIdealNavigationAndCombat(CIdealObjective* objective) 
                 path.stuck = -1;
                 return false;
             }
-            CopyPoint(positions[0], ((CEntity*)objective->enemy)->origin);
+            CopyPoint(positions[0], objective->enemy->origin);
             targets[0] = g_sBotWaypointGraph.FindNearestWaypointInGrid(positions[0]);
             if (targets[0]) haveTarget = true;
             count = 1;
             break;
         case MOVE_TO_DEFENDED:
-            CopyPoint(positions[0], ((CEntity*)objective->defended)->origin);
+            CopyPoint(positions[0], objective->defended->origin);
             targets[0] = g_sBotWaypointGraph.FindNearestWaypointInGrid(positions[0]);
             if (targets[0]) haveTarget = true;
             count = 1;
@@ -102,7 +102,7 @@ bool CIdealWorld::UpdateBotIdealNavigationAndCombat(CIdealObjective* objective) 
             objective->ValidateItem();
             if (!objective->item) break;
             {
-                CEntity* item = (CEntity*)objective->item;
+                CEntity* item = objective->item;
                 positions[0][0] = item->maxs[0] + item->mins[0];
                 positions[0][1] = item->maxs[1] + item->mins[1];
                 positions[0][2] = item->maxs[2] + item->mins[2];

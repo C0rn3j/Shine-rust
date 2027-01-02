@@ -88,7 +88,8 @@ struct CIdealObjective : CIdealObject {
     CIdealProcedure* child;
     unsigned char moveTo, usedFields, userFlags;
     float point[3], value, time;
-    void *waypoint, *carrying, *enemy, *defended, *item;
+    CWaypointNode* waypoint;
+    CEntity *carrying, *enemy, *defended, *item;
     CIdealObject *parentGoal, *prevGoal, *prevMainGoal;
     CIdealProcedure* getTargets;
     short getTargetsName, autorunName;

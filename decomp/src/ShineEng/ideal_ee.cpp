@@ -103,7 +103,7 @@ void AICallback_EE_WOMAN_Go_GetTargetsFild(CIdealObjective* obj) {
             if (distance > 500) distance = 500;
             score += distance;
             if (obj->waypoint) {
-                distance = PointDistance(node->origin, ((CWaypointNode*)obj->waypoint)->origin) * 0.2;
+                distance = PointDistance(node->origin, obj->waypoint->origin) * 0.2;
                 if (distance > 500) distance = 500;
                 score += distance;
             }

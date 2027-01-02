@@ -385,7 +385,7 @@ static __forceinline void CheckFighting(Goal* goal, CIdealProcedure* procedure,
         procedure->text = "BOT_DIE_OR_NULL_ENEMY";
         return;
     }
-    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* enemy = goal->enemy;
     bot->enemy = enemy;
     State* state = EnemyState(goal, enemy);
     if (profile == FightingGregor) goal->GetCircumstance("C_EnemyPredict", enemy);
@@ -470,7 +470,7 @@ static __forceinline void CheckFighting(Goal* goal, CIdealProcedure* procedure,
             CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
             if (sentence) {
                 Operation* op = goal->world->CreateIdealOperationEntry(0, sentence, goal, 2,
-                                                                       (CEntity*)goal->enemy, 0, duel, 0, 0);
+                                                                       goal->enemy, 0, duel, 0, 0);
                 if (!op) {
                     procedure->result = 0;
                     return;
@@ -482,7 +482,7 @@ static __forceinline void CheckFighting(Goal* goal, CIdealProcedure* procedure,
             CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
             if (sentence) {
                 Operation* op = goal->world->CreateIdealOperationEntry(0, sentence, goal, 3,
-                                                                       (CEntity*)goal->enemy, 0, duel, 0, 0);
+                                                                       goal->enemy, 0, duel, 0, 0);
                 if (!op) {
                     procedure->result = 0;
                     return;
@@ -515,7 +515,7 @@ void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure
         procedure->text = "BOT_DIE_OR_NULL_ENEMY";
         return;
     }
-    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* enemy = goal->enemy;
     bot->enemy = enemy;
     State* state = EnemyState(goal, enemy);
     if (!state || !state->key) {
@@ -605,7 +605,7 @@ void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure
         CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
         if (sentence) {
             Operation* op = goal->world->CreateIdealOperationEntry(0, sentence, goal, 2,
-                                                                   (CEntity*)goal->enemy, 0, duel, 0, 0);
+                                                                   goal->enemy, 0, duel, 0, 0);
             if (!op) {
                 procedure->result = 0;
                 return;
@@ -617,7 +617,7 @@ void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure
         CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
         if (sentence) {
             Operation* op = goal->world->CreateIdealOperationEntry(0, sentence, goal, 3,
-                                                                   (CEntity*)goal->enemy, 0, duel, 0, 0);
+                                                                   goal->enemy, 0, duel, 0, 0);
             if (!op) {
                 procedure->result = 0;
                 return;
@@ -1386,7 +1386,7 @@ void AICallback_R_Lr300_TakeItem(CIdealRule* rule) {
     CEntity* item = 0;
     if ((goal = (Goal*)rule->parent) && goal->type == IdealKind::Objective) {
         goal->ValidateItem();
-        item = (CEntity*)goal->item;
+        item = goal->item;
         if (item) ScoreCurrentItem(rule, bot, item, FightingLr300, distance, value, penalty);
     }
     AddItemPathPenalty(penalty, rule->world, 550.0f, 9);
@@ -1452,7 +1452,7 @@ void AICallback_R_Ron_TakeItem(CIdealRule* rule) {
     float distance = 0, value = 0;
     if (goal && goal->type == IdealKind::Objective) {
         goal->ValidateItem();
-        item = (CEntity*)goal->item;
+        item = goal->item;
         if (item) ScoreCurrentItem(rule, bot, item, FightingRon, distance, value, penalty);
     }
     AddItemPathPenalty(penalty, rule->world, 500.0f, 8);
@@ -1580,7 +1580,7 @@ void AICallback_Gregor_Fighting_Control_Think(CIdealObject* obj, void* event) {
 static __forceinline void ChooseDuelTarget(Goal* goal, FightingProfile profile) {
     CEntity* bot = goal->world->owner;
     goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* enemy = goal->enemy;
     if (!enemy) return;
     EnsureCombatWaypoint(bot);
 
@@ -1705,7 +1705,7 @@ static __forceinline CWaypointNode* ChooseEvasionWaypoint(CEntity* bot, CWaypoin
 void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
     CEntity* bot = goal->world->owner;
     goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* enemy = goal->enemy;
     if (!enemy) return;
     State* state = EnemyState(goal, enemy);
     if (!state || !state->key) return;
@@ -1732,7 +1732,7 @@ void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
 static __forceinline void ChoosePursuitTarget(Goal* goal, FightingProfile profile) {
     CEntity* bot = goal->world->owner;
     goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* enemy = goal->enemy;
     if (!enemy) return;
     State* state = EnemyState(goal, enemy);
     if (!state || !state->key) return;
@@ -1807,7 +1807,7 @@ void AICallback_Ron_FightingPros_GetTargetsFild(Goal* goal) {
 
 void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {
     goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* enemy = goal->enemy;
     CEntity* bot = goal->world->owner;
     if (!enemy) return;
     State* state = EnemyState(goal, enemy);
@@ -1842,7 +1842,7 @@ void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {
 void AICallback_Gregor_FightingDuel_GetTargetsFild(Goal* goal) {
     goal->ValidateEnemy();
     CEntity* bot = goal->world->owner;
-    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* enemy = goal->enemy;
     if (!enemy) return;
     EnsureCombatWaypoint(bot);
 
@@ -1922,7 +1922,7 @@ void AICallback_Gregor_FightingDuel_GetTargetsFild(Goal* goal) {
 void BotSelectCombatWeapons_10082c40(Goal* goal, int* outDuelWeapon, int* outDuelScore, int* outPursuitWeapon,
                                      int* outPursuitScore, int* outEvasionWeapon, int* outEvasionScore) {
     goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* enemy = goal->enemy;
     if (!enemy) return;
     int duelBias = 0, pursuitBias = 0, evasionBias = 0;
     CEntity* bot = goal->world->owner;
@@ -2428,7 +2428,7 @@ writeChoices:
 void BotSelectCombatWeapons_100886f0(Goal* goal, int* outDuelWeapon, int* outDuelScore, int* outPursuitWeapon,
                                      int* outPursuitScore, int* outEvasionWeapon, int* outEvasionScore) {
     goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* enemy = goal->enemy;
     if (!enemy) return;
     int duelBias = 0, pursuitBias = 0, evasionBias = 0;
     CEntity* bot = goal->world->owner;
@@ -2946,7 +2946,7 @@ writeChoices:
 void BotSelectCombatWeapons_1008dd40(Goal* goal, int* outDuelWeapon, int* outDuelScore, int* outPursuitWeapon,
                                      int* outPursuitScore, int* outEvasionWeapon, int* outEvasionScore) {
     goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* enemy = goal->enemy;
     if (!enemy) return;
     int duelBias = 0, pursuitBias = 0, evasionBias = 0;
     CEntity* bot = goal->world->owner;

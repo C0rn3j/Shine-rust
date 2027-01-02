@@ -124,7 +124,7 @@ extern "C" void AICallback_RLAUNCHER_Fire_Check_3(CIdealObjective* obj, void*, v
 
         MARK(0x5d4);
         obj->ValidateEnemy();
-        CEntity* enemy = (CEntity*)obj->enemy;
+        CEntity* enemy = obj->enemy;
         if (!enemy) {
             result->result = 12;
             result->text = "FIGHTING_END_NO_ENEMY";

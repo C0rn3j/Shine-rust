@@ -17,7 +17,7 @@ extern "C" {
 
 void AICallback_Gregor_FightingPros_GetTargetsFild(Goal* goal) {
     goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* enemy = goal->enemy;
     CEntity* bot = goal->world->owner;
     if (!enemy) return;
     State* state = (State*)goal->GetCircumstance("C_EnemyState", enemy);

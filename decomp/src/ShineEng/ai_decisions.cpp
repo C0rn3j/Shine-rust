@@ -547,7 +547,7 @@ static __forceinline void ScoreTakeItem(CIdealRule* rule, DecisionProfile profil
     float currentDistance = 0, currentValue = 0;
     if (obj && obj->type == IdealKind::Objective) {
         obj->ValidateItem();
-        item = (CEntity*)obj->item;
+        item = obj->item;
         if (item) {
             float delta[3];
             SUB3(delta, owner->origin, item->origin);
@@ -698,7 +698,7 @@ static __forceinline void ScoreDuelApproach(CEntity* owner, CWaypointNode* node,
 void AICallback_Baster_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     obj->ValidateEnemy();
     CEntity* owner = obj->world->owner;
-    CEntity* enemy = (CEntity*)obj->enemy;
+    CEntity* enemy = obj->enemy;
     if (!enemy) return;
     EnsureCombatWaypoint(owner);
     CWaypointNode* start = owner->currentWaypoint;
@@ -748,7 +748,7 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
     CEntity* owner = goal->world->owner;
     goal->ValidateEnemy();
     CEntity* enemy;
-    if (owner->health <= 0 || !(enemy = (CEntity*)goal->enemy)) {
+    if (owner->health <= 0 || !(enemy = goal->enemy)) {
         procedure->result = -1;
         procedure->text = "BOT_DIE_OR_NULL_ENEMY";
         return;
@@ -840,7 +840,7 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
                 CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
                 if (sentence) {
                     CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
-                        0, sentence, goal, 2, (CEntity*)goal->enemy, 0, duel, 0, 0);
+                        0, sentence, goal, 2, goal->enemy, 0, duel, 0, 0);
                     if (!op) { procedure->result = 0; return; }
                     op->score = 100;
                     op->child.InsertAfter(&group->child);
@@ -849,7 +849,7 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
                 CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
                 if (sentence) {
                     CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
-                        0, sentence, goal, 3, (CEntity*)goal->enemy, 0, duel, 0, 0);
+                        0, sentence, goal, 3, goal->enemy, 0, duel, 0, 0);
                     if (!op) { procedure->result = 0; return; }
                     if (evading) op->args[1] = evas;
                     else if (pursuing) op->args[1] = pros;
@@ -891,7 +891,7 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
                 CIdealObject* sentence = goal->GetSentence("S_NewPros");
                 if (sentence) {
                     CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
-                        0, sentence, goal, 2, (CEntity*)goal->enemy, 0, pros, (int)"OB_FightingPros", 0);
+                        0, sentence, goal, 2, goal->enemy, 0, pros, (int)"OB_FightingPros", 0);
                     if (op) {
                         op->score = prosScore + (g_flServer_game_time - time) * 5;
                         op->child.InsertAfter(&group->child);
@@ -902,7 +902,7 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
             CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
             if (sentence) {
                 CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
-                    0, sentence, goal, 2, (CEntity*)goal->enemy, 0, duel, 0, 0);
+                    0, sentence, goal, 2, goal->enemy, 0, duel, 0, 0);
                 if (!op) goto done;
                 op->score = 100;
                 op->child.InsertAfter(&group->child);
@@ -911,7 +911,7 @@ static __forceinline void CheckFighting(CIdealObjective* goal, CIdealProcedure* 
             CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
             if (sentence) {
                 CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
-                    0, sentence, goal, 3, (CEntity*)goal->enemy, 0, duel, 0, 0);
+                    0, sentence, goal, 3, goal->enemy, 0, duel, 0, 0);
                 if (!op) goto done;
                 op->score = 100;
                 op->world.InsertAfter(&goal->world->pendingOps);
@@ -1185,7 +1185,7 @@ void AICallback_R_Mario_Fighting(CIdealRule* rule) {
 
 void AICallback_Mario_FightingPros_GetTargetsFild(CIdealObjective* obj) {
     obj->ValidateEnemy();
-    CEntity* enemy = (CEntity*)obj->enemy;
+    CEntity* enemy = obj->enemy;
     CEntity* owner = obj->world->owner;
     if (!enemy) return;
     CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", enemy);
@@ -1243,7 +1243,7 @@ void AICallback_Mario_FightingPros_GetTargetsFild(CIdealObjective* obj) {
 void AICallback_Mario_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     obj->ValidateEnemy();
     CEntity* owner = obj->world->owner;
-    CEntity* enemy = (CEntity*)obj->enemy;
+    CEntity* enemy = obj->enemy;
     if (!enemy) return;
     EnsureCombatWaypoint(owner);
     CWaypointNode* start = owner->currentWaypoint;
@@ -1573,7 +1573,7 @@ void BotSelectCombatWeapons_10075d60(CIdealObjective* obj, int* duelWeapon, int*
                                      int* pursuitWeapon, int* pursuitScore, int* evasionWeapon, int* evasionScore) {
     float duelRating, pursuitRating, evasionRating;
     obj->ValidateEnemy();
-    CEntity* enemy = (CEntity*)obj->enemy;
+    CEntity* enemy = obj->enemy;
     if (!enemy) return;
     int duelBias = 0, pursuitBias = 0, evasionBias = 0;
     CEntity* owner = obj->world->owner;
@@ -1775,7 +1775,7 @@ void BotSelectCombatWeapons_1007c870(CIdealObjective* obj, int* duelWeapon, int*
                                      int* pursuitWeapon, int* pursuitScore, int* evasionWeapon, int* evasionScore) {
     float duelRating, pursuitRating, evasionRating;
     obj->ValidateEnemy();
-    CEntity* enemy = (CEntity*)obj->enemy;
+    CEntity* enemy = obj->enemy;
     if (!enemy) return;
     int duelBias = 0, pursuitBias = 0, evasionBias = 0;
     CEntity* owner = obj->world->owner;

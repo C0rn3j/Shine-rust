@@ -181,7 +181,7 @@ void AICallback_CTF_BaseDefender_Init(CIdealObject* obj) {
     CEntity* owner = obj->world->owner;
     if (!main || _stricmp(main->name, "OB_TakeItem")) return;
     main->ValidateItem();
-    CEntity* item = (CEntity*)main->item;
+    CEntity* item = main->item;
     if (!item) return;
     if (item->spawnParam == Item::RedFlag) {
         if (owner->teamNumber == TEAM_BLUE) goto defend;
@@ -245,7 +245,7 @@ void AICallback_DOM_OTHER_ATTACKER_Check(CIdealObjective* obj, void*, CIdealObje
         return;
     }
     if (!obj->enemy) { Complete(out, "NO_ENEMY"); return; }
-    CIdealObject* state = obj->GetCircumstance("C_EnemyState", (CEntity*)obj->enemy);
+    CIdealObject* state = obj->GetCircumstance("C_EnemyState", obj->enemy);
     if (state && state->ReadFloat(6) <= 0) { Complete(out, "ENEMY_DIE!"); return; }
     out->result = 0;
 }
@@ -465,7 +465,7 @@ void AICallback_DOM_CHECK_POINT_Check(CIdealObjective* obj, void*, CIdealObject*
         if (obj->world->mainObjective != obj) { Complete(out, "NOT_MAIN"); return; }
         if (owner->health <= 0) { Complete(out, "BOT_DIE"); return; }
         if (!obj->item) { Complete(out, "NOT_TARGET"); return; }
-        if (((CEntity*)obj->item)->teamNumber == owner->teamNumber) {
+        if (obj->item->teamNumber == owner->teamNumber) {
             Complete(out, "POINT_ALREADY_CHECKED");
             return;
         }
@@ -608,7 +608,7 @@ void AICallback_CTF_BaseDefender_Think(CIdealObject* obj) {
     if (obj->world->path.stuck) defend = true;
     else if ((main->item == g_pCtf_blue_flag_entity || main->item == g_pCtf_red_flag_entity) &&
              main->moveTo == MOVE_TO_TARGITEM) {
-        if (WithinFlagRange(owner->origin, ((CEntity*)main->item)->origin)) defend = false;
+        if (WithinFlagRange(owner->origin, main->item->origin)) defend = false;
     } else defend = true;
     if (distance > 450 && defend) obj->world->SetIdealMainObjective((CIdealObjective*)obj);
 }
@@ -1020,8 +1020,8 @@ static inline void SetObjectivePoint(CIdealObjective* obj, CWaypointNode* node, 
 }
 
 void AICallback_DOM_OWNER_DEFENDER_GetTargetsFild(CIdealObjective* obj) {
-    if (!obj->defended || !obj->GetCircumstance("C_EnemyState", (CEntity*)obj->defended)) return;
-    CWaypointNode* node = ((CEntity*)obj->defended)->currentWaypoint;
+    if (!obj->defended || !obj->GetCircumstance("C_EnemyState", obj->defended)) return;
+    CWaypointNode* node = obj->defended->currentWaypoint;
     if (node) {
         SetObjectivePoint(obj, node, MOVE_TO_RPOINT, 0, false);
     }
@@ -1063,13 +1063,13 @@ void AICallback_ASS_CarrierDefender_GetTargetsFild(CIdealObjective* obj) {
     if (owner->teamNumber == TEAM_RED) other = TEAM_BLUE;
     GetTeamFlagOrPlayerCountByIndex(owner->teamNumber);
     GetTeamFlagOrPlayerCountByIndex(other);
-    if (obj->carrying && obj->GetCircumstance("C_EnemyState", (CEntity*)obj->carrying)) {
-        CWaypointNode* node = ((CEntity*)obj->carrying)->currentWaypoint;
+    if (obj->carrying && obj->GetCircumstance("C_EnemyState", obj->carrying)) {
+        CWaypointNode* node = obj->carrying->currentWaypoint;
         if (node) SetObjectivePoint(obj, node, MOVE_TO_RPOINT, 0, false);
         return;
     }
     if (GetClientActiveOverlayMode() == 1 && obj->carrying) {
-        CWaypointNode* node = ((CEntity*)obj->carrying)->currentWaypoint;
+        CWaypointNode* node = obj->carrying->currentWaypoint;
         if (!node) return;
         obj->point[0] = node->origin[0];
         obj->point[1] = node->origin[1];
@@ -1109,8 +1109,8 @@ void AICallback_CTF_CarrierDefender_GetTargetsFild(CIdealObjective* obj) {
     int team = ((volatile CEntity*)owner)->teamNumber;
     CTFFindUnflaggedOpposingTeamFlag(own);
     CEntity* stand = CTFFindUnflaggedOpposingTeamFlag(other);
-    if (obj->carrying && obj->GetCircumstance("C_EnemyState", (CEntity*)obj->carrying)) {
-        CWaypointNode* node = ((CEntity*)obj->carrying)->currentWaypoint;
+    if (obj->carrying && obj->GetCircumstance("C_EnemyState", obj->carrying)) {
+        CWaypointNode* node = obj->carrying->currentWaypoint;
         if (node) SetObjectivePoint(obj, node, MOVE_TO_RPOINT, 0, false);
         return;
     }
@@ -1209,7 +1209,7 @@ void AICallback_CTF_CarrierDefender_Think(CIdealObjective* obj) {
     if (carrier->playerState->powerups[powerup] == 0) carrier = (CEntity*)data->pointers[0];
     obj->carrying = carrier;
     if (obj == obj->world->mainObjective && carrier != owner && carrier->currentWaypoint &&
-        (!obj->waypoint || carrier->currentWaypoint->cluster != ((CWaypointNode*)obj->waypoint)->cluster))
+        (!obj->waypoint || carrier->currentWaypoint->cluster != obj->waypoint->cluster))
         obj->world->path.stuck = -3;
 }
 
@@ -1288,8 +1288,8 @@ void AICallback_ASS_CarrierDefender_Think(CIdealObjective* obj, void* event) {
     if (obj != obj->world->mainObjective || carrier == owner) return;
     int status = GetClientActiveOverlayMode();
     if (status == 1) {
-        CWaypointNode* node = ((CEntity*)obj->carrying)->currentWaypoint;
-        if (node && (!obj->waypoint || node->cluster != ((CWaypointNode*)obj->waypoint)->cluster))
+        CWaypointNode* node = obj->carrying->currentWaypoint;
+        if (node && (!obj->waypoint || node->cluster != obj->waypoint->cluster))
             obj->world->path.stuck = -3;
         return;
     }
@@ -1464,7 +1464,7 @@ void AICallback_CTF_FlagReturn_GetTargetsFild(CIdealObjective* obj) {
         opposing = g_pCtf_blue_flag_entity;
     }
     if (!ownFlag || !opposing) return;
-    CEntity* enemy = (CEntity*)obj->enemy;
+    CEntity* enemy = obj->enemy;
     if (enemy && enemy->playerState) {
         CIdealObject* state = obj->GetCircumstance("C_EnemyState", enemy);
         if (state && state->key) {
@@ -2650,7 +2650,7 @@ void AICallback_R_Gregor_TakeItem(CIdealRule* obj) {
     float distance = 0, score = 0;
     if (parent && parent->type == IdealKind::Objective) {
         parent->ValidateItem();
-        item = (CEntity*)parent->item;
+        item = parent->item;
         if (item) {
             float range = FastDistance(owner->origin, item->origin);
             distance = range;
@@ -3299,7 +3299,7 @@ void AICallback_DOM_ATTACK_ENEMY_POINTS_Think(CIdealObjective* obj, void* event,
     CIdealObjective* main = obj->world->mainObjective;
     if (main) {
         if (!_stricmp(main->name, "DOM_OB_Check_Point")) {
-            CEntity* item = (CEntity*)main->item;
+            CEntity* item = main->item;
             main->parentGoal = obj;
             for (int i = 0; i < 3; ++i) if (item == (CEntity*)obj->GetStorageDword(i)) goto remembered;
             {
@@ -3422,7 +3422,7 @@ void AICallback_DOM_ATTACK_ENEMY_POINTS_Think(CIdealObjective* obj, void* event,
 
 void AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective* obj, void* event) {
     obj->nextThink = g_flServer_game_time + 1;
-    CEntity* defended = (CEntity*)obj->defended;
+    CEntity* defended = obj->defended;
     CEntity* owner = obj->world->owner;
     CIdealObjective* main = obj->world->mainObjective;
     if (main && _stricmp(main->name, "DOM_OB_Check_Point")) {
@@ -3504,7 +3504,7 @@ void AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective* obj, void* event) {
     if (obj == main && defended != owner) {
         if (!defended) return;
         CWaypointNode* node = defended->currentWaypoint;
-        if (node && (!obj->waypoint || node->cluster != ((CWaypointNode*)obj->waypoint)->cluster)) {
+        if (node && (!obj->waypoint || node->cluster != obj->waypoint->cluster)) {
             obj->point[0] = node->origin[0];
             obj->point[1] = node->origin[1];
             obj->point[2] = node->origin[2];
@@ -3514,7 +3514,7 @@ void AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective* obj, void* event) {
         }
     } else if (defended) {
         if (!_stricmp(main->name, "DOM_OB_Check_Point") &&
-            WithinRadiusZYX(((CEntity*)main->item)->origin, defended->origin, 500)) return;
+            WithinRadiusZYX(main->item->origin, defended->origin, 500)) return;
         if (obj != obj->world->mainObjective && !WithinRadiusZYX(defended->origin, owner->origin, 300))
             obj->world->SetIdealMainObjective(obj);
     }

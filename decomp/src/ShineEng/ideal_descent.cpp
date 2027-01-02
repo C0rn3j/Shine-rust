@@ -450,33 +450,33 @@ bool CIdealWorld::ApplyBotArrivalBraking() {
         case MOVE_TO_TARG_POI: goto fail;
         case MOVE_TO_RPOINT:
             if (mainObjective->waypoint) {
-                CopyPosition(target, ((CWaypointNode*)mainObjective->waypoint)->origin);
+                CopyPosition(target, mainObjective->waypoint->origin);
                 if (!WithinRadiusZYX(target, position, 50)) goto fail;
             }
             break;
         case MOVE_TO_CARRYING:
             if (mainObjective->carrying) {
-                CopyPosition(target, ((CEntity*)mainObjective->carrying)->origin);
+                CopyPosition(target, mainObjective->carrying->origin);
                 if (!WithinRadiusZYX(target, position, 50)) goto fail;
             }
             break;
         case MOVE_TO_ENEMY:
             mainObjective->ValidateEnemy();
             if (mainObjective->enemy) {
-                CopyPosition(target, ((CEntity*)mainObjective->enemy)->origin);
+                CopyPosition(target, mainObjective->enemy->origin);
                 if (!WithinRadiusZYX(target, position, 50)) goto fail;
             }
             break;
         case MOVE_TO_DEFENDED:
             if (mainObjective->defended) {
-                CopyPosition(target, ((CEntity*)mainObjective->defended)->origin);
+                CopyPosition(target, mainObjective->defended->origin);
                 if (!WithinRadiusZYX(target, position, 50)) goto fail;
             }
             break;
         case MOVE_TO_TARGITEM:
             mainObjective->ValidateItem();
             if (mainObjective->item) {
-                CopyPosition(target, ((CEntity*)mainObjective->item)->origin);
+                CopyPosition(target, mainObjective->item->origin);
                 Subtract(delta, target, position);
                 if (delta[2] < -30) delta[2] += 30;
                 else if (delta[2] > 30) delta[2] -= 30;

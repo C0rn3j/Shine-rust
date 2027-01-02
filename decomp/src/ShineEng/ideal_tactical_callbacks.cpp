@@ -75,7 +75,7 @@ void AICallback_EE_MAN_Process_EventEntry(CIdealObjective* obj, IdealEventRecord
     float pos[3];
     CopyPosition(pos, bot->origin);
     if (obj->defended) {
-        CEntity* other = (CEntity*)obj->defended;
+        CEntity* other = obj->defended;
         CopyPosition(pos, other->origin);
     }
     if (event->type != AI_EVT_EE_WOMAN_MESSAGE) return;
@@ -285,7 +285,7 @@ void AICallback_EE_WOMAN_Process_EventEntry(CIdealObjective* obj, IdealEventReco
     float pos[3];
     CopyPosition(pos, bot->origin);
     if (obj->defended) {
-        CEntity* other = (CEntity*)obj->defended;
+        CEntity* other = obj->defended;
         CopyPosition(pos, other->origin);
     }
     if (event->type != AI_EVT_EE_MAN_MESSAGE) return;

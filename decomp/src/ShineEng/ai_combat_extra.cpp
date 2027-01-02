@@ -75,7 +75,7 @@ static __forceinline float LengthOfDelta(float* v) {
 void AICallback_Lr300_FightingEvas_GetTargetsFild(Goal* goal) {
     CEntity* bot = goal->world->owner;
     goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
+    CEntity* enemy = goal->enemy;
     if (!enemy) return;
     State* state = EnemyState(goal, enemy);
     if (!state || !state->key) return;

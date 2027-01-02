@@ -235,13 +235,13 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                         case MOVE_TO_RPOINT:
                             if (mainObjective->waypoint) {
                                 g_nBotControlsDebugLine = 2530;
-                                CopyNode(target, (CWaypointNode*)mainObjective->waypoint);
+                                CopyNode(target, mainObjective->waypoint);
                             }
                             break;
                         case MOVE_TO_CARRYING:
                             if (mainObjective->carrying) {
                                 g_nBotControlsDebugLine = 2537;
-                                CopyEnt(target, (CEntity*)mainObjective->carrying);
+                                CopyEnt(target, mainObjective->carrying);
                             }
                             break;
                         case MOVE_TO_ENEMY:
@@ -249,12 +249,12 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                             mainObjective->ValidateEnemy();
                             g_nBotControlsDebugLine = 2545;
                             if (mainObjective->enemy)
-                                CopyEnt(target, (CEntity*)mainObjective->enemy);
+                                CopyEnt(target, mainObjective->enemy);
                             break;
                         case MOVE_TO_DEFENDED:
                             if (mainObjective->defended) {
                                 g_nBotControlsDebugLine = 2553;
-                                CopyEnt(target, (CEntity*)mainObjective->defended);
+                                CopyEnt(target, mainObjective->defended);
                             }
                             break;
                         case MOVE_TO_TARGITEM:
@@ -262,7 +262,7 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                             mainObjective->ValidateItem();
                             if (mainObjective->item) {
                                 g_nBotControlsDebugLine = 2563;
-                                CopyItem(target, (CEntity*)mainObjective->item);
+                                CopyItem(target, mainObjective->item);
                                 g_nBotControlsDebugLine = 2565;
                             } else CopyEnt(target, owner);
                             break;

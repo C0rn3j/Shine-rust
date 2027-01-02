@@ -1,6 +1,6 @@
-#include "ideal_classes.h"
-#include "ideal_dump_helpers.h"
 #include "bot_movement.h"
+#include "ideal_dump_helpers.h"
+#include "ideal_classes.h"
 #include "bot_path.h"
 #include "startup.h"
 #include "entity_client.h"
@@ -140,12 +140,12 @@ void CIdealWorld::DumpIdealWorldStateToLogFile(char* path, int flags) {
         fprintf(g_pIdealDumpFile, "TargetsFild.targ_value = %f\n", mainObjective->value);
         fprintf(g_pIdealDumpFile, "TargetsFild.targ_time  = %f\n", mainObjective->time);
         fprintf(g_pIdealDumpFile, "TargetsFild.TargItem   = 0x%p;", mainObjective->item);
-        if (mainObjective->item) fprintf(g_pIdealDumpFile, "%s; ", ((CEntity*)mainObjective->item)->className);
+        if (mainObjective->item) fprintf(g_pIdealDumpFile, "%s; ", mainObjective->item->className);
         fprintf(g_pIdealDumpFile, "\n");
         if (mainObjective->carrying) fprintf(g_pIdealDumpFile, "TargetsFild.Carrying   = 0x%p\n", mainObjective->carrying);
         if (mainObjective->enemy) {
             char text[1024];
-            ((CIdealObject*)this)->FormatEntityDescription(text, (CEntity*)mainObjective->enemy);
+            ((CIdealObject*)this)->FormatEntityDescription(text, mainObjective->enemy);
             fprintf(g_pIdealDumpFile, "TargetsFild.Enemy      = 0x%p; %s\n", mainObjective->enemy, text);
         }
         if (mainObjective->defended) fprintf(g_pIdealDumpFile, "TargetsFild.Defended   = 0x%p\n", mainObjective->defended);

@@ -53,7 +53,7 @@ static inline float NormalizeDistance(float* v) {
     result->result = CheckBotWeaponFireConditions(obj, bot, ammoCount, &result->text); \
     if (result->result) return; \
     obj->ValidateEnemy(); \
-    CEntity* enemy = (CEntity*)obj->enemy
+    CEntity* enemy = obj->enemy
 
 #define ENEMY_STATE \
     CIdealCircumstance* state = (CIdealCircumstance*)obj->GetCircumstance("C_EnemyState", enemy)

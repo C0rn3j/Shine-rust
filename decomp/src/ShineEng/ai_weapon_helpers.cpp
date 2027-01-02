@@ -140,7 +140,7 @@ void AICallback_TakeItem_Think(CIdealObjective* obj) {
     CEntity* bot = obj->world->owner;
     if (!Path(obj->world).stuck && Path(obj->world).creationTime - g_flServer_game_time < 0.2 &&
         obj && obj->item) {
-        CIdealObject* state = obj->GetCircumstance("C_ItemState", (CEntity*)obj->item);
+        CIdealObject* state = obj->GetCircumstance("C_ItemState", obj->item);
         if (state && state->key && ((CEntity*)state->key)->currentWaypoint) {
             int cursor = (signed char)state->GetStorageByte(4, 1);
             CWaypointNode* last = GetBotItemSlotStorageDword(cursor, state);
@@ -230,7 +230,7 @@ void AICallback_Walk_Check(CIdealObjective* obj, int, CIdealObject* out) {
     point[1] = bot->origin[1];
     point[2] = bot->origin[2] + 30;
     if (!Path(obj->world).stuck && obj->waypoint &&
-        NearPoint(((CWaypointNode*)obj->waypoint)->origin, point, 80)) FAIL_CHECK("AT_TARGET_POI");
+        NearPoint(obj->waypoint->origin, point, 80)) FAIL_CHECK("AT_TARGET_POI");
     result->result = 0;
     RequestPathFollowing(obj, true);
     obj->moveTo = MOVE_TO_RPOINT;
@@ -241,7 +241,7 @@ void AICallback_Walk_Check(CIdealObjective* obj, int, CIdealObject* out) {
         CIdealObject* sentence = obj->GetSentence(sentenceName); \
         if (sentence) { \
             CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry( \
-                0, sentence, obj, 2, (CEntity*)obj->enemy, 0, weapon, (int)goal, 0); \
+                0, sentence, obj, 2, obj->enemy, 0, weapon, (int)goal, 0); \
             if (op) { \
                 op->score = (float)weight; \
                 op->child.InsertAfter(&group->child); \
@@ -259,7 +259,7 @@ void AICallback_Fighting_Check(CIdealObjective* obj, int, CIdealObject* out) {
             return;
         }
         obj->ValidateEnemy();
-        CEntity* enemy = (CEntity*)obj->enemy;
+        CEntity* enemy = obj->enemy;
         owner->enemy = enemy;
         CIdealCircumstance* state = (CIdealCircumstance*)obj->GetCircumstance("C_EnemyState", enemy);
         if (!state || !state->key) {
@@ -328,7 +328,7 @@ void AICallback_Fighting_Check(CIdealObjective* obj, int, CIdealObject* out) {
                 CIdealObject* sentence = obj->GetSentence("S_DuringSooting");
                 if (sentence) {
                     CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                        0, sentence, obj, 2, (CEntity*)obj->enemy, 0, duel, 0, 0);
+                        0, sentence, obj, 2, obj->enemy, 0, duel, 0, 0);
                     if (!op) goto done;
                     op->score = 100;
                     op->child.InsertAfter(&group->child);
@@ -337,7 +337,7 @@ void AICallback_Fighting_Check(CIdealObjective* obj, int, CIdealObject* out) {
                 CIdealObject* sentence = obj->GetSentence("S_DuringSooting");
                 if (sentence) {
                     CIdealOperationEntry* op = obj->world->CreateIdealOperationEntry(
-                        0, sentence, obj, 3, (CEntity*)obj->enemy, 0, duel, 0, 0);
+                        0, sentence, obj, 3, obj->enemy, 0, duel, 0, 0);
                     if (!op) goto done;
                     op->score = 100;
                     if (evading) op->args[1] = evas;
@@ -529,7 +529,7 @@ void AICallback_Fighting_CheckChild(CIdealObjective* obj, void* event, void*) {
         }
         obj->ValidateEnemy();
         if (obj->enemy) {
-            CIdealCircumstance* state = (CIdealCircumstance*)obj->GetCircumstance("C_EnemyState", (CEntity*)obj->enemy);
+            CIdealCircumstance* state = (CIdealCircumstance*)obj->GetCircumstance("C_EnemyState", obj->enemy);
             if (state && state->key && !(int)state->lastValue)
                 duelScore = evasScore = -1000;
         }
@@ -606,14 +606,14 @@ static inline float PointDistance(const float* a, const float* b) {
     if (obj->world->mainObjective != obj && obj->world->mainObjective->parentGoal != obj) \
         END_FIGHT(11, "FIGHTING_END_NOT_MAIN"); \
     obj->ValidateEnemy(); \
-    CEntity* enemy = (CEntity*)obj->enemy; \
+    CEntity* enemy = obj->enemy; \
     CIdealCircumstance* state = (CIdealCircumstance*)obj->GetCircumstance("C_EnemyState", enemy)
 
 #define ACCEPT_FIGHT \
     if (g_serverServices.GameRulesGetCurrentType() >= 3 && bot->teamNumber == enemy->teamNumber) \
         END_FIGHT(14, "FIGHTING_END_ENEMY_IS_NOT_ENEMY"); \
     obj->world->controlFlags |= BotMovement::FollowPath; \
-    bot->enemy = (CEntity*)obj->enemy; \
+    bot->enemy = obj->enemy; \
     if (obj->world->mainObjective == obj) obj->world->controlFlags |= BotMovement::AimEnemy; \
     result->result = 0; \
     return
@@ -790,7 +790,7 @@ void AICallback_FightingDuel_Check(CIdealObjective* obj, void*, CIdealObject* ou
             if (!obj->parentGoal) END_FIGHT(6, "NO_PARENT");
             if (obj->world->mainObjective != obj && obj->world->mainObjective->parentGoal != obj)
                 END_FIGHT(11, "FIGHTING_END_NOT_MAIN");
-            CEntity* enemy = (CEntity*)obj->enemy;
+            CEntity* enemy = obj->enemy;
             CIdealCircumstance* state = (CIdealCircumstance*)obj->GetCircumstance("C_EnemyState", enemy);
             if (state && state->key) {
                 float health = state->ReadFloat(6);
@@ -934,7 +934,7 @@ static inline void NormalizeStrafeDirection(float* dir) {
         obj->SetStorageDword(0, 0); \
         return; \
     } \
-    if (!(state = (CIdealCircumstance*)obj->GetCircumstance("C_EnemyState", (CEntity*)obj->enemy)) || !state->key) { \
+    if (!(state = (CIdealCircumstance*)obj->GetCircumstance("C_EnemyState", obj->enemy)) || !state->key) { \
         obj->SetStorageDword(0, 0); \
         return; \
     } \
@@ -1229,7 +1229,7 @@ void AICallback_FindItem_Think(CIdealObjective* obj, int eventId, int context) {
         if (!obj->world->path.stuck && obj->world->path.creationTime - g_flServer_game_time < 0.2 &&
             obj && obj->item) {
             CIdealCircumstance* itemState =
-                (CIdealCircumstance*)obj->GetCircumstance("C_ItemState", (CEntity*)obj->item);
+                (CIdealCircumstance*)obj->GetCircumstance("C_ItemState", obj->item);
             if (itemState && itemState->key && ((CEntity*)itemState->key)->currentWaypoint) {
                 int slot = (signed char)itemState->GetStorageByte(4, 1);
                 CWaypointNode* prev = GetBotItemSlotStorageDword(slot, itemState);
@@ -1407,7 +1407,7 @@ void EvaluateBotFightingWeaponScores(CIdealObjective* obj,
                                      int* evasOut, int* evasWeight) {
     SHINE_GUARD("GetFightingWeights_AND_Weapons") {
         obj->ValidateEnemy();
-        CEntity* enemy = (CEntity*)obj->enemy;
+        CEntity* enemy = obj->enemy;
         if (!enemy) return;
         int duelBase = 0, prosBase = 0, evasBase = 0;
         CEntity* bot = obj->world->owner;

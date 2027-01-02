@@ -95,13 +95,13 @@ static inline bool InServerBucket(CEntity* entity) {
 }
 
 void CIdealObjective::ValidateEnemy() {
-    CEntity* e = (CEntity*)enemy;
-    if (e && (!InServerBucket(e) || e->number == -1 || !((CEntity*)enemy)->playerState))
+    CEntity* e = enemy;
+    if (e && (!InServerBucket(e) || e->number == -1 || !enemy->playerState))
         enemy = 0;
 }
 
 void CIdealObjective::ValidateItem() {
-    CEntity* e = (CEntity*)item;
+    CEntity* e = item;
     if (e && (!InServerBucket(e) || e->number == -1))
         item = 0;
 }

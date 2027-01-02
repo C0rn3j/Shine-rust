@@ -22,7 +22,7 @@ __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
             CIdealObject* sentence = goal->GetSentence("S_New" #mode);                                     \
             if (sentence) {                                                                                \
                 CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(                         \
-                    0, sentence, goal, 2, (CEntity*)goal->enemy, 0, weapon, (int)"OB_Fighting" #mode, 0);  \
+                    0, sentence, goal, 2, goal->enemy, 0, weapon, (int)"OB_Fighting" #mode, 0);  \
                 if (!op) {                                                                                 \
                     procedure->result = 0;                                                                 \
                     return;                                                                                \
@@ -40,7 +40,7 @@ static inline void OfferFightingMode(CIdealObjective* goal, CIdealOperationEntry
         CIdealObject* sentence = goal->GetSentence(sentenceName);
         if (sentence) {
             CIdealOperationEntry* op = goal->world->CreateIdealOperationEntry(
-                0, sentence, goal, 2, (CEntity*)goal->enemy, 0, weapon, (int)objectiveName, 0);
+                0, sentence, goal, 2, goal->enemy, 0, weapon, (int)objectiveName, 0);
             if (op) {
                 op->score = (float)score;
                 op->child.InsertAfter(&group->child);
@@ -109,7 +109,7 @@ static __forceinline void CheckFightingChild(CIdealObjective* goal, IdealEventRe
     goal->ValidateEnemy();
     if (goal->enemy) {
         CIdealCircumstance* state =
-            (CIdealCircumstance*)goal->GetCircumstance("C_EnemyState", (CEntity*)goal->enemy);
+            (CIdealCircumstance*)goal->GetCircumstance("C_EnemyState", goal->enemy);
         if (state && state->key && (int)state->lastValue == 0) duelScore = evasScore = -1000;
     }
     CIdealOperationEntry* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);

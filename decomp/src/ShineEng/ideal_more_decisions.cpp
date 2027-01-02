@@ -123,7 +123,7 @@ void AICallback_R_Baster_BaseGetItem(CIdealRule* rule, int, int, int) {
 
 void AICallback_Mario_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
     obj->ValidateEnemy();
-    CEntity* enemy = (CEntity*)obj->enemy;
+    CEntity* enemy = obj->enemy;
     CEntity* owner = obj->world->owner;
     if (!enemy) return;
     CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", enemy);

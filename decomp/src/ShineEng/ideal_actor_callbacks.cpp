@@ -50,7 +50,7 @@ void AICallback_EE_MAN_Process_Check(CIdealObjective* obj, void*, CIdealProcedur
         out->text = "MANPROCESS_END_NO_WOMAN";
         return;
     }
-    CIdealObject* state = obj->GetCircumstance("C_EnemyState", (CEntity*)obj->defended);
+    CIdealObject* state = obj->GetCircumstance("C_EnemyState", obj->defended);
     if (!state) {
         out->result = 4;
         out->text = "MANPROCESS_END_NO_WOMANCIRC";
@@ -114,9 +114,9 @@ void AICallback_EE_MAN_Go_Think(CIdealObjective* obj) {
     obj->nextThink = g_flServer_game_time + 1;
     CIdealWorld* world = obj->world;
     if (obj != world->mainObjective) return;
-    CEntity* target = (CEntity*)obj->defended;
+    CEntity* target = obj->defended;
     if (target == world->owner || !target || !target->currentWaypoint) return;
-    CWaypointNode* waypoint = (CWaypointNode*)obj->waypoint;
+    CWaypointNode* waypoint = obj->waypoint;
     if (!waypoint || target->currentWaypoint->cluster != waypoint->cluster)
         world->path.stuck = -3;
 }
@@ -144,7 +144,7 @@ void AICallback_EE_MAN_Go_Check(CIdealObjective* obj, void*, CIdealProcedure* ou
 }
 
 void AICallback_EE_MAN_Go_GetTargetsFild(CIdealObjective* obj) {
-    CEntity* target = (CEntity*)obj->defended;
+    CEntity* target = obj->defended;
     if (!target || !target->currentWaypoint) return;
     CWaypointNode* node = target->currentWaypoint;
     obj->point[0] = node->origin[0];
@@ -203,7 +203,7 @@ void AICallback_EE_MAN_Deer_Check(CIdealObjective* obj, void*, CIdealProcedure* 
         return;
     }
     CIdealObjective* process = (CIdealObjective*)((CIdealObjective*)obj->parentGoal)->parentGoal;
-    CEntity* partner = (CEntity*)process->defended;
+    CEntity* partner = process->defended;
     if (!partner) { out->result = -4; return; }
     bot->flags |= BotMovement::NoKnockback;
     if ((bot->flags & BotMovement::Grounded) && obj->world->mainObjective != obj)
@@ -933,7 +933,7 @@ bool IsWeaponFireActionName(CIdealObject* obj) {
 int CheckBotWeaponFireConditions(CIdealObjective* obj, CEntity* owner, int ammo, char** reason) {
     if (reason) *reason = g_szEmptyString;
     obj->ValidateEnemy();
-    CEntity* enemy = (CEntity*)obj->enemy;
+    CEntity* enemy = obj->enemy;
     if (!enemy) { *reason = "NO_ENEMY!"; return 6; }
     if (ammo <= 0) { *reason = "FIGHTING_END_NOT_AMMO"; return 4; }
     if (obj->world->mainObjective == obj) { *reason = "IS_MAIN"; return 6; }

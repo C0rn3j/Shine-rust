@@ -101,7 +101,7 @@ extern "C" {
 void AICallback_Baster_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
     obj->ValidateEnemy();
     CIdealObject* self = obj;
-    CEntity* enemy = (CEntity*)obj->enemy;
+    CEntity* enemy = obj->enemy;
     CEntity* owner = self->world->owner;
     if (!enemy) return;
     CIdealCircumstance* state = GetState(self, "C_EnemyState", enemy);
@@ -186,7 +186,7 @@ void AICallback_Baster_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
 void AICallback_Baster_FightingPros_GetTargetsFild(CIdealObjective* obj) {
     obj->ValidateEnemy();
     CIdealObject* self = obj;
-    CEntity* enemy = (CEntity*)obj->enemy;
+    CEntity* enemy = obj->enemy;
     CEntity* owner = self->world->owner;
     if (!enemy) return;
     CIdealCircumstance* state = GetState(self, "C_EnemyState", enemy);

@@ -189,7 +189,7 @@ void AICallback_TakeItem_Check(CIdealObjective* obj, int, CIdealObject* out) {
         if (obj->world->owner->health <= 0) END_ITEM(2, "TAKEITEM_END_BOT_DIE");
         if (obj->world->mainObjective != obj) END_ITEM(11, "TAKEITEM_END_NOT_MAIN");
         obj->ValidateItem();
-        CEntity* item = (CEntity*)obj->item;
+        CEntity* item = obj->item;
         if (item) {
             CWaypointNode* node = item->currentWaypoint;
             if (node && node->origin[2] - 32 > item->origin[2]) {
@@ -216,7 +216,7 @@ void AICallback_TakeItem_Check(CIdealObjective* obj, int, CIdealObject* out) {
             bool unnecessary = !CheckEntityNeedsItemOrAmmo(item->spawnParam, owner);
             if (unnecessary) END_ITEM(7, "TAKEITEM_END_ITEM_NOT_REQUIRED");
             if (g_flServer_game_time > obj->time) END_ITEM(5, "TAKEITEM_END_TIME_OUT");
-            state = (CIdealCircumstance*)obj->GetCircumstance("C_ItemState", (CEntity*)obj->item);
+            state = (CIdealCircumstance*)obj->GetCircumstance("C_ItemState", obj->item);
             if (obj->world->path.stuck) {
                 if (obj->inaccessibleCounter > 0) {
                     if (state) {
@@ -354,7 +354,7 @@ void AICallback_FightingEvas_GetTargetsFild(CIdealObjective* obj) {
         obj->ValidateEnemy();
         CEntity* owner = obj->world->owner;
         if (!obj->enemy) return;
-        CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", (CEntity*)obj->enemy);
+        CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", obj->enemy);
         if (!state || !state->key) return;
         float point[3];
         COPY3(point, state->points[0]);
@@ -416,7 +416,7 @@ void AICallback_FightingPros_GetTargetsFild(CIdealObjective* obj) {
     SHINE_GUARD("FightingPros_GetTargetsFild") {
         CEntity* owner = obj->world->owner;
         obj->ValidateEnemy();
-        CEntity* enemy = (CEntity*)obj->enemy;
+        CEntity* enemy = obj->enemy;
         if (!enemy) return;
         CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", enemy);
         if (!state || !state->key) return;
@@ -477,7 +477,7 @@ void AICallback_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     SHINE_GUARD("FightingDuel_GetTargetsFild") {
         CEntity* owner = obj->world->owner;
         obj->ValidateEnemy();
-        CEntity* enemy = (CEntity*)obj->enemy;
+        CEntity* enemy = obj->enemy;
         if (!enemy) return;
         float position[3];
         if (!owner->currentWaypoint) {
