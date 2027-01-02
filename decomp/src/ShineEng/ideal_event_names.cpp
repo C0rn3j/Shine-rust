@@ -1,4 +1,4 @@
-#include "ideal_event_types.h"
+#include "ideal_internal_events.h"
 
 extern "C" {
 char* __cdecl strcpy(char*, const char*);
@@ -222,12 +222,12 @@ void GetIdealEventTypeName(char* dest, int type, int subtype) {
     case AI_EVT_INTERNAL:
         strcpy(dest, "Internal/");
         switch (subtype) {
-        case 0: strcat(dest, "CompletionOfChildObjective"); break;
-        case 1: strcat(dest, "Under_Attack!"); break;
-        case 2: strcat(dest, "Enemy_Attacked!"); break;
-        case 3: strcat(dest, "NecessaryToGo_Kuda_Nito"); break;
-        case 4: strcat(dest, "Enemy_Visible!"); break;
-        case 5: strcat(dest, "Enemy_Nearby!"); break;
+        case IdealEvent::ChildCompleted: strcat(dest, "CompletionOfChildObjective"); break;
+        case IdealEvent::UnderAttack: strcat(dest, "Under_Attack!"); break;
+        case IdealEvent::EnemyAttacked: strcat(dest, "Enemy_Attacked!"); break;
+        case IdealEvent::NeedToMove: strcat(dest, "NecessaryToGo_Kuda_Nito"); break;
+        case IdealEvent::EnemyVisible: strcat(dest, "Enemy_Visible!"); break;
+        case IdealEvent::EnemyNearby: strcat(dest, "Enemy_Nearby!"); break;
         }
         break;
     case AI_EVT_FORCED_MOVING:

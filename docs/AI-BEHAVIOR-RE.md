@@ -405,6 +405,14 @@ remaining offers. During target selection or child completion, the
 controller continues to the next mode. A score of `-1000` or a missing
 sentence skips that mode in both paths.
 
+The [internal events](../decomp/src/ShineEng/ideal_internal_events.h)
+for movement, incoming attacks, visible enemies and nearby enemies can
+bring a combat check forward if it is more than 0.1 seconds away.
+Lr300, Ron and Gregor also reschedule a check that is more than one
+second overdue. The [generic controller](../decomp/src/ShineEng/ai_weapon_helpers.cpp)
+omits that overdue check. All four reselect a weapon on the bot's own
+`ItemTake` event.
+
 [`AICallback_EE_Main_Think`](../decomp/src/ShineEng/ideal_ee.cpp)
 (`0x100a1c00`) disables combat objectives when `sv_GameType` matches
 `sex` case-insensitively and `Developer` is within 0.0001 of π. It grants

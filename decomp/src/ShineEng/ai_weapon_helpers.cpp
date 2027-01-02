@@ -1,4 +1,5 @@
 #include "ai_weapon_helpers.h"
+#include "ideal_internal_events.h"
 #include "bot_inventory.h"
 #include "item_types.h"
 #include "ideal_path_controls.h"
@@ -167,15 +168,15 @@ void AICallback_Fighting_Event_Entry(CIdealObjective* obj, void* event, void* ou
         if (!e) return;
         obj->ValidateEnemy();
         switch (e->type) {
-        case 6:
+        case AI_EVT_KILL:
             if (e->target && e->target == obj->enemy) {
                 ((CIdealProcedure*)out)->result = 0;
                 obj->deleted = 1;
             }
             break;
-        case 27:
+        case AI_EVT_INTERNAL:
             switch (e->subtype) {
-            case 1: case 4:
+            case IdealEvent::UnderAttack: case IdealEvent::EnemyVisible:
                 if (e->target && e->target == obj->enemy)
                     obj->SetStorageDword(1, (int)(g_flServer_game_time * 10 - 100));
             }
@@ -362,13 +363,14 @@ void AICallback_Fighting_Control_event_entry(CIdealObject* obj, void* event) {
         IdealEventRecord* e = (IdealEventRecord*)event;
         if (!e) return;
         switch (e->type) {
-        case 27:
-            if ((e->subtype == 3 || e->subtype == 1 || e->subtype == 4 || e->subtype == 5) &&
+        case AI_EVT_INTERNAL:
+            if ((e->subtype == IdealEvent::NeedToMove || e->subtype == IdealEvent::UnderAttack ||
+                 e->subtype == IdealEvent::EnemyVisible || e->subtype == IdealEvent::EnemyNearby) &&
                 obj->nextThink - g_flServer_game_time > 0.1)
                 obj->ScheduleNextThink(g_flServer_game_time);
             break;
-        case 29:
-            if (e->source && e->source == bot && e->subtype == 1)
+        case AI_EVT_ITEM_ACTION:
+            if (e->source && e->source == bot && e->subtype == IdealEvent::ItemTake)
                 SelectBotFightingWeapon((CIdealObjective*)obj, EvaluateBotFightingWeaponScores);
             break;
         }
@@ -837,8 +839,8 @@ void AICallback_FindItem_event_entry(CIdealObject* obj, int eventId) {
         IdealEventRecord* e = (IdealEventRecord*)eventId;
         if (!e) return;
         switch (e->type) {
-        case 27:
-            if (e->subtype == 3) {
+        case AI_EVT_INTERNAL:
+            if (e->subtype == IdealEvent::NeedToMove) {
                 CIdealObjective* main = obj->world->mainObjective;
                 if ((main && main->parentGoal == obj) || !Path(obj->world).stuck) {
                     if (obj->nextThink - g_flServer_game_time > 0.2)
@@ -846,8 +848,8 @@ void AICallback_FindItem_event_entry(CIdealObject* obj, int eventId) {
                 } else obj->ScheduleNextThink(g_flServer_game_time);
             }
             break;
-        case 29:
-            if (e->subtype != 2) return;
+        case AI_EVT_ITEM_ACTION:
+            if (e->subtype != IdealEvent::ItemDrop) return;
             obj->world->RefreshBotVisibleWaypoints();
             int visibleCount = obj->world->visibleCount;
             float visibility = visibleCount * (1.0 / 48);

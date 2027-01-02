@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "ideal_internal_events.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "waypoint_hazards.h"
@@ -1100,12 +1101,13 @@ static __forceinline void HandleFightingEvent(CIdealObject* obj, IdealEventRecor
     CEntity* bot = obj->world->owner;
     if (!event) return;
     switch (event->type) {
-    case 29:
-        if (event->source && event->source == bot && event->subtype == 1)
+    case AI_EVT_ITEM_ACTION:
+        if (event->source && event->source == bot && event->subtype == IdealEvent::ItemTake)
             SelectBotFightingWeapon((Goal*)obj, FightingEvaluator(profile));
         break;
-    case 27:
-        if (event->subtype == 3 || event->subtype == 1 || event->subtype == 4 || event->subtype == 5) {
+    case AI_EVT_INTERNAL:
+        if (event->subtype == IdealEvent::NeedToMove || event->subtype == IdealEvent::UnderAttack ||
+            event->subtype == IdealEvent::EnemyVisible || event->subtype == IdealEvent::EnemyNearby) {
             if (obj->nextThink - g_flServer_game_time > 0.1)
                 obj->ScheduleNextThink(g_flServer_game_time);
             else if (obj->nextThink + 1 < g_flServer_game_time)
