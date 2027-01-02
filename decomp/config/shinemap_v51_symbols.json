@@ -1983,6 +1983,11 @@
           "end_va": "0x0044dbbf"
         },
         {
+          "name": "Sma_ParseBoneFlag",
+          "va": "0x0044def0",
+          "end_va": "0x0044df8e"
+        },
+        {
           "name": "ParseEffectorFloat",
           "va": "0x0044df90",
           "end_va": "0x0044dfac"
@@ -2313,6 +2318,125 @@
           "symbol": "?ParseSmdModelArchive@CSmdModel@@QAEXM@Z",
           "va": "0x004548a0",
           "end_va": "0x00454e1e"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/texture.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "LoadTextureImageFromDisk",
+          "va": "0x004502a0",
+          "end_va": "0x004503b8"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/effector_manager.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "InitStaticEffectorManagerA",
+          "va": "0x00449110",
+          "end_va": "0x0044912d",
+          "symbol": "_$E4"
+        },
+        {
+          "name": "DestroyStaticEffectorManagerA",
+          "va": "0x00449130",
+          "end_va": "0x00449159",
+          "symbol": "_$E2"
+        },
+        {
+          "name": "InitStaticEffectorManagerB",
+          "va": "0x00449160",
+          "end_va": "0x00449181",
+          "symbol": "_$E7"
+        },
+        {
+          "name": "BakeEffectorManager::InitializeEffectorTable",
+          "va": "0x00449190",
+          "end_va": "0x004492ac",
+          "symbol": "?InitializeEffectorTable@BakeEffectorManager@@QAEXXZ"
+        },
+        {
+          "name": "BakeEffectorManager::BuildDefaultEffectors",
+          "va": "0x004492b0",
+          "end_va": "0x0044940d",
+          "symbol": "?BuildDefaultEffectors@BakeEffectorManager@@QAEXXZ"
+        },
+        {
+          "name": "FinalizeBakeEffector",
+          "va": "0x00449410",
+          "end_va": "0x004495c9",
+          "symbol": "?FinalizeBakeEffector@BakeEffectorManager@@QAEXPAUBakeEffector@@@Z"
+        },
+        {
+          "name": "BakeEffectorManager::ScanEffectorDirectory",
+          "va": "0x004495d0",
+          "end_va": "0x0044984d",
+          "symbol": "?ScanEffectorDirectory@BakeEffectorManager@@QAEHPADH@Z"
+        },
+        {
+          "name": "AllocateBakeEffector",
+          "va": "0x00449850",
+          "end_va": "0x0044994d",
+          "symbol": "?AllocateBakeEffector@BakeEffectorManager@@QAEPAUBakeEffector@@HH@Z"
+        },
+        {
+          "name": "BakeEffectorManager::FindEffectorScript",
+          "va": "0x00449ce0",
+          "end_va": "0x00449f08",
+          "symbol": "?FindEffectorScript@BakeEffectorManager@@QAEPADPAD@Z"
+        },
+        {
+          "name": "BakeEffectorManager::ParseEffectorBody",
+          "va": "0x0044cea0",
+          "end_va": "0x0044d03c",
+          "symbol": "?ParseEffectorBody@BakeEffectorManager@@QAEPAUBakeEffector@@PAU2@PAD1@Z"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/effector_client.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "BakeEffectorManager::ParseTreeClientEffect",
+          "va": "0x0044d040",
+          "end_va": "0x0044d590",
+          "symbol": "?ParseTreeClientEffect@BakeEffectorManager@@QAEXPAUBakeEffector@@PAD@Z"
+        },
+        {
+          "name": "ParseClientEffect",
+          "va": "0x0044d590",
+          "end_va": "0x0044d650",
+          "symbol": "?ParseClientEffect@BakeEffectorManager@@QAEXPAUBakeEffector@@PAD1@Z"
         }
       ]
     }

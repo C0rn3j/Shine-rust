@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "04003dd4aa12a99e9923a268144a6c66188f0521",
+  "revision": "efa80b85f14c1877cfd1d8d78e3c8599828478d8",
   "targets": [
     {
       "name": "RendOGL",
@@ -15683,11 +15683,11 @@
               "end_va": "0x200396fc",
               "orig_bytes": 396,
               "comp_bytes": 396,
-              "raw_matched_bytes": 39,
-              "masked_matched_bytes": 136,
+              "raw_matched_bytes": 304,
+              "masked_matched_bytes": 396,
               "reloc_bytes": 112,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLEffectorManagerHeader::EffectorFindScriptText",
@@ -108682,6 +108682,153 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/texture.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "LoadTextureImageFromDisk",
+              "va": "0x00446710",
+              "end_va": "0x00446828",
+              "orig_bytes": 280,
+              "comp_bytes": 280,
+              "raw_matched_bytes": 249,
+              "masked_matched_bytes": 280,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/effector_manager.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitStaticEffectorManagerA",
+              "va": "0x0043f9a0",
+              "end_va": "0x0043f9bd",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 11,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyStaticEffectorManagerA",
+              "va": "0x0043f9c0",
+              "end_va": "0x0043f9e9",
+              "orig_bytes": 41,
+              "comp_bytes": 41,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 41,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStaticEffectorManagerB",
+              "va": "0x0043f9f0",
+              "end_va": "0x0043fa11",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 9,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeEffectorManager::InitializeEffectorTable",
+              "va": "0x0043fa20",
+              "end_va": "0x0043fb33",
+              "orig_bytes": 275,
+              "comp_bytes": 275,
+              "raw_matched_bytes": 208,
+              "masked_matched_bytes": 275,
+              "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeEffectorManager::BuildDefaultEffectors",
+              "va": "0x0043fb40",
+              "end_va": "0x0043fc97",
+              "orig_bytes": 343,
+              "comp_bytes": 343,
+              "raw_matched_bytes": 258,
+              "masked_matched_bytes": 343,
+              "reloc_bytes": 132,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FinalizeBakeEffector",
+              "va": "0x0043fca0",
+              "end_va": "0x0043fe59",
+              "orig_bytes": 441,
+              "comp_bytes": 441,
+              "raw_matched_bytes": 437,
+              "masked_matched_bytes": 441,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeEffectorManager::ScanEffectorDirectory",
+              "va": "0x0043fe60",
+              "end_va": "0x004400da",
+              "orig_bytes": 634,
+              "comp_bytes": 634,
+              "raw_matched_bytes": 570,
+              "masked_matched_bytes": 634,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocateBakeEffector",
+              "va": "0x004400e0",
+              "end_va": "0x004401d6",
+              "orig_bytes": 246,
+              "comp_bytes": 246,
+              "raw_matched_bytes": 205,
+              "masked_matched_bytes": 246,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeEffectorManager::ParseEffectorBody",
+              "va": "0x00443590",
+              "end_va": "0x00443718",
+              "orig_bytes": 392,
+              "comp_bytes": 392,
+              "raw_matched_bytes": 304,
+              "masked_matched_bytes": 392,
+              "reloc_bytes": 112,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -112639,6 +112786,18 @@
               "status": "match"
             },
             {
+              "name": "Sma_ParseBoneFlag",
+              "va": "0x0044def0",
+              "end_va": "0x0044df8e",
+              "orig_bytes": 158,
+              "comp_bytes": 158,
+              "raw_matched_bytes": 137,
+              "masked_matched_bytes": 158,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "ParseEffectorFloat",
               "va": "0x0044df90",
               "end_va": "0x0044dfac",
@@ -113234,6 +113393,204 @@
               "raw_matched_bytes": 851,
               "masked_matched_bytes": 1406,
               "reloc_bytes": 636,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/texture.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "LoadTextureImageFromDisk",
+              "va": "0x004502a0",
+              "end_va": "0x004503b8",
+              "orig_bytes": 280,
+              "comp_bytes": 280,
+              "raw_matched_bytes": 248,
+              "masked_matched_bytes": 280,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/effector_manager.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitStaticEffectorManagerA",
+              "va": "0x00449110",
+              "end_va": "0x0044912d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 11,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyStaticEffectorManagerA",
+              "va": "0x00449130",
+              "end_va": "0x00449159",
+              "orig_bytes": 41,
+              "comp_bytes": 41,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 41,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStaticEffectorManagerB",
+              "va": "0x00449160",
+              "end_va": "0x00449181",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 9,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeEffectorManager::InitializeEffectorTable",
+              "va": "0x00449190",
+              "end_va": "0x004492ac",
+              "orig_bytes": 284,
+              "comp_bytes": 284,
+              "raw_matched_bytes": 209,
+              "masked_matched_bytes": 284,
+              "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeEffectorManager::BuildDefaultEffectors",
+              "va": "0x004492b0",
+              "end_va": "0x0044940d",
+              "orig_bytes": 349,
+              "comp_bytes": 349,
+              "raw_matched_bytes": 255,
+              "masked_matched_bytes": 349,
+              "reloc_bytes": 132,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FinalizeBakeEffector",
+              "va": "0x00449410",
+              "end_va": "0x004495c9",
+              "orig_bytes": 441,
+              "comp_bytes": 441,
+              "raw_matched_bytes": 437,
+              "masked_matched_bytes": 441,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeEffectorManager::ScanEffectorDirectory",
+              "va": "0x004495d0",
+              "end_va": "0x0044984d",
+              "orig_bytes": 637,
+              "comp_bytes": 637,
+              "raw_matched_bytes": 570,
+              "masked_matched_bytes": 637,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocateBakeEffector",
+              "va": "0x00449850",
+              "end_va": "0x0044994d",
+              "orig_bytes": 253,
+              "comp_bytes": 253,
+              "raw_matched_bytes": 208,
+              "masked_matched_bytes": 253,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeEffectorManager::FindEffectorScript",
+              "va": "0x00449ce0",
+              "end_va": "0x00449f08",
+              "orig_bytes": 552,
+              "comp_bytes": 552,
+              "raw_matched_bytes": 495,
+              "masked_matched_bytes": 552,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeEffectorManager::ParseEffectorBody",
+              "va": "0x0044cea0",
+              "end_va": "0x0044d03c",
+              "orig_bytes": 412,
+              "comp_bytes": 412,
+              "raw_matched_bytes": 320,
+              "masked_matched_bytes": 412,
+              "reloc_bytes": 116,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/effector_client.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "BakeEffectorManager::ParseTreeClientEffect",
+              "va": "0x0044d040",
+              "end_va": "0x0044d590",
+              "orig_bytes": 1360,
+              "comp_bytes": 1360,
+              "raw_matched_bytes": 1113,
+              "masked_matched_bytes": 1360,
+              "reloc_bytes": 324,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseClientEffect",
+              "va": "0x0044d590",
+              "end_va": "0x0044d650",
+              "orig_bytes": 192,
+              "comp_bytes": 192,
+              "raw_matched_bytes": 146,
+              "masked_matched_bytes": 192,
+              "reloc_bytes": 60,
               "exact": true,
               "status": "match"
             }

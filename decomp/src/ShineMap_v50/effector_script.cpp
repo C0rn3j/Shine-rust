@@ -228,3 +228,16 @@ extern "C" void __cdecl ParseEffectorColorOrRgba(char* text, float* outColor) {
         outColor[2] = r;
     }
 }
+
+#ifdef SHINEMAP_V51
+extern "C" int __cdecl strcmp(const char*, const char*);
+#pragma intrinsic(strcmp)
+
+// @va name=Sma_ParseBoneFlag v51=0x0044def0
+extern "C" int __cdecl Sma_ParseBoneFlag(const char* text) {
+    if (!_stricmp(text, "yes")) return 1;
+    if (!_stricmp(text, "true")) return 1;
+    if (!_stricmp(text, "on")) return 1;
+    return !strcmp(text, "1");
+}
+#endif

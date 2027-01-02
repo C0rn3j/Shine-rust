@@ -110,40 +110,61 @@ struct BakeTexMod {
 typedef char _check_BakeTexMod_size[sizeof(BakeTexMod) == 72 ? 1 : -1];
 
 struct BakeTexture;
+struct ProcTree;
+
+struct BakeTextureSlot {
+    BakeTexture* pTexture;
+    int nTexGen;
+    int nField08;
+    BakeTexMod aTexMods[4];
+    int nField12c;
+    int nIsLightmap;
+};
+
+typedef char _check_BakeTextureSlot_size[sizeof(BakeTextureSlot) == 0x134 ? 1 : -1];
 
 struct BakeLayer {
-    int nField00;
-    BakeTexture* pTexture;
-    int nField08;
-    int nField0c;
-    BakeTexMod aTexMods[4];
-    unsigned char aPad130[0x3ec - 0x130];
+    union {
+        int nActive;
+        int nField00;
+    };
+    union {
+        BakeTextureSlot aSlots[3];
+        struct {
+            BakeTexture* pTexture;
+            int nField08;
+            int nField0c;
+            BakeTexMod aTexMods[4];
+        };
+    };
+    unsigned char aPad3a0[0x3b8 - 0x3a0];
+    int nRgbGen;
+    unsigned char aPad3bc[0x3d4 - 0x3bc];
+    int nAlphaGen;
+    unsigned char aFixedRgba[4];
+    unsigned char aPad3dc[0x3ec - 0x3dc];
 };
 
 typedef char _check_BakeLayer_size[sizeof(BakeLayer) == 1004 ? 1 : -1];
 
 struct BakeEffector {
     char aName[64];
-    int nField40;
-    int nField44;
-    int nField48;
-    int nField4c;
-    int nField50;
-    unsigned int dwFlags;
+    int nIndex;
+    int nKind;
+    BakeTexture* pLightmap;
+    int nLightmapIndex;
+    unsigned int dwSurfaceFlags;
 #ifdef SHINEMAP_V51
-    unsigned char aPad58[0x64 - 0x58];
-#else
-    unsigned char aPad58[0x60 - 0x58];
+    unsigned int dwContentFlags;
 #endif
+    unsigned int dwFlags;
+    int nSort;
+    int nCullMode;
     BakeLayer aLayers[8];
     int nField1fc0;
     int nDeformCount;
     BakeDeformStage aDeforms[4];
-#ifdef SHINEMAP_V51
-    unsigned char aPadFlare[0x2054 - 0x204c];
-#else
-    unsigned char aPadFlare[0x2050 - 0x2048];
-#endif
+    unsigned char aPadFlare[8];
     BakeEffector* pFlare;
     int nRgbStyle;
     float flFlareScale;
@@ -154,19 +175,75 @@ struct BakeEffector {
     int nFlareNoBreakable;
 #ifdef SHINEMAP_V51
     int nFlareNoLStyle;
-    unsigned char aPadEnd[0x212c - 0x2084];
+    unsigned char aPad2084[0x209c - 0x2084];
+    float flField209c;
+    unsigned char aPad20a0[0x211c - 0x20a0];
+    int bHasClientEffect;
+    ProcTree* pProcTree;
+    unsigned char aPad2124[0x2138 - 0x2124];
+    int nLmRes;
+    float aMins[3];
+    float aMaxs[3];
 #else
-    unsigned char aPadEnd[0x2128 - 0x207c];
+    unsigned char aPad207c[0x20f8 - 0x207c];
+    int bHasClientEffect;
+    unsigned char aPad20fc[0x2110 - 0x20fc];
+    int nLmRes;
 #endif
+    float flSurfLight;
+    float aSurfColor[4];
     int nSurfLStyle;
+    int nNoSkyLight;
+    float flField2130;
+    float flField2134;
+    float aSunColor[3];
+    float aSunDirection[3];
+    int nLfType;
+    int nLfFunc;
+    float flLfScale;
+    int nLfNormalizedColor;
+    int nLfPerPixel;
+    BakeTexture* pMapTexture;
+    int nMapLayer;
+    int nMapSlot;
 };
 
+#ifdef SHINEMAP_V51
+typedef char _check_BakeEffector_size[sizeof(BakeEffector) == 0x21b0 ? 1 : -1];
+#else
+typedef char _check_BakeEffector_size[sizeof(BakeEffector) == 0x2170 ? 1 : -1];
+#endif
+
 struct BakeEffectorManager {
+    char* aScripts[128];
+    int nScriptCount;
+    int nInitialized;
+    BakeEffector* pDefaultEffector;
+    int nField20c;
+    void* pField210;
+    int nField214;
+    BakeEffector* pDefaultModel;
+
+    BakeEffectorManager();
+    void InitializeEffectorTable();
+    void BuildDefaultEffectors();
+    void FinalizeBakeEffector(BakeEffector* material);
+    int ScanEffectorDirectory(char* directory, int count);
+    BakeEffector* AllocateBakeEffector(int kind, int slot);
     BakeEffector* ResolveBakeEffector(char* name, int lightmapIndex, int kind, unsigned int options);
+    char* FindEffectorScript(char* name);
+    BakeEffector* ParseEffectorBody(BakeEffector* material, char* name, char* body);
+    void ParseEffectorParams(BakeEffector* effect, char* cursor);
+    void ParseEffectorLightingSettings(BakeEffector* material, char* body);
+    int ParseEffectorLayer(BakeEffector* effect, BakeLayer* layer, char* cursor);
     void ParseEffectorWaveGen(BakeWaveGen* wave, char* cursor);
     void ParseEffectorDeformVertexes(BakeEffector* effect, char* deformType, char* cursor);
     int ParseEffectorMaterial(BakeEffector* effect, char* name, char* cursor);
     int ParseEffectorFlare(BakeEffector* effect, char* body);
+#ifdef SHINEMAP_V51
+    void ParseClientEffect(BakeEffector* effect, char* body, char* typeName);
+    void ParseTreeClientEffect(BakeEffector* effect, char* text);
+#endif
     int ParseTexModTurbulence(BakeTexMod* mod, BakeEffector* effect, char* cursor);
     int ParseTexModScale(BakeTexMod* mod, BakeEffector* effect, char* cursor);
     int ParseTexModScroll(BakeTexMod* mod, BakeEffector* effect, char* cursor, int kind);

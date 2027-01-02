@@ -2254,6 +2254,92 @@
           "end_va": "0x00449436"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v50/texture.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "LoadTextureImageFromDisk",
+          "va": "0x00446710",
+          "end_va": "0x00446828"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/effector_manager.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "InitStaticEffectorManagerA",
+          "va": "0x0043f9a0",
+          "end_va": "0x0043f9bd",
+          "symbol": "_$E4"
+        },
+        {
+          "name": "DestroyStaticEffectorManagerA",
+          "va": "0x0043f9c0",
+          "end_va": "0x0043f9e9",
+          "symbol": "_$E2"
+        },
+        {
+          "name": "InitStaticEffectorManagerB",
+          "va": "0x0043f9f0",
+          "end_va": "0x0043fa11",
+          "symbol": "_$E7"
+        },
+        {
+          "name": "BakeEffectorManager::InitializeEffectorTable",
+          "va": "0x0043fa20",
+          "end_va": "0x0043fb33",
+          "symbol": "?InitializeEffectorTable@BakeEffectorManager@@QAEXXZ"
+        },
+        {
+          "name": "BakeEffectorManager::BuildDefaultEffectors",
+          "va": "0x0043fb40",
+          "end_va": "0x0043fc97",
+          "symbol": "?BuildDefaultEffectors@BakeEffectorManager@@QAEXXZ"
+        },
+        {
+          "name": "FinalizeBakeEffector",
+          "va": "0x0043fca0",
+          "end_va": "0x0043fe59",
+          "symbol": "?FinalizeBakeEffector@BakeEffectorManager@@QAEXPAUBakeEffector@@@Z"
+        },
+        {
+          "name": "BakeEffectorManager::ScanEffectorDirectory",
+          "va": "0x0043fe60",
+          "end_va": "0x004400da",
+          "symbol": "?ScanEffectorDirectory@BakeEffectorManager@@QAEHPADH@Z"
+        },
+        {
+          "name": "AllocateBakeEffector",
+          "va": "0x004400e0",
+          "end_va": "0x004401d6",
+          "symbol": "?AllocateBakeEffector@BakeEffectorManager@@QAEPAUBakeEffector@@HH@Z"
+        },
+        {
+          "name": "BakeEffectorManager::ParseEffectorBody",
+          "va": "0x00443590",
+          "end_va": "0x00443718",
+          "symbol": "?ParseEffectorBody@BakeEffectorManager@@QAEPAUBakeEffector@@PAU2@PAD1@Z"
+        }
+      ]
     }
   ]
 }
