@@ -1,6 +1,7 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
+#include "waypoint_environment.h"
 #include "factories/server_objects.h"
 #include "server_trace.h"
 #include "console_variables.h"
@@ -464,7 +465,7 @@ stop:
                             float radius = Length(delta);
                             bool found = false;
                             for (int i = 0; i < node->envPointCount; ++i) {
-                                if (!(node->envFlags[i] & 4)) continue;
+                                if (!(node->envFlags[i] & WaypointEnv::SteerCandidate)) continue;
                                 Vector3 dest;
                                 GetEnvironmentPoint(node, i, dest);
                                 if (!WithinRadiusXYZ(dest, origin, radius)) continue;
@@ -633,7 +634,8 @@ advance:
                     if (WithinRadiusXY(owner->origin, pos, radius)) height = pos[2];
                     else if (WithinRadiusXY(previous, pos, radius * 0.6)) height = previous[2];
                     else if (WithinRadiusXY(recent, pos, radius * 0.8)) height = recent[2];
-                    else if ((node->envFlags[CURRENT.subIndex] & 3) && WithinRadiusXY(soon, pos, radius * 0.8)) {
+                    else if ((node->envFlags[CURRENT.subIndex] & WaypointEnv::EdgeMask) &&
+                             WithinRadiusXY(soon, pos, radius * 0.8)) {
                         float dz = soon[2] - owner->origin[2];
                         if (dz < up && dz > down) {
                             owner->currentWaypoint = node;

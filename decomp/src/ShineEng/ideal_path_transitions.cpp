@@ -2,6 +2,7 @@
 #include "bot_path.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
+#include "waypoint_environment.h"
 #include "startup.h"
 #include "entity_client.h"
 #include "path_host.h"
@@ -151,7 +152,8 @@ bool CIdealWorld::HasBotReachedPathDescriptor(CWaypointTargetDescriptor* target,
                 if (WithinRadiusXY(owner->origin, point, radius) ||
                     WithinRadiusXY(previous, point, radius * 0.99) ||
                     WithinRadiusXY(recent, point, radius * 0.99)) reached = true;
-                else if ((node->envFlags[target->subIndex] & 3) && WithinRadiusXY(ahead, point, 32))
+                else if ((node->envFlags[target->subIndex] & WaypointEnv::EdgeMask) &&
+                         WithinRadiusXY(ahead, point, 32))
                     reached = true;
             }
         } else {

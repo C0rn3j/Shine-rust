@@ -1,6 +1,7 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
+#include "waypoint_environment.h"
 #include "entity_client.h"
 #include "server_trace.h"
 #include "waypoint_targets.h"
@@ -66,15 +67,15 @@ bool CIdealWorld::CheckBotNavigationObstacleAndTrace(float* start, int mode, cha
     // Keep the empty destination case on the same selection path as a loop exit.
     for (i = 0; ; ++i) {
         if (i >= to->envPointCount) goto found;
-        if (!(to->envFlags[i] & 4)) break;
-        int toFlags = to->envFlags[i] & 3;
+        if (!(to->envFlags[i] & WaypointEnv::SteerCandidate)) break;
+        int toFlags = to->envFlags[i] & WaypointEnv::EdgeMask;
         if (toFlags && flaggedTo >= 0 && fromIndex >= 0) continue;
         GetEnvironmentXY(to, i, dest);
         if (DistanceXY2(dest, from->origin) > limit) continue;
         EnvironmentZ(to, i, dest);
         for (j = 0; j < from->envPointCount; ++j) {
-            if (!(from->envFlags[j] & 4)) break;
-            int fromFlags = from->envFlags[j] & 3;
+            if (!(from->envFlags[j] & WaypointEnv::SteerCandidate)) break;
+            int fromFlags = from->envFlags[j] & WaypointEnv::EdgeMask;
             if (fromFlags && flaggedFrom >= 0 && (toIndex >= 0 || toFlags)) continue;
             GetEnvironmentXY(from, j, source);
             if (!WithinRadiusXY(dest, source, 35.2f)) continue;

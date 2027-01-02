@@ -2,6 +2,7 @@
 #include "entity_client.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
+#include "waypoint_environment.h"
 #include "waypoint_hazards.h"
 #include "bot_ranges.h"
 
@@ -34,18 +35,18 @@ void AICallback_Polish1C_Check(CIdealObject* obj, void*, CIdealObject* result) {
         if (desc->type != CHANGE_BY_RPOINT || (desc->flags & 8) ||
             !desc->node || desc->node->poiType == BotMovement::Ladder) continue;
         unsigned char flags = desc->node->envFlags[desc->subIndex];
-        if (flags & 3) continue;
+        if (flags & WaypointEnv::EdgeMask) continue;
         float random = g_aFastRandTable256[g_byFastRandIndex++];
         CWaypointNode* node = desc->node;
         int n = 0;
         int index = (int)(random * node->envPointCount);
         if (index >= node->envPointCount) index = 0;
-        while (!(flags & 3) && n < attempts) {
+        while (!(flags & WaypointEnv::EdgeMask) && n < attempts) {
             ++n;
             if (++index >= desc->node->envPointCount) index = 0;
             flags = desc->node->envFlags[index];
         }
-        if (flags & 1) desc->subIndex = index;
+        if (flags & WaypointEnv::EdgeLowBit) desc->subIndex = index;
     }
 }
 

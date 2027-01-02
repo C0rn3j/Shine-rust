@@ -1,6 +1,7 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
+#include "waypoint_environment.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "server_trace.h"
@@ -351,10 +352,11 @@ int CIdealWorld::ComputeBotAvoidanceSteering(CEntity* obstacle, float* start, fl
         bool changed = false;
         for (i = 0; i < to->envPointCount; ++i) {
             unsigned char flags = to->envFlags[i];
-            if (!(flags & 4)) break;
+            if (!(flags & WaypointEnv::SteerCandidate)) break;
             GetEnvironmentPoint(to, i, envPoint);
             if (!WithinRadiusXYZ(envPoint, start, radius)) continue;
-            if (!(owner->flags & PartialGround) || (flags & 3) || !(envPoint[2] - start[2] < 18))
+            if (!(owner->flags & PartialGround) || (flags & WaypointEnv::EdgeMask) ||
+                !(envPoint[2] - start[2] < 18))
                 continue;
             TRACE_NAV(0x2eac, start, envPoint);
             if (trace.startSolid) {

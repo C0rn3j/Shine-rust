@@ -1,6 +1,7 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
+#include "waypoint_environment.h"
 #include "entity_client.h"
 #include "bot_path.h"
 #include "server_trace.h"
@@ -260,14 +261,14 @@ bool CIdealWorld::FindBotLedgeDropPath(CIdealObjective* objective, CWaypointNode
             best = -2;
             for (int slot = 0; slot < ledge->envPointCount; ++slot) {
                 unsigned char flags = ledge->envFlags[slot];
-                if ((flags & 3) != 3) continue;
+                if ((flags & WaypointEnv::EdgeMask) != WaypointEnv::EdgeMask) continue;
                 GetEnvironmentPoint(ledge, slot, point);
                 float alignment, length;
-                int side = flags & 0xc0;
-                if (!side) { TRY_DROP_D(1, 0, -0.1); }
-                else if (side == 0x40) { TRY_DROP_D(-1, 0, 0.2); }
-                else if (side == 0x80) { TRY_DROP_D(0, 1, -0.1); }
-                else if (side == 0xc0) { TRY_DROP_D(0, -1, -0.1); }
+                int side = flags & WaypointEnv::DropDirectionMask;
+                if (side == WaypointEnv::DropPositiveX) { TRY_DROP_D(1, 0, -0.1); }
+                else if (side == WaypointEnv::DropNegativeX) { TRY_DROP_D(-1, 0, 0.2); }
+                else if (side == WaypointEnv::DropPositiveY) { TRY_DROP_D(0, 1, -0.1); }
+                else if (side == WaypointEnv::DropNegativeY) { TRY_DROP_D(0, -1, -0.1); }
             }
             if (best < 0 && haveNear) {
                 CopyPosition(chosen, nearPoint);

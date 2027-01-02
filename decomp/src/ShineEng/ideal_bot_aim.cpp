@@ -1,6 +1,7 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
+#include "waypoint_environment.h"
 #include "entity_client.h"
 #include "guard.h"
 #include "console_variables.h"
@@ -278,14 +279,14 @@ void CIdealWorld::UpdateBotMovementAndAimControls() {
                             node = desc.node;
                             if (WithinRadiusZYX(node->origin, owner->origin, 192.0f) &&
                                 BelowSpeed(g_cvar_pl_jump_speed.numericValue, owner->velocity[2]) &&
-                                !(node->envFlags[desc.subIndex] & 3))
+                                !(node->envFlags[desc.subIndex] & WaypointEnv::EdgeMask))
                                 GetEnvironmentPoint(node, desc.subIndex, target);
                             else Copy(target, node->origin);
                         } else {
                             int index = desc.subIndex;
                             node = desc.node;
                             GetEnvironmentPoint(node, index, target);
-                            if (node->envFlags[index] & 3) slow = true;
+                            if (node->envFlags[index] & WaypointEnv::EdgeMask) slow = true;
                         }
                         target[2] -= 30;
                         if (owner->flags & PartialGround) slow = true;

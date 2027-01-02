@@ -4,6 +4,7 @@
 #include "guard.h"
 #include "static_arrays.h"
 #include "waypoint_types.h"
+#include "waypoint_environment.h"
 #include "waypoint_triggers.h"
 #include "bot_ranges.h"
 
@@ -386,7 +387,7 @@ void CReferenceMap::CreateItemPickupWaypoints() {
             node->poiType = BotMovement::ItemPickup;
             node->envPointCount = 1;
             CopyPoint(node->envPoints[0], node->origin);
-            node->envFlags[0] = 3;
+            node->envFlags[0] = WaypointEnv::EdgeMask;
             ++count;
         }
     }

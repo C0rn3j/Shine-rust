@@ -1,6 +1,7 @@
 #include "ai_weapon_helpers.h"
 #include "ideal_path_controls.h"
 #include "waypoint_types.h"
+#include "waypoint_environment.h"
 #include "bot_path.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -1070,12 +1071,12 @@ void AICallback_Polish1A_Check(CIdealObject* obj, void*, CIdealObject* out) {
         unsigned char flags = node->envFlags[current->subIndex];
         int index;
         float random;
-        if (flags & 3) {
+        if (flags & WaypointEnv::EdgeMask) {
             int tries = 0;
             random = g_aFastRandTable256[g_byFastRandIndex++];
             index = (int)(random * node->envPointCount);
             if (index >= node->envPointCount) index = 0;
-            while ((flags & 3) && tries < quality) {
+            while ((flags & WaypointEnv::EdgeMask) && tries < quality) {
                 ++tries;
                 if (++index >= node->envPointCount) index = 0;
                 flags = node->envFlags[index];
@@ -1088,12 +1089,12 @@ void AICallback_Polish1A_Check(CIdealObject* obj, void*, CIdealObject* out) {
         if (index >= node->envPointCount) index = 0;
         flags = node->envFlags[index];
         int tries = 0;
-        while ((flags & 3) && tries < quality) {
+        while ((flags & WaypointEnv::EdgeMask) && tries < quality) {
             ++tries;
             if (++index >= node->envPointCount) index = 0;
             flags = node->envFlags[index];
         }
-        if (flags & 3) continue;
+        if (flags & WaypointEnv::EdgeMask) continue;
         float prev[3], point[3], next[3], test[3];
         TargetPosition(&world->path.targets[i-1], prev);
         if (current->type != CHANGE_BY_RPOINT && current->type != CHANGE_BY_GETTING_UP) continue;
@@ -1147,17 +1148,17 @@ void AICallback_Polish1B_Check(CIdealObject* obj, void*, CIdealObject* out) {
         unsigned char flags = world->path.targets[i].node->envFlags[world->path.targets[i].subIndex];
         int index;
         float random;
-        if (!(flags & 3)) {
+        if (!(flags & WaypointEnv::EdgeMask)) {
             int tries = 0;
             random = g_aFastRandTable256[g_byFastRandIndex++];
             index = (int)(random * current->node->envPointCount);
             if (index >= current->node->envPointCount) index = 0;
-            while (!(flags & 3) && tries < quality) {
+            while (!(flags & WaypointEnv::EdgeMask) && tries < quality) {
                 ++tries;
                 if (++index >= current->node->envPointCount) index = 0;
                 flags = current->node->envFlags[index];
             }
-            if (flags & 1) current->subIndex = index;
+            if (flags & WaypointEnv::EdgeLowBit) current->subIndex = index;
             continue;
         }
         if (!i || i >= world->path.count - 1) continue;
@@ -1166,12 +1167,12 @@ void AICallback_Polish1B_Check(CIdealObject* obj, void*, CIdealObject* out) {
         if (index >= current->node->envPointCount) index = 0;
         flags = current->node->envFlags[index];
         int tries = 0;
-        while (!(flags & 3) && tries < quality) {
+        while (!(flags & WaypointEnv::EdgeMask) && tries < quality) {
             ++tries;
             if (++index >= current->node->envPointCount) index = 0;
             flags = current->node->envFlags[index];
         }
-        if (!(flags & 3)) continue;
+        if (!(flags & WaypointEnv::EdgeMask)) continue;
         float prev[3], point[3], next[3], test[3];
         TargetPosition(&world->path.targets[i-1], prev);
         if (current->type != CHANGE_BY_RPOINT && current->type != CHANGE_BY_GETTING_UP) continue;

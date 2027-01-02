@@ -851,6 +851,22 @@ Only the corners count starting in solid as a hit on a full-length trace.
 With no center hit, the result distinguishes all corners (6), an opposing
 pair (7), other support (8), and no support (9).
 
+The [world and object passes](../decomp/src/ShineEng/waypoint_nodes.cpp)
+(`10109c10`, `1010b8b0`) store the ground class in the low two bits of
+each [sample byte](../decomp/src/ShineEng/waypoint_environment.h).
+Trace codes 8 and 9 set `0x02` on ordinary world samples and `0x03` on
+object samples. A successful world drop probe (`101098c0`) sets both low
+bits and records +X, −X, +Y or −Y in the top two bits. The [ledge search](../decomp/src/ShineEng/ideal_descent.cpp)
+(`100daad0`) requires both low bits, while [jump planning](../decomp/src/ShineEng/ideal_jump_transition.cpp)
+(`100e0500`) accepts any bit in `0xc3`.
+
+The [sample partition](../decomp/src/ShineEng/waypoint_helpers.cpp)
+(`1010f690`) puts steering candidates (`0x04`) first and preserves order
+within each group. [Obstacle handling](../decomp/src/ShineEng/ideal_bot_obstacle.cpp)
+stops scanning at the first sample without that bit. The area entity
+query (`10103450`) and solid check (`1010ac40`) set separate bits
+(`0x10` and `0x20`, respectively).
+
 The [reference map](../decomp/src/ShineEng/server_waypoints.cpp) occupies
 `0xb14c` bytes at collision world offset `+0x424`. The spatial grid uses
 296-unit cells and pads the bounds of stationary nodes by 96 units on each

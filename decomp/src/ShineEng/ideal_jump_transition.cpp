@@ -1,6 +1,7 @@
 #include "ideal_classes.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
+#include "waypoint_environment.h"
 #include "factories/entity.h"
 #include "console_variables.h"
 #include "guard.h"
@@ -147,7 +148,7 @@ bool CIdealWorld::FindBotJumpPathToTarget(CIdealObjective* objective, CWaypointN
             Vector3 edge;
             float closest = 100000000;
             for (int j = 0; j < node->envPointCount; ++j) {
-                if (!(node->envFlags[j] & 0xc3)) continue;
+                if (!(node->envFlags[j] & WaypointEnv::JumpCandidateMask)) continue;
                 Vector3 point;
                 GetEnvironmentPoint(node, j, point);
                 float x = point[0] - goal[0], y = point[1] - goal[1], z = point[2] - goal[2];

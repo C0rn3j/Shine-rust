@@ -5,6 +5,7 @@
 #include "static_arrays.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
+#include "waypoint_environment.h"
 #include "waypoint_ranges.h"
 
 extern "C" {
@@ -221,11 +222,11 @@ void CWaypointNode::MarkBlockedWaypointEnvPoints() {
     ServerTraceResult result;
     for (int i = 0; i < envPointCount; ++i) {
         if (g_sServerCollisionWorld.ServerWorldPointContents(envPoints[i]) & 1)
-            envFlags[i] |= 32;
+            envFlags[i] |= WaypointEnv::Blocked;
         else {
             result = g_sServerCollisionWorld.ServerTraceBoxWorldAndObjects(envPoints[i], low, high,
                                                                            envPoints[i], 0, 0x2010103, 0);
-            if (result.startSolid) envFlags[i] |= 32;
+            if (result.startSolid) envFlags[i] |= WaypointEnv::Blocked;
         }
     }
 }
@@ -1309,70 +1310,74 @@ void CWaypointNode::PruneWaypointEnvironmentPoints(CReferenceMap* map) {
     envPointCount = j;
 }
 
+static inline bool HasAreaEntity(const CWaypointNode* node, int i, CReferenceMap* map) {
+    Vector3 low, high;
+    low[0] = node->envPoints[i][0] - 16;
+    low[1] = node->envPoints[i][1] - 16;
+    low[2] = node->envPoints[i][2] - 30;
+    high[0] = node->envPoints[i][0] + 16;
+    high[1] = node->envPoints[i][1] + 16;
+    high[2] = node->envPoints[i][2] + 30;
+    return map->QueryAreaAttachedEntitiesChain(low, high, node->groundObject) != 0;
+}
+
+// Codes 8 and 9 mean the center missed and no opposite corners hit.
+// World samples mark only the high bit; object samples mark both.
+static inline void SetGroundTraceFlags(unsigned char& flags, int code, int unsupportedFlags) {
+    switch (code) {
+    case 0:
+        flags &= ~WaypointEnv::EdgeMask;
+        break;
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+        flags = (flags & ~WaypointEnv::EdgeHighBit) | WaypointEnv::EdgeLowBit;
+        break;
+    case 8:
+    case 9:
+        flags |= unsupportedFlags;
+        break;
+    }
+}
+
 void CWaypointNode::RelaxAndRepositionWorldWaypoints(CReferenceMap* map) {
     int i, j, k;
     bool steer;
     if (poiType != BotMovement::Ladder) {
         for (i = 0; i < envPointCount; ++i) {
             envFlags[i] = 0;
-            switch (CheckGroundTraceWorldAndObjects(envPoints[i])) {
-            case 0:
-                envFlags[i] &= ~3;
-                break;
-            case 1:
-            case 2:
-            case 3:
-            case 4:
-            case 5:
-            case 6:
-            case 7:
-                envFlags[i] = (envFlags[i] & ~2) | 1;
-                break;
-            case 8:
-            case 9:
-                envFlags[i] |= 2;
-                break;
-            }
-            Vector3 low, high;
-            low[0] = envPoints[i][0] - 16;
-            low[1] = envPoints[i][1] - 16;
-            low[2] = envPoints[i][2] - 30;
-            high[0] = envPoints[i][0] + 16;
-            high[1] = envPoints[i][1] + 16;
-            high[2] = envPoints[i][2] + 30;
-            if (map->QueryAreaAttachedEntitiesChain(low, high, groundObject)) envFlags[i] |= 16;
+            SetGroundTraceFlags(envFlags[i], CheckGroundTraceWorldAndObjects(envPoints[i]),
+                                WaypointEnv::EdgeHighBit);
+            if (HasAreaEntity(this, i, map)) envFlags[i] |= WaypointEnv::AreaEntity;
         }
         for (i = 0; i < envPointCount; ++i) {
-            if (!(envFlags[i] & 3)) continue;
+            if (!(envFlags[i] & WaypointEnv::EdgeMask)) continue;
             int direction = FindValidWorldWaypointOffset(envPoints[i]);
             if (direction < 0) continue;
             switch (direction) {
             case 0:
-                envFlags[i] |= 3;
+                envFlags[i] |= WaypointEnv::EdgeMask | WaypointEnv::DropPositiveX;
                 break;
             case 1:
-                envFlags[i] |= 0x43;
+                envFlags[i] |= WaypointEnv::EdgeMask | WaypointEnv::DropNegativeX;
                 break;
             case 2:
-                envFlags[i] |= 0x83;
+                envFlags[i] |= WaypointEnv::EdgeMask | WaypointEnv::DropPositiveY;
                 break;
             case 3:
-                envFlags[i] |= 0xc3;
+                envFlags[i] |= WaypointEnv::EdgeMask | WaypointEnv::DropNegativeY;
                 break;
             }
             coverOrDuel = 1;
         }
     } else {
         for (i = 0; i < envPointCount; ++i) {
-            if (CheckWaypointClearanceRadius(envPoints[i], ladderDir)) envFlags[i] |= 3;
-            Vector3 low, high;
-            low[0] = envPoints[i][0] - 16;
-            low[1] = envPoints[i][1] - 16;
-            low[2] = envPoints[i][2] - 30;
-            high[0] = envPoints[i][0] + 16;
-            high[1] = envPoints[i][1] + 16;
-            high[2] = envPoints[i][2] + 30;
-            if (map->QueryAreaAttachedEntitiesChain(low, high, groundObject)) envFlags[i] |= 16;
+            if (CheckWaypointClearanceRadius(envPoints[i], ladderDir)) envFlags[i] |= WaypointEnv::EdgeMask;
+            if (HasAreaEntity(this, i, map)) envFlags[i] |= WaypointEnv::AreaEntity;
         }
     }
     for (i = 0; i < envPointCount; ++i) {
@@ -1390,7 +1395,7 @@ void CWaypointNode::RelaxAndRepositionWorldWaypoints(CReferenceMap* map) {
             }
             if (steer) break;
         }
-        if (steer) envFlags[i] |= 4;
+        if (steer) envFlags[i] |= WaypointEnv::SteerCandidate;
     }
 }
 
@@ -1398,32 +1403,8 @@ void CWaypointNode::RelaxAndRepositionObjectWaypoints(CReferenceMap* map) {
     int i, j, k;
     for (i = 0; i < envPointCount; ++i) {
         envFlags[i] = 0;
-        switch (CheckGroundTraceObjectsOnly(envPoints[i])) {
-        case 0:
-            envFlags[i] &= ~3;
-            break;
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-            envFlags[i] = (envFlags[i] & ~2) | 1;
-            break;
-        case 8:
-        case 9:
-            envFlags[i] |= 3;
-            break;
-        }
-        Vector3 low, high;
-        low[0] = envPoints[i][0] - 16;
-        low[1] = envPoints[i][1] - 16;
-        low[2] = envPoints[i][2] - 30;
-        high[0] = envPoints[i][0] + 16;
-        high[1] = envPoints[i][1] + 16;
-        high[2] = envPoints[i][2] + 30;
-        if (map->QueryAreaAttachedEntitiesChain(low, high, groundObject)) envFlags[i] |= 16;
+        SetGroundTraceFlags(envFlags[i], CheckGroundTraceObjectsOnly(envPoints[i]), WaypointEnv::EdgeMask);
+        if (HasAreaEntity(this, i, map)) envFlags[i] |= WaypointEnv::AreaEntity;
     }
     for (i = 0; i < envPointCount; ++i) {
         for (j = 0; j < neighborCount; ++j) {
@@ -1435,7 +1416,7 @@ void CWaypointNode::RelaxAndRepositionObjectWaypoints(CReferenceMap* map) {
                 delta[1] = other->envPoints[k][1] - envPoints[i][1];
                 delta[2] = other->envPoints[k][2] - envPoints[i][2];
                 if (delta[2] >= 18 || WaypointSqrt(delta[0] * delta[0] + delta[1] * delta[1]) >= 24) continue;
-                envFlags[i] |= 4;
+                envFlags[i] |= WaypointEnv::SteerCandidate;
                 goto nextPoint;
             }
         }

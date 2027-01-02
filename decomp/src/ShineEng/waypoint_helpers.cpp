@@ -3,6 +3,7 @@
 #include "server_movement.h"
 #include "guard.h"
 #include "waypoint_types.h"
+#include "waypoint_environment.h"
 #include "waypoint_triggers.h"
 #include "waypoint_ranges.h"
 
@@ -505,22 +506,21 @@ int CWaypointNode::CollectWaypointsBfs(CWaypointNode** out, int capacity, int ma
 }
 
 void CWaypointNode::PartitionClusterPointsByFlag4() {
-    Vector3 floor[256], other[256];
-    unsigned char floorFlags[256], otherFlags[256];
+    Vector3 candidates[256], other[256];
+    unsigned char candidateFlags[256], otherFlags[256];
     int i, n = 0, m = 0;
     for (i = 0; i < envPointCount; ++i) {
-
-        if (envFlags[i] & 4) {
-            CopyPoint(floor[n], envPoints[i]);
-            floorFlags[n++] = envFlags[i];
+        if (envFlags[i] & WaypointEnv::SteerCandidate) {
+            CopyPoint(candidates[n], envPoints[i]);
+            candidateFlags[n++] = envFlags[i];
         } else {
             CopyPoint(other[m], envPoints[i]);
             otherFlags[m++] = envFlags[i];
         }
     }
     for (i = 0; i < n; ++i) {
-        CopyPoint(envPoints[i], floor[i]);
-        envFlags[i] = floorFlags[i];
+        CopyPoint(envPoints[i], candidates[i]);
+        envFlags[i] = candidateFlags[i];
     }
     for (i = 0; i < m; ++i) {
         CopyPoint(envPoints[n + i], other[i]);
