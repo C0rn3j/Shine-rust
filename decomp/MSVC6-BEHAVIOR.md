@@ -383,6 +383,14 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Re-indexing can avoid a register copy in an earlier loop** (SP4
+  `/O2 /G5 /GX /Ob2`, `src/RendOGL/smd_events.cpp`, `0x2001f4d0`).
+  With the selected action slot saved across the inlined `FrameTime`
+  lookup, `param->value = param->default_value` through a local pointer
+  emits `mov edi,[ebx+28h]; mov eax,edx; add eax,edi`. Indexing
+  `action->parameters[i]` on both sides emits `mov eax,[ebx+28h]; add
+  eax,edx`. Both forms load the array base once. The following slot scan
+  also changes from an `add` to `lea eax,[ecx+edx]`.
 - **An inlined parameter can reuse an earlier spill slot** (SP4
   `/O2 /G5 /GX /Ob2 /EHsc-`, `ParseSmdAnimationText`, `0x2001db40`).
   Passing the inner parser's cursor by value and taking `&body` inside

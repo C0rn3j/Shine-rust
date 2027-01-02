@@ -127,8 +127,7 @@ OGLSmdActionSlot* OGLSmdAnimationResource::OpenSmdAnimationAction(char* action_n
         return 0;
     }
     for (i = 0; i < action->parameters.count; ++i) {
-        OGLSmdActionParameter* param = &action->parameters[i];
-        param->value = param->default_value;
+        action->parameters[i].value = action->parameters[i].default_value;
     }
     action->flags &= ~8u;
     int duplicate = -1;
@@ -137,7 +136,7 @@ OGLSmdActionSlot* OGLSmdAnimationResource::OpenSmdAnimationAction(char* action_n
             if (active_state->slots[i].action_id != action->index + 1 ||
                 !(active_state->slots[i].flags & 8)) continue;
             if (flags & 1) return 0;
-            if (duplicate <= -1) duplicate = i;
+            if (duplicate < 0) duplicate = i;
             else active_state->slots[i].action_id = 0;
         }
         if (duplicate >= 0) target = duplicate;
@@ -180,7 +179,7 @@ replace:
     active_state->slots[target].flags &= ~0x10000008u;
     active_state->slots[target].events = 0;
     active_state->slots[target].completion = 0;
-    active_state->slots[target].frame_time =
-        FrameTime(actions[active_state->slots[target].action_id - 1]);
+    OGLSmdActionSlot* slot = &active_state->slots[target];
+    slot->frame_time = FrameTime(actions[slot->action_id - 1]);
     return &active_state->slots[target];
 }

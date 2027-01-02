@@ -3200,6 +3200,12 @@
           "symbol": "?ClearSmdAnimationActionSlots@OGLSmdAnimationResource@@QAEHXZ",
           "va": "0x2001f990",
           "end_va": "0x2001f9cc"
+        },
+        {
+          "name": "OGLSmdAnimationResource::OpenSmdAnimationAction",
+          "symbol": "?OpenSmdAnimationAction@OGLSmdAnimationResource@@QAEPAUOGLSmdActionSlot@@PADIH@Z",
+          "va": "0x2001f520",
+          "end_va": "0x2001f985"
         }
       ]
     },

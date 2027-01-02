@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "54b01a09135bb829acaefc3088b4f60c3774ef59",
+  "revision": "04003dd4aa12a99e9923a268144a6c66188f0521",
   "targets": [
     {
       "name": "RendOGL",
@@ -18189,12 +18189,12 @@
               "va": "0x2001f4d0",
               "end_va": "0x2001f935",
               "orig_bytes": 1125,
-              "comp_bytes": 1121,
-              "raw_matched_bytes": 858,
-              "masked_matched_bytes": 952,
+              "comp_bytes": 1125,
+              "raw_matched_bytes": 1029,
+              "masked_matched_bytes": 1125,
               "reloc_bytes": 96,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -101475,6 +101475,18 @@
               "raw_matched_bytes": 60,
               "masked_matched_bytes": 60,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::OpenSmdAnimationAction",
+              "va": "0x2001f520",
+              "end_va": "0x2001f985",
+              "orig_bytes": 1125,
+              "comp_bytes": 1125,
+              "raw_matched_bytes": 1030,
+              "masked_matched_bytes": 1125,
+              "reloc_bytes": 96,
               "exact": true,
               "status": "match"
             }
