@@ -188,6 +188,24 @@ the difference between server and local gravity, scaled by frame time,
 to vertical velocity. Teleporters redirect the incoming speed horizontally,
 capped by destination speed, or stop the entity if the cap is nonpositive.
 
+The [map and save descriptors](../decomp/src/ShineEng/entity_descriptors.cpp)
+put `mangle` in the vector that becomes velocity at spawn. A zero vector
+selects vertical launch for a jump pad. A push trigger instead uses vertical
+launch if any component is still `-1313`. Push spawn (`1006c280`) stores
+`-log(1 - gamma)` in `exp_factor` at `+0x7a8`; touch multiplies that factor
+by frame time to calculate how much of the velocity difference to apply.
+
+### Domination control points
+
+[Trigger spawn](../decomp/src/ShineEng/mover_extra.cpp) (`1006bb30`) handles
+spawn parameter 666 only in Domination. Each new point becomes the list
+head and takes over the [scoring timer](../decomp/src/ShineEng/game_flags.cpp)
+(`10007910`). Its waypoint search starts 30 units above the
+[bounds center](../decomp/src/ShineEng/entity_center.h). Touch (`1006bc80`)
+stores two bits per point in `sv_DomStat`, starting with the head in the
+low bits. A blue or red player queues AI event 37 even on a repeat touch;
+the capture sound plays only when ownership changes.
+
 ### Movers
 
 The [path corner descriptors](../decomp/src/ShineEng/entity_descriptors.cpp)

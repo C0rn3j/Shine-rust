@@ -9,6 +9,8 @@
 #include "mover_spawn_flags.h"
 #include "movement_triggers.h"
 #include "entity_motion_flags.h"
+#include "entity_center.h"
+#include "rules_profile.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern "C" {
@@ -436,12 +438,7 @@ void CSMGMBreakableObject::InvokeDie(void*, void*, void* attacker, void*, void*)
     else
         nextThinkTime = g_flServer_game_time + respawnTime;
     float center[3];
-    center[0] = maxs[0] + mins[0];
-    center[1] = maxs[1] + mins[1];
-    center[2] = maxs[2] + mins[2];
-    center[0] = origin[0] + center[0] * 0.5f;
-    center[1] = origin[1] + center[1] * 0.5f;
-    center[2] = origin[2] + center[2] * 0.5f;
+    GetEntityBoundsCenter(this, center);
     ServerSpawnTemporaryEventWithParameter(41, center, debrisCount);
     CEntity* source = (CEntity*)attacker;
     TriggerTargetEntitiesUse(this, source);
@@ -731,10 +728,12 @@ void CSMGMCranObject::KranAdvanceState18To19() {
     }
 }
 
+enum { DominationPointSpawnParam = 666 };
+
 void CSTriggerObject::OnSpawn() {
-    if (spawnParam != 666)
+    if (spawnParam != DominationPointSpawnParam)
         return;
-    if (g_pServer_game_rules->gameType != 5) {
+    if (g_pServer_game_rules->gameType != RulesDomination) {
         removedOrInvalid = 1;
         return;
     }
@@ -750,42 +749,38 @@ void CSTriggerObject::OnSpawn() {
     g_pDom_cpoint_list_head = this;
     g_cvar_sv_DomPoints.ConsoleVariableSetFloatValue(g_cvar_sv_DomPoints.integerValue + 1);
     float center[3];
-    center[0] = maxs[0] + mins[0];
-    center[1] = maxs[1] + mins[1];
-    center[2] = maxs[2] + mins[2];
-    center[0] = origin[0] + center[0] * 0.5f;
-    center[1] = origin[1] + center[1] * 0.5f;
-    center[2] = origin[2] + center[2] * 0.5f;
+    GetEntityBoundsCenter(this, center);
     center[2] += 30;
     CEntity* parent = ServerObjectFindAttachmentParent();
     currentWaypoint = g_sBotWaypointGraph.SearchIdealWaypointGraph(center, currentWaypoint, parent,
                                                                    &waypointEnvironment, 0);
 }
 
+static inline void QueueControlPointEvent(CEntity* point, CEntity* player, int team) {
+    IdealEventRecord* event = point->QueueEvent(&g_Ideal_ai_event_heap, 37, 0, 0.15f, 1, 0, 0, 1024, 256);
+    if (event) {
+        event->param = team;
+        event->SetSource(player);
+    }
+}
+
 void CSTriggerObject::OnTouch(CEntity* other, ShineCollisionPlane*, ShineCollisionSurface*) {
-    if (spawnParam != 666 || !other->playerState)
+    if (spawnParam != DominationPointSpawnParam || !other->playerState)
         return;
     int oldTeam = teamNumber;
     teamNumber = other->teamNumber;
     if (other->teamNumber == TEAM_BLUE) {
-        IdealEventRecord* event = QueueEvent(&g_Ideal_ai_event_heap, 37, 0, 0.15f, 1, 0, 0, 1024, 256);
-        if (event) {
-            event->param = TEAM_BLUE;
-            event->SetSource(other);
-        }
+        QueueControlPointEvent(this, other, TEAM_BLUE);
         ServerObjectSetModelByName("level/bluemark.smd");
         renderEffects |= 0x800000;
         color = 0xff1010;
     } else if (other->teamNumber == TEAM_RED) {
-        IdealEventRecord* event = QueueEvent(&g_Ideal_ai_event_heap, 37, 0, 0.15f, 1, 0, 0, 1024, 256);
-        if (event) {
-            event->param = TEAM_RED;
-            event->SetSource(other);
-        }
+        QueueControlPointEvent(this, other, TEAM_RED);
         ServerObjectSetModelByName("level/redmark.smd");
         renderEffects |= 0x800000;
         color = 0x1010ff;
     }
+    // DomStat packs two ownership bits per point in linked-list order.
     int bits = g_cvar_sv_DomStat.integerValue;
     int index = 0;
     for (CEntity* point = g_pDom_cpoint_list_head; point && point != this; point = point->targetObject)

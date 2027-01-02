@@ -1,6 +1,7 @@
 #include "game_flags.h"
 #include "server_services.h"
 #include "server_waypoints.h"
+#include "rules_profile.h"
 
 extern int g_nWaypoint_search_gen;
 extern CReferenceMap g_sBotWaypointGraph;
@@ -223,18 +224,18 @@ CSFlagObject::~CSFlagObject() {
 
 void CSFlagObject::OnSpawn() {
     itemDef = 0;
-    if (g_pServer_game_rules->gameType != 3 && g_pServer_game_rules->gameType != 6) {
+    if (g_pServer_game_rules->gameType != RulesCTF && g_pServer_game_rules->gameType != RulesAssault) {
         removedOrInvalid = 1;
         return;
     }
     switch (spawnParam) {
     case 34:
         itemDef = FindItemDefinitionByClassName("team_CTF_redflag");
-        if (g_pServer_game_rules->gameType == 3) {
+        if (g_pServer_game_rules->gameType == RulesCTF) {
             if (itemDef)
                 g_nCtf_red_flag_item_index = itemDef - g_items;
             g_pCtf_red_flag_entity = this;
-        } else if (g_pServer_game_rules->gameType == 6 && !g_pAssault_red_flag_entity) {
+        } else if (g_pServer_game_rules->gameType == RulesAssault && !g_pAssault_red_flag_entity) {
             if (itemDef)
                 g_nAssault_red_flag_item_index = itemDef - g_items;
             g_pAssault_red_flag_entity = this;
@@ -243,11 +244,11 @@ void CSFlagObject::OnSpawn() {
         break;
     case 35:
         itemDef = FindItemDefinitionByClassName("team_CTF_blueflag");
-        if (g_pServer_game_rules->gameType == 3) {
+        if (g_pServer_game_rules->gameType == RulesCTF) {
             g_pCtf_blue_flag_entity = this;
             if (itemDef)
                 g_nCtf_blue_flag_item_index = itemDef - g_items;
-        } else if (g_pServer_game_rules->gameType == 6 && !g_pAssault_blue_flag_entity) {
+        } else if (g_pServer_game_rules->gameType == RulesAssault && !g_pAssault_blue_flag_entity) {
             g_pAssault_blue_flag_entity = this;
             if (itemDef)
                 g_nAssault_blue_flag_item_index = itemDef - g_items;
@@ -268,7 +269,7 @@ void CSFlagObject::OnSpawn() {
     respawnDelay = 10;
     LinkToWorld();
     LinkItemWaypoint(this);
-    if (g_pServer_game_rules->gameType == 6) {
+    if (g_pServer_game_rules->gameType == RulesAssault) {
         if (this != g_pAssault_red_flag_entity && this != g_pAssault_blue_flag_entity) {
             solidType = 1;
             serverFlags &= ~1;

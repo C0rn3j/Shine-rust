@@ -1,4 +1,5 @@
 #include "startup.h"
+#include "entity_center.h"
 
 extern "C" float g_flServer_game_time;
 
@@ -32,12 +33,7 @@ IdealEventRecord* CEntity::QueueEvent(CWorldEventHeap* heap, unsigned char type,
     event->paramA = paramA;
 
     float center[3];
-    center[0] = maxs[0] + mins[0];
-    center[1] = maxs[1] + mins[1];
-    center[2] = maxs[2] + mins[2];
-    center[0] = origin[0] + center[0] * 0.5f;
-    center[1] = origin[1] + center[1] * 0.5f;
-    center[2] = origin[2] + center[2] * 0.5f;
+    GetEntityBoundsCenter(this, center);
     event->center[0] = center[0];
     event->center[1] = center[1];
     event->center[2] = center[2];

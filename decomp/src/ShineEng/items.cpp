@@ -3,6 +3,7 @@
 #include "item_defs.h"
 #include "network_schedule.h"
 #include "server_services.h"
+#include "rules_profile.h"
 
 extern CServer g_server;
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
@@ -190,19 +191,19 @@ int __cdecl PickupArmorItem(CSBaseItemObject* item, CEntity* player) {
 }
 
 int __cdecl GameModeHandleFlagTouch(CSBaseItemObject* item, CEntity* player) {
-    if (g_pServer_game_rules->gameType == 3) return CtfHandleFlagPickupOrCaptureAlternate(item, player);
-    if (g_pServer_game_rules->gameType == 6) return CtfHandleFlagPickupOrCapture(item, player);
+    if (g_pServer_game_rules->gameType == RulesCTF) return CtfHandleFlagPickupOrCaptureAlternate(item, player);
+    if (g_pServer_game_rules->gameType == RulesAssault) return CtfHandleFlagPickupOrCapture(item, player);
     return 0;
 }
 
 void __cdecl SpawnDroppedGameModeFlag(CEntity* player, CItemDef* def) {
-    if (g_pServer_game_rules->gameType == 3) CtfSpawnDroppedFlag(player, def);
-    else if (g_pServer_game_rules->gameType == 6) AssaultSpawnDroppedFlag(player, def);
+    if (g_pServer_game_rules->gameType == RulesCTF) CtfSpawnDroppedFlag(player, def);
+    else if (g_pServer_game_rules->gameType == RulesAssault) AssaultSpawnDroppedFlag(player, def);
 }
 
 void __cdecl GameModeFlagThink(CEntity* item) {
-    if (g_pServer_game_rules->gameType == 3) ThinkCtfFlagStub(item);
-    else if (g_pServer_game_rules->gameType == 6) StartCtfFlagReturnTimer(item);
+    if (g_pServer_game_rules->gameType == RulesCTF) ThinkCtfFlagStub(item);
+    else if (g_pServer_game_rules->gameType == RulesAssault) StartCtfFlagReturnTimer(item);
 }
 
 void __cdecl SpawnItemFatality(CSBaseItemObject* item) {
