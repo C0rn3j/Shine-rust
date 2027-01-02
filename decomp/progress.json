@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "6ff76cf8b13c5df777ae1cd6d5ecd8a5d41a045f",
+  "revision": "a3b5d9f7b2cb8db54b1838d816b209245f58f623",
   "targets": [
     {
       "name": "RendOGL",
@@ -108000,6 +108000,273 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/effector_script.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "SkipEffectorComments",
+              "va": "0x00443ad0",
+              "end_va": "0x00443c7f",
+              "orig_bytes": 431,
+              "comp_bytes": 431,
+              "raw_matched_bytes": 392,
+              "masked_matched_bytes": 431,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseEffectorFloat",
+              "va": "0x00443fb0",
+              "end_va": "0x00443fcc",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseEffectorInteger",
+              "va": "0x00443fd0",
+              "end_va": "0x00443fec",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseEffectorVec3",
+              "va": "0x00443ff0",
+              "end_va": "0x00444010",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStaticEffectorTableThunk",
+              "va": "0x00444010",
+              "end_va": "0x00444015",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStaticEffectorTable",
+              "va": "0x00444020",
+              "end_va": "0x004453a9",
+              "orig_bytes": 5001,
+              "comp_bytes": 5001,
+              "raw_matched_bytes": 4117,
+              "masked_matched_bytes": 5001,
+              "reloc_bytes": 1036,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EffectorColorEntry::SetEffectorKeywordEntry",
+              "va": "0x004453b0",
+              "end_va": "0x004453d6",
+              "orig_bytes": 38,
+              "comp_bytes": 38,
+              "raw_matched_bytes": 38,
+              "masked_matched_bytes": 38,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/material.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitStaticMaterialManager",
+              "va": "0x00443930",
+              "end_va": "0x0044394d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 11,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyStaticMaterialManager",
+              "va": "0x00443950",
+              "end_va": "0x00443979",
+              "orig_bytes": 41,
+              "comp_bytes": 41,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 41,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/effector_parse.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ParseEffectorWaveGen",
+              "va": "0x00440770",
+              "end_va": "0x00440958",
+              "orig_bytes": 488,
+              "comp_bytes": 488,
+              "raw_matched_bytes": 395,
+              "masked_matched_bytes": 488,
+              "reloc_bytes": 132,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeEffectorManager::ParseEffectorDeformVertexes",
+              "va": "0x00440960",
+              "end_va": "0x00440ab2",
+              "orig_bytes": 338,
+              "comp_bytes": 338,
+              "raw_matched_bytes": 283,
+              "masked_matched_bytes": 338,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseTexModTurbulence",
+              "va": "0x00441d40",
+              "end_va": "0x00441e4c",
+              "orig_bytes": 268,
+              "comp_bytes": 268,
+              "raw_matched_bytes": 225,
+              "masked_matched_bytes": 268,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseTexModScale",
+              "va": "0x00441e50",
+              "end_va": "0x00441f1a",
+              "orig_bytes": 202,
+              "comp_bytes": 202,
+              "raw_matched_bytes": 178,
+              "masked_matched_bytes": 202,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseTexModScroll",
+              "va": "0x00441f20",
+              "end_va": "0x00441fea",
+              "orig_bytes": 202,
+              "comp_bytes": 202,
+              "raw_matched_bytes": 178,
+              "masked_matched_bytes": 202,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseTexModStretch",
+              "va": "0x00441ff0",
+              "end_va": "0x00442114",
+              "orig_bytes": 292,
+              "comp_bytes": 292,
+              "raw_matched_bytes": 247,
+              "masked_matched_bytes": 292,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseTexModTransform",
+              "va": "0x00442120",
+              "end_va": "0x00442228",
+              "orig_bytes": 264,
+              "comp_bytes": 264,
+              "raw_matched_bytes": 240,
+              "masked_matched_bytes": 264,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseTexModRotate",
+              "va": "0x00442230",
+              "end_va": "0x004422fa",
+              "orig_bytes": 202,
+              "comp_bytes": 202,
+              "raw_matched_bytes": 178,
+              "masked_matched_bytes": 202,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseEffectorSequence",
+              "va": "0x00442540",
+              "end_va": "0x0044277c",
+              "orig_bytes": 572,
+              "comp_bytes": 572,
+              "raw_matched_bytes": 521,
+              "masked_matched_bytes": 572,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadEffectorSequenceTexture",
+              "va": "0x00443720",
+              "end_va": "0x0044392e",
+              "orig_bytes": 526,
+              "comp_bytes": 526,
+              "raw_matched_bytes": 491,
+              "masked_matched_bytes": 526,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -111856,6 +112123,273 @@
               "raw_matched_bytes": 7,
               "masked_matched_bytes": 11,
               "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/effector_script.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "SkipEffectorComments",
+              "va": "0x0044da10",
+              "end_va": "0x0044dbbf",
+              "orig_bytes": 431,
+              "comp_bytes": 431,
+              "raw_matched_bytes": 386,
+              "masked_matched_bytes": 431,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseEffectorFloat",
+              "va": "0x0044df90",
+              "end_va": "0x0044dfac",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseEffectorInteger",
+              "va": "0x0044dfb0",
+              "end_va": "0x0044dfcc",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseEffectorVec3",
+              "va": "0x0044dfd0",
+              "end_va": "0x0044dff0",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterNamedEffectorColors_Init",
+              "va": "0x0044dff0",
+              "end_va": "0x0044dff5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterNamedEffectorColors",
+              "va": "0x0044e000",
+              "end_va": "0x0044ef8d",
+              "orig_bytes": 3981,
+              "comp_bytes": 3981,
+              "raw_matched_bytes": 2942,
+              "masked_matched_bytes": 3981,
+              "reloc_bytes": 1196,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EffectorColorEntry::SetEffectorKeywordEntry",
+              "va": "0x0044ef90",
+              "end_va": "0x0044efb6",
+              "orig_bytes": 38,
+              "comp_bytes": 38,
+              "raw_matched_bytes": 38,
+              "masked_matched_bytes": 38,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/material.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitStaticMaterialManager",
+              "va": "0x0044d860",
+              "end_va": "0x0044d87d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 11,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyStaticMaterialManager",
+              "va": "0x0044d880",
+              "end_va": "0x0044d8a9",
+              "orig_bytes": 41,
+              "comp_bytes": 41,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 41,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/effector_parse.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ParseEffectorWaveGen",
+              "va": "0x00449f10",
+              "end_va": "0x0044a0f8",
+              "orig_bytes": 488,
+              "comp_bytes": 488,
+              "raw_matched_bytes": 395,
+              "masked_matched_bytes": 488,
+              "reloc_bytes": 132,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BakeEffectorManager::ParseEffectorDeformVertexes",
+              "va": "0x0044a100",
+              "end_va": "0x0044a252",
+              "orig_bytes": 338,
+              "comp_bytes": 338,
+              "raw_matched_bytes": 282,
+              "masked_matched_bytes": 338,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseTexModTurbulence",
+              "va": "0x0044b4f0",
+              "end_va": "0x0044b5fc",
+              "orig_bytes": 268,
+              "comp_bytes": 268,
+              "raw_matched_bytes": 223,
+              "masked_matched_bytes": 268,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseTexModScale",
+              "va": "0x0044b600",
+              "end_va": "0x0044b6ca",
+              "orig_bytes": 202,
+              "comp_bytes": 202,
+              "raw_matched_bytes": 176,
+              "masked_matched_bytes": 202,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseTexModScroll",
+              "va": "0x0044b6d0",
+              "end_va": "0x0044b79a",
+              "orig_bytes": 202,
+              "comp_bytes": 202,
+              "raw_matched_bytes": 176,
+              "masked_matched_bytes": 202,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseTexModStretch",
+              "va": "0x0044b7a0",
+              "end_va": "0x0044b8c4",
+              "orig_bytes": 292,
+              "comp_bytes": 292,
+              "raw_matched_bytes": 242,
+              "masked_matched_bytes": 292,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseTexModTransform",
+              "va": "0x0044b8d0",
+              "end_va": "0x0044b9d8",
+              "orig_bytes": 264,
+              "comp_bytes": 264,
+              "raw_matched_bytes": 238,
+              "masked_matched_bytes": 264,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseTexModRotate",
+              "va": "0x0044b9e0",
+              "end_va": "0x0044baaa",
+              "orig_bytes": 202,
+              "comp_bytes": 202,
+              "raw_matched_bytes": 176,
+              "masked_matched_bytes": 202,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseEffectorSequence",
+              "va": "0x0044bcf0",
+              "end_va": "0x0044bf2c",
+              "orig_bytes": 572,
+              "comp_bytes": 572,
+              "raw_matched_bytes": 518,
+              "masked_matched_bytes": 572,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadEffectorSequenceTexture",
+              "va": "0x0044d650",
+              "end_va": "0x0044d85e",
+              "orig_bytes": 526,
+              "comp_bytes": 526,
+              "raw_matched_bytes": 491,
+              "masked_matched_bytes": 526,
+              "reloc_bytes": 48,
               "exact": true,
               "status": "match"
             }

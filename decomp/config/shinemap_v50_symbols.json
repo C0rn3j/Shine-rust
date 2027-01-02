@@ -1895,6 +1895,155 @@
           "symbol": "??1CImageGif@@UAE@XZ"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v50/effector_script.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "SkipEffectorComments",
+          "va": "0x00443ad0",
+          "end_va": "0x00443c7f"
+        },
+        {
+          "name": "ParseEffectorFloat",
+          "va": "0x00443fb0",
+          "end_va": "0x00443fcc"
+        },
+        {
+          "name": "ParseEffectorInteger",
+          "va": "0x00443fd0",
+          "end_va": "0x00443fec"
+        },
+        {
+          "name": "ParseEffectorVec3",
+          "va": "0x00443ff0",
+          "end_va": "0x00444010"
+        },
+        {
+          "name": "InitStaticEffectorTableThunk",
+          "va": "0x00444010",
+          "end_va": "0x00444015",
+          "symbol": "_$E2"
+        },
+        {
+          "name": "InitStaticEffectorTable",
+          "va": "0x00444020",
+          "end_va": "0x004453a9",
+          "symbol": "_$E1"
+        },
+        {
+          "name": "EffectorColorEntry::SetEffectorKeywordEntry",
+          "va": "0x004453b0",
+          "end_va": "0x004453d6",
+          "symbol": "??0OGLNamedColor@@QAE@PADABUOGLColorRGBA@@@Z"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/material.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "InitStaticMaterialManager",
+          "va": "0x00443930",
+          "end_va": "0x0044394d",
+          "symbol": "_$E4"
+        },
+        {
+          "name": "DestroyStaticMaterialManager",
+          "va": "0x00443950",
+          "end_va": "0x00443979",
+          "symbol": "_$E2"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v50/effector_parse.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ParseEffectorWaveGen",
+          "va": "0x00440770",
+          "end_va": "0x00440958",
+          "symbol": "?ParseEffectorWaveGen@BakeEffectorManager@@QAEXPAUBakeWaveGen@@PAD@Z"
+        },
+        {
+          "name": "BakeEffectorManager::ParseEffectorDeformVertexes",
+          "va": "0x00440960",
+          "end_va": "0x00440ab2",
+          "symbol": "?ParseEffectorDeformVertexes@BakeEffectorManager@@QAEXPAUBakeEffector@@PAD1@Z"
+        },
+        {
+          "name": "ParseTexModTurbulence",
+          "va": "0x00441d40",
+          "end_va": "0x00441e4c",
+          "symbol": "?ParseTexModTurbulence@BakeEffectorManager@@QAEHPAUBakeTexMod@@PAUBakeEffector@@PAD@Z"
+        },
+        {
+          "name": "ParseTexModScale",
+          "va": "0x00441e50",
+          "end_va": "0x00441f1a",
+          "symbol": "?ParseTexModScale@BakeEffectorManager@@QAEHPAUBakeTexMod@@PAUBakeEffector@@PAD@Z"
+        },
+        {
+          "name": "ParseTexModScroll",
+          "va": "0x00441f20",
+          "end_va": "0x00441fea",
+          "symbol": "?ParseTexModScroll@BakeEffectorManager@@QAEHPAUBakeTexMod@@PAUBakeEffector@@PADH@Z"
+        },
+        {
+          "name": "ParseTexModStretch",
+          "va": "0x00441ff0",
+          "end_va": "0x00442114",
+          "symbol": "?ParseTexModStretch@BakeEffectorManager@@QAEHPAUBakeTexMod@@PAUBakeEffector@@PAD@Z"
+        },
+        {
+          "name": "ParseTexModTransform",
+          "va": "0x00442120",
+          "end_va": "0x00442228",
+          "symbol": "?ParseTexModTransform@BakeEffectorManager@@QAEHPAUBakeTexMod@@PAUBakeEffector@@PAD@Z"
+        },
+        {
+          "name": "ParseTexModRotate",
+          "va": "0x00442230",
+          "end_va": "0x004422fa",
+          "symbol": "?ParseTexModRotate@BakeEffectorManager@@QAEHPAUBakeTexMod@@PAUBakeEffector@@PAD@Z"
+        },
+        {
+          "name": "ParseEffectorSequence",
+          "va": "0x00442540",
+          "end_va": "0x0044277c",
+          "symbol": "?ParseEffectorSequence@BakeEffectorManager@@QAEHPAUBakeEffector@@PAUBakeLayer@@PAD@Z"
+        },
+        {
+          "name": "LoadEffectorSequenceTexture",
+          "va": "0x00443720",
+          "end_va": "0x0044392e",
+          "symbol": "?LoadEffectorSequenceTexture@BakeEffectorManager@@QAEHPAUBakeEffector@@PAUBakeLayer@@PAD@Z"
+        }
+      ]
     }
   ]
 }
