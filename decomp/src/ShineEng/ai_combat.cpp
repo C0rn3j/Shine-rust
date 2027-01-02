@@ -14,7 +14,7 @@
 #include "server_services.h"
 #include "ai_weapon_helpers.h"
 #include "bot_movement.h"
-#include "waypoint_types.h"
+#include "bot_combat_terrain.h"
 #include "bot_combat_math.h"
 
 extern int g_nWaypoint_search_gen;
@@ -1594,37 +1594,6 @@ void AICallback_Gregor_Fighting_Control_Think(CIdealObject* obj, void* event) {
     SHINE_UNGUARD
 }
 
-static inline void ScoreWaterLift(CEntity* bot, CWaypointNode* const& node, double weight) {
-    if (bot->inWater > 0 && node->origin[2] > bot->origin[2] + 40) {
-        float lift = node->origin[2] - (bot->origin[2] + 40);
-        if (lift > 256) lift = 256;
-        node->landingScore += lift * weight;
-    }
-}
-
-static inline void ScoreWaterExit(CEntity* bot, CWaypointNode* const& node, double weight) {
-    ScoreWaterLift(bot, node, weight);
-    if (node->hasWater) node->landingScore -= 450;
-    if (node->poiType == BotMovement::Ladder) node->landingScore -= 1000;
-}
-
-static inline void ScoreRelativeHeight(CEntity* bot, CWaypointNode* const& node) {
-    float height = (node->origin[2] - bot->origin[2]) * 0.3;
-    if (height > 512) height = 512;
-    else if (height < -512) height = -512;
-    node->landingScore += height;
-}
-
-static __forceinline void EnsureCombatWaypoint(CEntity* bot) {
-    if (!bot->currentWaypoint) {
-        float where[3];
-        where[2] = bot->origin[2] + 30;
-        where[0] = bot->origin[0];
-        where[1] = bot->origin[1];
-        bot->currentWaypoint = g_sBotWaypointGraph.FindNearestWaypointInGrid(where);
-    }
-}
-
 static __forceinline void ChooseDuelTarget(Goal* goal, FightingProfile profile) {
     CEntity* bot = goal->world->owner;
     goal->ValidateEnemy();
@@ -1875,7 +1844,7 @@ void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {
     int itemCount = CollectCombatItems(goal, items);
     int n = start->CollectWaypointsBfs(nodes, 256, 12);
     ScoreEvasionDistance(nodes, n, pos, initial);
-    ScoreCombatItems(goal, bot, items, itemCount);
+    ScoreCombatItems(goal, bot, items, itemCount, ScoreBotItemGoalVariantD);
     target->CollectWaypointsBfs(other, 256, 12);
     if (n <= 0) return;
     CWaypointNode* best = ChooseEvasionWaypoint(bot, nodes, n, pos, FightingGregor);
@@ -1904,7 +1873,7 @@ void AICallback_Gregor_FightingDuel_GetTargetsFild(Goal* goal) {
     int i;
     for (i = 0; i < n; ++i)
         nodes[i]->landingScore = 0;
-    ScoreCombatItems(goal, bot, items, itemCount);
+    ScoreCombatItems(goal, bot, items, itemCount, ScoreBotItemGoalVariantD);
     float highest = -1000000;
     CWaypointNode* best = 0;
     float forward[3];

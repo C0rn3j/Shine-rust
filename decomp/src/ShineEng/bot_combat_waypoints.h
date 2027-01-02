@@ -49,18 +49,21 @@ static __forceinline int CollectCombatItems(CIdealObjective* goal, CIdealCircums
     return itemCount;
 }
 
+typedef float (__cdecl *CombatItemScorer)(int, CEntity*, CIdealObject*, CEntity*);
+
 static __forceinline void ScoreCombatItems(CIdealObjective* goal, CEntity* bot,
-                                           CIdealCircumstance** items, int itemCount) {
+                                           CIdealCircumstance** items, int itemCount,
+                                           CombatItemScorer evaluate) {
     for (int i = 0; i < itemCount; ++i) {
         CIdealCircumstance* item = items[i];
         CEntity* ent = (CEntity*)item->key;
         int type = ent->spawnParam;
-        float score = ScoreBotItemGoalVariantD(type, bot, goal, ent);
+        float score = evaluate(type, bot, goal, ent);
         if (score > 0) ((CEntity*)item->key)->currentWaypoint->landingScore += score;
     }
 }
 
-// All positive scores contribute, but the first eligible item at the winning node wins.
+// Choose the first eligible item at the winning node, regardless of its individual score.
 static __forceinline void SelectWaypointItem(CIdealObjective* goal, CWaypointNode* best,
                                              CIdealCircumstance** items, int itemCount) {
     for (int i = 0; i < itemCount; ++i) {

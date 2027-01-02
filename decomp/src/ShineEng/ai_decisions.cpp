@@ -7,16 +7,16 @@
 #include "console_variables.h"
 #include "ai_weapon_helpers.h"
 #include "bot_movement.h"
-#include "waypoint_types.h"
+#include "bot_combat_terrain.h"
 #include "bot_pickup_score.h"
 #include "waypoint_ranges.h"
 #include "item_spawn_flags.h"
 #include "item_types.h"
 #include "bot_pickup_values.h"
 #include "bot_combat_ammo.h"
+#include "bot_combat_waypoints.h"
 #include "bot_combat_selection.h"
 
-extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
@@ -86,20 +86,6 @@ static inline void NormalizeFast(float* v) {
         v[2] *= scale;
     }
 }
-
-#define WAYPOINT_WATER(weight) \
-    if (owner->inWater > 0 && node->origin[2] > owner->origin[2] + 40) { \
-        float rise = node->origin[2] - (owner->origin[2] + 40); \
-        if (rise > 256) rise = 256; \
-        node->landingScore += rise * weight; \
-    } \
-    if (node->hasWater) node->landingScore -= 450; \
-    if (node->poiType == BotMovement::Ladder) node->landingScore -= 1000
-
-#define WAYPOINT_HEIGHT \
-    float height = (node->origin[2] - owner->origin[2]) * 0.3; \
-    if (height > 512) height = 512; \
-    else if (height < -512) height = -512
 
 static inline float UnitDirection(float* v, float* unit) {
     float length = sqrt(DOT(v,v));
@@ -681,34 +667,15 @@ void AICallback_Baster_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     CEntity* enemy = (CEntity*)obj->enemy;
     if (!enemy) return;
     float position[3];
-    if (!owner->currentWaypoint) {
-        float origin[3];
-        origin[2] = owner->origin[2] + 30;
-        origin[0] = owner->origin[0];
-        origin[1] = owner->origin[1];
-        owner->currentWaypoint = g_sBotWaypointGraph.FindNearestWaypointInGrid(origin);
-    }
+    EnsureCombatWaypoint(owner);
     CWaypointNode* start = owner->currentWaypoint;
     if (!start) return;
     CIdealCircumstance* items[24];
-    CIdealCircumstance* nearest = GET_STATE(obj, "C_Nearst_Items", 0);
-    int itemCount = 0;
-    if (nearest) {
-        for (int j = 0; j < nearest->lastValue; ++j) {
-            CIdealCircumstance* item = GET_STATE(obj, "C_ItemState", (CEntity*)nearest->ReadDword(j));
-            if (item && item->ReadFloat(1) <= g_flServer_game_time && item->key &&
-                ((CEntity*)item->key)->currentWaypoint) items[itemCount++] = item;
-        }
-    }
+    int itemCount = CollectCombatItems(obj, items);
     obj->world->RefreshBotVisibleWaypoints();
     int count = obj->world->visibleCount;
-    for (int k = 0; k < itemCount; ++k) {
-        CIdealCircumstance* item = items[k];
-        CEntity* target = (CEntity*)item->key;
-        int type = target->spawnParam;
-        float score = ScoreBotItemGoalVariantA(type, owner, obj, target);
-        if (score > 0) ((CEntity*)item->key)->currentWaypoint->landingScore += score;
-    }
+    // Baster resets each visible node's score in the loop below.
+    ScoreCombatItems(obj, owner, items, itemCount, ScoreBotItemGoalVariantA);
     float bestScore = -1000000;
     CWaypointNode* best = 0;
     float forward[3];
@@ -732,7 +699,7 @@ void AICallback_Baster_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
             node->landingScore += height * 0.2;
             if (node->coverOrDuel) node->landingScore += 80;
         }
-        WAYPOINT_WATER(0.5);
+        ScoreWaterExit(owner, node, 0.5);
         float direction[3], delta[3];
         SUB3(position, node->origin, point);
         double targetDistance = QuickLength(position);
@@ -764,13 +731,7 @@ void AICallback_Baster_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     obj->moveTo = MOVE_TO_RPOINT;
     COPY3(obj->point, dest);
     obj->SetStorageDword(1, start->number);
-    for (int m = 0; m < itemCount; ++m) {
-        if (best == ((CEntity*)items[m]->key)->currentWaypoint) {
-            obj->moveTo = MOVE_TO_TARGITEM;
-            obj->item = (CEntity*)items[m]->key;
-            break;
-        }
-    }
+    SelectWaypointItem(obj, best, items, itemCount);
 }
 
 void AICallback_Baster_Fighting_Check(CIdealObjective* obj, void*, CIdealProcedure* proc) {
@@ -1348,9 +1309,8 @@ void AICallback_Mario_FightingPros_GetTargetsFild(CIdealObjective* obj) {
         if (node->searchGeneration == g_nWaypoint_search_gen)
             node->landingScore += (20 - node->hops) * 10;
         else node->landingScore -= 400;
-        WAYPOINT_WATER(1.2);
-        WAYPOINT_HEIGHT;
-        node->landingScore += height;
+        ScoreWaterExit(owner, node, 1.2);
+        ScoreRelativeHeight(owner, node);
         float delta[3];
         SUB3(delta, node->origin, point);
         float distance = QuickLength(delta);
@@ -1376,13 +1336,7 @@ void AICallback_Mario_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     CEntity* enemy = (CEntity*)obj->enemy;
     if (!enemy) return;
     float position[3];
-    if (!owner->currentWaypoint) {
-        float origin[3];
-        origin[2] = owner->origin[2] + 30;
-        origin[0] = owner->origin[0];
-        origin[1] = owner->origin[1];
-        owner->currentWaypoint = g_sBotWaypointGraph.FindNearestWaypointInGrid(origin);
-    }
+    EnsureCombatWaypoint(owner);
     CWaypointNode* start = owner->currentWaypoint;
     if (!start) return;
     obj->world->RefreshBotVisibleWaypoints();
@@ -1407,7 +1361,7 @@ void AICallback_Mario_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
             node->landingScore += height * 0.2;
             if (node->coverOrDuel) node->landingScore += 80;
         }
-        WAYPOINT_WATER(0.5);
+        ScoreWaterExit(owner, node, 0.5);
         float direction[3], delta[3];
         SUB3(direction, enemy->origin, owner->origin);
         float range = NormalizeApprox(direction);

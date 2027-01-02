@@ -2,8 +2,9 @@
 #include "entity_client.h"
 #include "server_waypoints.h"
 #include "ai_weapon_helpers.h"
-#include "bot_combat_math.h"
 #include "bot_combat_waypoints.h"
+#include "bot_combat_math.h"
+#include "bot_combat_terrain.h"
 
 // Keep this callback in its own unit. VC6 changes the two reloads at 1008fa38
 // when other combat callbacks or even bot_movement.h precede it.
@@ -43,7 +44,7 @@ void AICallback_Gregor_FightingPros_GetTargetsFild(Goal* goal) {
         if (relative > 20) relative = 20;
         nodes[i]->landingScore = relative * 10;
     }
-    ScoreCombatItems(goal, bot, items, itemCount);
+    ScoreCombatItems(goal, bot, items, itemCount, ScoreBotItemGoalVariantD);
 
     // The enemy search stamps nodes with the generation and hop count used below.
     target->CollectWaypointsBfs(other, 256, 12);
@@ -58,19 +59,8 @@ void AICallback_Gregor_FightingPros_GetTargetsFild(Goal* goal) {
             nodes[i]->landingScore += (4 - nodes[i]->hops) * 50;
         else
             nodes[i]->landingScore -= 400;
-        if (bot->inWater > 0 && nodes[i]->origin[2] > bot->origin[2] + 40) {
-            float lift = nodes[i]->origin[2] - (bot->origin[2] + 40);
-            if (lift > 256) lift = 256;
-            nodes[i]->landingScore += lift * 1.2;
-        }
-        if (nodes[i]->hasWater) nodes[i]->landingScore -= 450;
-        if (nodes[i]->poiType == 7) nodes[i]->landingScore -= 1000; // Ladder
-        float height = (nodes[i]->origin[2] - bot->origin[2]) * 0.3;
-        if (height > 512)
-            height = 512;
-        else if (height < -512)
-            height = -512;
-        nodes[i]->landingScore += height;
+        ScoreWaterExit(bot, nodes[i], 1.2);
+        ScoreRelativeHeight(bot, nodes[i]);
 
         float delta[3];
         SUB(nodes[i]->origin, pos, delta);

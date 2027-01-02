@@ -696,6 +696,13 @@ entries within 192 units when the cached score is zero, or 64 otherwise.
   - The descriptor table at `0x1017bd88` contains 12-byte entries (key pointer, float default, index). The 11 weighted choices include keeping course, braking, stopping and jumping, following or reversing a path, and four view-relative jumps. Switch choices 2 and 3 use descriptor indices 10 and 9 respectively. A repeated choice gets a 0.15 multiplier, with an additional 0.5 for repeated braking.
   - Native bots accumulate visible-enemy danger using weapon, targeting and range, apply skill and gravity gates, then sample the script weights. Stored decisions persist between ticks. Landing checks use swept hulls, floor normals, damaging volumes and nearby hurt waypoints.
   - **Remaining differences:** native uses per-bot deterministic-capable RNG, current visibility and crosshair targeting, and a shared movement override. It lacks the original random table sequence, hidden projectile memory, full ideal-world event arbitration and waypoint cost scan. Prediction approximates bounces and floor height, omits future actor collisions and teleport transitions, and uses an apex trace for native feet coordinates. No paired runtime trace establishes identical decisions. The headless trace CLI supplies an empty projectile list; the SDL loop supplies live shots.
+- **[Baster and Mario's duel targets](../decomp/src/ShineEng/ai_decisions.cpp)**:
+  Both score visible waypoints using the same [water and ladder penalties](../decomp/src/ShineEng/bot_combat_terrain.h).
+  Baster first adds positive item scores, then overwrites each visible
+  node's score with −180 for the current waypoint or zero elsewhere.
+  He still switches to the first eligible item on the winning node.
+  Mario skips the item pass. Only Baster adds the active weapon's range
+  effectiveness multiplied by 200.
 - **[Gregor's fighting target selection](../decomp/src/ShineEng/ai_gregor_fighting.cpp) (`0x1008f840`)**:
   Gregor scores up to 256 waypoints within 12 hops of the bot. A second
   search from the enemy's waypoint supplies the hop bonus: `(4 - hops) * 50`
