@@ -1,4 +1,6 @@
 #include "ideal_actor_callbacks.h"
+#include "ideal_event_types.h"
+#include "item_types.h"
 #include "entity_client.h"
 #include "bot_movement.h"
 #include "waypoint_types.h"
@@ -827,21 +829,21 @@ void AICallback_S_UpdateItem(CIdealObject* obj, void* data) {
     IdealEventRecord* event = (IdealEventRecord*)data;
     if (!event) return;
     CEntity* item = event->target;
-    if (!item || (event->targetType != 55 && item->entityType != 56)) return;
+    if (!item || (event->targetType != Item::Pickup && item->entityType != Item::GenericFlag)) return;
     CIdealObject* state = obj->GetCircumstance("C_ItemState", item);
-    if (!state || event->type != 29) return;
+    if (!state || event->type != AI_EVT_ITEM_ACTION) return;
     switch (event->subtype) {
-    case 0:
+    case IdealEvent::ItemBorn:
         state->WriteFloat(1, g_flServer_game_time);
         break;
-    case 1:
+    case IdealEvent::ItemTake:
         state->WriteFloat(0, g_flServer_game_time);
         state->WriteFloat(1, item->nextThinkTime);
         break;
-    case 2:
+    case IdealEvent::ItemDrop:
         state->WriteFloat(1, g_flServer_game_time);
         break;
-    case 3:
+    case IdealEvent::ItemDead:
         state->UnlinkAndDestroy();
         break;
     }
@@ -928,7 +930,7 @@ static inline float NormalizeAimDirection(float* dir) {
 
 void AICallback_S_CheckAttack(CIdealObject* obj, int data) {
     IdealEventRecord* event = (IdealEventRecord*)data;
-    if (!event || event->type != 22) return;
+    if (!event || event->type != AI_EVT_FIRE) return;
     CEntity* attacker = event->target;
     CEntity* bot = obj->world->owner;
     if (attacker == bot || !attacker) return;

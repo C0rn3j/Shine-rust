@@ -1,4 +1,5 @@
 #include "ideal_actor_callbacks.h"
+#include "ideal_event_types.h"
 #include "class_metadata.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -77,7 +78,7 @@ void AICallback_EE_MAN_Process_EventEntry(CIdealObjective* obj, IdealEventRecord
         CEntity* other = (CEntity*)obj->defended;
         CopyPosition(pos, other->origin);
     }
-    if (event->type != 40) return;
+    if (event->type != AI_EVT_EE_WOMAN_MESSAGE) return;
     obj->SetStorageDword(2, (int)g_flServer_game_time);
     switch (event->subtype) {
     case 1:
@@ -287,7 +288,7 @@ void AICallback_EE_WOMAN_Process_EventEntry(CIdealObjective* obj, IdealEventReco
         CEntity* other = (CEntity*)obj->defended;
         CopyPosition(pos, other->origin);
     }
-    if (event->type != 39) return;
+    if (event->type != AI_EVT_EE_MAN_MESSAGE) return;
     switch (event->subtype) {
     case 0:
         if (event->target) {

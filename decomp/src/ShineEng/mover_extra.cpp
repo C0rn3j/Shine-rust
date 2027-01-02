@@ -1,4 +1,5 @@
 #include "game_flags.h"
+#include "ideal_event_types.h"
 #include "server_services.h"
 #include "server_movement.h"
 #include "server_waypoints.h"
@@ -757,7 +758,8 @@ void CSTriggerObject::OnSpawn() {
 }
 
 static inline void QueueControlPointEvent(CEntity* point, CEntity* player, int team) {
-    IdealEventRecord* event = point->QueueEvent(&g_Ideal_ai_event_heap, 37, 0, 0.15f, 1, 0, 0, 1024, 256);
+    IdealEventRecord* event = point->QueueEvent(
+        &g_Ideal_ai_event_heap, AI_EVT_TRIGGER_ACTION, IdealEvent::TriggerDomSetTeam, 0.15f, 1, 0, 0, 1024, 256);
     if (event) {
         event->param = team;
         event->SetSource(player);
@@ -822,7 +824,8 @@ void CSTeleportTriggerObject::OnTouch(CEntity* other, ShineCollisionPlane*, Shin
         other->playerState->viewAngles[2] = targetObject->angles[2];
         if (other->playerState)
             KillEntitiesInTeleporterBox(other);
-        other->QueueEvent(&g_Ideal_ai_event_heap, 24, 6, 0.15f, 1, 0, 0, 1024, 256);
+        other->QueueEvent(
+            &g_Ideal_ai_event_heap, AI_EVT_SOUND_LANDING, IdealEvent::LandingPlayerTeleOut, 0.15f, 1, 0, 0, 1024, 256);
     }
     other->angles[0] = targetObject->angles[0];
     other->angles[1] = targetObject->angles[1];

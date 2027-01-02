@@ -1,4 +1,5 @@
 #include "player_move.h"
+#include "ideal_event_types.h"
 #include "item_defs.h"
 #include "server_trace.h"
 #include "world_events.h"
@@ -258,7 +259,7 @@ float ApplyEntityDamageAndKnockback(CEntity* target, CEntity* inflictor, CEntity
             if (flags & 0x15) subtype = 3;
             if (flags & 0x80) subtype = 4;
             if (target->health > 0 && !(flags & 0x40)) {
-                IdealEventRecord* event = target->QueueEvent(&g_Ideal_ai_event_heap, 5, subtype,
+                IdealEventRecord* event = target->QueueEvent(&g_Ideal_ai_event_heap, AI_EVT_DAMAGE, subtype,
                                                             0.15f, 1, 0, 0, 700, 350);
                 if (event) {
                     event->SetSource(attacker);
@@ -461,7 +462,8 @@ void ProcessPlayerEntityDamageAndPhysics(CEntity* ent) {
     float damage = 0;
     if (ent->health > 0) {
         if ((ent->flags & 0x200) && DOT(ent->velocity, ent->velocity) > 20000)
-            ent->QueueEvent(&g_Ideal_ai_event_heap, 24, 5, 0.11f, 1, 0, 0, 512, 256);
+            ent->QueueEvent(
+                &g_Ideal_ai_event_heap, AI_EVT_SOUND_LANDING, IdealEvent::LandingPlayerWalk, 0.11f, 1, 0, 0, 512, 256);
         if (ent->flags & 0x40) return;
         float critical = g_cvar_tct_critical_piersing.numericValue;
         float base = g_cvar_tct_piersing_damage.numericValue;

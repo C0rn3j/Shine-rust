@@ -407,6 +407,20 @@ previous visibility state. The wrappers at `100e85b0` and `100e85d0`
 pass a full stack word to `100efbb0`, which stores the low 16 bits. Both
 wrappers return true in AL regardless of the storage outcome.
 
+[Event kinds and subtypes](../decomp/src/ShineEng/ideal_event_types.h)
+follow the [diagnostic names](../decomp/src/ShineEng/ideal_event_names.cpp)
+at `100f83f0`. [Weapon fire](../decomp/src/ShineEng/weapon_projectiles.cpp)
+uses subtypes 7 for Supersonic and 8 for Elektra. Their [inventory indices](../decomp/src/ShineEng/item_defs.cpp)
+are 8 and 7 respectively. Enemy tracking converts these fire subtypes to
+ownership bits `0x100` and `0x80`.
+
+[`S_UpdateItem`](../decomp/src/ShineEng/ai_item_scoring.cpp) (`100c48a0`)
+accepts a recorded target type of 55 or a live entity type of 56.
+For item actions (event 29), `Born` and `Drop` set slot 1 to the current
+time. `Take` records the current time in slot 0 and the item's next think
+time in slot 1. `Dead` destroys the item state. `Land` and `Reserved`
+have no case in this callback.
+
 [`S_UpdateEnemy`](../decomp/src/ShineEng/ai_enemy_and_detour.cpp)
 (`100c4c40`) tracks health, ammo and position from events. For pickups
 (event 29) it looks up the enemy by the event source and the item by the

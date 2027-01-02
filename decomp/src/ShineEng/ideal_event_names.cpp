@@ -1,52 +1,9 @@
+#include "ideal_event_types.h"
+
 extern "C" {
 char* __cdecl strcpy(char*, const char*);
 char* __cdecl strcat(char*, const char*);
 }
-
-enum EIdealEventKind {
-    AI_EVT_NULL = 0,
-    AI_EVT_CLOCK = 1,
-    AI_EVT_MGM_WORKING = 2,
-    AI_EVT_EXPLOSION = 3,
-    AI_EVT_RICOCHET = 4,
-    AI_EVT_DAMAGE = 5,
-    AI_EVT_KILL = 6,
-    AI_EVT_VICTORY = 7,
-    AI_EVT_SELF_DAMAGE = 8,
-    AI_EVT_SELF_MOVEMENT = 9,
-    AI_EVT_SELF_HEALTH = 10,
-    AI_EVT_SELF_WEAPON = 11,
-    AI_EVT_SELF_AMMO = 12,
-    AI_EVT_SELF_DIRECTIVE = 13,
-    AI_EVT_WAYPOINT_PASSED = 14,
-    AI_EVT_WAYPOINT_IMPASSABLE = 15,
-    AI_EVT_WAYPOINT_BAD = 16,
-    AI_EVT_WAYPOINT_NONE = 17,
-    AI_EVT_COMMANDER_DIRECTIVE = 18,
-    AI_EVT_COMMANDER_ORDER = 19,
-    AI_EVT_COMMANDER_MESSAGE = 20,
-    AI_EVT_COMMANDER_INFO = 21,
-    AI_EVT_FIRE = 22,
-    AI_EVT_SOUND_RICOCHET = 23,
-    AI_EVT_SOUND_LANDING = 24,
-    AI_EVT_SOUND_SHOUT = 25,
-    AI_EVT_SOUND_DEVICE_WORKING = 26,
-    AI_EVT_INTERNAL = 27,
-    AI_EVT_FORCED_MOVING = 28,
-    AI_EVT_ITEM_ACTION = 29,
-    AI_EVT_RESPAWN = 30,
-    AI_EVT_SOUND_JUMP = 31,
-    AI_EVT_DISCONNECT = 32,
-    AI_EVT_CLIP_INFO = 33,
-    AI_EVT_MISSILE_ENGINE = 34,
-    AI_EVT_TEAM_SAY = 35,
-    AI_EVT_SAY = 36,
-    AI_EVT_TRIGGER_ACTION = 37,
-    AI_EVT_COMBAT_ORDER = 38,
-    AI_EVT_EE_MAN_MESSAGE = 39,
-    AI_EVT_EE_WOMAN_MESSAGE = 40,
-    AI_EVT_END = 255
-};
 
 // Preserve the diagnostic text, including misspellings. Unrecognized subtypes
 // leave the event prefix and its trailing slash in the output.
@@ -64,23 +21,23 @@ void GetIdealEventTypeName(char* dest, int type, int subtype) {
     case AI_EVT_MGM_WORKING:
         strcpy(dest, "MGM_Working/");
         switch (subtype) {
-        case 0: strcat(dest, "Open"); break;
-        case 1: strcat(dest, "Close"); break;
-        case 2: strcat(dest, "Moved_to_open"); break;
-        case 3: strcat(dest, "Moved_to_close"); break;
-        case 4: strcat(dest, "Bloked"); break;
-        case 5: strcat(dest, "Stop"); break;
-        case 6: strcat(dest, "Duty_Event"); break;
+        case IdealEvent::MoverOpen: strcat(dest, "Open"); break;
+        case IdealEvent::MoverClose: strcat(dest, "Close"); break;
+        case IdealEvent::MoverMovedToOpen: strcat(dest, "Moved_to_open"); break;
+        case IdealEvent::MoverMovedToClose: strcat(dest, "Moved_to_close"); break;
+        case IdealEvent::MoverBlocked: strcat(dest, "Bloked"); break;
+        case IdealEvent::MoverStop: strcat(dest, "Stop"); break;
+        case IdealEvent::MoverDuty: strcat(dest, "Duty_Event"); break;
         }
         break;
     case AI_EVT_EXPLOSION:
         strcpy(dest, "Babahhh/");
         switch (subtype) {
-        case 0: strcat(dest, "Unknown"); break;
-        case 1: strcat(dest, "Rocket"); break;
-        case 2: strcat(dest, "Mine"); break;
-        case 3: strcat(dest, "Grenade"); break;
-        case 4: strcat(dest, "Barrel"); break;
+        case IdealEvent::ExplosionUnknown: strcat(dest, "Unknown"); break;
+        case IdealEvent::ExplosionRocket: strcat(dest, "Rocket"); break;
+        case IdealEvent::ExplosionMine: strcat(dest, "Mine"); break;
+        case IdealEvent::ExplosionGrenade: strcat(dest, "Grenade"); break;
+        case IdealEvent::ExplosionBarrel: strcat(dest, "Barrel"); break;
         }
         break;
     case AI_EVT_RICOCHET:
@@ -100,8 +57,8 @@ void GetIdealEventTypeName(char* dest, int type, int subtype) {
     case AI_EVT_KILL:
         strcpy(dest, "Kill/");
         switch (subtype) {
-        case 0: strcat(dest, "Simple"); break;
-        case 1: strcat(dest, "Gibs"); break;
+        case IdealEvent::KillSimple: strcat(dest, "Simple"); break;
+        case IdealEvent::KillGibs: strcat(dest, "Gibs"); break;
         }
         break;
     case AI_EVT_VICTORY:
@@ -230,15 +187,15 @@ void GetIdealEventTypeName(char* dest, int type, int subtype) {
     case AI_EVT_FIRE:
         strcpy(dest, "Fire/");
         switch (subtype) {
-        case 0: strcat(dest, "PISTOL"); break;
-        case 1: strcat(dest, "MACHINEGUN"); break;
-        case 2: strcat(dest, "SHOTGUN"); break;
-        case 3: strcat(dest, "GLAUNCHER"); break;
-        case 4: strcat(dest, "RIFLE"); break;
-        case 5: strcat(dest, "RLAUNCHER"); break;
-        case 6: strcat(dest, "HYPERBLASTER"); break;
-        case 7: strcat(dest, "SUPERSONIC"); break;
-        case 8: strcat(dest, "ELEKTRA"); break;
+        case IdealEvent::FirePistol: strcat(dest, "PISTOL"); break;
+        case IdealEvent::FireMachineGun: strcat(dest, "MACHINEGUN"); break;
+        case IdealEvent::FireShotgun: strcat(dest, "SHOTGUN"); break;
+        case IdealEvent::FireGrenadeLauncher: strcat(dest, "GLAUNCHER"); break;
+        case IdealEvent::FireRifle: strcat(dest, "RIFLE"); break;
+        case IdealEvent::FireRocketLauncher: strcat(dest, "RLAUNCHER"); break;
+        case IdealEvent::FireHyperBlaster: strcat(dest, "HYPERBLASTER"); break;
+        case IdealEvent::FireSupersonic: strcat(dest, "SUPERSONIC"); break;
+        case IdealEvent::FireElektra: strcat(dest, "ELEKTRA"); break;
         }
         break;
     case AI_EVT_SOUND_RICOCHET:
@@ -247,13 +204,13 @@ void GetIdealEventTypeName(char* dest, int type, int subtype) {
     case AI_EVT_SOUND_LANDING:
         strcpy(dest, "Sound_Landing/");
         switch (subtype) {
-        case 0: strcat(dest, "Grenade_Wall"); break;
-        case 1: strcat(dest, "Grenade_Floor"); break;
-        case 2: strcat(dest, "Grenade_Ceiling"); break;
-        case 3: strcat(dest, "Grenade_Player"); break;
-        case 4: strcat(dest, "Player_Fall"); break;
-        case 5: strcat(dest, "Player_Walk"); break;
-        case 6: strcat(dest, "Player_TeleOut"); break;
+        case IdealEvent::LandingGrenadeWall: strcat(dest, "Grenade_Wall"); break;
+        case IdealEvent::LandingGrenadeFloor: strcat(dest, "Grenade_Floor"); break;
+        case IdealEvent::LandingGrenadeCeiling: strcat(dest, "Grenade_Ceiling"); break;
+        case IdealEvent::LandingGrenadePlayer: strcat(dest, "Grenade_Player"); break;
+        case IdealEvent::LandingPlayerFall: strcat(dest, "Player_Fall"); break;
+        case IdealEvent::LandingPlayerWalk: strcat(dest, "Player_Walk"); break;
+        case IdealEvent::LandingPlayerTeleOut: strcat(dest, "Player_TeleOut"); break;
         }
         break;
     case AI_EVT_SOUND_SHOUT:
@@ -289,12 +246,12 @@ void GetIdealEventTypeName(char* dest, int type, int subtype) {
     case AI_EVT_ITEM_ACTION:
         strcpy(dest, "Item_Action/");
         switch (subtype) {
-        case 0: strcat(dest, "Born"); break;
-        case 1: strcat(dest, "Take"); break;
-        case 2: strcat(dest, "Drop"); break;
-        case 3: strcat(dest, "Dead"); break;
-        case 4: strcat(dest, "Land"); break;
-        case 5: strcat(dest, "Reserved"); break;
+        case IdealEvent::ItemBorn: strcat(dest, "Born"); break;
+        case IdealEvent::ItemTake: strcat(dest, "Take"); break;
+        case IdealEvent::ItemDrop: strcat(dest, "Drop"); break;
+        case IdealEvent::ItemDead: strcat(dest, "Dead"); break;
+        case IdealEvent::ItemLand: strcat(dest, "Land"); break;
+        case IdealEvent::ItemReserved: strcat(dest, "Reserved"); break;
         }
         break;
     case AI_EVT_RESPAWN:
@@ -319,16 +276,16 @@ void GetIdealEventTypeName(char* dest, int type, int subtype) {
     case AI_EVT_MISSILE_ENGINE:
         strcpy(dest, "MissileEngine/");
         switch (subtype) {
-        case 0: strcat(dest, "Missile"); break;
-        case 1: strcat(dest, "Grenade"); break;
-        case 2: strcat(dest, "Blaster"); break;
-        case 3: strcat(dest, "SSonic"); break;
+        case IdealEvent::EngineMissile: strcat(dest, "Missile"); break;
+        case IdealEvent::EngineGrenade: strcat(dest, "Grenade"); break;
+        case IdealEvent::EngineBlaster: strcat(dest, "Blaster"); break;
+        case IdealEvent::EngineSupersonic: strcat(dest, "SSonic"); break;
         }
         break;
     case AI_EVT_TRIGGER_ACTION:
         strcpy(dest, "Trigger_Action/");
         switch (subtype) {
-        case 0: strcat(dest, "DOM_SetTeam"); break;
+        case IdealEvent::TriggerDomSetTeam: strcat(dest, "DOM_SetTeam"); break;
         }
         break;
     case AI_EVT_TEAM_SAY:

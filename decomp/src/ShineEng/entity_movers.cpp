@@ -1,4 +1,5 @@
 #include "factories/server_objects.h"
+#include "ideal_event_types.h"
 #include "registration_targets.h"
 #include "server_movement.h"
 #include "startup.h"
@@ -634,7 +635,7 @@ void CSMGMDoorObject::StartDoorMotionTowardSecondEndpoint(CEntity* source) {
     LinkToWorld();
 }
 void CSMGMDoorObject::FinishDoorMoveToFirstEndpoint() {
-    QueueEvent(&g_Ideal_ai_event_heap, 2, 1, 10, 10, 0, 0, 1024, 256);
+    QueueEvent(&g_Ideal_ai_event_heap, AI_EVT_MGM_WORKING, IdealEvent::MoverClose, 10, 10, 0, 0, 1024, 256);
     moveState = Mover::Top;
     loopSound = 0;
     lightStyle = 0;
@@ -660,7 +661,7 @@ void CSMGMDoorObject::FinishDoorMoveToSecondEndpoint() {
     SetLoopSound(idleSound);
     if (targetName && (spawnFlags & Mover::FireOnClosed))
         TriggerTargetEntitiesUse(this, activator);
-    QueueEvent(&g_Ideal_ai_event_heap, 2, 0, 10, 10, 0, 0, 1024, 256);
+    QueueEvent(&g_Ideal_ai_event_heap, AI_EVT_MGM_WORKING, IdealEvent::MoverOpen, 10, 10, 0, 0, 1024, 256);
     moveState = Mover::Bottom;
     if (!(spawnFlags & Mover::StartOpen) && GetNode() == &CS_MGM_Door_ObjectMetadata::node)
         g_sServerCollisionWorld.SetEntityAreaPortalState(this, 0);
@@ -669,7 +670,8 @@ void CSMGMDoorObject::FinishDoorMoveToSecondEndpoint() {
 }
 
 __forceinline void CSMovedGeomModelObject::NotifyBlocked(CEntity* other) {
-    IdealEventRecord* event = QueueEvent(&g_Ideal_ai_event_heap, 2, 4, 0.2f, 1, 0, 0, 1024, 256);
+    IdealEventRecord* event = QueueEvent(
+        &g_Ideal_ai_event_heap, AI_EVT_MGM_WORKING, IdealEvent::MoverBlocked, 0.2f, 1, 0, 0, 1024, 256);
     if (event) {
         float center[3];
         ModelCenter(this, center);

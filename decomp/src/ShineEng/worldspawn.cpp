@@ -1,4 +1,5 @@
 #include "factories/server_objects.h"
+#include "ideal_event_types.h"
 #include "server_movement.h"
 #include "server_services.h"
 #include "server_waypoints.h"
@@ -117,7 +118,8 @@ void CWorldspawn::OnSpawn() {
 void CWorldspawn::OnThink() {
     for (ShineIntrusiveLink* link = g_moverList.next; link != &g_moverList; link = link->next) {
         CSMovedGeomModelObject* mover = (CSMovedGeomModelObject*)((char*)link - 0x500);
-        mover->QueueEvent(&g_Ideal_ai_event_heap, 2, 6, 0.15f, 1, 0, 0, 1024, 256);
+        mover->QueueEvent(
+            &g_Ideal_ai_event_heap, AI_EVT_MGM_WORKING, IdealEvent::MoverDuty, 0.15f, 1, 0, 0, 1024, 256);
         if (g_cvar_ai_create_MGM_links.integerValue && g_sBotWaypointGraph.nodeCount > 0)
             g_sBotWaypointGraph.BuildMoverNavigationLinks(mover);
     }

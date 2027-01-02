@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "ideal_event_types.h"
 #include "ideal_path_controls.h"
 #include "ideal_actor_callbacks.h"
 #include "ai_weapon_helpers.h"
@@ -1425,7 +1426,7 @@ static inline void ReplyToPartner(CEntity* target, CEntity* owner) {
 void AICallback_EE_MAN_Control_EventEntry(CIdealObject* obj, int argument) {
     CEntity* owner = obj->world->owner;
     IdealEventRecord* event = (IdealEventRecord*)argument;
-    if (!event || owner->health <= 0 || event->type != 40) return;
+    if (!event || owner->health <= 0 || event->type != AI_EVT_EE_WOMAN_MESSAGE) return;
     switch (event->subtype) {
     case 0:
         if (!event->target || obj->GetStorageDword(0) != 0) return;

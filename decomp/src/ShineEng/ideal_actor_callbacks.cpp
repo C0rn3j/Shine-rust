@@ -1,4 +1,5 @@
 #include "ideal_actor_callbacks.h"
+#include "ideal_event_types.h"
 #include "class_metadata.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -887,8 +888,8 @@ void AICallback_OTHER_Deviation_Init(CIdealObject* obj) {
 void AICallback_OTHER_Deviation_EventEntry(CIdealObject* obj, void* data) {
     SHINE_GUARD("AIF_OBJ_OTHER_Deviation_EventEntry") {
         IdealEventRecord* event = (IdealEventRecord*)data;
-        if (!event || event->type == 3) return;
-        if (event->type == 22 && obj->nextThink > g_flServer_game_time + 0.05)
+        if (!event || event->type == AI_EVT_EXPLOSION) return;
+        if (event->type == AI_EVT_FIRE && obj->nextThink > g_flServer_game_time + 0.05)
             obj->ScheduleNextThink(g_flServer_game_time + 0.05);
     } SHINE_UNGUARD
 }

@@ -1,4 +1,5 @@
 #include "factories/server_objects.h"
+#include "ideal_event_types.h"
 #include "registration_targets.h"
 #include "server_movement.h"
 #include "entity_geometry.h"
@@ -519,7 +520,7 @@ void CSBaseItemObject::RespawnThink() {
     solidType = 1;
     LinkToWorld();
     thinkFunctionId = 0;
-    QueueEvent(&g_Ideal_ai_event_heap, 29, 0, 0.15f, 1, 0, 0, 1024, 256);
+    QueueEvent(&g_Ideal_ai_event_heap, AI_EVT_ITEM_ACTION, IdealEvent::ItemBorn, 0.15f, 1, 0, 0, 1024, 256);
 }
 
 void CSBaseItemObject::OnThink() {

@@ -1,6 +1,7 @@
 // The powerup teardown jumps straight to the item base destructor.
 struct __declspec(novtable) CSPowerupItemObject;
 #include "factories/server_objects.h"
+#include "ideal_event_types.h"
 #include "entity_client.h"
 #include "server_movement.h"
 #include "startup.h"
@@ -262,7 +263,8 @@ void CSMissileObject::OnThink() {
         return;
     }
     nextThinkTime = g_flServer_game_time + 0.1;
-    QueueEvent(&g_Ideal_ai_event_heap, 34, 0, 0.15f, 1, 0, 0, 512, 128);
+    QueueEvent(
+        &g_Ideal_ai_event_heap, AI_EVT_MISSILE_ENGINE, IdealEvent::EngineMissile, 0.15f, 1, 0, 0, 512, 128);
 }
 void CSGrenadeObject::OnThink() {
     if (spawnTime + g_cvar_w_grenade_delay.numericValue < g_flServer_game_time) {
@@ -270,7 +272,8 @@ void CSGrenadeObject::OnThink() {
         return;
     }
     nextThinkTime = g_flServer_game_time + 0.1;
-    QueueEvent(&g_Ideal_ai_event_heap, 34, 1, 0.15f, 1, 0, 0, 512, 64);
+    QueueEvent(
+        &g_Ideal_ai_event_heap, AI_EVT_MISSILE_ENGINE, IdealEvent::EngineGrenade, 0.15f, 1, 0, 0, 512, 64);
 }
 static inline void ProjectileImpact(CEntity* self, CEntity* other, NetworkCvar& setting) {
     if (other->solidType == 4 && other->takeDamage && other->health > 0) {
@@ -326,11 +329,14 @@ void CSGrenadeObject::OnTouch(CEntity* other, ShineCollisionPlane* plane, ShineC
     else
         ServerCreatePositionalSoundEvent(-1, "weapon/gl/hgrenb2a.wav", origin, 0);
     if (plane->normal[2] > 0.8)
-        QueueEvent(&g_Ideal_ai_event_heap, 24, 1, 0.1f, 1, 0, 0, 512, 512);
+        QueueEvent(
+            &g_Ideal_ai_event_heap, AI_EVT_SOUND_LANDING, IdealEvent::LandingGrenadeFloor, 0.1f, 1, 0, 0, 512, 512);
     else if (plane->normal[2] < -0.8)
-        QueueEvent(&g_Ideal_ai_event_heap, 24, 2, 0.1f, 1, 0, 0, 512, 512);
+        QueueEvent(
+            &g_Ideal_ai_event_heap, AI_EVT_SOUND_LANDING, IdealEvent::LandingGrenadeCeiling, 0.1f, 1, 0, 0, 512, 512);
     else
-        QueueEvent(&g_Ideal_ai_event_heap, 24, 0, 0.1f, 1, 0, 0, 512, 512);
+        QueueEvent(
+            &g_Ideal_ai_event_heap, AI_EVT_SOUND_LANDING, IdealEvent::LandingGrenadeWall, 0.1f, 1, 0, 0, 512, 512);
 }
 void CSBlasterSellObject::Detonate() {
     ValidateOwner(this);
@@ -350,7 +356,8 @@ void CSGrenadeObject::Detonate() {
     ValidateOwner(this);
     ApplyRadiusDamageToEntities(this, owner, Value(g_cvar_w_grenade_damage), 0,
                                 Value(g_cvar_w_grenade_damage_radius), 6);
-    IdealEventRecord* event = QueueEvent(&g_Ideal_ai_event_heap, 3, 3, 0.15f, 1, 0, 0, 1024, 256);
+    IdealEventRecord* event = QueueEvent(
+        &g_Ideal_ai_event_heap, AI_EVT_EXPLOSION, IdealEvent::ExplosionGrenade, 0.15f, 1, 0, 0, 1024, 256);
     if (event) event->SetSource(owner);
     solidType = 0;
     removedOrInvalid = 1;
@@ -358,7 +365,8 @@ void CSGrenadeObject::Detonate() {
 }
 void CSMissileObject::Detonate() {
     ValidateOwner(this);
-    IdealEventRecord* event = QueueEvent(&g_Ideal_ai_event_heap, 3, 1, 0.15f, 1, 0, 0, 1024, 256);
+    IdealEventRecord* event = QueueEvent(
+        &g_Ideal_ai_event_heap, AI_EVT_EXPLOSION, IdealEvent::ExplosionRocket, 0.15f, 1, 0, 0, 1024, 256);
     if (event) event->SetSource(owner);
     ApplyRadiusDamageToEntities(this, owner, Value(g_cvar_w_missile_damage), 0,
                                 Value(g_cvar_w_missile_damage_radius), 8);

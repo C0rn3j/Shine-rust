@@ -1,4 +1,5 @@
 #include "player_move.h"
+#include "ideal_event_types.h"
 #include "item_defs.h"
 #include "startup.h"
 #include "server_movement.h"
@@ -861,7 +862,8 @@ void PlayerDie(CEntity* ent, CEntity* inflictor, CEntity* attacker) {
         if (ent->entityType != 41) ent->movementType = 6;
         else ent->movementType = 18;
         DropCarriedCtfFlag(ent);
-        IdealEventRecord* event = ent->QueueEvent(&g_Ideal_ai_event_heap, 6, 1, 0.15f, 1, 0, 0, 1500, 1000);
+        IdealEventRecord* event = ent->QueueEvent(
+            &g_Ideal_ai_event_heap, AI_EVT_KILL, IdealEvent::KillGibs, 0.15f, 1, 0, 0, 1500, 1000);
         if (event) {
             event->SetSource(attacker);
             event->param = g_nMeans_of_death;
@@ -883,7 +885,8 @@ void PlayerDie(CEntity* ent, CEntity* inflictor, CEntity* attacker) {
         ServerDispatchModelAnimationDescriptor(&g_aPlayer_death_anim_descriptors[death], ent,
                                                (CSmdModelAnimState*)&ent->model, ent->modelIndex);
         EVENT(0x43, death);
-        IdealEventRecord* event = ent->QueueEvent(&g_Ideal_ai_event_heap, 6, 0, 0.15f, 1, 0, 0, 1500, 1000);
+        IdealEventRecord* event = ent->QueueEvent(
+            &g_Ideal_ai_event_heap, AI_EVT_KILL, IdealEvent::KillSimple, 0.15f, 1, 0, 0, 1500, 1000);
         if (event) {
             event->SetSource(attacker);
             event->param = g_nMeans_of_death;
@@ -983,7 +986,8 @@ void CorpseThink(CEntity* ent) {
 // BodyQueDie reads the third argument at 1011759d for the AI event source.
 void SpawnPlayerCorpseAndResetModel(CEntity* ent, CEntity*, CEntity* attacker) {
     SpawnPlayerGibVoiceEvent(ent);
-    IdealEventRecord* event = ent->QueueEvent(&g_Ideal_ai_event_heap, 6, 1, 0.15f, 1, 0, 0, 600, 300);
+    IdealEventRecord* event = ent->QueueEvent(
+        &g_Ideal_ai_event_heap, AI_EVT_KILL, IdealEvent::KillGibs, 0.15f, 1, 0, 0, 600, 300);
     if (event) {
         event->SetSource(attacker);
         event->param = (int)ent->owner;

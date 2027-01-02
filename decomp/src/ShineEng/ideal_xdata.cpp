@@ -1,4 +1,5 @@
 #include "ideal_xdata.h"
+#include "ideal_event_types.h"
 #include "factories/server_objects.h"
 #include "class_metadata.h"
 #include "guard.h"
@@ -371,7 +372,7 @@ void CIdealXData_ASS_TeamInfo::UpdateEvent() {
     event->ValidateEntities();
     if (!event->target || !event->target->playerState) return;
     int i = 0;
-    if (event->type == 38) {
+    if (event->type == AI_EVT_COMBAT_ORDER) {
         if (event->source) i = SoldierIndex(event->source);
     } else {
         i = SoldierIndex(event->target);
@@ -406,7 +407,7 @@ void CIdealXData_CTF_TeamInfo::UpdateEvent() {
     event->ValidateEntities();
     if (!event->target || !event->target->playerState) return;
     int i = 0;
-    if (event->type == 38) {
+    if (event->type == AI_EVT_COMBAT_ORDER) {
         if (event->source) i = SoldierIndex(event->source);
     } else {
         i = SoldierIndex(event->target);

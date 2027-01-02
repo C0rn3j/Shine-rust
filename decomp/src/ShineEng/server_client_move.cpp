@@ -1,4 +1,5 @@
 #include "startup.h"
+#include "ideal_event_types.h"
 #include "server_movement.h"
 #include "player_move.h"
 #include "network_schedule.h"
@@ -139,7 +140,8 @@ void ClientMovementProcessor::ServerProcessRecentPlayerEvents(CEntity* ent, int 
             if (ent->tempEventType == 2) {
                 float speed = ps->eventParams[index] * 10.0;
                 float range = speed + 250;
-                ent->QueueEvent(&g_Ideal_ai_event_heap, 24, 4, 0.18f, 1, 0, 0, range, range * 0.5);
+                ent->QueueEvent(
+                    &g_Ideal_ai_event_heap, AI_EVT_SOUND_LANDING, IdealEvent::LandingPlayerFall, 0.18f, 1, 0, 0, range, range * 0.5);
                 float damage = CalculateFallDamageFromSpeed(speed, IsTactical(g_pServer_game_rules));
                 if (damage > 1) {
                     float dir[3];

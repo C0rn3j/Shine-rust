@@ -1,4 +1,6 @@
 #include "ideal_actor_callbacks.h"
+#include "ideal_event_types.h"
+#include "item_types.h"
 #include "bot_movement.h"
 #include "entity_client.h"
 #include "factories/server_objects.h"
@@ -73,8 +75,10 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
     CEntity* target = event->target;
     if (!target && !event->source) return;
     switch (event->type) {
-    case 5: case 6: case 22: case 23: case 24: case 30: case 31: break;
-    case 29: target = event->source; break;
+    case AI_EVT_DAMAGE: case AI_EVT_KILL: case AI_EVT_FIRE:
+    case AI_EVT_SOUND_RICOCHET: case AI_EVT_SOUND_LANDING:
+    case AI_EVT_RESPAWN: case AI_EVT_SOUND_JUMP: break;
+    case AI_EVT_ITEM_ACTION: target = event->source; break;
     default: return;
     }
     if (!target || !target->playerState) return;
@@ -84,7 +88,7 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
     float hp;
     int mask, ammo;
     switch (event->type) {
-    case 5:
+    case AI_EVT_DAMAGE:
         if (!state->lastValue) {
             hp = state->ReadFloat(6);
             if (hp > 0) {
@@ -104,11 +108,11 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
             RecordEnemyOriginSample(target->origin, state);
         }
         break;
-    case 6:
+    case AI_EVT_KILL:
         InitializeBotIdealDefaultStorage(state);
         state->WriteFloat(6, 0);
         break;
-    case 22:
+    case AI_EVT_FIRE:
         if (!state->lastValue) {
             float time = event->createdAt;
             if (time > last) {
@@ -126,57 +130,57 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
         mask = (short)state->GetStorageWord0(1);
         state->WriteFloat(11, g_flServer_game_time);
         switch (event->subtype) {
-        case 0: state->SetStorageWord1(1, 1); break;
-        case 1:
+        case IdealEvent::FirePistol: state->SetStorageWord1(1, 1); break;
+        case IdealEvent::FireMachineGun:
             state->SetStorageWord1(1, 2);
             mask |= 2;
             ammo = (short)state->GetStorageWord1(2) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord1(2, ammo);
             break;
-        case 2:
+        case IdealEvent::FireShotgun:
             state->SetStorageWord1(1, 4);
             mask |= 4;
             ammo = (short)state->GetStorageWord0(2) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord0(2, ammo);
             break;
-        case 3:
+        case IdealEvent::FireGrenadeLauncher:
             state->SetStorageWord1(1, 8);
             mask |= 8;
             ammo = (short)state->GetStorageWord0(4) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord0(4, ammo);
             break;
-        case 4:
+        case IdealEvent::FireRifle:
             state->SetStorageWord1(1, 16);
             mask |= 16;
             ammo = (short)state->GetStorageWord1(4) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord1(4, ammo);
             break;
-        case 5:
+        case IdealEvent::FireRocketLauncher:
             state->SetStorageWord1(1, 32);
             mask |= 32;
             ammo = (short)state->GetStorageWord1(5) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord1(5, ammo);
             break;
-        case 6:
+        case IdealEvent::FireHyperBlaster:
             state->SetStorageWord1(1, 64);
             mask |= 64;
             ammo = (short)state->GetStorageWord0(3) - 1;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord0(3, ammo);
             break;
-        case 7:
+        case IdealEvent::FireSupersonic:
             state->SetStorageWord1(1, 256);
             mask |= 256;
             ammo = (short)state->GetStorageWord1(4) - g_cvar_w_sonic_shot_size.numericValue;
             if (ammo < 0) ammo = 0;
             state->SetStorageWord1(4, ammo);
             break;
-        case 8:
+        case IdealEvent::FireElektra:
             state->SetStorageWord1(1, 128);
             mask |= 128;
             ammo = (short)state->GetStorageWord1(5) - 1;
@@ -186,14 +190,14 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
         }
         state->SetStorageWord0(1, mask);
         break;
-    case 24:
+    case AI_EVT_SOUND_LANDING:
         if (!state->lastValue) {
             float time = event->createdAt;
             if (time > last) TryRecordEnemyEventPosition(event->center, state, time);
         } else RecordEnemyOriginSample(target->origin, state);
         state->points[1][2] = 0;
         break;
-    case 29: {
+    case AI_EVT_ITEM_ACTION: {
         // The weapon mask starts with the stored bits of the event time
         // or the updated health, whichever was written last.
         union { float value; int bits; } sample;
@@ -213,7 +217,7 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
             state->WriteFloat(6, sample.value);
         }
         CSBaseItemObject* item = (CSBaseItemObject*)event->target;
-        if (!item || (event->targetType != 55 && event->targetType != 56)) return;
+        if (!item || (event->targetType != Item::Pickup && event->targetType != Item::GenericFlag)) return;
         int type = item->itemDef->ammoType;
         // The two ammo switches have no default. For unknown ammo types
         // this VC6 build reads the same sample slot as the original.
@@ -284,8 +288,8 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
         }
         break;
     }
-    case 30: InitializeBotIdealDefaultStorage(state); break;
-    case 31:
+    case AI_EVT_RESPAWN: InitializeBotIdealDefaultStorage(state); break;
+    case AI_EVT_SOUND_JUMP:
         if (!state->lastValue) {
             float time = event->createdAt;
             if (time > last) {
@@ -302,7 +306,7 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
         }
         state->points[1][2] += g_cvar_pl_jump_speed.integerValue;
         break;
-    case 32: state->UnlinkAndDestroy(); break;
+    case AI_EVT_DISCONNECT: state->UnlinkAndDestroy(); break;
     }
 }
 }

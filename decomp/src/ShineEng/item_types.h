@@ -2,7 +2,7 @@
 #define SHINE_ENGINE_ITEM_TYPES_H
 
 namespace Item {
-    enum EntityType { Pickup = 55 };
+    enum EntityType { Pickup = 55, GenericFlag = 56 };
 
     // Factory spawnParam values, independent of inventory and powerup indices.
     // The medical pack factory also registers item_health_mega with parameter 0.

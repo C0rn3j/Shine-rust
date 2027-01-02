@@ -1,4 +1,5 @@
 #include "ideal_actor_callbacks.h"
+#include "ideal_event_types.h"
 #include "class_metadata.h"
 #include "entity_client.h"
 #include "server_services.h"
@@ -33,7 +34,7 @@ char* SelectBotChatMessageForEvent(CIdealObject* obj, IdealEventRecord* event, C
     CEntity* target = event->target;
     CEntity* source = event->source;
     char* code = 0;
-    if (!target || !source || event->type != 6) return 0;
+    if (!target || !source || event->type != AI_EVT_KILL) return 0;
     bool team = false;
     if (g_cvar_TeamPlay.integerValue || g_serverServices.GameRulesGetCurrentType() > 2)
         team = true;

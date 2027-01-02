@@ -175,13 +175,17 @@ void __cdecl AssaultReturnFlag(CEntity* flag) {
     flag->removedOrInvalid = 1;
 }
 
+// Keep event declarations near the first use for VC6 capture-path load order.
+#include "ideal_event_types.h"
+
 void __cdecl AssaultFlagTouch(CEntity* flag, CEntity* other, ShineCollisionPlane* plane, ShineCollisionSurface* surface) {
     if (surface && (surface->flags & 4) && plane->normal[2] != -1.0) {
         AssaultReturnFlag(flag);
         return;
     }
     if (other && other->solidType == 4)
-        flag->QueueEvent(&g_Ideal_ai_event_heap, 29, 4, 0.15f, 1, 0, 0, 1024, 256);
+        flag->QueueEvent(
+            &g_Ideal_ai_event_heap, AI_EVT_ITEM_ACTION, IdealEvent::ItemLand, 0.15f, 1, 0, 0, 1024, 256);
     // The following health check is unconditional, even after the null check above.
     if (other->health < 1) return;
 
@@ -293,7 +297,8 @@ void __cdecl CtfRestoreTeamFlagEntities(int team) {
         flag->serverFlags &= ~SVF_NOCLIENT;
         flag->solidType = 1;
         flag->LinkToWorld();
-        flag->QueueEvent(&g_Ideal_ai_event_heap, 29, 0, 0.19f, 1, 0, 0, 4096, 2048);
+        flag->QueueEvent(
+            &g_Ideal_ai_event_heap, AI_EVT_ITEM_ACTION, IdealEvent::ItemBorn, 0.19f, 1, 0, 0, 4096, 2048);
     }
 }
 
@@ -373,7 +378,8 @@ void __cdecl CtfHandleDroppedFlagTouch(CEntity* flag, CEntity* other, ShineColli
         return;
     }
     if (other && other->solidType == 4)
-        flag->QueueEvent(&g_Ideal_ai_event_heap, 29, 4, 0.15f, 1, 0, 0, 1024, 256);
+        flag->QueueEvent(
+            &g_Ideal_ai_event_heap, AI_EVT_ITEM_ACTION, IdealEvent::ItemLand, 0.15f, 1, 0, 0, 1024, 256);
     // The following health check is unconditional, even after the null check above.
     if (other->health < 1) return;
 

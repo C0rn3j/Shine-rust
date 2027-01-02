@@ -1,4 +1,5 @@
 #include "weapon_projectiles.h"
+#include "ideal_event_types.h"
 
 enum { ITEM_WEAPON = 1, ITEM_AMMO = 2, ITEM_PICKUP = 0x3b };
 enum { PROJECTILE_MISSILE = 11, PROJECTILE_GRENADE = 12, PROJECTILE_BLASTER = 15, PROJECTILE_SONIC = 16 };
@@ -197,7 +198,7 @@ static inline void ScaleKick(float* forward, float* kick) {
     AdjustWeaponAimForScreenPosition(ps, forward, right, up)
 
 #define SHOT_EVENT(id) \
-    player->QueueEvent(&g_Ideal_ai_event_heap, 0x16, id, 0.15f, 1, 0, 0, 1024, 256)
+    player->QueueEvent(&g_Ideal_ai_event_heap, AI_EVT_FIRE, id, 0.15f, 1, 0, 0, 1024, 256)
 
 void FireWeaponGrenadeLauncher(CEntity* player) {
     CPlayerState* ps = player->playerState;
@@ -219,7 +220,7 @@ void FireWeaponGrenadeLauncher(CEntity* player) {
     offset[2] -= 15;
     AIM();
     SpawnOwnedProjectileEntity(player, muzzle, forward, 120, 20, 5, 0, 0, PROJECTILE_GRENADE, 0, 0, 400);
-    SHOT_EVENT(3);
+    SHOT_EVENT(IdealEvent::FireGrenadeLauncher);
     ps->ammo[weapon->ammoType]--;
     PlayThirdPersonWeaponFiringAnimation(player);
 }
@@ -241,7 +242,7 @@ void FireWeaponRocketLauncher(CEntity* player) {
     float speed = g_cvar_w_missile_speed.numericValue;
     SpawnOwnedProjectileEntity(player, muzzle, forward, 95, 30, 5, 0, 0, PROJECTILE_MISSILE,
                                0, 0, speed);
-    SHOT_EVENT(5);
+    SHOT_EVENT(IdealEvent::FireRocketLauncher);
     ps->ammo[weapon->ammoType]--;
     PlayThirdPersonWeaponFiringAnimation(player);
 }
@@ -262,7 +263,7 @@ void FireWeaponPistol(CEntity* player) {
     g_nMeans_of_death = 2;
     ServerFireHitscanAndSpawnImpact(player, muzzle, forward, damage, kick, 5,
         g_cvar_w_pistol_hspread.integerValue, g_cvar_w_pistol_vspread.integerValue);
-    SHOT_EVENT(0);
+    SHOT_EVENT(IdealEvent::FirePistol);
     PlayThirdPersonWeaponFiringAnimation(player);
 }
 
@@ -282,7 +283,7 @@ void FireWeaponRifle(CEntity* player) {
     ps->muzzleEvent = 6;
     g_nMeans_of_death = 10;
     ServerFireHitscanAndSpawnImpact(player, muzzle, forward, damage, kick, 24, 0, 0);
-    SHOT_EVENT(4);
+    SHOT_EVENT(IdealEvent::FireRifle);
     ps->ammo[weapon->ammoType]--;
     PlayThirdPersonWeaponFiringAnimation(player);
 }
@@ -311,7 +312,7 @@ void FireWeaponMachineGun(CEntity* player) {
     g_nMeans_of_death = 4;
     ServerFireHitscanAndSpawnImpact(player, muzzle, forward, damage, kick, 15,
         g_cvar_w_machinegun_hspread.integerValue, g_cvar_w_machinegun_vspread.integerValue);
-    SHOT_EVENT(1);
+    SHOT_EVENT(IdealEvent::FireMachineGun);
     ps->ammo[weapon->ammoType]--;
     PlayThirdPersonWeaponFiringAnimation(player);
 }
@@ -334,7 +335,7 @@ void FireWeaponShotgun(CEntity* player) {
         int v = g_cvar_w_shotgun_vspread.integerValue;
         for (int i = 0; i < g_cvar_w_shotgun_nlead.integerValue; ++i)
             ServerFireHitscanAndSpawnImpact(player, muzzle, forward, damage, kick, 5, h, v);
-        SHOT_EVENT(2);
+        SHOT_EVENT(IdealEvent::FireShotgun);
         ps->ammo[weapon->ammoType]--;
         PlayThirdPersonWeaponFiringAnimation(player);
     }
@@ -367,7 +368,7 @@ void HandleHyperblasterFireFrameEvent(CEntity* player) {
     ps->muzzleEvent = 7;
     g_nMeans_of_death = 9;
     SpawnOwnedProjectileEntity(player, muzzle, forward, damage, kick, 5, 0, 0, PROJECTILE_BLASTER, 0, 0, 400);
-    SHOT_EVENT(6);
+    SHOT_EVENT(IdealEvent::FireHyperBlaster);
     ps->ammo[weapon->ammoType]--;
     PlayThirdPersonWeaponFiringAnimation(player);
 }
@@ -387,7 +388,7 @@ void FireWeaponSupersonic(CEntity* player) {
     ps->muzzleEvent = 8;
     g_nMeans_of_death = 11;
     SpawnOwnedProjectileEntity(player, muzzle, forward, 200, 100, 5, 0, 0, PROJECTILE_SONIC, 0, 0, 500);
-    SHOT_EVENT(7);
+    SHOT_EVENT(IdealEvent::FireSupersonic);
     ps->ammo[weapon->ammoType] -= g_cvar_w_sonic_shot_size.integerValue;
     PlayThirdPersonWeaponFiringAnimation(player);
 }
@@ -413,7 +414,8 @@ void FireWeaponElektraTick(CEntity* player) {
     g_nMeans_of_death = 12;
     ServerFireHitscanAndSpawnImpact(player, muzzle, forward, 7, 0, 4, 100, 100);
     ps->ammo[weapon->ammoType]--;
-    player->QueueEvent(&g_Ideal_ai_event_heap, 0x16, 8, 0.105f, 1, 0, 0, 1024, 256);
+    player->QueueEvent(
+        &g_Ideal_ai_event_heap, AI_EVT_FIRE, IdealEvent::FireElektra, 0.105f, 1, 0, 0, 1024, 256);
     PlayThirdPersonWeaponFiringAnimation(player);
 }
 

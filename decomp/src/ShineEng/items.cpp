@@ -1,4 +1,5 @@
 #include "startup.h"
+#include "ideal_event_types.h"
 #include "entity_client.h"
 #include "item_defs.h"
 #include "network_schedule.h"
@@ -80,7 +81,8 @@ CEntity* __cdecl SpawnDroppedItemEntity(CEntity* owner, CItemDef* def) {
     velocity[0] *= 0.5f;
     velocity[1] *= 0.5f;
     velocity[2] *= 0.5f;
-    IdealEventRecord* event = item->QueueEvent(&g_Ideal_ai_event_heap, 29, 2, 0.15f, 1, 0, 0, 1024, 256);
+    IdealEventRecord* event = item->QueueEvent(
+        &g_Ideal_ai_event_heap, AI_EVT_ITEM_ACTION, IdealEvent::ItemDrop, 0.15f, 1, 0, 0, 1024, 256);
     if (event) {
         event->source = owner;
         if (owner) {
