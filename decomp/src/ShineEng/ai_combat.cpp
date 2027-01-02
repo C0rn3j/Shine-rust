@@ -1439,6 +1439,44 @@ float ScoreBotItemGoalVariantC(int kind, CEntity* bot, CIdealObject* obj, CEntit
     return score;
 }
 
+static inline void AddItemPathPenalty(float& penalty, CIdealWorld* world, float direct, int stepWeight) {
+    if (!world->path.stuck || world->path.creationTime == g_flServer_game_time) {
+        penalty += world->path.direct ? direct : (64 + world->path.cursor - world->path.count) * stepWeight;
+    }
+}
+
+static inline void PenalizeLeavingItem(Operation* op, CEntity* bot, CEntity* item, float penalty,
+                                        Item::SpawnParam preferredWeapon, double healthWeight) {
+    op->score -= penalty;
+    if (!item) return;
+    if (!GetEntityUsableWeaponsMask(bot)) {
+        if (item->spawnParam >= Item::PlasmaGun && item->spawnParam <= 28) op->score -= penalty;
+        if (item->spawnParam == preferredWeapon) op->score -= 100;
+    }
+    if (item->spawnParam >= Item::MedicalPack && item->spawnParam <= Item::MegaHealth && bot->health < 75)
+        op->score -= (75 - bot->health) * penalty * healthWeight;
+}
+
+static __forceinline void ScoreCurrentItem(CIdealRule* rule, CEntity* bot, CEntity* item,
+                                           FightingProfile profile, float& distance, float& value, float& penalty) {
+    float delta[3];
+    SUB(bot->origin, item->origin, delta);
+    distance = Root(DOT(delta, delta));
+    if (distance < 1000) {
+        if (profile == FightingLr300) {
+            value = EvaluateBotItemPickupScore(item->spawnParam, bot, rule, item);
+            penalty = (1000 - distance) * value * 0.022;
+        } else {
+            value = ScoreBotItemGoalVariantC(item->spawnParam, bot, rule, item);
+            penalty = (1000 - distance) * 0.012 * value;
+        }
+        if (distance < 300) penalty *= 2;
+        // The original checks entityType here, then spawnParam when leaving the item.
+        if (bot->health < 75 && item->entityType >= 0 && item->entityType <= 4)
+            penalty *= (100 - bot->health) * (profile == FightingLr300 ? 0.04 : 0.03);
+    }
+}
+
 void AICallback_R_Lr300_TakeItem(CIdealRule* rule) {
     if (!rule) return;
     Operation* op = (Operation*)rule->field74;
@@ -1454,37 +1492,16 @@ void AICallback_R_Lr300_TakeItem(CIdealRule* rule) {
     if ((goal = (Goal*)rule->parent) && goal->type == 3) {
         goal->ValidateItem();
         item = (CEntity*)goal->item;
-        if (item) {
-            float delta[3];
-            SUB(bot->origin, item->origin, delta);
-            distance = Root(DOT(delta, delta));
-            if (distance < 1000) {
-                value = EvaluateBotItemPickupScore(item->spawnParam, bot, rule, item);
-                penalty = (1000 - distance) * value * 0.022;
-                if (distance < 300) penalty *= 2;
-                if (bot->health < 75 && item->entityType >= 0 && item->entityType <= 4)
-                    penalty *= (100 - bot->health) * 0.04;
-            }
-        }
+        if (item) ScoreCurrentItem(rule, bot, item, FightingLr300, distance, value, penalty);
     }
-    CIdealWorld* world = rule->world;
-    if (!world->path.stuck || world->path.creationTime == g_flServer_game_time) {
-        penalty += world->path.direct ? 550.0f : (64 + world->path.cursor - world->path.count) * 9;
-    }
+    AddItemPathPenalty(penalty, rule->world, 550.0f, 9);
     switch (op->prototype->objectType) {
     case 1:
         switch (op->prototype->subtype) {
         case 2:
         case 3:
         case 4:
-            op->score -= penalty;
-            if (!item) return;
-            if (!GetEntityUsableWeaponsMask(bot)) {
-                if (item->spawnParam >= Item::PlasmaGun && item->spawnParam <= 28) op->score -= penalty;
-                if (item->spawnParam == Item::Railgun) op->score -= 100;
-            }
-            if (item->spawnParam >= Item::MedicalPack && item->spawnParam <= Item::MegaHealth && bot->health < 75)
-                op->score -= (75 - bot->health) * penalty * 0.05;
+            PenalizeLeavingItem(op, bot, item, penalty, Item::Railgun, 0.05);
         }
         break;
     case 2:
@@ -1541,38 +1558,16 @@ void AICallback_R_Ron_TakeItem(CIdealRule* rule) {
     if (goal && goal->type == 3) {
         goal->ValidateItem();
         item = (CEntity*)goal->item;
-        if (item) {
-            float delta[3];
-            SUB(bot->origin, item->origin, delta);
-            float dist = Root(DOT(delta, delta));
-            distance = dist;
-            if (dist < 1000) {
-                value = ScoreBotItemGoalVariantC(item->spawnParam, bot, rule, item);
-                penalty = (1000 - dist) * 0.012 * value;
-                if (dist < 300) penalty *= 2;
-                if (bot->health < 75 && item->entityType >= 0 && item->entityType <= 4)
-                    penalty *= (100 - bot->health) * 0.03;
-            }
-        }
+        if (item) ScoreCurrentItem(rule, bot, item, FightingRon, distance, value, penalty);
     }
-    CIdealWorld* world = rule->world;
-    if (!world->path.stuck || world->path.creationTime == g_flServer_game_time) {
-        penalty += world->path.direct ? 500.0f : (64 + world->path.cursor - world->path.count) * 8;
-    }
+    AddItemPathPenalty(penalty, rule->world, 500.0f, 8);
     switch (op->prototype->objectType) {
     case 1:
         switch (op->prototype->subtype) {
         case 2:
         case 3:
         case 4:
-            op->score -= penalty;
-            if (!item) return;
-            if (!GetEntityUsableWeaponsMask(bot)) {
-                if (item->spawnParam >= Item::PlasmaGun && item->spawnParam <= 28) op->score -= penalty;
-                if (item->spawnParam == Item::RocketLauncher) op->score -= 100;
-            }
-            if (item->spawnParam >= Item::MedicalPack && item->spawnParam <= Item::MegaHealth && bot->health < 75)
-                op->score -= (75 - bot->health) * penalty * 0.02;
+            PenalizeLeavingItem(op, bot, item, penalty, Item::RocketLauncher, 0.02);
         }
         break;
     case 2:

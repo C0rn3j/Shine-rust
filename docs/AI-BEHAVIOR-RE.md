@@ -738,6 +738,14 @@ callbacks](../decomp/src/ShineEng/ai_decisions.cpp) also use profile-specific
 rules. In Mario's `TakeItem` rule a nested goal variable shadows the outer
 one, leaving the outer goal and distance at zero for the later check.
 
+The [Lr300 and Ron `TakeItem` rules](../decomp/src/ShineEng/ai_combat.cpp)
+double the distance penalty within 300 units. Their first low-health
+adjustment tests **entity type** 0–4, so it misses ordinary pickup
+entities (type 55). The later penalty for leaving a health item checks
+**spawn parameter** 0–4 instead. When the bot has no usable weapon,
+leaving a weapon in the 13–28 range costs another copy of the penalty,
+plus 100 for Lr300's railgun or Ron's rocket launcher.
+
 [Baster's combat target selectors](../decomp/src/ShineEng/ai_baster_fighting.cpp)
 score visible waypoints and add positive item scores. Both search up to 256
 nodes within 12 hops of the enemy waypoint. Evasion (`100772a0`) gives
