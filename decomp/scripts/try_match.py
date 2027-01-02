@@ -34,9 +34,9 @@ DEFAULT_FLAGS = ["/nologo", "/c", "/O2", "/G5", "/GX"]
 DEFAULT_COMPILER = "msvc6.4"
 DEFAULT_JOBS = os.cpu_count() or 1
 DEFAULT_RUNNER = os.environ.get("DECOMP_RUNNER", "auto")
-# decompals/wibo#186: wibo 1.3.0 SIGSEGVs (-11) when CL.EXE processes >=21 files
-# in a single /Yu PCH batch. Cap PCH batches safely at 16 under wibo.
-WIBO_MAX_PCH_BATCH = 16
+# wibo 1.3.0 can fail in 12-file /Yu batches even before the >=21-file
+# crash in decompals/wibo#186. Keep the cap specific to wibo PCH batches.
+WIBO_MAX_PCH_BATCH = 8
 
 _REG_NAMES = {
     "eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp",

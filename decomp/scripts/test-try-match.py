@@ -353,7 +353,7 @@ class TryMatchTests(unittest.TestCase):
         base_src = (try_match.DECOMP_ROOT / "src/ShineEng/world_trace_brush.cpp").read_text(encoding="utf-8")
         spec = try_match.resolve_target("ShineEng", va=0x10129c00, end_va=0x1012a179)
         flags = ["/nologo", "/c", "/O2", "/G5"]
-        # 25 variants (>20) with batch_size=32 tests the decompals/wibo#186 cap.
+        # One /Yc input followed by three full batches of eight /Yu inputs.
         variants = [(f"v{i:02d}", base_src + f"\n// v{i}\n") for i in range(25)]
         with tempfile.TemporaryDirectory(prefix="try-match-pch-cache-") as cache_dir:
             cache_path = Path(cache_dir)
@@ -379,6 +379,7 @@ class TryMatchTests(unittest.TestCase):
                 batch_size=32,
                 runner="wibo",
             )
+            self.assertEqual(len(wibo_res2), 4)
             self.assertTrue(all(r.error is None for r in wibo_res2))
         wine_res = try_match.eval_variants(
             variants[:2],
@@ -387,10 +388,17 @@ class TryMatchTests(unittest.TestCase):
             pch_stop="world_collision.h",
             runner="wine",
         )
-        self.assertEqual(
-            [(r.masked_diffs, r.comp_len, r.first_diff, r.error) for r in wibo_res[:2]],
-            [(r.masked_diffs, r.comp_len, r.first_diff, r.error) for r in wine_res],
-        )
+        # The variants differ only in comments. Checking the first two sorted
+        # results alone can miss bad output near the end of a batch.
+        self.assertEqual(len(wine_res), 2)
+        reference = wine_res[0]
+        self.assertIsNone(reference.error)
+        for result in wine_res + wibo_res + wibo_res2:
+            with self.subTest(variant=result.label):
+                self.assertEqual(
+                    (result.masked_diffs, result.comp_len, result.first_diff, result.error),
+                    (reference.masked_diffs, reference.comp_len, reference.first_diff, None),
+                )
 
     def test_normalize_insn_text_modes(self):
         # Raw mode returns input unchanged.

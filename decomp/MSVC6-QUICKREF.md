@@ -22,7 +22,7 @@ grep -n -i "<keyword>" decomp/MSVC6-BEHAVIOR.md
 - `/O2` expands to `/Og /Oi /Ot /Oy /Ob1 /Gs /GF /Gy`.
 - Typical unit flags: `/nologo /c /O2 /G5` (+ `/GX` for C++ EH, `/Ob2` for aggressive inlining).
 - `/GX` vs `/GX /EHc-` vs `/EHsc-` significantly changes EH state numbering, `fcomp` folding of `extern "C"` float returns, and spill slots.
-- `wibo 1.3.0` SIGSEGVs on `/Yu` PCH batches `>= 21` files (`decompals/wibo#186`); cap at `16`.
+- `wibo 1.3.0` can fail in 12-file `/Yu` batches and crash at 21 or more (`decompals/wibo#186`); cap PCH batches at `8`.
 
 ---
 

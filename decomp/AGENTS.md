@@ -137,9 +137,9 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
    `os.cpu_count() or 1` (`DEFAULT_JOBS`) to saturate available CPU cores across
    parallel VC6 batches, and defaults `--runner` (`DECOMP_RUNNER`) to `auto` —
    preferring installed `wibo` over `wine` (eliminating `wineserver` IPC
-   contention) while capping `/Yu` PCH batches at `WIBO_MAX_PCH_BATCH = 16` to
-   avoid `decompals/wibo#186` (`wibo 1.3.0` SIGSEGVs on `/Yu` with >=21 files
-   per `CL.EXE` batch). Pass `--runner wine` or `--runner wibo` to override.
+   contention) while capping `/Yu` PCH batches at `WIBO_MAX_PCH_BATCH = 8`.
+   `wibo 1.3.0` can fail at 12 files and crash at 21 or more files per
+   batch (`decompals/wibo#186`). Pass `--runner wine` or `--runner wibo` to override.
    `diff_func.parse_obj_functions` uses a pure-Python COFF `.obj` parser
    (verified 345/345 identical to `objdump`), eliminating the serial per-object
    `objdump` scoring bottleneck.
