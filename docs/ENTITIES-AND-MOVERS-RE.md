@@ -177,6 +177,19 @@ each stack below capacity qualifies for delivery. Only the pickup search
 stops collecting at 256 choices. It can redraw twice when the selected
 stack matches the pointer at `+0x7a0`.
 
+[`DispatchMoverPendingState`](../decomp/src/ShineEng/entity_movers.cpp)
+(`10074420`) copies the completion ID from `moveDone` to `thinkFunctionId`
+and calls the virtual `OnThink`. The [IDs](../decomp/src/ShineEng/mover_think.h)
+are separate from `moveState`. The base dispatcher (`10074240`) has no
+case for ID 8, even though `StepMoverTowardTarget` (`10073870`) schedules
+it when more than one step remains and the mover has not reversed.
+
+The [door dispatcher](../decomp/src/ShineEng/entity_objects.cpp) (`1006fe90`)
+uses ID 101 for the end of opening (`100706e0`) and 102 for the end of
+closing (`10070850`). The motion toward `pos2` schedules 101; the return
+to `pos1` schedules 102. The [door flags](../decomp/src/ShineEng/mover_spawn_flags.h)
+allow firing targets independently at the start and end of both motions.
+
 The [platform think dispatcher](../decomp/src/ShineEng/entity_movers.cpp)
 at `10071330` uses IDs 16 and 17 to start travel toward `pos1` and `pos2`.
 IDs 14 and 15 tail-jump to the completion routines at `100712f0` and

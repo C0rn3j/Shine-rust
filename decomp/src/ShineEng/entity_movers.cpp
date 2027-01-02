@@ -9,6 +9,8 @@
 #include "server_waypoints.h"
 #include "waypoint_triggers.h"
 #include "mover_types.h"
+#include "mover_think.h"
+#include "mover_spawn_flags.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 
@@ -97,7 +99,7 @@ CSMovedGeomModelObject::CSMovedGeomModelObject() {
     cargoNames[14] = 0;
     cargoNames[15] = 0;
     runSound = stopSound = startSound = idleSound = lockedSound = 0;
-    thinkFunctionId = 0;
+    thinkFunctionId = Mover::Idle;
     waypointClusters.count = 0;
     memset(&waypointClusters, 0, sizeof(waypointClusters));
 }
@@ -207,61 +209,61 @@ void CSMovedGeomModelObject::DispatchMoverPendingState() {
 }
 void CSMovedGeomModelObject::OnThink() {
     switch (thinkFunctionId) {
-    case 0: return;
-    case 1: ComputeMoverTravelDuration(); break;
-    case 4: StartMoverToSelectedEndpoint(); break;
-    case 5: UpdateAngularMoverVelocityPhase(); break;
-    case 9: ComputeMoverMotionSchedule(); break;
-    case 6: RotateMoverAndAttachedChildren(); break;
-    case 7: UpdateMoverStepThresholdState(); break;
-    case 10: MoveLinearMoverAndAttachedChildren(); break;
-    case 11: UpdateMoverTargetAndVelocity(); break;
-    case 12: UpdateMoverDecelerationPhase(); break;
-    case 13: UpdateMoverAccelerationPhase(); break;
+    case Mover::Idle: return;
+    case Mover::ComputeDuration: ComputeMoverTravelDuration(); break;
+    case Mover::StartAngularMove: StartMoverToSelectedEndpoint(); break;
+    case Mover::UpdateAngularVelocity: UpdateAngularMoverVelocityPhase(); break;
+    case Mover::ScheduleMotion: ComputeMoverMotionSchedule(); break;
+    case Mover::FinishAngularMove: RotateMoverAndAttachedChildren(); break;
+    case Mover::CheckStepThreshold: UpdateMoverStepThresholdState(); break;
+    case Mover::FinishLinearMove: MoveLinearMoverAndAttachedChildren(); break;
+    case Mover::UpdateVelocity: UpdateMoverTargetAndVelocity(); break;
+    case Mover::Decelerate: UpdateMoverDecelerationPhase(); break;
+    case Mover::Accelerate: UpdateMoverAccelerationPhase(); break;
     }
 }
 void CSMGMPlatObject::OnThink() {
     switch (thinkFunctionId) {
-    case 0: return;
-    case 1: ComputeMoverTravelDuration(); break;
-    case 9: ComputeMoverMotionSchedule(); break;
-    case 7: UpdateMoverStepThresholdState(); break;
-    case 10: MoveLinearMoverAndAttachedChildren(); break;
-    case 11: UpdateMoverTargetAndVelocity(); break;
-    case 12: UpdateMoverDecelerationPhase(); break;
-    case 13: UpdateMoverAccelerationPhase(); break;
-    case 14: FinishPlatformOpening(); break;
-    case 15: FinishPlatformClosing(); break;
-    case 16: SetMoverStateOpening(); break;
-    case 17: SetMoverStateClosing(); break;
+    case Mover::Idle: return;
+    case Mover::ComputeDuration: ComputeMoverTravelDuration(); break;
+    case Mover::ScheduleMotion: ComputeMoverMotionSchedule(); break;
+    case Mover::CheckStepThreshold: UpdateMoverStepThresholdState(); break;
+    case Mover::FinishLinearMove: MoveLinearMoverAndAttachedChildren(); break;
+    case Mover::UpdateVelocity: UpdateMoverTargetAndVelocity(); break;
+    case Mover::Decelerate: UpdateMoverDecelerationPhase(); break;
+    case Mover::Accelerate: UpdateMoverAccelerationPhase(); break;
+    case Mover::PlatformOpened: FinishPlatformOpening(); break;
+    case Mover::PlatformClosed: FinishPlatformClosing(); break;
+    case Mover::OpenPlatform: SetMoverStateOpening(); break;
+    case Mover::ClosePlatform: SetMoverStateClosing(); break;
     }
 }
 void CSMGMTrainObject::OnThink() {
     switch (thinkFunctionId) {
-    case 0: return;
-    case 40: FindTrainInitialPathCorner(); break;
-    case 41: FinishTrainMoveToPathCorner(); break;
-    case 42: AdvanceTrainToNextPathCorner(); break;
-    case 1: ComputeMoverTravelDuration(); break;
-    case 4: StartMoverToSelectedEndpoint(); break;
-    case 5: UpdateAngularMoverVelocityPhase(); break;
-    case 9: ComputeMoverMotionSchedule(); break;
-    case 6: RotateMoverAndAttachedChildren(); break;
-    case 7: UpdateMoverStepThresholdState(); break;
-    case 10: MoveLinearMoverAndAttachedChildren(); break;
-    case 11: UpdateMoverTargetAndVelocity(); break;
-    case 12: UpdateMoverDecelerationPhase(); break;
-    case 13: UpdateMoverAccelerationPhase(); break;
+    case Mover::Idle: return;
+    case Mover::FindFirstCorner: FindTrainInitialPathCorner(); break;
+    case Mover::ReachedCorner: FinishTrainMoveToPathCorner(); break;
+    case Mover::AdvanceToCorner: AdvanceTrainToNextPathCorner(); break;
+    case Mover::ComputeDuration: ComputeMoverTravelDuration(); break;
+    case Mover::StartAngularMove: StartMoverToSelectedEndpoint(); break;
+    case Mover::UpdateAngularVelocity: UpdateAngularMoverVelocityPhase(); break;
+    case Mover::ScheduleMotion: ComputeMoverMotionSchedule(); break;
+    case Mover::FinishAngularMove: RotateMoverAndAttachedChildren(); break;
+    case Mover::CheckStepThreshold: UpdateMoverStepThresholdState(); break;
+    case Mover::FinishLinearMove: MoveLinearMoverAndAttachedChildren(); break;
+    case Mover::UpdateVelocity: UpdateMoverTargetAndVelocity(); break;
+    case Mover::Decelerate: UpdateMoverDecelerationPhase(); break;
+    case Mover::Accelerate: UpdateMoverAccelerationPhase(); break;
     }
 }
 
 void CSMGMPlatObject::SetMoverStateClosing() {
     moveState = Mover::MovingDown;
-    StartLinearOrAngularMoverToTarget(pos2, 15);
+    StartLinearOrAngularMoverToTarget(pos2, Mover::PlatformClosed);
 }
 void CSMGMPlatObject::SetMoverStateOpening() {
     moveState = Mover::MovingUp;
-    StartLinearOrAngularMoverToTarget(pos1, 14);
+    StartLinearOrAngularMoverToTarget(pos1, Mover::PlatformOpened);
 }
 void CSMGMPlatObject::FinishPlatformClosing() {
     moveState = Mover::Bottom;
@@ -270,7 +272,7 @@ void CSMGMPlatObject::FinishPlatformClosing() {
 }
 void CSMGMPlatObject::FinishPlatformOpening() {
     moveState = Mover::Top;
-    thinkFunctionId = 17;
+    thinkFunctionId = Mover::ClosePlatform;
     nextThinkTime = g_flServer_game_time + 3;
     if (g_idealWaypointCount > 0)
         g_sBotWaypointGraph.BuildMoverNavigationLinks(this);
@@ -304,7 +306,7 @@ extern "C" void __cdecl TouchDoorProximityTrigger(CEntity* trigger, CEntity* oth
         return;
     if (!(other->serverFlags & 4) && !other->client && other->entityType != 41)
         return;
-    if ((trigger->owner->spawnFlags & 8) && (other->serverFlags & 4))
+    if ((trigger->owner->spawnFlags & Mover::NoMonster) && (other->serverFlags & 4))
         return;
     if (g_flServer_game_time < trigger->style)
         return;
@@ -339,7 +341,7 @@ void CSMGMTrainObject::OnSpawn() {
     LinkToWorld();
     if (targetName) {
         nextThinkTime = g_flServer_game_time + 0.1;
-        thinkFunctionId = 40;
+        thinkFunctionId = Mover::FindFirstCorner;
     } else {
         g_pEngineHost->PrintFormatted(5, "'func_train' without a target at %s\n",
                                      FormatVector3IntToRingBuffer(absMin));
@@ -347,9 +349,9 @@ void CSMGMTrainObject::OnSpawn() {
 }
 void CSMGMTrainObject::OnUse(CEntity*, CEntity* source) {
     activator = source;
-    if (spawnFlags & 1) {
-        if (spawnFlags & 2) {
-            spawnFlags &= ~1;
+    if (spawnFlags & Mover::TrainOn) {
+        if (spawnFlags & Mover::ToggleTrain) {
+            spawnFlags &= ~Mover::TrainOn;
             velocity[0] = velocity[1] = velocity[2] = 0;
             nextThinkTime = 0;
         }
@@ -364,8 +366,8 @@ void CSMGMTrainObject::StartTrainMoveToTargetCorner() {
     Copy3(origin, pos1);
     Copy3(dest, pos2);
     moveState = 0;
-    StartLinearOrAngularMoverToTarget(dest, 41);
-    spawnFlags |= 1;
+    StartLinearOrAngularMoverToTarget(dest, Mover::ReachedCorner);
+    spawnFlags |= Mover::TrainOn;
 }
 void CSMGMTrainObject::FindTrainInitialPathCorner() {
     if (!targetName) {
@@ -381,10 +383,10 @@ void CSMGMTrainObject::FindTrainInitialPathCorner() {
     Sub3(corner->origin, mins, origin);
     LinkToWorld();
     if (!target)
-        spawnFlags |= 1;
-    if (spawnFlags & 1) {
+        spawnFlags |= Mover::TrainOn;
+    if (spawnFlags & Mover::TrainOn) {
         nextThinkTime = g_flServer_game_time + 0.1;
-        thinkFunctionId = 42;
+        thinkFunctionId = Mover::AdvanceToCorner;
         activator = this;
     }
 }
@@ -415,8 +417,8 @@ void CSMGMTrainObject::AdvanceTrainToNextPathCorner() {
         Copy3(origin, pos1);
         Copy3(dest, pos2);
         moveState = 0;
-        StartLinearOrAngularMoverToTarget(dest, 41);
-        spawnFlags |= 1;
+        StartLinearOrAngularMoverToTarget(dest, Mover::ReachedCorner);
+        spawnFlags |= Mover::TrainOn;
         StartSounds();
         return;
     }
@@ -430,10 +432,10 @@ void CSMGMTrainObject::FinishTrainMoveToPathCorner() {
         StopSounds();
         if (wait > 0) {
             nextThinkTime = g_flServer_game_time + wait;
-            thinkFunctionId = 42;
-        } else if (spawnFlags & 2) {
+            thinkFunctionId = Mover::AdvanceToCorner;
+        } else if (spawnFlags & Mover::ToggleTrain) {
             AdvanceTrainToNextPathCorner();
-            spawnFlags &= ~1;
+            spawnFlags &= ~Mover::TrainOn;
             velocity[0] = velocity[1] = velocity[2] = 0;
             nextThinkTime = 0;
         }
@@ -560,7 +562,7 @@ static inline bool IsDoor(CEntity* entity, ShineClassHierarchyNode* type) {
 void CSMGMDoorObject::OnUse(CEntity*, CEntity* source) {
     if (flags & 0x1000)
         return;
-    if ((spawnFlags & 32) && (moveState == Mover::MovingUp || moveState == Mover::Top)) {
+    if ((spawnFlags & Mover::ToggleDoor) && (moveState == Mover::MovingUp || moveState == Mover::Top)) {
         activator = source;
         for (CEntity* e = this; e; e = e->team)
             if (IsDoor(e, &CS_MGM_Door_ObjectMetadata::node))
@@ -596,13 +598,14 @@ void CSMGMDoorObject::StartDoorMotionTowardFirstEndpoint() {
     lightStyle = 0;
     SetLoopSound(runSound);
     PlayDoorSound(this, startSound);
-    if (targetName && (spawnFlags & 0x8000))
+    if (targetName && (spawnFlags & Mover::FireOnClosing))
         TriggerTargetEntitiesUse(this, activator);
     if (!strcmp(className, "func_door"))
-        StartLinearOrAngularMoverToTarget(pos1, 102);
+        StartLinearOrAngularMoverToTarget(pos1, Mover::DoorClosed);
     else if (!strcmp(className, "func_door_rotating"))
-        StopMoverAndResetVelocity(angles1, 102);
-    if ((spawnFlags & 1) && moveState == Mover::Top && GetNode() == &CS_MGM_Door_ObjectMetadata::node)
+        StopMoverAndResetVelocity(angles1, Mover::DoorClosed);
+    if ((spawnFlags & Mover::StartOpen) && moveState == Mover::Top &&
+        GetNode() == &CS_MGM_Door_ObjectMetadata::node)
         g_sServerCollisionWorld.SetEntityAreaPortalState(this, 1);
     LinkToWorld();
 }
@@ -619,12 +622,13 @@ void CSMGMDoorObject::StartDoorMotionTowardSecondEndpoint(CEntity* source) {
     SetLoopSound(runSound);
     PlayDoorSound(this, startSound);
     if (!strcmp(className, "func_door"))
-        StartLinearOrAngularMoverToTarget(pos2, 101);
+        StartLinearOrAngularMoverToTarget(pos2, Mover::DoorOpened);
     else if (!strcmp(className, "func_door_rotating"))
-        StopMoverAndResetVelocity(angles2, 101);
-    if (targetName && (spawnFlags & 0x4000))
+        StopMoverAndResetVelocity(angles2, Mover::DoorOpened);
+    if (targetName && (spawnFlags & Mover::FireOnOpening))
         TriggerTargetEntitiesUse(this, source);
-    if (!(spawnFlags & 1) && moveState == Mover::Bottom && GetNode() == &CS_MGM_Door_ObjectMetadata::node)
+    if (!(spawnFlags & Mover::StartOpen) && moveState == Mover::Bottom &&
+        GetNode() == &CS_MGM_Door_ObjectMetadata::node)
         g_sServerCollisionWorld.SetEntityAreaPortalState(this, 1);
     moveState = Mover::MovingUp;
     LinkToWorld();
@@ -636,14 +640,14 @@ void CSMGMDoorObject::FinishDoorMoveToFirstEndpoint() {
     lightStyle = 0;
     PlayDoorSound(this, stopSound);
     SetLoopSound(idleSound);
-    if (targetName && (spawnFlags & 0x1000))
+    if (targetName && (spawnFlags & Mover::FireOnOpened))
         TriggerTargetEntitiesUse(this, activator);
-    if ((spawnFlags & 1) && GetNode() == &CS_MGM_Door_ObjectMetadata::node)
+    if ((spawnFlags & Mover::StartOpen) && GetNode() == &CS_MGM_Door_ObjectMetadata::node)
         g_sServerCollisionWorld.SetEntityAreaPortalState(this, 0);
-    if ((spawnFlags & 32) || landingObject)
+    if ((spawnFlags & Mover::ToggleDoor) || landingObject)
         return;
     if (wait >= 0) {
-        thinkFunctionId = 103;
+        thinkFunctionId = Mover::CloseDoor;
         nextThinkTime = g_flServer_game_time + wait;
     }
     if (g_idealWaypointCount > 0)
@@ -654,11 +658,11 @@ void CSMGMDoorObject::FinishDoorMoveToSecondEndpoint() {
     lightStyle = 0;
     PlayDoorSound(this, stopSound);
     SetLoopSound(idleSound);
-    if (targetName && (spawnFlags & 0x2000))
+    if (targetName && (spawnFlags & Mover::FireOnClosed))
         TriggerTargetEntitiesUse(this, activator);
     QueueEvent(&g_Ideal_ai_event_heap, 2, 0, 10, 10, 0, 0, 1024, 256);
     moveState = Mover::Bottom;
-    if (!(spawnFlags & 1) && GetNode() == &CS_MGM_Door_ObjectMetadata::node)
+    if (!(spawnFlags & Mover::StartOpen) && GetNode() == &CS_MGM_Door_ObjectMetadata::node)
         g_sServerCollisionWorld.SetEntityAreaPortalState(this, 0);
     if (g_idealWaypointCount > 0)
         g_sBotWaypointGraph.BuildMoverNavigationLinks(this);
@@ -700,7 +704,7 @@ void CSMGMDoorObject::InvokeBlocked(void* object) {
             ServerCreatePositionalSoundEvent(2, lockedSound, center, 1);
         }
         NotifyBlocked(other);
-        if ((spawnFlags & 4) || wait < 0)
+        if ((spawnFlags & Mover::Crusher) || wait < 0)
             return;
         if (moveState == Mover::MovingDown)
             StartDoorMotionTowardSecondEndpoint(activator);
@@ -799,10 +803,10 @@ void CSMGMRotDoorObject::OnSpawn() {
     moverLink.InsertAfter(&g_moverList);
     angles[0] = angles[1] = angles[2] = 0;
     moveDirection[0] = moveDirection[1] = moveDirection[2] = 0;
-    if (spawnFlags & 64) moveDirection[2] = 1;
-    else if (spawnFlags & 128) moveDirection[0] = 1;
+    if (spawnFlags & Mover::DoorRoll) moveDirection[2] = 1;
+    else if (spawnFlags & Mover::DoorPitch) moveDirection[0] = 1;
     else moveDirection[1] = 1;
-    if (spawnFlags & 2)
+    if (spawnFlags & Mover::ReverseDoor)
         Negate3(moveDirection);
     if (!rotationDistance) rotationDistance = 90;
     Copy3(angles, pos1);
@@ -816,7 +820,7 @@ void CSMGMRotDoorObject::OnSpawn() {
     if (!deceleration) deceleration = acceleration;
     if (!damage) damage = 3;
     if (!touchDebounceTime) touchDebounceTime = 2;
-    if (spawnFlags & 1) {
+    if (spawnFlags & Mover::StartOpen) {
         Copy3(pos2, angles);
         Copy3(pos1, pos2);
         Copy3(angles, pos1);
@@ -836,9 +840,9 @@ void CSMGMRotDoorObject::OnSpawn() {
     LinkToWorld();
     nextThinkTime = g_flServer_game_time + 0.1;
     if (!health && !target)
-        thinkFunctionId = 100;
+        thinkFunctionId = Mover::CreateDoorTrigger;
     else
-        thinkFunctionId = 1;
+        thinkFunctionId = Mover::ComputeDuration;
 }
 
 struct EntityAttachment {
@@ -923,7 +927,7 @@ void CSMovedGeomModelObject::StopMoverAndResetVelocity(float* dest, int done) {
     moveDone = done;
     Copy3(dest, finalPosition);
     nextThinkTime = g_flServer_game_time + 0.1;
-    thinkFunctionId = 4;
+    thinkFunctionId = Mover::StartAngularMove;
 }
 void CSMovedGeomModelObject::StartLinearOrAngularMoverToTarget(float* dest, int done) {
     velocity[0] = velocity[1] = velocity[2] = 0;
@@ -938,7 +942,7 @@ void CSMovedGeomModelObject::StartLinearOrAngularMoverToTarget(float* dest, int 
         UpdateMoverStepThresholdState();
     else {
         currentSpeed = 0;
-        thinkFunctionId = 11;
+        thinkFunctionId = Mover::UpdateVelocity;
         nextThinkTime = g_flServer_game_time + 0.1;
     }
 }
@@ -966,7 +970,7 @@ void CSMovedGeomModelObject::StartMoverToSelectedEndpoint() {
     }
     ScaleAngular(delta, 1.0 / time, angularVelocity);
     nextThinkTime = g_flServer_game_time + time;
-    thinkFunctionId = 5;
+    thinkFunctionId = Mover::UpdateAngularVelocity;
 }
 void CSMovedGeomModelObject::UpdateAngularMoverVelocityPhase() {
     float delta[3];
@@ -976,7 +980,7 @@ void CSMovedGeomModelObject::UpdateAngularMoverVelocityPhase() {
         return;
     }
     Scale3(delta, 10, angularVelocity);
-    thinkFunctionId = 6;
+    thinkFunctionId = Mover::FinishAngularMove;
     nextThinkTime = g_flServer_game_time + 0.1;
 }
 void CSMovedGeomModelObject::RotateMoverAndAttachedChildren() {
@@ -1014,7 +1018,7 @@ void CSMovedGeomModelObject::UpdateMoverStepThresholdState() {
         serverFlags |= 8;
     }
     nextThinkTime = g_flServer_game_time + time;
-    thinkFunctionId = 9;
+    thinkFunctionId = Mover::ScheduleMotion;
 }
 void CSMovedGeomModelObject::MoveLinearMoverAndAttachedChildren() {
     float delta[3];
@@ -1109,7 +1113,7 @@ void CSMovedGeomModelObject::UpdateMoverTargetAndVelocity() {
     if (totalTravel > currentSpeed * 1.25 && reverse != -1) {
         Scale3(travelDirection, currentSpeed * 10, velocity);
         nextThinkTime = g_flServer_game_time + 0.1;
-        thinkFunctionId = 11;
+        thinkFunctionId = Mover::UpdateVelocity;
     } else
         StepMoverTowardTarget();
 }
@@ -1145,7 +1149,7 @@ void CSMovedGeomModelObject::ComputeMoverMotionSchedule() {
         positionDuration = totalTravel / Length3(velocity);
     }
     lastMoveTime = g_flServer_game_time;
-    thinkFunctionId = 10;
+    thinkFunctionId = Mover::FinishLinearMove;
     nextThinkTime = g_flServer_game_time + 0.1;
 }
 void CSMovedGeomModelObject::StepMoverTowardTarget() {
@@ -1168,6 +1172,7 @@ void CSMovedGeomModelObject::StepMoverTowardTarget() {
     if ((int)(remaining / currentSpeed) > 1.0 && !reverse) {
         nextThinkTime = g_flServer_game_time + 0.1;
         Scale3(travelDirection, currentSpeed * 10, velocity);
+        // The base mover dispatcher has no case for this ID.
         thinkFunctionId = 8;
         if (attachment.next == &attachment) {
             Copy3(origin, netOrigin);
@@ -1187,6 +1192,6 @@ void CSMovedGeomModelObject::StepMoverTowardTarget() {
         positionDuration = totalTravel / Length3(velocity);
     }
     lastMoveTime = g_flServer_game_time;
-    thinkFunctionId = 10;
+    thinkFunctionId = Mover::FinishLinearMove;
     nextThinkTime = g_flServer_game_time + 0.1;
 }

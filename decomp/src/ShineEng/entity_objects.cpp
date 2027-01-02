@@ -3,6 +3,7 @@
 #include "server_movement.h"
 #include "entity_geometry.h"
 #include "mover_types.h"
+#include "mover_think.h"
 #include "console_variables.h"
 #include "eng_types.h"
 #include "startup.h"
@@ -181,7 +182,7 @@ CSMGMButtonObject::CSMGMButtonObject() {}
 CSMGMCranObject::CSMGMCranObject() {}
 CSMGMDoorObject::CSMGMDoorObject() {
     modelName = 0;
-    thinkFunctionId = 100;
+    thinkFunctionId = Mover::CreateDoorTrigger;
 }
 
 CSMovedObject::~CSMovedObject() {}
@@ -806,7 +807,7 @@ void CSMGMButtonObject::StartMovedGeomModelMotion() {
 void CSMGMButtonObject::StartMovedGeomModelReturn() {
     moveState = Mover::MovingDown;
     PlayMoverSounds(runSound, startSound);
-    StartLinearOrAngularMoverToTarget(pos1, 50);
+    StartLinearOrAngularMoverToTarget(pos1, Mover::ButtonReturned);
     if (health)
         takeDamage = 1;
 }
@@ -821,7 +822,7 @@ void CSMGMButtonObject::FinishMovedGeomModelMotion() {
         ServerQueueClientFormattedMessage14((CServer*)&g_serverServices, activator->client, message);
     if (wait >= 0) {
         nextThinkTime = g_flServer_game_time + wait;
-        thinkFunctionId = 51;
+        thinkFunctionId = Mover::ReturnButton;
     }
 }
 
@@ -830,42 +831,42 @@ void CSMGMButtonObject::StartDoorOrMoverOpenMotion() {
         return;
     PlayMoverSounds(runSound, startSound);
     moveState = Mover::MovingUp;
-    StartLinearOrAngularMoverToTarget(pos2, 52);
+    StartLinearOrAngularMoverToTarget(pos2, Mover::ButtonPressed);
 }
 
 void CSMGMButtonObject::OnThink() {
     switch (thinkFunctionId) {
-    case 0: return;
-    case 1: ComputeMoverTravelDuration(); break;
-    case 9: ComputeMoverMotionSchedule(); break;
-    case 7: UpdateMoverStepThresholdState(); break;
-    case 10: MoveLinearMoverAndAttachedChildren(); break;
-    case 11: UpdateMoverTargetAndVelocity(); break;
-    case 12: UpdateMoverDecelerationPhase(); break;
-    case 13: UpdateMoverAccelerationPhase(); break;
-    case 50: StartMovedGeomModelMotion(); break;
-    case 51: StartMovedGeomModelReturn(); break;
-    case 52: FinishMovedGeomModelMotion(); break;
+    case Mover::Idle: return;
+    case Mover::ComputeDuration: ComputeMoverTravelDuration(); break;
+    case Mover::ScheduleMotion: ComputeMoverMotionSchedule(); break;
+    case Mover::CheckStepThreshold: UpdateMoverStepThresholdState(); break;
+    case Mover::FinishLinearMove: MoveLinearMoverAndAttachedChildren(); break;
+    case Mover::UpdateVelocity: UpdateMoverTargetAndVelocity(); break;
+    case Mover::Decelerate: UpdateMoverDecelerationPhase(); break;
+    case Mover::Accelerate: UpdateMoverAccelerationPhase(); break;
+    case Mover::ButtonReturned: StartMovedGeomModelMotion(); break;
+    case Mover::ReturnButton: StartMovedGeomModelReturn(); break;
+    case Mover::ButtonPressed: FinishMovedGeomModelMotion(); break;
     }
 }
 
 void CSMGMDoorObject::OnThink() {
     switch (thinkFunctionId) {
-    case 0: return;
-    case 1: ComputeMoverTravelDuration(); break;
-    case 4: StartMoverToSelectedEndpoint(); break;
-    case 5: UpdateAngularMoverVelocityPhase(); break;
-    case 9: ComputeMoverMotionSchedule(); break;
-    case 6: RotateMoverAndAttachedChildren(); break;
-    case 7: UpdateMoverStepThresholdState(); break;
-    case 10: MoveLinearMoverAndAttachedChildren(); break;
-    case 11: UpdateMoverTargetAndVelocity(); break;
-    case 12: UpdateMoverDecelerationPhase(); break;
-    case 13: UpdateMoverAccelerationPhase(); break;
-    case 100: CreateDoorProximityTrigger(); break;
-    case 101: FinishDoorMoveToFirstEndpoint(); break;
-    case 102: FinishDoorMoveToSecondEndpoint(); break;
-    case 103: StartDoorMotionTowardFirstEndpoint(); break;
+    case Mover::Idle: return;
+    case Mover::ComputeDuration: ComputeMoverTravelDuration(); break;
+    case Mover::StartAngularMove: StartMoverToSelectedEndpoint(); break;
+    case Mover::UpdateAngularVelocity: UpdateAngularMoverVelocityPhase(); break;
+    case Mover::ScheduleMotion: ComputeMoverMotionSchedule(); break;
+    case Mover::FinishAngularMove: RotateMoverAndAttachedChildren(); break;
+    case Mover::CheckStepThreshold: UpdateMoverStepThresholdState(); break;
+    case Mover::FinishLinearMove: MoveLinearMoverAndAttachedChildren(); break;
+    case Mover::UpdateVelocity: UpdateMoverTargetAndVelocity(); break;
+    case Mover::Decelerate: UpdateMoverDecelerationPhase(); break;
+    case Mover::Accelerate: UpdateMoverAccelerationPhase(); break;
+    case Mover::CreateDoorTrigger: CreateDoorProximityTrigger(); break;
+    case Mover::DoorOpened: FinishDoorMoveToFirstEndpoint(); break;
+    case Mover::DoorClosed: FinishDoorMoveToSecondEndpoint(); break;
+    case Mover::CloseDoor: StartDoorMotionTowardFirstEndpoint(); break;
     }
 }
 

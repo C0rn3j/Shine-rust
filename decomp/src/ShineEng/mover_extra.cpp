@@ -3,6 +3,8 @@
 #include "server_movement.h"
 #include "server_waypoints.h"
 #include "mover_types.h"
+#include "mover_think.h"
+#include "mover_spawn_flags.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern "C" {
@@ -260,7 +262,7 @@ void CSMGMDoorObject::OnSpawn() {
     distance = DotMover(axis, span) - lip;
     SetEndpoint(pos1, distance, moveDirection, pos2);
     LinkToWorld();
-    if (spawnFlags & 1) {
+    if (spawnFlags & Mover::StartOpen) {
         g_sServerCollisionWorld.SetEntityAreaPortalState(this, 1);
         origin[0] = pos2[0];
         origin[1] = pos2[1];
@@ -286,9 +288,9 @@ void CSMGMDoorObject::OnSpawn() {
     angles2[2] = angles[2];
     nextThinkTime = g_flServer_game_time + 0.1;
     if (!health && !target)
-        thinkFunctionId = 100;
+        thinkFunctionId = Mover::CreateDoorTrigger;
     else
-        thinkFunctionId = 1;
+        thinkFunctionId = Mover::ComputeDuration;
 }
 
 void CSAirCarPathCornerObject::OnSpawn() {
