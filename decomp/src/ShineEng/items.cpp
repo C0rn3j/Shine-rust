@@ -1,6 +1,6 @@
 #include "startup.h"
 #include "ideal_event_types.h"
-#include "entity_client.h"
+#include "item_reporting.h"
 #include "item_defs.h"
 #include "network_schedule.h"
 #include "server_services.h"
@@ -141,16 +141,9 @@ void __cdecl FinishSpawnItemEntity(CSBaseItemObject* item, CItemDef* def) {
     if (item->model) item->ServerObjectSetModelByName(item->model);
 }
 
-static inline void ReportItemPickup(CEntity* player, CItemDef* def) {
-    if (player->client && player->client->predictItems)
-        player->RecordPlayerItemPickupEvent(0x3b, def - g_items);
-    else
-        player->ServerObjectAddNetworkEvent(0x3b, def - g_items);
-}
-
 int __cdecl PickupAmmoItem(CSBaseItemObject* item, CEntity* player) {
     CItemDef* def = item->itemDef;
-    if (def->type != 2) return 0;
+    if (def->type != ITEM_AMMO) return 0;
     if (player->playerState->ammo[def->ammoType] >= def->maxQuantity) return 0;
     ReportItemPickup(player, def);
     player->playerState->ammo[def->ammoType] += def->pickupAmount;
@@ -161,7 +154,7 @@ int __cdecl PickupAmmoItem(CSBaseItemObject* item, CEntity* player) {
 
 int __cdecl PickupHealthItem(CSBaseItemObject* item, CEntity* player) {
     CItemDef* def = item->itemDef;
-    if (def->type != 4) return 0;
+    if (def->type != ITEM_HEALTH) return 0;
     if (player->health >= def->maxQuantity) return 0;
     ReportItemPickup(player, def);
     player->health += def->pickupAmount;
@@ -172,7 +165,7 @@ int __cdecl PickupHealthItem(CSBaseItemObject* item, CEntity* player) {
 int __cdecl TryPickupArmorOrItemFlag(CSBaseItemObject* item, CEntity* player) {
     CPlayerState* ps = player->playerState;
     if (!ps) return 0;
-    if (item->itemDef->type != 4) return 0;
+    if (item->itemDef->type != ITEM_HEALTH) return 0;
     if (ps->autoHealActive) return 0;
     ps->autoHealActive = 1;
     return 1;
@@ -180,7 +173,7 @@ int __cdecl TryPickupArmorOrItemFlag(CSBaseItemObject* item, CEntity* player) {
 
 int __cdecl PickupArmorItem(CSBaseItemObject* item, CEntity* player) {
     CItemDef* def = item->itemDef;
-    if (def->type != 6) return 0;
+    if (def->type != ITEM_ARMOR) return 0;
     if (g_cvar_new_game_test.integerValue != 0x1d9e2) {
         if (player->playerState->stats[4] >= 200) return 0;
     } else if (player->playerState->stats[4] >= 500) return 0;
@@ -228,10 +221,7 @@ int __cdecl PickupOrActivateItemEntity(CSBaseItemObject* item, CEntity* player) 
     float delay = g_cvar_i_Respawn_PowerUp.numericValue;
     item->HideAndScheduleRespawn(delay);
     if (item->itemDef->use) item->itemDef->use(player, item->itemDef);
-    if (player->client && player->client->predictItems)
-        player->RecordPlayerItemPickupEvent(0x3b, item->itemDef - g_items);
-    else
-        player->ServerObjectAddNetworkEvent(0x3b, item->itemDef - g_items);
+    ReportItemPickup(player, item->itemDef);
     return 1;
 }
 

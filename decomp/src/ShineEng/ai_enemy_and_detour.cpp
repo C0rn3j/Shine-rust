@@ -1,4 +1,5 @@
 #include "ideal_actor_callbacks.h"
+#include "item_kinds.h"
 #include "ideal_event_types.h"
 #include "item_types.h"
 #include "bot_movement.h"
@@ -222,7 +223,7 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
         // The two ammo switches have no default. For unknown ammo types
         // this VC6 build reads the same sample slot as the original.
         switch (item->itemDef->type) {
-        case 1: {
+        case ITEM_WEAPON: {
             mask = sample.bits | (1 << (item->itemDef - g_items));
             state->SetStorageWord0(1, mask);
             CItemDef* def = FindItemDefinitionByClassName(item->itemDef->ammoName);
@@ -249,7 +250,7 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
             }
             break;
         }
-        case 2: {
+        case ITEM_AMMO: {
             int slot;
             int low = 0;
             switch (type) {
@@ -271,14 +272,14 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
             else state->SetStorageWord1(slot, ammo);
             break;
         }
-        case 4: {
+        case ITEM_HEALTH: {
             float value = state->ReadFloat(6);
             value += item->itemDef->pickupAmount;
             if (value > item->itemDef->maxQuantity) value = item->itemDef->maxQuantity;
             state->WriteFloat(6, value);
             break;
         }
-        case 6: {
+        case ITEM_ARMOR: {
             float value = state->ReadFloat(7);
             value += item->itemDef->pickupAmount;
             if (value > item->itemDef->maxQuantity) value = item->itemDef->maxQuantity;

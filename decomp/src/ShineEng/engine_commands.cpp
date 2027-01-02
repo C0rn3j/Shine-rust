@@ -1,4 +1,5 @@
 #include "engine_commands.h"
+#include "item_kinds.h"
 #include "config.h"
 #include "entity_client.h"
 #include "guard.h"
@@ -1031,13 +1032,13 @@ void CmdGiveItem() {
             ps->stats[0] = 100;
         }
     } else {
-        if (item->type == 1) {
+        if (item->type == ITEM_WEAPON) {
             ps->stats[7] |= 1 << item->ammoType;
             if (!item->ammoName)
                 return;
             item = FindItemDefinitionByClassName(item->ammoName);
         }
-        if (item->type == 2) {
+        if (item->type == ITEM_AMMO) {
             if (!amount)
                 amount = item->pickupAmount;
             ps->ammo[item->ammoType] += amount;
@@ -1056,7 +1057,7 @@ void HandleDropCommand() {
     }
     CPlayerState* ps = g_currentClient->playerState;
     CItemDef* item = FindItemDefinitionByClassName(g_commandBuffer.CommandArgumentsGetByIndex(1));
-    if (item && item->type == 1)
+    if (item && item->type == ITEM_WEAPON)
         SpawnDroppedItemEntity(g_ppServer_entities[ps->clientEntityIndex], item);
 }
 
@@ -1307,7 +1308,7 @@ void HandleSelectPreviousWeaponCommand() {
     CItemDef* item = 0;
     for (int i = 1; i < 256; ++i) {
         weapon = (current + 256 - i) % 256;
-        if (g_items[weapon].type == 1 && (ps->stats[7] & (1 << weapon)) &&
+        if (g_items[weapon].type == ITEM_WEAPON && (ps->stats[7] & (1 << weapon)) &&
             GetPlayerWeaponAmmoCount(ClientEntity(ps->clientEntityIndex), &g_items[weapon])) {
             item = &g_items[weapon];
             break;
@@ -1328,7 +1329,7 @@ void HandleSelectNextWeaponCommand() {
     CItemDef* item = 0;
     for (int i = 1; i < 256; ++i) {
         weapon = (current + i) % 256;
-        if (g_items[weapon].type == 1 && (ps->stats[7] & (1 << weapon)) &&
+        if (g_items[weapon].type == ITEM_WEAPON && (ps->stats[7] & (1 << weapon)) &&
             GetPlayerWeaponAmmoCount(ClientEntity(ps->clientEntityIndex), &g_items[weapon])) {
             item = &g_items[weapon];
             break;

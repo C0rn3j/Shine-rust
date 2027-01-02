@@ -1,4 +1,5 @@
 #include "client_event_playback.h"
+#include "item_kinds.h"
 #include "client_snapshot.h"
 
 extern "C" {
@@ -428,7 +429,7 @@ void PickupGame::ClientSelectWeaponAndNotify(int index) {
     notifyAt = time;
     if (g_items[index].displayName)
         g_pEngineHost->PrintFormatted(5, "%s\n", PickupLabel(NameHandle(g_items[index].displayName, 0)));
-    if (g_items[index].type == 1 && player.autoSwitch && player.stats[2] != index) {
+    if (g_items[index].type == ITEM_WEAPON && player.autoSwitch && player.stats[2] != index) {
         CCObject* obj = g_ClientGame.ClientGetOrCreateObjectByNumber(player.clientEntityIndex);
         obj->pendingWeapon = (short)index;
         ClientStartWeaponSwitchAnimation(obj);
@@ -674,7 +675,7 @@ void ClientModels::ClientDispatchSnapshotEvent(CCObject* obj, float* origin) {
     case 51: game->ClientPlaySound(-1, number, 50, 0); break;
     case 50: game->ClientPlaySound(-1, number, 51, 0); break;
     case 49: game->ClientPlaySound(-1, number, 52, 0); break;
-    case 59: {
+    case ITEM_PICKUP: {
         int item = obj->eventParam;
         if (item >= 0 && item < 256) {
             game->ClientPlayEntitySoundByIndex(-1, number, g_items[item].soundIndex, 0);

@@ -1,4 +1,5 @@
 #include "client_models.h"
+#include "item_kinds.h"
 #include "startup.h"
 
 extern ClientRuntime g_clientRuntime;
@@ -381,26 +382,26 @@ void ClientModels::ClientPredictItemPickup(CCObject* obj) {
     }
     CItemDef* item = ClientFindWeaponByCachedMedia(obj->modelIndex);
     if (!item) return;
-    if (item->type == 2) {
+    if (item->type == ITEM_AMMO) {
         if (player.ammo[item->ammoType] >= item->maxQuantity) return;
-    } else if (item->type == 4) {
+    } else if (item->type == ITEM_HEALTH) {
         if (player.stats[0] >= item->maxQuantity) return;
-    } else if (item->type == 6) {
+    } else if (item->type == ITEM_ARMOR) {
         if (player.stats[4] >= item->maxQuantity) return;
-    } else if (item->type == 1) {
+    } else if (item->type == ITEM_WEAPON) {
         int take = 0;
         if (!(player.stats[7] & (1 << (item - g_items)))) take = 1;
         CItemDef* ammo = FindItemDefinitionByClassName(item->ammoName);
         if (ammo && player.ammo[item->ammoType] < ammo->maxQuantity) take = 1;
         if (!take) return;
     }
-    if (player.persistent[1] == 2 && item->type == 5 && item->ammoType == 3) return;
-    if (player.persistent[1] == 1 && item->type == 5 && item->ammoType == 2) return;
+    if (player.persistent[1] == 2 && item->type == ITEM_FLAG && item->ammoType == 3) return;
+    if (player.persistent[1] == 1 && item->type == ITEM_FLAG && item->ammoType == 2) return;
     int index = item - g_items;
-    g_playerMoveLocals.PushPlayerStateEvent(59, index, &player);
+    g_playerMoveLocals.PushPlayerStateEvent(ITEM_PICKUP, index, &player);
     obj->renderFlags |= 0x80000;
     obj->pickupTime = time;
-    if (item->type == 1) {
+    if (item->type == ITEM_WEAPON) {
         player.stats[7] |= 1 << index;
         if (!player.ammo[item->ammoType]) player.ammo[item->ammoType] = 1;
     }

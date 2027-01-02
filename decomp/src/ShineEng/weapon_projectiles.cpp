@@ -1,7 +1,7 @@
 #include "weapon_projectiles.h"
 #include "ideal_event_types.h"
+#include "item_reporting.h"
 
-enum { ITEM_WEAPON = 1, ITEM_AMMO = 2, ITEM_PICKUP = 0x3b };
 enum { PROJECTILE_MISSILE = 11, PROJECTILE_GRENADE = 12, PROJECTILE_BLASTER = 15, PROJECTILE_SONIC = 16 };
 
 extern "C" {
@@ -28,10 +28,7 @@ int PickupWeaponItem(CSBaseItemObject* item, CEntity* player) {
         newWeapon = 1;
     CItemDef* ammo = FindItemDefinitionByClassName(weapon->ammoName);
     if ((ammo && ps->ammo[weapon->ammoType] < ammo->maxQuantity) || newWeapon) {
-        if (player->client && player->client->predictItems)
-            player->RecordPlayerItemPickupEvent(ITEM_PICKUP, id);
-        else
-            player->ServerObjectAddNetworkEvent(ITEM_PICKUP, id);
+        ReportItemPickup(player, weapon);
         ps->stats[7] |= 1 << id;
         if (!ammo)
             return 1;
