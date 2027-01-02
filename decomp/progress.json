@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "5689d2cb3edf7dd4754b7d6aeb3cf95f7364917d",
+  "revision": "cbed2baba36b9fda2e0dbe9fbb2f169084c2a9b4",
   "targets": [
     {
       "name": "RendOGL",
@@ -107604,6 +107604,364 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineMap_v50/image.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CImageFile_Initialize",
+              "va": "0x0043e4c0",
+              "end_va": "0x0043e4ef",
+              "orig_bytes": 47,
+              "comp_bytes": 47,
+              "raw_matched_bytes": 36,
+              "masked_matched_bytes": 47,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImageFile_Delete",
+              "va": "0x0043e4f0",
+              "end_va": "0x0043e58c",
+              "orig_bytes": 156,
+              "comp_bytes": 156,
+              "raw_matched_bytes": 135,
+              "masked_matched_bytes": 156,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile_Destroy",
+              "va": "0x0043e590",
+              "end_va": "0x0043e618",
+              "orig_bytes": 136,
+              "comp_bytes": 136,
+              "raw_matched_bytes": 118,
+              "masked_matched_bytes": 136,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImageFile_AllocatePixels",
+              "va": "0x0043e620",
+              "end_va": "0x0043e67b",
+              "orig_bytes": 91,
+              "comp_bytes": 91,
+              "raw_matched_bytes": 79,
+              "masked_matched_bytes": 91,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile_SetError",
+              "va": "0x0043e680",
+              "end_va": "0x0043e6c6",
+              "orig_bytes": 70,
+              "comp_bytes": 70,
+              "raw_matched_bytes": 54,
+              "masked_matched_bytes": 70,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadImageFileFromDisk",
+              "va": "0x0043e6d0",
+              "end_va": "0x0043e73e",
+              "orig_bytes": 110,
+              "comp_bytes": 110,
+              "raw_matched_bytes": 82,
+              "masked_matched_bytes": 110,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DecodeImageBuffer",
+              "va": "0x0043e740",
+              "end_va": "0x0043e8d3",
+              "orig_bytes": 403,
+              "comp_bytes": 403,
+              "raw_matched_bytes": 349,
+              "masked_matched_bytes": 403,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/image_pcx.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CImagePcx_Destroy",
+              "va": "0x0043ec40",
+              "end_va": "0x0043ec4b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImagePcx_Delete",
+              "va": "0x0043ec50",
+              "end_va": "0x0043ec6e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImagePcx_DecodeBuffer",
+              "va": "0x0043ec70",
+              "end_va": "0x0043eedd",
+              "orig_bytes": 621,
+              "comp_bytes": 621,
+              "raw_matched_bytes": 521,
+              "masked_matched_bytes": 621,
+              "reloc_bytes": 116,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/image_png.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CImagePng::CImagePng_DecodeBuffer",
+              "va": "0x0043eee0",
+              "end_va": "0x0043f18e",
+              "orig_bytes": 686,
+              "comp_bytes": 686,
+              "raw_matched_bytes": 571,
+              "masked_matched_bytes": 686,
+              "reloc_bytes": 168,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImagePng::CImagePng_Delete",
+              "va": "0x0043f190",
+              "end_va": "0x0043f1ae",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImagePng_Destroy",
+              "va": "0x0043f1b0",
+              "end_va": "0x0043f1bb",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PngMemReadCallback",
+              "va": "0x0043f1c0",
+              "end_va": "0x0043f20e",
+              "orig_bytes": 78,
+              "comp_bytes": 78,
+              "raw_matched_bytes": 72,
+              "masked_matched_bytes": 78,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/image_tga.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CImageTga_Destroy",
+              "va": "0x0043f210",
+              "end_va": "0x0043f21b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImageTga_Delete",
+              "va": "0x0043f220",
+              "end_va": "0x0043f23e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImageTga_DecodeBuffer",
+              "va": "0x0043f240",
+              "end_va": "0x0043f991",
+              "orig_bytes": 1873,
+              "comp_bytes": 1873,
+              "raw_matched_bytes": 1612,
+              "masked_matched_bytes": 1873,
+              "reloc_bytes": 304,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v50/image_jpeg.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "JpegMemSourceCallbackA",
+              "va": "0x0043e8e0",
+              "end_va": "0x0043e8ef",
+              "orig_bytes": 15,
+              "comp_bytes": 15,
+              "raw_matched_bytes": 15,
+              "masked_matched_bytes": 15,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "JpegMemSourceReturnTrue",
+              "va": "0x0043e8f0",
+              "end_va": "0x0043e8f6",
+              "orig_bytes": 6,
+              "comp_bytes": 6,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 6,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "JpegMemSourceSkipBytes",
+              "va": "0x0043e900",
+              "end_va": "0x0043e91e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 30,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageJpeg_Destroy",
+              "va": "0x0043e930",
+              "end_va": "0x0043e93b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImageJpeg_Delete",
+              "va": "0x0043e940",
+              "end_va": "0x0043e95e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImageJpeg_DecodeBuffer",
+              "va": "0x0043e960",
+              "end_va": "0x0043ebe2",
+              "orig_bytes": 642,
+              "comp_bytes": 642,
+              "raw_matched_bytes": 570,
+              "masked_matched_bytes": 642,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "JpegErrorExit",
+              "va": "0x0043ebf0",
+              "end_va": "0x0043ec40",
+              "orig_bytes": 80,
+              "comp_bytes": 80,
+              "raw_matched_bytes": 73,
+              "masked_matched_bytes": 80,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
         }
       ]
     },
@@ -111112,6 +111470,316 @@
               "raw_matched_bytes": 244,
               "masked_matched_bytes": 256,
               "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/image.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CImageFile_Initialize",
+              "va": "0x00444880",
+              "end_va": "0x004448af",
+              "orig_bytes": 47,
+              "comp_bytes": 47,
+              "raw_matched_bytes": 36,
+              "masked_matched_bytes": 47,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImageFile_Delete",
+              "va": "0x004448b0",
+              "end_va": "0x0044494c",
+              "orig_bytes": 156,
+              "comp_bytes": 156,
+              "raw_matched_bytes": 135,
+              "masked_matched_bytes": 156,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile_Destroy",
+              "va": "0x00444950",
+              "end_va": "0x004449d8",
+              "orig_bytes": 136,
+              "comp_bytes": 136,
+              "raw_matched_bytes": 118,
+              "masked_matched_bytes": 136,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImageFile_AllocatePixels",
+              "va": "0x004449e0",
+              "end_va": "0x00444a67",
+              "orig_bytes": 135,
+              "comp_bytes": 135,
+              "raw_matched_bytes": 123,
+              "masked_matched_bytes": 135,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile_SetError",
+              "va": "0x00444a70",
+              "end_va": "0x00444ab6",
+              "orig_bytes": 70,
+              "comp_bytes": 70,
+              "raw_matched_bytes": 54,
+              "masked_matched_bytes": 70,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadImageFileFromDisk",
+              "va": "0x00444ac0",
+              "end_va": "0x00444b48",
+              "orig_bytes": 136,
+              "comp_bytes": 136,
+              "raw_matched_bytes": 108,
+              "masked_matched_bytes": 136,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DecodeImageBuffer",
+              "va": "0x00444b50",
+              "end_va": "0x00444d20",
+              "orig_bytes": 464,
+              "comp_bytes": 464,
+              "raw_matched_bytes": 411,
+              "masked_matched_bytes": 464,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/image_pcx.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CImagePcx_Destroy",
+              "va": "0x00445010",
+              "end_va": "0x0044501b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImagePcx_Delete",
+              "va": "0x00445020",
+              "end_va": "0x0044503e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImagePcx_DecodeBuffer",
+              "va": "0x00445040",
+              "end_va": "0x004452bf",
+              "orig_bytes": 639,
+              "comp_bytes": 639,
+              "raw_matched_bytes": 540,
+              "masked_matched_bytes": 639,
+              "reloc_bytes": 116,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/image_png.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CImagePng::CImagePng_DecodeBuffer",
+              "va": "0x004452c0",
+              "end_va": "0x00445582",
+              "orig_bytes": 706,
+              "comp_bytes": 706,
+              "raw_matched_bytes": 591,
+              "masked_matched_bytes": 706,
+              "reloc_bytes": 168,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImagePng::CImagePng_Delete",
+              "va": "0x00445590",
+              "end_va": "0x004455ae",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImagePng_Destroy",
+              "va": "0x004455b0",
+              "end_va": "0x004455bb",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PngMemReadCallback",
+              "va": "0x004455c0",
+              "end_va": "0x0044560e",
+              "orig_bytes": 78,
+              "comp_bytes": 78,
+              "raw_matched_bytes": 72,
+              "masked_matched_bytes": 78,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/image_tga.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CImageTga_Destroy",
+              "va": "0x00445610",
+              "end_va": "0x0044561b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImageTga_Delete",
+              "va": "0x00445620",
+              "end_va": "0x0044563e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImageTga_DecodeBuffer",
+              "va": "0x00445640",
+              "end_va": "0x00445d91",
+              "orig_bytes": 1873,
+              "comp_bytes": 1873,
+              "raw_matched_bytes": 1612,
+              "masked_matched_bytes": 1873,
+              "reloc_bytes": 304,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineMap_v51/image_jpeg.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CImageJpeg_Destroy",
+              "va": "0x00444d20",
+              "end_va": "0x00444d2b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageFile::CImageJpeg_Delete",
+              "va": "0x00444d30",
+              "end_va": "0x00444d4e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CImageJpeg::CImageJpeg_DecodeBuffer",
+              "va": "0x00444d50",
+              "end_va": "0x0044500d",
+              "orig_bytes": 701,
+              "comp_bytes": 701,
+              "raw_matched_bytes": 625,
+              "masked_matched_bytes": 701,
+              "reloc_bytes": 104,
               "exact": true,
               "status": "match"
             }

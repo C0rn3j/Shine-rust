@@ -1722,6 +1722,193 @@
           "symbol": "?mfFileAdd@CResFile@@QAEHPAUSDirEntry@@@Z"
         }
       ]
+    },
+    {
+      "source": "src/ShineMap_v51/image.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CImageFile_Initialize",
+          "va": "0x00444880",
+          "end_va": "0x004448af",
+          "symbol": "??0CImageFile@@QAE@XZ"
+        },
+        {
+          "name": "CImageFile::CImageFile_Delete",
+          "va": "0x004448b0",
+          "end_va": "0x0044494c",
+          "symbol": "??_GCImageFile@@UAEPAXI@Z"
+        },
+        {
+          "name": "CImageFile_Destroy",
+          "va": "0x00444950",
+          "end_va": "0x004449d8",
+          "symbol": "??1CImageFile@@UAE@XZ"
+        },
+        {
+          "name": "CImageFile::CImageFile_AllocatePixels",
+          "va": "0x004449e0",
+          "end_va": "0x00444a67",
+          "symbol": "?AllocatePixels@CImageFile@@QAEXHH@Z"
+        },
+        {
+          "name": "CImageFile_SetError",
+          "va": "0x00444a70",
+          "end_va": "0x00444ab6"
+        },
+        {
+          "name": "LoadImageFileFromDisk",
+          "va": "0x00444ac0",
+          "end_va": "0x00444b48"
+        },
+        {
+          "name": "DecodeImageBuffer",
+          "va": "0x00444b50",
+          "end_va": "0x00444d20",
+          "symbol": "?DecodeImageBuffer@@YAPAUCImageFile@@PAEI@Z"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/image_pcx.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CImagePcx_Destroy",
+          "va": "0x00445010",
+          "end_va": "0x0044501b",
+          "symbol": "??1CImagePcx@@UAE@XZ"
+        },
+        {
+          "name": "CImageFile::CImagePcx_Delete",
+          "va": "0x00445020",
+          "end_va": "0x0044503e",
+          "symbol": "??_GCImagePcx@@UAEPAXI@Z"
+        },
+        {
+          "name": "CImageFile::CImagePcx_DecodeBuffer",
+          "va": "0x00445040",
+          "end_va": "0x004452bf",
+          "symbol": "??0CImagePcx@@QAE@PAEH@Z"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/image_png.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CImagePng::CImagePng_DecodeBuffer",
+          "va": "0x004452c0",
+          "end_va": "0x00445582",
+          "symbol": "??0CImagePng@@QAE@PAEH@Z"
+        },
+        {
+          "name": "CImagePng::CImagePng_Delete",
+          "va": "0x00445590",
+          "end_va": "0x004455ae",
+          "symbol": "??_GCImagePng@@UAEPAXI@Z"
+        },
+        {
+          "name": "CImagePng_Destroy",
+          "va": "0x004455b0",
+          "end_va": "0x004455bb",
+          "symbol": "??1CImagePng@@UAE@XZ"
+        },
+        {
+          "name": "PngMemReadCallback",
+          "va": "0x004455c0",
+          "end_va": "0x0044560e"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/image_tga.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CImageTga_Destroy",
+          "va": "0x00445610",
+          "end_va": "0x0044561b",
+          "symbol": "??1CImageTga@@UAE@XZ"
+        },
+        {
+          "name": "CImageFile::CImageTga_Delete",
+          "va": "0x00445620",
+          "end_va": "0x0044563e",
+          "symbol": "??_GCImageTga@@UAEPAXI@Z"
+        },
+        {
+          "name": "CImageFile::CImageTga_DecodeBuffer",
+          "va": "0x00445640",
+          "end_va": "0x00445d91",
+          "symbol": "??0CImageTga@@QAE@PAEH@Z"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineMap_v51/image_jpeg.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CImageJpeg_Destroy",
+          "va": "0x00444d20",
+          "end_va": "0x00444d2b",
+          "symbol": "??1CImageJpeg@@UAE@XZ"
+        },
+        {
+          "name": "CImageFile::CImageJpeg_Delete",
+          "va": "0x00444d30",
+          "end_va": "0x00444d4e",
+          "symbol": "??_GCImageJpeg@@UAEPAXI@Z"
+        },
+        {
+          "name": "CImageJpeg::CImageJpeg_DecodeBuffer",
+          "va": "0x00444d50",
+          "end_va": "0x0044500d",
+          "symbol": "??0CImageJpeg@@QAE@PAEH@Z"
+        }
+      ]
     }
   ]
 }
