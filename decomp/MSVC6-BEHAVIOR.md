@@ -368,6 +368,13 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **An explicit shift mask can survive on x86** (SP4 `/O2 /G5 /GX`,
+  `ConfigureAndEnableGlLight`, `0x200604a0`). With `index += 0x4000`,
+  `1u << index` emits `shl edx,cl` at `+0xc8` and matches 218 bytes.
+  Writing `1u << (index & 31)` adds three bytes even though the CPU
+  already uses only the low five bits. The original relies on the VC6
+  x86 result for an oversized count; portable code must mask it.
+
 - **Staged dot products can change x87 evaluation even with the same
   term order** (SP4 `/O2 /G5`, `ComputeVertexSpecularRgb`, `0x20042aa0`).
   Initializing a float with the first product and using two `+=` statements

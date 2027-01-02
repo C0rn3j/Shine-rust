@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "4d5f97f497ef406451b5c5eaea026996cc940d85",
+  "revision": "33961f5bb4fff014ccd762f0c7018160215ac32c",
   "targets": [
     {
       "name": "RendOGL",
@@ -13548,12 +13548,12 @@
               "va": "0x200604a0",
               "end_va": "0x2006057a",
               "orig_bytes": 218,
-              "comp_bytes": 221,
-              "raw_matched_bytes": 117,
-              "masked_matched_bytes": 153,
+              "comp_bytes": 218,
+              "raw_matched_bytes": 182,
+              "masked_matched_bytes": 218,
               "reloc_bytes": 36,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "OGLRenderer::ApplyOpenGLDynamicLights",
@@ -13561,8 +13561,8 @@
               "end_va": "0x20060748",
               "orig_bytes": 456,
               "comp_bytes": 456,
-              "raw_matched_bytes": 351,
-              "masked_matched_bytes": 403,
+              "raw_matched_bytes": 364,
+              "masked_matched_bytes": 416,
               "reloc_bytes": 52,
               "exact": false,
               "status": "diff"

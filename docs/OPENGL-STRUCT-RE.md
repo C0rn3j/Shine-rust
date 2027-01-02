@@ -742,6 +742,13 @@ selected by the effector index.
 
 ### View and light
 
+`ApplyOpenGLDynamicLights` (`0x20060580`) reserves light slot 0 for
+the sun. It skips frame lights with flag bit 0 set and uses slot `i + 1`
+for each remaining light, leaving holes. `ConfigureAndEnableGlLight`
+(`0x200604a0`) adds `GL_LIGHT0` (`0x4000`) to the slot and uses that
+OpenGL enum directly as the x86 shift count for `enabled_light_mask`.
+The hardware uses the low five bits. The disable path checks slots 0–7.
+
 `ComputeVertexSpecularRgb` (`0x20042aa0`) squares the nonnegative
 view/reflection dot product twice, scales by 255, rounds and caps the
 highlight at 255. A negative dot gives zero highlight. Each channel then
