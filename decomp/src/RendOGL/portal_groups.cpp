@@ -1,22 +1,20 @@
-#include "ogl_types.h"
+#include "ogl_portal_transform.h"
 
-struct OGLPortalFrame {
-    float origin[3], axes[3][3];
-};
-
-extern "C" void __stdcall TransformPointBetweenFrames(float* point, OGLPortalFrame* from,
-                                                       OGLPortalFrame* to, float* out) {
+void OGLPortalTransform::TransformPointBetweenFrames(float* point, OGLPortalOrient* from,
+                                                     OGLPortalOrient* to, float* out) {
     float offset[3];
     offset[0] = point[0] - from->origin[0];
     offset[1] = point[1] - from->origin[1];
     offset[2] = point[2] - from->origin[2];
-    float x = 0, y = 0, z = 0;
+    float x, y, z;
+    x = y = z = 0;
     for (int i = 0; i < 3; ++i) {
-        float distance = offset[0] * from->axes[i][0] + offset[1] * from->axes[i][1] +
-                         offset[2] * from->axes[i][2];
-        x += distance * to->axes[i][0];
-        y += distance * to->axes[i][1];
-        z += distance * to->axes[i][2];
+        float distance = offset[2] * from->axis[i][2] + offset[0] * from->axis[i][0] +
+                         offset[1] * from->axis[i][1];
+        float* toAxis = to->axis[i];
+        x += distance * toAxis[0];
+        y += distance * toAxis[1];
+        z += distance * toAxis[2];
     }
     out[0] = x + to->origin[0];
     out[1] = y + to->origin[1];

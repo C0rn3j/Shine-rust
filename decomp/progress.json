@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "ab6e5f726cbfeb94c66957df3bce07a71067649a",
+  "revision": "cd78565c6f3891db36f28df6119babb1174bf349",
   "targets": [
     {
       "name": "RendOGL",
@@ -14012,16 +14012,16 @@
           ],
           "functions": [
             {
-              "name": "TransformPointBetweenFrames",
+              "name": "OGLPortalTransform::TransformPointBetweenFrames",
               "va": "0x2004b250",
               "end_va": "0x2004b2ed",
               "orig_bytes": 157,
-              "comp_bytes": 176,
-              "raw_matched_bytes": 25,
-              "masked_matched_bytes": 37,
+              "comp_bytes": 157,
+              "raw_matched_bytes": 145,
+              "masked_matched_bytes": 157,
               "reloc_bytes": 12,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "GroupRenderSurfacesByKeyAndEntity",

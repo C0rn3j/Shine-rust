@@ -1,15 +1,9 @@
-#include "ogl_renderer.h"
+#include "ogl_portal_transform.h"
 #include "ogl_view.h"
 #include "ogl_cvars.h"
 #include "ogl_shader_eval.h"
 #include "ogl_bsp.h"
 #include "ogl_fast_math.h"
-
-struct OGLPortalOrient {
-    float origin[3];
-    float axis[3][3];
-};
-typedef char CheckPortalOrientSize[sizeof(OGLPortalOrient) == 0x30 ? 1 : -1];
 
 struct OGLPortalSurfaceEntry {
     int pad_00[3];
@@ -37,13 +31,12 @@ void __cdecl BuildPerpendicularVectorCandidate(float* dst, float* src);
 void __cdecl AnglesToDirectionVectors(float* angles, float* forward, float* right, float* up);
 void __cdecl RotateVectorAroundAxis(float* dst, float* dir, float* point, float degrees);
 void __cdecl ResetWorldTransformAndViewState();
-void __cdecl TransformPointBetweenFrames(float* in, OGLPortalOrient* src, OGLPortalOrient* dst, float* out);
 double __cdecl sqrt(double);
 double __cdecl floor(double);
 #pragma intrinsic(sqrt)
 }
 
-struct OGLQ3RendererHelpers : OGLRenderer {
+struct OGLQ3RendererHelpers : OGLPortalTransform {
     // 0x20049420: R_SetupEntityLightingGrid (Q3 tr_light.c)
     void SampleWorldAndDynamicLightingAtPoint(float* world_pos);
     // 0x2004aa00: R_GetPortalOrientations (Q3 tr_main.c)

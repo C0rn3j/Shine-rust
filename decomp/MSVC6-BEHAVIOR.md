@@ -376,6 +376,13 @@ The other four changes before the epilogue are branch displacements.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **An axis pointer's declaration can swap two loop updates** (SP4
+  `/O2 /G5 /GX /Ob2`, `TransformPointBetweenFrames`, `0x2004b250`).
+  Setting `float* toAxis = to->axis[i]` after the source dot product
+  emits `add ecx,0xc; add eax,0xc` at `+0x5a`. Moving that declaration
+  before the dot product reverses the two instructions, changing two
+  bytes in an otherwise identical 157-byte function.
+
 - **An explicit shift mask can survive on x86** (SP4 `/O2 /G5 /GX`,
   `ConfigureAndEnableGlLight`, `0x200604a0`). With `index += 0x4000`,
   `1u << index` emits `shl edx,cl` at `+0xc8` and matches 218 bytes.

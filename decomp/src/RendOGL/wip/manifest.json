@@ -195,7 +195,7 @@
       "symbol": "?BuildPortalViewState@OGLQ3RendererHelpers@@QAEHPAUOGLPortalSurfaceGroup@@HPAUOGLViewState@@1@Z",
       "primary": false,
       "baseline_diffs": 798,
-      "notes": "693/890B (-197B, 10.3%); Q3 tr_main.c R_MirrorViewBySurface; initial WIP extraction."
+      "notes": "697/890B (-193B, 10.3%; 53.8% structural); Q3 tr_main.c R_MirrorViewBySurface. The call at 0x2004b0dd passes the renderer in ECX to TransformPointBetweenFrames."
     },
     {
       "source": "spark_line_wip.cpp",

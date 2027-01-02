@@ -7529,8 +7529,8 @@
       ],
       "functions": [
         {
-          "name": "TransformPointBetweenFrames",
-          "symbol": "_TransformPointBetweenFrames@16",
+          "name": "OGLPortalTransform::TransformPointBetweenFrames",
+          "symbol": "?TransformPointBetweenFrames@OGLPortalTransform@@QAEXPAMPAUOGLPortalOrient@@10@Z",
           "va": "0x2004b250",
           "end_va": "0x2004b2ed"
         },

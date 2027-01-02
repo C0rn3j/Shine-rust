@@ -38,6 +38,11 @@ BSP/PVS/lightmap lumps.
   transform from `target_origin` and rotated camera axes (camera portals such
   as `func_portal` / `target_portal`). `BeginViewDepthAndClear` (`0x200563b0`)
   reserves `[0, 0.5]` depth for the main view when portals are active.
+  `BuildPortalViewState` calls `TransformPointBetweenFrames` (`0x2004b250`)
+  at `0x2004b0dd` with the renderer in ECX and four stack arguments.
+  The helper subtracts the source origin, projects the offset onto each
+  source axis, sums those distances times the corresponding destination
+  axes, then adds the destination origin. It returns with `ret 0x10`.
   Portal/mirror child views render before main-view `Sort >= 3` geometry, so
   any procedural textures visible from a mirror or `target_portal` origin (and
   their shared `ProcedureRandom` stream) advance before the main view binds its
