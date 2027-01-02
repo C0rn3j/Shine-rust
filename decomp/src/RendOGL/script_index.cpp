@@ -17,10 +17,22 @@ void* __cdecl RendererAllocTaggedIfNonzero(uint size, const char* tag) {
 }
 }
 
+// VC6 spills both the input byte and its uppercase form in the same slot.
+static inline uint ScriptNameBucket(const char* name) {
+    uint hash = 0;
+    uchar c;
+    while ((c = *name++) != 0) {
+        uchar& uppercase = c;
+        uppercase = (uchar)toupper(c);
+        hash = UpdateNameHash(hash, uppercase);
+    }
+    return hash & 8191;
+}
+
 void OGLEffectorManager::EffectorIndexScriptDeclarations(char* text, int file_index) {
     try {
-        char* start = text;
         int started = 0, token;
+        char* start = text;
         char *name, *value;
         while ((token = ParseScriptNamedToken(&text, DAT_200a0bc8, &name, &value)) >= 0) {
             if (!started && token != 1) continue;
@@ -39,7 +51,7 @@ void OGLEffectorManager::EffectorIndexScriptDeclarations(char* text, int file_in
             case 3: {
                 int duplicate = 0;
                 OGLInternedNameHandle handle(name, 1);
-                uint key = NameBucket(name);
+                uint key = ScriptNameBucket(name);
                 OGLEffectorScriptIndexEntry* entry =
                     script_hash[g_nEffector_script_bank]->FindWordKeyHashMapValue(key);
                 OGLEffectorScriptIndexEntry* head = entry;

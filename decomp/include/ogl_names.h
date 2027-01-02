@@ -26,12 +26,16 @@ __declspec(dllimport) int __cdecl toupper(int);
 extern uint g_aNameCrcTable[256];
 }
 
+static inline uint UpdateNameHash(uint hash, uchar uppercase) {
+    return (hash >> 8) ^ g_aNameCrcTable[(hash & 255) ^ uppercase];
+}
+
 static inline uint NameBucket(const char* name) {
     uint hash = 0;
     uchar c;
     while ((c = *name++) != 0) {
         c = (uchar)toupper(c);
-        hash = (hash >> 8) ^ g_aNameCrcTable[(hash & 255) ^ c];
+        hash = UpdateNameHash(hash, c);
     }
     return hash & 8191;
 }

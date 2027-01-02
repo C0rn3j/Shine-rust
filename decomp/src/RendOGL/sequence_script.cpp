@@ -35,7 +35,8 @@ inline OGLMapName& OGLMapName::operator=(const char* text) {
 int OGLEffectorManager::ParseEffectorTextureSequence(
     OGLEffector* effect, OGLEffectorLayer* layer, char* text) {
     try {
-        char maps[260], *name, *value;
+        // The map buffer starts at EBP-0x134, immediately below the catch parameter.
+        char maps[256], *name, *value;
         float time = 0;
         int random = 0, loop = 0, token;
         while ((token = ParseScriptNamedToken(&text, DAT_200a0f48, &name, &value)) > 0) {
