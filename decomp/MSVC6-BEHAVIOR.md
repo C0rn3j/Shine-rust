@@ -383,6 +383,12 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **A variadic virtual call can prevent merging caller cleanups** (SP4
+  `/O2 /G5 /GX /Ob2`, `src/RendOGL/script_files.cpp`, `0x200389d0`).
+  After `fclose(fp)`, a virtual `__cdecl Fatal(format, size, path)`
+  gives `add esp,4` at `+0x210`, then `add esp,0x10` after the call
+  through slot `+0x40`. Calling a variadic function pointer in the same
+  slot with an explicit receiver combines both into `add esp,0x14`.
 - **Taking a byte local's address can preserve a store after `toupper`**
   (SP4 `/O2 /G5 /GX /Ob2 /EHsc-`, `src/RendOGL/script_index.cpp`,
   `0x20038780`). Assigning the uppercase result through a local

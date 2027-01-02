@@ -2224,6 +2224,26 @@
       ]
     },
     {
+      "source": "src/RendD3D8/script_files.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLEffectorManagerHeader::EffectorScanAndReadScriptFiles",
+          "symbol": "?EffectorScanAndReadScriptFiles@OGLEffectorManager@@QAEHPADH@Z",
+          "va": "0x200388d0",
+          "end_va": "0x20038c40"
+        }
+      ]
+    },
+    {
       "source": "src/RendD3D8/script_index.cpp",
       "compiler": "msvc6.4",
       "flags": [

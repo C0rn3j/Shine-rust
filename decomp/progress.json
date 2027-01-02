@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "82f78a8c3e01995bddcbfea47c6b72450d565239",
+  "revision": "6b327b3723defa41d1d43e226893bf5113f8a281",
   "targets": [
     {
       "name": "RendOGL",
@@ -15994,21 +15994,21 @@
               "va": "0x200389d0",
               "end_va": "0x20038d40",
               "orig_bytes": 880,
-              "comp_bytes": 877,
-              "raw_matched_bytes": 460,
-              "masked_matched_bytes": 581,
+              "comp_bytes": 880,
+              "raw_matched_bytes": 758,
+              "masked_matched_bytes": 880,
               "reloc_bytes": 124,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "EffectorsLoadScriptDirectory",
               "va": "0x20038d40",
               "end_va": "0x20039023",
               "orig_bytes": 739,
-              "comp_bytes": 738,
-              "raw_matched_bytes": 140,
-              "masked_matched_bytes": 252,
+              "comp_bytes": 736,
+              "raw_matched_bytes": 227,
+              "masked_matched_bytes": 337,
               "reloc_bytes": 128,
               "exact": false,
               "status": "diff"
@@ -99978,6 +99978,32 @@
               "raw_matched_bytes": 276,
               "masked_matched_bytes": 354,
               "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendD3D8/script_files.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLEffectorManagerHeader::EffectorScanAndReadScriptFiles",
+              "va": "0x200388d0",
+              "end_va": "0x20038c40",
+              "orig_bytes": 880,
+              "comp_bytes": 880,
+              "raw_matched_bytes": 758,
+              "masked_matched_bytes": 880,
+              "reloc_bytes": 124,
               "exact": true,
               "status": "match"
             }

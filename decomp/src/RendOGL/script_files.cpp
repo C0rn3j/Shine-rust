@@ -22,6 +22,28 @@ void* __cdecl memcpy(void*, const void*, uint);
 #pragma intrinsic(strcpy, strcat, strlen, memcpy)
 }
 
+// Virtual view of OGLRuntimeImports. The variadic member call affects
+// VC6's cleanup of the preceding fclose argument.
+struct OGLScriptDiagnostics {
+    virtual void slot00() = 0;
+    virtual void slot04() = 0;
+    virtual void slot08() = 0;
+    virtual void slot0c() = 0;
+    virtual void slot10() = 0;
+    virtual void slot14() = 0;
+    virtual void slot18() = 0;
+    virtual void slot1c() = 0;
+    virtual void slot20() = 0;
+    virtual void slot24() = 0;
+    virtual void slot28() = 0;
+    virtual void slot2c() = 0;
+    virtual void slot30() = 0;
+    virtual void slot34() = 0;
+    virtual void __cdecl Print(const char*, ...) = 0;
+    virtual void __cdecl Log(int, const char*, ...) = 0;
+    virtual void __cdecl Fatal(const char*, ...) = 0;
+};
+
 int OGLEffectorManager::EffectorScanAndReadScriptFiles(char* directory, int index) {
     char path[128], pattern[128];
     OGLFindData file;
@@ -54,7 +76,7 @@ int OGLEffectorManager::EffectorScanAndReadScriptFiles(char* directory, int inde
         char* text = (char*)AllocateTextureBytes(length + 1);
         if (!text) {
             fclose(fp);
-            g_pEngine_import->methods->fatal(g_pEngine_import,
+            ((OGLScriptDiagnostics*)g_pEngine_import)->Fatal(
                 "Can't allocate %d bytes for effector file '%s'\n", length + 1, path);
         }
         scripts[g_nEffector_script_bank][index] = text;
@@ -82,8 +104,8 @@ void OGLEffectorManager::EffectorsLoadScriptDirectory(int bank) {
     CopyPathWithForwardSlashes(path, path);
     if (bank) {
         // The original overwrites the last character when the slash is missing.
-        int last = strlen(path) - 1;
-        if (path[last] != '/') path[last] = '/';
+        int length = strlen(path);
+        if (path[length - 1] != '/') path[length - 1] = '/';
         if (g_pRenderer->GetFactoryInitializedValue() == 4) strcat(path, "OpenGL/");
         else if (g_pRenderer->GetFactoryInitializedValue() == 3) strcat(path, "Direct3D/");
         if (g_pRenderer->feature_flags & 0x10000) strcat(path, "GF2/");
