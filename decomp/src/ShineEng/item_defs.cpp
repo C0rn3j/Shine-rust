@@ -1,5 +1,6 @@
 #include "item_defs.h"
 #include "item_kinds.h"
+#include "player_powerups.h"
 
 extern "C" {
 int PickupWeaponItem(CSBaseItemObject*, CEntity*);
@@ -80,8 +81,8 @@ CItemDef g_items[256] = {
      "items/am_pickup.wav", "level/blueflag.smd", 0, 0x01000000, 0, 0, "Blue Flag", 0, ITEM_FLAG, 0, 2},
     {"team_CTF_redflag", GameModeHandleFlagTouch, 0, SpawnDroppedGameModeFlag, GameModeFlagThink,
      "items/am_pickup.wav", "level/redflag.smd", 0, 0x01000000, 0, 0, "Red Flag", 0, ITEM_FLAG, 0, 3},
-    POWERUP("fatality", UseItemFatality, "si_fatality", "FTLT", 6),
-    POWERUP("boomerang", UseItemBoomerang, "si_boomerang", "BMRG", 7),
-    POWERUP("protector", UseItemProtector, "si_protector", "PRTR", 8)
+    POWERUP("fatality", UseItemFatality, "si_fatality", "FTLT", Powerup::Fatality),
+    POWERUP("boomerang", UseItemBoomerang, "si_boomerang", "BMRG", Powerup::Boomerang),
+    POWERUP("protector", UseItemProtector, "si_protector", "PRTR", Powerup::Protector)
 };
 }

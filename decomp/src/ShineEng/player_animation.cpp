@@ -9,6 +9,7 @@
 #include "guard.h"
 
 #include "animation_defs.h"
+#include "player_limits.h"
 
 struct PlayerModel {
     virtual void Slot00();
@@ -79,7 +80,7 @@ extern float g_flServer_game_time, g_flClient_game_time, g_flServer_sim_time;
 extern float g_spawnMins[3], g_spawnMaxs[3], g_intermissionOrigin[3], g_intermissionAngles[3];
 extern int g_nServerTimeLimitHit, g_nServerScoreLimitHit;
 extern CEntity** g_ppServer_entities;
-extern NetworkCvar g_cvar_new_game_test, g_cvar_bodyque_time;
+extern NetworkCvar g_cvar_bodyque_time;
 extern int g_nServer_steparound_anim_slot, g_nMeans_of_death;
 extern float g_afServer_waist_fire_rotation_angles[3];
 extern CWorldEventHeap g_Ideal_ai_event_heap;
@@ -305,13 +306,13 @@ void ResetPlayerStateOnRespawn(CPlayerState* ps) {
     ps->stats[1] = -1;
     ps->stats[7] = 1;
     ps->organState = -1;
-    if (g_cvar_new_game_test.integerValue != 0x1d9e2) {
-        ps->stats[0] = 100;
-        ps->stats[5] = 100;
+    if (!PlayerLimits::NewGameTestActive()) {
+        ps->stats[0] = PlayerLimits::SpawnHealth;
+        ps->stats[5] = PlayerLimits::SpawnHealth;
     } else {
-        ps->stats[0] = 500;
-        ps->stats[5] = 500;
-        ps->stats[4] = 500;
+        ps->stats[0] = PlayerLimits::TestHealthAndArmor;
+        ps->stats[5] = PlayerLimits::TestHealthAndArmor;
+        ps->stats[4] = PlayerLimits::TestHealthAndArmor;
     }
     ps->ammo[g_items[0].ammoType] = 50;
     ps->weaponModelIndex = -1;
@@ -1039,7 +1040,7 @@ void CopyPlayerToBodyQue(CEntity* ent) {
 }
 
 void InitializePlayerModelAndRespawnState(CEntity* ent) {
-    if (!g_nLevel_freeze_players && g_cvar_new_game_test.integerValue == 0x1d9e2) return;
+    if (!g_nLevel_freeze_players && PlayerLimits::NewGameTestActive()) return;
     CClient* client = ent->client;
     if (ent->modelIndex) {
         CopyPlayerToBodyQue(ent);

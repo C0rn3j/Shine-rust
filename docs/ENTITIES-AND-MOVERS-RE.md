@@ -221,6 +221,16 @@ The item is the target; the source is the picker for `Take` and the
 previous owner for `Drop`. A null source leaves the queued source number
 and type intact.
 
+Fatality, Boomerang and Protector [activation](../decomp/src/ShineEng/items.cpp)
+sets the corresponding [powerup slot](../decomp/src/ShineEng/player_powerups.h)
+to the current time plus 20 seconds, replacing any remaining duration.
+The [timer update](../decomp/src/ShineEng/player_frame.cpp) (`10118190`)
+keeps a powerup active at the exact expiration time. Protector adds five
+armor and five health at most once per second while health exceeds one.
+Both values cap at 200, or 500 in the same test mode as armor pickups.
+The loop looks up each powerup sound even for expired slots, then clears
+`ps->weapon` if all 16 slots expired.
+
 The [game-mode dispatcher](../decomp/src/ShineEng/items.cpp) selects
 `CtfHandleFlagPickupOrCaptureAlternate` for CTF (`10006cb0`) and
 `CtfHandleFlagPickupOrCapture` for Assault (`10005ef0`). Both

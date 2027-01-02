@@ -6,6 +6,8 @@
 
 #include "network_schedule.h"
 #include "server_services.h"
+#include "player_limits.h"
+#include "player_powerups.h"
 
 struct PlayerLocalizer {
     char* Token(char*);
@@ -48,7 +50,7 @@ extern float g_flServer_game_time, g_flIntermission_time;
 extern double g_dEngine_frame_delta_sec;
 extern unsigned g_nLocalizationTokenCursor;
 extern char g_szLocalizationTokenRing[16][64];
-extern NetworkCvar g_cvar_new_game_test, g_cvar_tct_critical_piersing;
+extern NetworkCvar g_cvar_tct_critical_piersing;
 extern NetworkCvar g_cvar_tct_piersing_damage, g_cvar_tct_piersing_factor, g_cvar_tct_drop_of_blood;
 extern NetworkCvar g_cvar_tct_medipack_power, g_cvar_tct_medipack_piersing_factor;
 extern NetworkCvar g_cvar_tct_medipack_damage_factor, g_cvar_tct_self_radius_damage_factor;
@@ -151,10 +153,12 @@ float ApplyEntityDamageAndKnockback(CEntity* target, CEntity* inflictor, CEntity
     CClient* client = target->client;
     CPlayerState* ps = target->playerState;
     damage *= ((DamageModel*)(*g_modelTable)[target->modelIndex])->DamageScale(bone);
-    if (target && target->playerState && target->playerState->powerups[7] >= g_flServer_game_time &&
+    if (target && target->playerState &&
+        target->playerState->powerups[Powerup::Boomerang] >= g_flServer_game_time &&
         target != attacker)
         damage *= 2;
-    if (attacker && attacker->playerState && attacker->playerState->powerups[7] >= g_flServer_game_time)
+    if (attacker && attacker->playerState &&
+        attacker->playerState->powerups[Powerup::Boomerang] >= g_flServer_game_time)
         damage *= 4.0;
     if (attacker && attacker->playerState && attacker->entityType == 41)
         damage *= g_cvar_bot_damage_factor.numericValue;
@@ -416,6 +420,12 @@ void ApplyRadiusDamageToEntities(CEntity* inflictor, CEntity* attacker, float da
     }
 }
 
+static inline void ClampArmorAndHeal(CEntity* ent, CPlayerState* ps, int armorLimit, int healthLimit) {
+    if (ps->stats[4] > armorLimit) ps->stats[4] = armorLimit;
+    ent->health += Powerup::RegenAmount;
+    if (ent->health > healthLimit) ent->health = healthLimit;
+}
+
 void UpdatePlayerTimersAndPowerups(CEntity* ent) {
     CPlayerState* ps = ent->playerState;
     if (!ps || g_flIntermission_time) return;
@@ -425,25 +435,20 @@ void UpdatePlayerTimersAndPowerups(CEntity* ent) {
             ++expired;
             ps->powerups[i] = 0;
         }
-        if (i == 8) {
-            if (ps->powerups[8] >= g_flServer_game_time &&
-                g_flServer_game_time - ps->protectorRegenTime >= 1 && ent->health > 1) {
-                ps->stats[4] += 5;
-                if (g_cvar_new_game_test.integerValue != 0x1d9e2) {
-                    if (ps->stats[4] > 200) ps->stats[4] = 200;
-                    ent->health += 5;
-                    if (ent->health > 200) ent->health = 200;
-                } else {
-                    if (ps->stats[4] > 500) ps->stats[4] = 500;
-                    ent->health += 5;
-                    if (ent->health > 500) ent->health = 500;
-                }
+        if (i == Powerup::Protector) {
+            if (ps->powerups[Powerup::Protector] >= g_flServer_game_time &&
+                g_flServer_game_time - ps->protectorRegenTime >= Powerup::RegenInterval && ent->health > 1) {
+                ps->stats[4] += Powerup::RegenAmount;
+                if (!PlayerLimits::NewGameTestActive())
+                    ClampArmorAndHeal(ent, ps, PlayerLimits::Armor, PlayerLimits::ProtectorHealth);
+                else
+                    ClampArmorAndHeal(ent, ps, PlayerLimits::TestHealthAndArmor, PlayerLimits::TestHealthAndArmor);
                 ps->protectorRegenTime = g_flServer_game_time;
             }
             ps->weapon = g_serverServices.ServerFindOrPrecacheSoundIndex("items/protector.wav");
-        } else if (i == 7)
+        } else if (i == Powerup::Boomerang)
             ps->weapon = g_serverServices.ServerFindOrPrecacheSoundIndex("items/boomer.wav");
-        else if (i == 6)
+        else if (i == Powerup::Fatality)
             ps->weapon = g_serverServices.ServerFindOrPrecacheSoundIndex("items/fatality.wav");
     }
     if (expired == 16) ps->weapon = 0;

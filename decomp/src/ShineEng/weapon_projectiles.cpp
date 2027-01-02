@@ -1,6 +1,7 @@
 #include "weapon_projectiles.h"
 #include "ideal_event_types.h"
 #include "item_reporting.h"
+#include "player_powerups.h"
 
 enum { PROJECTILE_MISSILE = 11, PROJECTILE_GRENADE = 12, PROJECTILE_BLASTER = 15, PROJECTILE_SONIC = 16 };
 
@@ -499,7 +500,7 @@ static inline char* FragToken(const char* key) {
 void FormatAndApplyClientDamageReport(CEntity* ent, CEntity* attacker, float points) {
     if (attacker) {
         if (attacker != ent) {
-            if (ent && ent->playerState && ent->playerState->powerups[6] >= g_flServer_game_time) {
+            if (ent && ent->playerState && ent->playerState->powerups[Powerup::Fatality] >= g_flServer_game_time) {
                 points = -abs((int)points);
                 g_nMeans_of_death = 0;
                 float zero[3];

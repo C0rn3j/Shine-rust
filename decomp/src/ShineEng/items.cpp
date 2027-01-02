@@ -5,13 +5,15 @@
 #include "network_schedule.h"
 #include "server_services.h"
 #include "rules_profile.h"
+#include "player_limits.h"
+#include "player_powerups.h"
 
 extern CServer g_server;
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
 extern "C" {
 extern ShineEngineHost* g_pEngineHost;
-extern NetworkCvar g_cvar_new_game_test, g_cvar_i_Respawn_PowerUp;
+extern NetworkCvar g_cvar_i_Respawn_PowerUp;
 extern float g_flServer_game_time;
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 int __cdecl strcmp(const char*, const char*);
@@ -165,14 +167,16 @@ int __cdecl TryPickupArmorOrItemFlag(CSBaseItemObject* item, CEntity* player) {
 int __cdecl PickupArmorItem(CSBaseItemObject* item, CEntity* player) {
     CItemDef* def = item->itemDef;
     if (def->type != ITEM_ARMOR) return 0;
-    if (g_cvar_new_game_test.integerValue != 0x1d9e2) {
-        if (player->playerState->stats[4] >= 200) return 0;
-    } else if (player->playerState->stats[4] >= 500) return 0;
+    if (!PlayerLimits::NewGameTestActive()) {
+        if (player->playerState->stats[4] >= PlayerLimits::Armor) return 0;
+    } else if (player->playerState->stats[4] >= PlayerLimits::TestHealthAndArmor) return 0;
     ReportItemPickup(player, def);
     player->playerState->stats[4] += def->pickupAmount;
-    if (g_cvar_new_game_test.integerValue != 0x1d9e2) {
-        if (player->playerState->stats[4] > 200) player->playerState->stats[4] = 200;
-    } else if (player->playerState->stats[4] > 500) player->playerState->stats[4] = 500;
+    if (!PlayerLimits::NewGameTestActive()) {
+        if (player->playerState->stats[4] > PlayerLimits::Armor)
+            player->playerState->stats[4] = PlayerLimits::Armor;
+    } else if (player->playerState->stats[4] > PlayerLimits::TestHealthAndArmor)
+        player->playerState->stats[4] = PlayerLimits::TestHealthAndArmor;
     return 1;
 }
 
@@ -216,19 +220,21 @@ int __cdecl PickupOrActivateItemEntity(CSBaseItemObject* item, CEntity* player) 
     return 1;
 }
 
+static inline void ActivatePowerup(CEntity* player, Powerup::Slot slot, char* sound) {
+    player->playerState->powerups[slot] = g_flServer_game_time + Powerup::Duration;
+    player->ServerObjectAddSoundEvent(-1, sound, 0);
+}
+
 void __cdecl UseItemFatality(CEntity* player, CItemDef*) {
-    player->playerState->powerups[6] = g_flServer_game_time + 20;
-    player->ServerObjectAddSoundEvent(-1, "items/fatality.wav", 0);
+    ActivatePowerup(player, Powerup::Fatality, "items/fatality.wav");
 }
 
 void __cdecl UseItemBoomerang(CEntity* player, CItemDef*) {
-    player->playerState->powerups[7] = g_flServer_game_time + 20;
-    player->ServerObjectAddSoundEvent(-1, "items/boomer.wav", 0);
+    ActivatePowerup(player, Powerup::Boomerang, "items/boomer.wav");
 }
 
 void __cdecl UseItemProtector(CEntity* player, CItemDef*) {
-    player->playerState->powerups[8] = g_flServer_game_time + 20;
-    player->ServerObjectAddSoundEvent(-1, "items/protector.wav", 0);
+    ActivatePowerup(player, Powerup::Protector, "items/protector.wav");
 }
 
 void __cdecl DropPlayerWeaponItem(CEntity* player, CItemDef* def) {
