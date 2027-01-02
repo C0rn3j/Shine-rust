@@ -476,7 +476,16 @@ void AICallback_R_Lr300_BaseOrgCtrl(CIdealRule* rule) {
     }
 }
 
-void AICallback_Ron_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure) {
+enum FightingProfile { FightingLr300, FightingRon, FightingGregor };
+
+static inline WeaponEvaluator FightingEvaluator(FightingProfile profile) {
+    if (profile == FightingLr300) return BotSelectCombatWeapons_10082c40;
+    if (profile == FightingRon) return BotSelectCombatWeapons_100886f0;
+    return BotSelectCombatWeapons_1008dd40;
+}
+
+static __forceinline void CheckFighting(Goal* goal, CIdealProcedure* procedure,
+                                        FightingProfile profile) {
     CEntity* bot = goal->world->owner;
     goal->ValidateEnemy();
     if (bot->health <= 0 || !goal->enemy) {
@@ -487,6 +496,7 @@ void AICallback_Ron_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure) 
     CEntity* enemy = (CEntity*)goal->enemy;
     bot->enemy = enemy;
     State* state = EnemyState(goal, enemy);
+    if (profile == FightingGregor) goal->GetCircumstance("C_EnemyPredict", enemy);
     if (!state || !state->key) {
         procedure->result = -1;
         procedure->text = "NO_ENEMY_Circumstance!";
@@ -553,8 +563,7 @@ void AICallback_Ron_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure) 
         }
     }
     if (start || shoot) {
-
-        BotSelectCombatWeapons_100886f0(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
+        FightingEvaluator(profile)(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
         if (start) {
             goal->SetStorageDword(1, (int)g_flServer_game_time);
             Operation* group = goal->world->CreateIdealOperationEntry(0, 0, goal, 2, 0, 0, 0, 0, 0);
@@ -598,127 +607,12 @@ void AICallback_Ron_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure) 
     procedure->result = 0;
 }
 
-void AICallback_Gregor_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure) {
-    CEntity* bot = goal->world->owner;
-    goal->ValidateEnemy();
-    if (bot->health <= 0 || !goal->enemy) {
-        procedure->result = -1;
-        procedure->text = "BOT_DIE_OR_NULL_ENEMY";
-        return;
-    }
-    CEntity* enemy = (CEntity*)goal->enemy;
-    bot->enemy = enemy;
-    State* state = EnemyState(goal, enemy);
-    goal->GetCircumstance("C_EnemyPredict", enemy);
-    if (!state || !state->key) {
-        procedure->result = -1;
-        procedure->text = "NO_ENEMY_Circumstance!";
-        return;
-    }
-    if (state->ReadFloat(6) < 1) {
-        procedure->result = -1;
-        procedure->text = "ENEMY_DIE!!!";
-        return;
-    }
-    if (g_flServer_game_time > goal->time) {
-        procedure->result = 5;
-        procedure->text = "FIGHTING_END_TIME_OUT";
-        return;
-    }
-    if (g_serverServices.GameRulesGetCurrentType() >= 3 && enemy->teamNumber == bot->teamNumber) {
-        procedure->result = -1;
-        procedure->text = "FIGHTING_END_ENEMY_IS_NOT_ENEMY!!!";
-        return;
-    }
-    if (state->ReadFloat(11) + 30 < g_flServer_game_time) {
-        procedure->result = 15;
-        procedure->text = "FIGHTING_END_ENEMY_LOST";
-        return;
-    }
-    bool dueling = false, evading = false, pursuing = false, firing = false;
-    Goal* main = goal->world->mainObjective;
-    if (main->parentGoal == goal) {
-        if (!_stricmp(main->name, "OB_FightingEvas"))
-            evading = true;
-        else if (!_stricmp(main->name, "OB_FightingDuel"))
-            dueling = true;
-        else if (!_stricmp(main->name, "OB_FightingPros"))
-            pursuing = true;
-    }
-    ShineIntrusiveLink* head = &goal->world->buckets[3];
-    for (ShineIntrusiveLink* link = head->next; link != head; link = link->next) {
-        Goal* child = (Goal*)((char*)link - 0x20);
-        if (child != goal->world->mainObjective && child->parentGoal == goal) {
-            int len = strlen(child->name);
-            if (len > 5 && !_stricmp(child->name + len - 5, "_Fire")) {
-                firing = true;
-                break;
-            }
-        }
-    }
-    int duel, pros, evas, duelScore, prosScore, evasScore;
-    int visible = (int)state->lastValue;
-    bool start = false, shoot = false;
-    unsigned weapons = GetEntityUsableWeaponsMask(bot);
-    unsigned old = goal->GetStorageDword(5);
-    if (visible && weapons != old) shoot = true;
-    goal->SetStorageDword(5, weapons);
-    if (!dueling && !evading && !pursuing && !firing)
-        start = true;
-    else if (visible == 1 && (dueling || evading || pursuing) && !firing)
-        shoot = true;
-    else {
-        float after = (float)((int)goal->GetStorageDword(1) + 2);
-        if (g_flServer_game_time > after && !dueling && !evading && !pursuing)
-            start = true;
-        else if (visible == 1) {
-            if (!firing) shoot = true;
-        }
-    }
-    if (start || shoot) {
+void AICallback_Ron_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure) {
+    CheckFighting(goal, procedure, FightingRon);
+}
 
-        BotSelectCombatWeapons_1008dd40(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
-        if (start) {
-            goal->SetStorageDword(1, (int)g_flServer_game_time);
-            Operation* group = goal->world->CreateIdealOperationEntry(0, 0, goal, 2, 0, 0, 0, 0, 0);
-            if (!group) {
-                procedure->result = 0;
-                return;
-            }
-            group->world.InsertAfter(&goal->world->pendingOps);
-            CHECK_OFFER(Duel, duel, duelScore);
-            CHECK_OFFER(Pros, pros, prosScore);
-            CHECK_OFFER(Evas, evas, evasScore);
-            CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
-            if (sentence) {
-                Operation* op = goal->world->CreateIdealOperationEntry(0, sentence, goal, 2,
-                                                                       (CEntity*)goal->enemy, 0, duel, 0, 0);
-                if (!op) {
-                    procedure->result = 0;
-                    return;
-                }
-                op->score = 100;
-                op->child.InsertAfter(&group->child);
-            }
-        } else if (shoot) {
-            CIdealObject* sentence = goal->GetSentence("S_DuringSooting");
-            if (sentence) {
-                Operation* op = goal->world->CreateIdealOperationEntry(0, sentence, goal, 3,
-                                                                       (CEntity*)goal->enemy, 0, duel, 0, 0);
-                if (!op) {
-                    procedure->result = 0;
-                    return;
-                }
-                if (evading)
-                    op->args[1] = evas;
-                else if (pursuing)
-                    op->args[1] = pros;
-                op->score = 100;
-                op->world.InsertAfter(&goal->world->pendingOps);
-            }
-        }
-    }
-    procedure->result = 0;
+void AICallback_Gregor_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure) {
+    CheckFighting(goal, procedure, FightingGregor);
 }
 
 void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure) {
@@ -849,7 +743,7 @@ void AICallback_Lr300_Fighting_Check(Goal* goal, int, CIdealProcedure* procedure
 
 #undef CHECK_OFFER
 
-static __forceinline void CheckFightingChild(Goal* goal, IdealEventRecord* event, WeaponEvaluator evaluate) {
+static __forceinline void CheckFightingChild(Goal* goal, IdealEventRecord* event, FightingProfile profile) {
     if (!event) return;
     CIdealObject* child = (CIdealObject*)event->extraData;
     if (!child || child->type != 3) return;
@@ -860,7 +754,7 @@ static __forceinline void CheckFightingChild(Goal* goal, IdealEventRecord* event
         return;
     }
     int duel, pros, evas, duelScore, prosScore, evasScore;
-    evaluate(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
+    FightingEvaluator(profile)(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
     int reason = event->param;
     char* name = child->name;
     if (reason == 1 || reason == 2 || reason == 6) {
@@ -902,15 +796,15 @@ static __forceinline void CheckFightingChild(Goal* goal, IdealEventRecord* event
 }
 
 void AICallback_Lr300_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
-    CheckFightingChild(goal, event, BotSelectCombatWeapons_10082c40);
+    CheckFightingChild(goal, event, FightingLr300);
 }
 
 void AICallback_Ron_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
-    CheckFightingChild(goal, event, BotSelectCombatWeapons_100886f0);
+    CheckFightingChild(goal, event, FightingRon);
 }
 
 void AICallback_Gregor_Fighting_CheckChild(Goal* goal, IdealEventRecord* event) {
-    CheckFightingChild(goal, event, BotSelectCombatWeapons_1008dd40);
+    CheckFightingChild(goal, event, FightingGregor);
 }
 
 void AICallback_R_Mario_FightingDuel(CIdealRule* rule) {
@@ -1202,13 +1096,13 @@ static __forceinline void ScoreEvasionItem(CIdealRule* rule) {
 void AICallback_R_Baster_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule); }
 void AICallback_R_Ron_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule); }
 
-static __forceinline void HandleFightingEvent(CIdealObject* obj, IdealEventRecord* event, WeaponEvaluator evaluate) {
+static __forceinline void HandleFightingEvent(CIdealObject* obj, IdealEventRecord* event, FightingProfile profile) {
     CEntity* bot = obj->world->owner;
     if (!event) return;
     switch (event->type) {
     case 29:
         if (event->source && event->source == bot && event->subtype == 1)
-            SelectBotFightingWeapon((Goal*)obj, evaluate);
+            SelectBotFightingWeapon((Goal*)obj, FightingEvaluator(profile));
         break;
     case 27:
         if (event->subtype == 3 || event->subtype == 1 || event->subtype == 4 || event->subtype == 5) {
@@ -1223,21 +1117,21 @@ static __forceinline void HandleFightingEvent(CIdealObject* obj, IdealEventRecor
 
 void AICallback_Lr300_Fighting_Control_event_entry(CIdealObject* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Fighting_Control_event_entry") {
-        HandleFightingEvent(obj, event, BotSelectCombatWeapons_10082c40);
+        HandleFightingEvent(obj, event, FightingLr300);
     }
     SHINE_UNGUARD
 }
 
 void AICallback_Ron_Fighting_Control_event_entry(CIdealObject* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Fighting_Control_event_entry") {
-        HandleFightingEvent(obj, event, BotSelectCombatWeapons_100886f0);
+        HandleFightingEvent(obj, event, FightingRon);
     }
     SHINE_UNGUARD
 }
 
 void AICallback_Gregor_Fighting_Control_event_entry(CIdealObject* obj, IdealEventRecord* event) {
     SHINE_GUARD("AIF_OBJ_Gregor_Fighting_Control_event_entry") {
-        HandleFightingEvent(obj, event, BotSelectCombatWeapons_1008dd40);
+        HandleFightingEvent(obj, event, FightingGregor);
     }
     SHINE_UNGUARD
 }
@@ -1962,166 +1856,93 @@ void AICallback_R_Ron_TakeItem(CIdealRule* rule) {
     }
 }
 
-static __forceinline void OfferFightingModes(Goal* goal, WeaponEvaluator evaluate, bool validateEnemy) {
+static __forceinline void OfferFightingModes(Goal* goal, FightingProfile profile) {
     int duel, pros, evas, duelScore, prosScore, evasScore;
-    evaluate(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
+    FightingEvaluator(profile)(goal, &duel, &duelScore, &pros, &prosScore, &evas, &evasScore);
     Operation* group = goal->world->CreateIdealOperationEntry(0, 0, 0, 2, 0, 0, 0, 0, 0);
     group->world.InsertAfter(&goal->world->pendingOps);
-    if (validateEnemy) goal->ValidateEnemy();
+    if (profile == FightingGregor) goal->ValidateEnemy();
     OfferFightingMode(goal, group, "S_NewDuel", "OB_FightingDuel", duel, duelScore);
     OfferFightingMode(goal, group, "S_NewPros", "OB_FightingPros", pros, prosScore);
     OfferFightingMode(goal, group, "S_NewEvas", "OB_FightingEvas", evas, evasScore);
 }
 
 void AICallback_Lr300_Fighting_GetTargetsFild(Goal* goal) {
-    OfferFightingModes(goal, BotSelectCombatWeapons_10082c40, false);
+    OfferFightingModes(goal, FightingLr300);
 }
 
 void AICallback_Ron_Fighting_GetTargetsFild(Goal* goal) {
-    OfferFightingModes(goal, BotSelectCombatWeapons_100886f0, false);
+    OfferFightingModes(goal, FightingRon);
 }
 
 void AICallback_Gregor_Fighting_GetTargetsFild(Goal* goal) {
-    OfferFightingModes(goal, BotSelectCombatWeapons_1008dd40, true);
+    OfferFightingModes(goal, FightingGregor);
+}
+
+static __forceinline void ConsiderFightingTargets(CIdealObject* obj, void* event, FightingProfile profile,
+                                                  int deadPenalty, int lowHealthWeight,
+                                                  double radius, int skillWeight) {
+    obj->nextThink = g_flServer_game_time + 0.5;
+    CEntity* bot = obj->world->owner;
+    Goal* main = obj->world->mainObjective;
+    if (obj->world->mainObjective && obj->world->mainObjective->parentGoal == obj) return;
+    if (main && main->parentGoal && ((Goal*)main->parentGoal)->parentGoal == obj) return;
+    SelectBotFightingWeapon((Goal*)obj, FightingEvaluator(profile));
+    State* nearest = (State*)obj->GetCircumstance("C_Nearst_Enemy", 0);
+    if (!nearest || nearest->lastValue <= 0) return;
+    CIdealObject* sentence = obj->GetSentence("S_BeginNewFighting");
+    if (!sentence) return;
+    Operation* group = obj->world->CreateIdealOperationEntry(event, 0, 0, 5, 0, 0, 0, 0, 0);
+    if (!group) return;
+    group->world.InsertAfter(&obj->world->pendingOps);
+    int skill = obj->world->GetIndexedClampedDigitFromAIString(1);
+    for (int i = 0; i < nearest->lastValue; ++i) {
+        CEntity* enemy = (CEntity*)nearest->ReadDword(i);
+        if (!enemy) continue;
+        State* state = EnemyState(obj, enemy);
+        if (!state || !state->key) continue;
+        int visible = (int)state->lastValue;
+        float health = state->ReadFloat(6);
+        Operation* op = obj->world->CreateIdealOperationEntry(
+            event, sentence, 0, 5, (CEntity*)nearest->ReadDword(i), 0, 0, 0, 0);
+        if (!op) return;
+        if (health <= 0)
+            op->score -= deadPenalty;
+        else if (health <= 25)
+            op->score += (30 - health) * lowHealthWeight;
+        if (visible == 1 && health > 0) {
+            op->score += 100;
+            if (WithinRadiusXYZ(bot->origin, state->points[0], radius)) {
+                float d = RangeSq(bot->origin, state->points[0]) / radius;
+                if (profile == FightingGregor) op->score += 400 - d * 1.3;
+                else op->score += 400 - d;
+            }
+        }
+        if (enemy->entityType != 41)
+            op->score += skill * skillWeight - 100;
+        else
+            op->score -= skill * skillWeight - 100;
+        op->child.InsertAfter(&group->child);
+    }
 }
 
 void AICallback_Lr300_Fighting_Control_Think(CIdealObject* obj, void* event) {
     SHINE_GUARD("AIF_OBJ_Fighting_Control_Think") {
-        obj->nextThink = g_flServer_game_time + 0.5;
-        CEntity* bot = obj->world->owner;
-        Goal* main = obj->world->mainObjective;
-        if (obj->world->mainObjective && obj->world->mainObjective->parentGoal == obj) return;
-        if (main && main->parentGoal && ((Goal*)main->parentGoal)->parentGoal == obj) return;
-        SelectBotFightingWeapon((Goal*)obj, BotSelectCombatWeapons_10082c40);
-        State* nearest = (State*)obj->GetCircumstance("C_Nearst_Enemy", 0);
-        if (!nearest || nearest->lastValue <= 0) return;
-        CIdealObject* sentence = obj->GetSentence("S_BeginNewFighting");
-        if (!sentence) return;
-        Operation* group = obj->world->CreateIdealOperationEntry(event, 0, 0, 5, 0, 0, 0, 0, 0);
-        if (!group) return;
-        group->world.InsertAfter(&obj->world->pendingOps);
-        int skill = obj->world->GetIndexedClampedDigitFromAIString(1);
-        for (int i = 0; i < nearest->lastValue; ++i) {
-            CEntity* enemy = (CEntity*)nearest->ReadDword(i);
-            if (!enemy) continue;
-            State* state = EnemyState(obj, enemy);
-            if (!state || !state->key) continue;
-            int visible = (int)state->lastValue;
-            float amount = state->ReadFloat(6);
-            Operation* op = obj->world->CreateIdealOperationEntry(
-                event, sentence, 0, 5, (CEntity*)nearest->ReadDword(i), 0, 0, 0, 0);
-            if (!op) return;
-            if (amount <= 0)
-                op->score -= 200;
-            else if (amount <= 25)
-                op->score += (30 - amount) * 8;
-            if (visible == 1 && amount > 0) {
-                op->score += 100;
-                if (WithinRadiusXYZ(bot->origin, state->points[0], 400)) {
-                    float d = RangeSq(bot->origin, state->points[0]) / 400.0;
-                    op->score += 400 - d;
-                }
-            }
-            if (enemy->entityType != 41)
-                op->score += skill * 17 - 100;
-            else
-                op->score -= skill * 17 - 100;
-            op->child.InsertAfter(&group->child);
-        }
+        ConsiderFightingTargets(obj, event, FightingLr300, 200, 8, 400, 17);
     }
     SHINE_UNGUARD
 }
 
 void AICallback_Ron_Fighting_Control_Think(CIdealObject* obj, void* event) {
     SHINE_GUARD("AIF_OBJ_Fighting_Control_Think") {
-        obj->nextThink = g_flServer_game_time + 0.5;
-        CEntity* bot = obj->world->owner;
-        Goal* main = obj->world->mainObjective;
-        if (obj->world->mainObjective && obj->world->mainObjective->parentGoal == obj) return;
-        if (main && main->parentGoal && ((Goal*)main->parentGoal)->parentGoal == obj) return;
-        SelectBotFightingWeapon((Goal*)obj, BotSelectCombatWeapons_100886f0);
-        State* nearest = (State*)obj->GetCircumstance("C_Nearst_Enemy", 0);
-        if (!nearest || nearest->lastValue <= 0) return;
-        CIdealObject* sentence = obj->GetSentence("S_BeginNewFighting");
-        if (!sentence) return;
-        Operation* group = obj->world->CreateIdealOperationEntry(event, 0, 0, 5, 0, 0, 0, 0, 0);
-        if (!group) return;
-        group->world.InsertAfter(&obj->world->pendingOps);
-        int skill = obj->world->GetIndexedClampedDigitFromAIString(1);
-        for (int i = 0; i < nearest->lastValue; ++i) {
-            CEntity* enemy = (CEntity*)nearest->ReadDword(i);
-            if (!enemy) continue;
-            State* state = EnemyState(obj, enemy);
-            if (!state || !state->key) continue;
-            int visible = (int)state->lastValue;
-            float amount = state->ReadFloat(6);
-            Operation* op = obj->world->CreateIdealOperationEntry(
-                event, sentence, 0, 5, (CEntity*)nearest->ReadDword(i), 0, 0, 0, 0);
-            if (!op) return;
-            if (amount <= 0)
-                op->score -= 250;
-            else if (amount <= 25)
-                op->score += (30 - amount) * 18;
-            if (visible == 1 && amount > 0) {
-                op->score += 100;
-                if (WithinRadiusXYZ(bot->origin, state->points[0], 300)) {
-                    float d = RangeSq(bot->origin, state->points[0]) / 300.0;
-                    op->score += 400 - d;
-                }
-            }
-            if (enemy->entityType != 41)
-                op->score += skill * 25 - 100;
-            else
-                op->score -= skill * 25 - 100;
-            op->child.InsertAfter(&group->child);
-        }
+        ConsiderFightingTargets(obj, event, FightingRon, 250, 18, 300, 25);
     }
     SHINE_UNGUARD
 }
 
 void AICallback_Gregor_Fighting_Control_Think(CIdealObject* obj, void* event) {
     SHINE_GUARD("AIF_OBJ_Gregor_Fighting_Control_Think") {
-        obj->nextThink = g_flServer_game_time + 0.5;
-        CEntity* bot = obj->world->owner;
-        Goal* main = obj->world->mainObjective;
-        if (obj->world->mainObjective && obj->world->mainObjective->parentGoal == obj) return;
-        if (main && main->parentGoal && ((Goal*)main->parentGoal)->parentGoal == obj) return;
-        SelectBotFightingWeapon((Goal*)obj, BotSelectCombatWeapons_1008dd40);
-        State* nearest = (State*)obj->GetCircumstance("C_Nearst_Enemy", 0);
-        if (!nearest || nearest->lastValue <= 0) return;
-        CIdealObject* sentence = obj->GetSentence("S_BeginNewFighting");
-        if (!sentence) return;
-        Operation* group = obj->world->CreateIdealOperationEntry(event, 0, 0, 5, 0, 0, 0, 0, 0);
-        if (!group) return;
-        group->world.InsertAfter(&obj->world->pendingOps);
-        int skill = obj->world->GetIndexedClampedDigitFromAIString(1);
-        for (int i = 0; i < nearest->lastValue; ++i) {
-            CEntity* enemy = (CEntity*)nearest->ReadDword(i);
-            if (!enemy) continue;
-            State* state = EnemyState(obj, enemy);
-            if (!state || !state->key) continue;
-            int visible = (int)state->lastValue;
-            float amount = state->ReadFloat(6);
-            Operation* op = obj->world->CreateIdealOperationEntry(
-                event, sentence, 0, 5, (CEntity*)nearest->ReadDword(i), 0, 0, 0, 0);
-            if (!op) return;
-            if (amount <= 0)
-                op->score -= 250;
-            else if (amount <= 25)
-                op->score += (30 - amount) * 18;
-            if (visible == 1 && amount > 0) {
-                op->score += 100;
-                if (WithinRadiusXYZ(bot->origin, state->points[0], 300)) {
-                    float d = RangeSq(bot->origin, state->points[0]) / 300.0;
-                    op->score += 400 - d * 1.3;
-                }
-            }
-            if (enemy->entityType != 41)
-                op->score += skill * 12 - 100;
-            else
-                op->score -= skill * 12 - 100;
-            op->child.InsertAfter(&group->child);
-        }
+        ConsiderFightingTargets(obj, event, FightingGregor, 250, 18, 300, 12);
     }
     SHINE_UNGUARD
 }
@@ -2143,7 +1964,7 @@ static inline void ScoreRelativeHeight(CEntity* bot, CWaypointNode* const& node)
     node->landingScore += height;
 }
 
-void AICallback_Lr300_FightingDuel_GetTargetsFild(Goal* goal) {
+static __forceinline void ChooseDuelTarget(Goal* goal, FightingProfile profile) {
     CEntity* bot = goal->world->owner;
     goal->ValidateEnemy();
     CEntity* enemy = (CEntity*)goal->enemy;
@@ -2168,7 +1989,10 @@ void AICallback_Lr300_FightingDuel_GetTargetsFild(Goal* goal) {
     float forward[3];
     AnglesToForwardRightUpVectors(enemy->playerState->viewAngles, forward, 0, 0);
     State* state = EnemyState(goal, enemy);
-    if (!state || !state->key) return;
+    // Ron evaluates both operands even when the state pointer is null.
+    if (profile == FightingRon) {
+        if ((!state) | (!state->key)) return;
+    } else if (!state || !state->key) return;
     float pos[3];
     float delta[3];
     COPY(state->points[0], pos);
@@ -2221,82 +2045,12 @@ void AICallback_Lr300_FightingDuel_GetTargetsFild(Goal* goal) {
     goal->SetStorageDword(1, start->number);
 }
 
+void AICallback_Lr300_FightingDuel_GetTargetsFild(Goal* goal) {
+    ChooseDuelTarget(goal, FightingLr300);
+}
+
 void AICallback_Ron_FightingDuel_GetTargetsFild(Goal* goal) {
-    CEntity* bot = goal->world->owner;
-    goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
-    if (!enemy) return;
-    if (!bot->currentWaypoint) {
-        float where[3];
-        where[2] = bot->origin[2] + 30;
-        where[0] = bot->origin[0];
-        where[1] = bot->origin[1];
-        bot->currentWaypoint = g_sBotWaypointGraph.FindNearestWaypointInGrid(where);
-    }
-
-    CWaypointNode* start = bot->currentWaypoint;
-    if (!start) return;
-    CWaypointNode* nodes[256];
-    int n = start->CollectWaypointsBfs(nodes, 256, 10);
-    int i;
-    for (i = 0; i < n; ++i)
-        nodes[i]->landingScore = 0;
-    float highest = -1000000;
-    CWaypointNode* best = 0;
-    float forward[3];
-    AnglesToForwardRightUpVectors(enemy->playerState->viewAngles, forward, 0, 0);
-    State* state = EnemyState(goal, enemy);
-    if ((!state) | (!state->key)) return;
-    float pos[3];
-    float delta[3];
-    COPY(state->points[0], pos);
-    pos[2] += 30;
-    for (i = 0; i < n; ++i) {
-        if (nodes[i] == bot->currentWaypoint) nodes[i]->landingScore -= 180;
-        SUB(pos, nodes[i]->origin, delta);
-        float dz = delta[2];
-        if (dz < 0) {
-            float diff = dz;
-            if (diff > 512) diff = 512;
-            nodes[i]->landingScore += diff * 0.2;
-            if (nodes[i]->coverOrDuel) nodes[i]->landingScore += 80;
-        }
-        ScoreWaterExit(bot, nodes[i], 0.5);
-
-        SUB(nodes[i]->origin, pos, delta);
-        double distance = Root(DOT(delta, delta));
-        float value = ScoreWeaponRangeEffectiveness(GetEntityActiveWeaponIndex(bot), distance);
-        nodes[i]->landingScore += value * 200;
-        float aim[3], offset[3], step[3];
-        SUB(enemy->origin, bot->origin, aim);
-        float range = FastNormalize(aim);
-        SUB(enemy->origin, nodes[i]->origin, offset);
-        if (range < 400) {
-            FastNormalize(offset);
-            nodes[i]->landingScore += (1 - DOT(forward, offset)) * 100;
-        }
-        SUB(nodes[i]->origin, bot->origin, step);
-        float travel = FastNormalize(step);
-        float dot = DOT(aim, step);
-        float side = 1 - dot * dot;
-        nodes[i]->landingScore += side * 100;
-        if (travel < 1000) {
-            if (travel > 300)
-                nodes[i]->landingScore += (1000 - travel) * side * 0.2;
-            else
-                nodes[i]->landingScore += side * travel * 0.5;
-        }
-        if (nodes[i]->landingScore > highest) {
-            highest = nodes[i]->landingScore;
-            best = nodes[i];
-        }
-    }
-
-    COPY(best->origin, delta);
-    goal->waypoint = best;
-    goal->moveTo = MOVE_TO_RPOINT;
-    COPY(delta, goal->point);
-    goal->SetStorageDword(1, start->number);
+    ChooseDuelTarget(goal, FightingRon);
 }
 
 void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
@@ -2377,7 +2131,7 @@ void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
     goal->SetStorageDword(1, target->number);
 }
 
-void AICallback_Lr300_FightingPros_GetTargetsFild(Goal* goal) {
+static __forceinline void ChoosePursuitTarget(Goal* goal, FightingProfile profile) {
     CEntity* bot = goal->world->owner;
     goal->ValidateEnemy();
     CEntity* enemy = (CEntity*)goal->enemy;
@@ -2422,10 +2176,12 @@ void AICallback_Lr300_FightingPros_GetTargetsFild(Goal* goal) {
     CWaypointNode* best = 0;
     float highest = -1000000;
     for (i = 0; i < n; ++i) {
-        if (nodes[i]->searchGeneration == g_nWaypoint_search_gen)
-            nodes[i]->landingScore += 12 - nodes[i]->hops * 10;
-        else
+        if (nodes[i]->searchGeneration == g_nWaypoint_search_gen) {
+            if (profile == FightingRon) nodes[i]->landingScore += (4 - nodes[i]->hops) * 50;
+            else nodes[i]->landingScore += 12 - nodes[i]->hops * 10;
+        } else {
             nodes[i]->landingScore -= 400;
+        }
         ScoreWaterExit(bot, nodes[i], 1.2);
         ScoreRelativeHeight(bot, nodes[i]);
         float delta[3];
@@ -2459,86 +2215,12 @@ void AICallback_Lr300_FightingPros_GetTargetsFild(Goal* goal) {
     goal->SetStorageDword(1, target->number);
 }
 
+void AICallback_Lr300_FightingPros_GetTargetsFild(Goal* goal) {
+    ChoosePursuitTarget(goal, FightingLr300);
+}
+
 void AICallback_Ron_FightingPros_GetTargetsFild(Goal* goal) {
-    CEntity* bot = goal->world->owner;
-    goal->ValidateEnemy();
-    CEntity* enemy = (CEntity*)goal->enemy;
-    if (!enemy) return;
-    State* state = EnemyState(goal, enemy);
-    if (!state || !state->key) return;
-    float pos[3];
-
-    COPY(state->points[0], pos);
-    pos[2] += 30;
-    CWaypointNode* target;
-    unsigned char environment;
-    if ((int)state->lastValue == 1) {
-        target = enemy->currentWaypoint;
-        environment = enemy->waypointEnvironment;
-    } else {
-        target = (CWaypointNode*)state->ReadDword(15);
-        environment = (unsigned char)state->GetStorageWord0(14);
-    }
-    target = g_sBotWaypointGraph.SearchIdealWaypointGraph(
-        pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment, 0);
-    state->WriteDword(15, (unsigned)target);
-    state->SetStorageWord0(14, environment);
-
-    if (!target) return;
-    float initial = DistanceSq(bot->origin, pos);
-    if (!bot->currentWaypoint) return;
-    CWaypointNode *nodes[256], *other[256];
-    int n = bot->currentWaypoint->CollectWaypointsBfs(nodes, 256, 12);
-    int i;
-    for (i = 0; i < n; ++i) {
-        float d = DistanceSq(pos, nodes[i]->origin);
-        if (d < 10000) d = 10000;
-        float relative = initial / (d + 10000);
-        if (relative > 20) relative = 20;
-        nodes[i]->landingScore = relative * 10;
-    }
-    target->CollectWaypointsBfs(other, 256, 12);
-    if (n <= 0) return;
-    float forward[3];
-    AnglesToForwardRightUpVectors(enemy->playerState->viewAngles, forward, 0, 0);
-    CWaypointNode* best = 0;
-    float highest = -1000000;
-    for (i = 0; i < n; ++i) {
-        if (nodes[i]->searchGeneration == g_nWaypoint_search_gen)
-            nodes[i]->landingScore += (4 - nodes[i]->hops) * 50;
-        else
-            nodes[i]->landingScore -= 400;
-        ScoreWaterExit(bot, nodes[i], 1.2);
-        ScoreRelativeHeight(bot, nodes[i]);
-        float delta[3];
-        SUB(nodes[i]->origin, pos, delta);
-        float square = DOT(delta, delta);
-        float distance = Root(square);
-        float value = ScoreWeaponRangeEffectiveness(GetEntityActiveWeaponIndex(bot), distance);
-        nodes[i]->landingScore += value * 200;
-        if (distance < 1000) nodes[i]->landingScore += (1000 - distance) * 0.1;
-        nodes[i]->landingScore += delta[2] * 0.05;
-        NormalizeFromSquare(delta, DOT(delta, delta));
-        float dot = DOT(forward, delta);
-        nodes[i]->landingScore += (1 - dot) * 200;
-        float side = 1 - dot * dot;
-        if (side < 0)
-            side = 0;
-        else {
-            side *= side;
-            side *= side;
-        }
-        nodes[i]->landingScore += side * 250;
-        if (nodes[i]->landingScore > highest) {
-            highest = nodes[i]->landingScore;
-            best = nodes[i];
-        }
-    }
-    float destination[3];
-    COPY(best->origin, destination);
-    COPY(destination, goal->point);
-    goal->moveTo = MOVE_TO_TARG_POI;
-    goal->SetStorageDword(1, target->number);
+    ChoosePursuitTarget(goal, FightingRon);
 }
 
 void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {

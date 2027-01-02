@@ -383,6 +383,28 @@ each bot: `0x10082c40` for Lr300, `0x100886f0` for Ron and `0x1008dd40`
 for Gregor. Each evaluator can return a weapon and score separately for
 dueling, pursuit and evasion.
 
+The three controllers schedule their next check 0.5 seconds ahead.
+They skip target selection when the main objective is a child or
+grandchild of the controller. Otherwise they score nearby enemies using
+the following constants:
+
+| Bot | Penalty at health ≤ 0 | Weight at health 1–25 | Proximity radius | Skill weight |
+|---|---:|---:|---:|---:|
+| Lr300 | 200 | 8 | 400 | 17 |
+| Ron | 250 | 18 | 300 | 25 |
+| Gregor | 250 | 18 | 300 | 12 |
+
+For positive estimated health up to 25, the bonus is `(30 - health) * weight`.
+Visible living enemies get 100 extra points. Inside the proximity radius
+they also get `400 - distance² / radius`, with Gregor multiplying the
+distance term by 1.3. The skill adjustment is `skill * weight - 100`;
+the controller subtracts it for entity type 41 and adds it for other types.
+
+When starting combat, failure to allocate a mode operation stops the
+remaining offers. During target selection or child completion, the
+controller continues to the next mode. A score of `-1000` or a missing
+sentence skips that mode in both paths.
+
 [`AICallback_EE_Main_Think`](../decomp/src/ShineEng/ideal_ee.cpp)
 (`0x100a1c00`) disables combat objectives when `sv_GameType` matches
 `sex` case-insensitively and `Developer` is within 0.0001 of π. It grants
