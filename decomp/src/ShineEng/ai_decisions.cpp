@@ -661,12 +661,45 @@ void AICallback_Mario_Fighting_CheckChild(CIdealObjective* obj, IdealEventRecord
 
 void AICallback_R_Mario_TakeItem(CIdealRule* rule) { ScoreTakeItem(rule, Mario); }
 
+static __forceinline void ScoreDuelTerrain(CEntity* owner, CWaypointNode* node, float* point) {
+    float position[3];
+    if (node == owner->currentWaypoint) node->landingScore = -180;
+    else node->landingScore = 0;
+    SUB3(position, point, node->origin);
+    if (position[2] < 0) {
+        float height = position[2];
+        if (height > 512) height = 512;
+        node->landingScore += height * 0.2;
+        if (node->coverOrDuel) node->landingScore += 80;
+    }
+    ScoreWaterExit(owner, node, 0.5);
+}
+
+static __forceinline void ScoreDuelApproach(CEntity* owner, CWaypointNode* node, CEntity* enemy, float* forward) {
+    float direction[3], delta[3];
+    SUB3(direction, enemy->origin, owner->origin);
+    float range = NormalizeApprox(direction);
+    SUB3(delta, enemy->origin, node->origin);
+    if (range < 400) {
+        NormalizeApprox(delta);
+        node->landingScore += (1 - DOT(forward,delta)) * 100;
+    }
+    SUB3(delta, node->origin, owner->origin);
+    float distance = NormalizeApprox(delta);
+    float alignment = DOT(delta,direction);
+    float side = 1 - alignment * alignment;
+    node->landingScore += side * 100;
+    if (distance < 1000) {
+        if (distance > 300) node->landingScore += (1000 - distance) * side * 0.2;
+        else node->landingScore += side * distance * 0.5;
+    }
+}
+
 void AICallback_Baster_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     obj->ValidateEnemy();
     CEntity* owner = obj->world->owner;
     CEntity* enemy = (CEntity*)obj->enemy;
     if (!enemy) return;
-    float position[3];
     EnsureCombatWaypoint(owner);
     CWaypointNode* start = owner->currentWaypoint;
     if (!start) return;
@@ -690,36 +723,12 @@ void AICallback_Baster_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     point[2] = state->points[0][2] + 30;
     for (int i = 0; i < count; ++i) {
         CWaypointNode* node = obj->world->visibleNodes[i];
-        if (node == owner->currentWaypoint) node->landingScore = -180;
-        else node->landingScore = 0;
-        SUB3(position, point, node->origin);
-        if (position[2] < 0) {
-            float height = position[2];
-            if (height > 512) height = 512;
-            node->landingScore += height * 0.2;
-            if (node->coverOrDuel) node->landingScore += 80;
-        }
-        ScoreWaterExit(owner, node, 0.5);
-        float direction[3], delta[3];
+        ScoreDuelTerrain(owner, node, point);
+        float position[3];
         SUB3(position, node->origin, point);
         double targetDistance = QuickLength(position);
         node->landingScore += ScoreWeaponRangeEffectiveness(GetEntityActiveWeaponIndex(owner), targetDistance) * 200;
-        SUB3(direction, enemy->origin, owner->origin);
-        float range = NormalizeApprox(direction);
-        SUB3(delta, enemy->origin, node->origin);
-        if (range < 400) {
-            NormalizeApprox(delta);
-            node->landingScore += (1 - DOT(forward,delta)) * 100;
-        }
-        SUB3(delta, node->origin, owner->origin);
-        float distance = NormalizeApprox(delta);
-        float alignment = DOT(delta,direction);
-        float side = 1 - alignment * alignment;
-        node->landingScore += side * 100;
-        if (distance < 1000) {
-            if (distance > 300) node->landingScore += (1000 - distance) * side * 0.2;
-            else node->landingScore += side * distance * 0.5;
-        }
+        ScoreDuelApproach(owner, node, enemy, forward);
         if (node->landingScore > bestScore) {
             bestScore = node->landingScore;
             best = node;
@@ -1335,7 +1344,6 @@ void AICallback_Mario_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     CEntity* owner = obj->world->owner;
     CEntity* enemy = (CEntity*)obj->enemy;
     if (!enemy) return;
-    float position[3];
     EnsureCombatWaypoint(owner);
     CWaypointNode* start = owner->currentWaypoint;
     if (!start) return;
@@ -1352,33 +1360,8 @@ void AICallback_Mario_FightingDuel_GetTargetsFild(CIdealObjective* obj) {
     point[2] += 30;
     for (int i = 0; i < count; ++i) {
         CWaypointNode* node = obj->world->visibleNodes[i];
-        if (node == owner->currentWaypoint) node->landingScore = -180;
-        else node->landingScore = 0;
-        SUB3(position, point, node->origin);
-        if (position[2] < 0) {
-            float height = position[2];
-            if (height > 512) height = 512;
-            node->landingScore += height * 0.2;
-            if (node->coverOrDuel) node->landingScore += 80;
-        }
-        ScoreWaterExit(owner, node, 0.5);
-        float direction[3], delta[3];
-        SUB3(direction, enemy->origin, owner->origin);
-        float range = NormalizeApprox(direction);
-        SUB3(delta, enemy->origin, node->origin);
-        if (range < 400) {
-            NormalizeApprox(delta);
-            node->landingScore += (1 - DOT(forward,delta)) * 100;
-        }
-        SUB3(delta, node->origin, owner->origin);
-        float distance = NormalizeApprox(delta);
-        float alignment = DOT(delta,direction);
-        float side = 1 - alignment * alignment;
-        node->landingScore += side * 100;
-        if (distance < 1000) {
-            if (distance > 300) node->landingScore += (1000 - distance) * side * 0.2;
-            else node->landingScore += side * distance * 0.5;
-        }
+        ScoreDuelTerrain(owner, node, point);
+        ScoreDuelApproach(owner, node, enemy, forward);
         if (node->landingScore > bestScore) {
             bestScore = node->landingScore;
             best = node;
