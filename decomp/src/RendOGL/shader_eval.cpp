@@ -246,29 +246,30 @@ void __cdecl AccumulatePointLightSpecularAlpha(float* pLightPos, float flRadiusS
     float invRadiusSq = 1.0f / flRadiusSq;
     float* pos = (float*)g_pBatch_vertex_buffer;
     for (int i = 0; i < g_render_batch_vertex_count; i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride)) {
-        float lx = pLightPos[0] - pos[0];
-        float ly = pLightPos[1] - pos[1];
-        float lz = pLightPos[2] - pos[2];
-        float len2 = lz * lz + ly * ly + lx * lx;
+        float light[3];
+        light[0] = pLightPos[0] - pos[0];
+        light[1] = pLightPos[1] - pos[1];
+        light[2] = pLightPos[2] - pos[2];
+        float len2 = light[2] * light[2] + light[1] * light[1] + light[0] * light[0];
         float xhalf = len2 * 0.5f;
-        uint bits = 0x5f3759dfu - (*(uint*)&len2 >> 1);
-        float inv = *(float*)&bits;
+        // Only the direction is normalized. Attenuation uses squared distance.
+        float inv = len2;
+        *(uint*)&inv = 0x5f3759dfu - (*(uint*)&inv >> 1);
         inv = (1.5f - (xhalf * inv * inv)) * inv;
         if (inv == 0.0f) {
             len2 = 0.0f;
         } else {
-            len2 *= inv;
-            lx *= inv;
-            ly *= inv;
-            lz *= inv;
+            light[0] *= inv;
+            light[1] *= inv;
+            light[2] *= inv;
         }
         if (len2 <= flRadiusSq) {
             float atten = (flRadiusSq - len2) * invRadiusSq;
             float* n = g_pBatch_vertex_buffer_base + i * 4;
-            float d = lx * n[0] + lz * n[2] + ly * n[1];
-            float rx = (d * n[0] + d * n[0]) - lx;
-            float ry = (d * n[1] + d * n[1]) - ly;
-            float rz = (d * n[2] + d * n[2]) - lz;
+            float d = light[0] * n[0] + light[2] * n[2] + light[1] * n[1];
+            float rx = (d * n[0] + d * n[0]) - light[0];
+            float ry = (d * n[1] + d * n[1]) - light[1];
+            float rz = (d * n[2] + d * n[2]) - light[2];
             float vx = g_OGLObjectTransformState.aLocal_view_origin[0] - pos[0];
             float vy = g_OGLObjectTransformState.aLocal_view_origin[1] - pos[1];
             float vz = g_OGLObjectTransformState.aLocal_view_origin[2] - pos[2];

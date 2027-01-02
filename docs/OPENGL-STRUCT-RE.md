@@ -742,6 +742,14 @@ selected by the effector index.
 
 ### View and light
 
+`AccumulatePointLightSpecularAlpha` (`0x20042840`) normalizes the
+light direction while retaining the squared vertex-to-light distance
+for the cutoff and attenuation `(radius - distance²) / radius`.
+`ComputeVertexSpecularAlphaWithPointLights` passes the active light's
+`radius` field directly. These routines do not establish whether the
+producer already squared that field. The contribution saturates the
+vertex alpha byte at `+0x0f` to 255 on overflow.
+
 `OGLViewStatePartial` is copied in 0x1a4-byte blocks at `0x20057030`. In the
 main-view construction at `0x20058370`, +0x0c holds a forward vector, +0x18
 holds a negated second angle-derived vector, +0x24 receives a third vector, and

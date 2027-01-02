@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "d3137b8d1316abda6b1aad12d2139ee98bb4a5d4",
+  "revision": "6403d4881e8514a45dc705dd4528901078fa827b",
   "targets": [
     {
       "name": "RendOGL",
@@ -7204,12 +7204,12 @@
               "va": "0x20042840",
               "end_va": "0x20042a9d",
               "orig_bytes": 605,
-              "comp_bytes": 623,
-              "raw_matched_bytes": 109,
-              "masked_matched_bytes": 212,
+              "comp_bytes": 605,
+              "raw_matched_bytes": 500,
+              "masked_matched_bytes": 605,
               "reloc_bytes": 108,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "ComputeVertexSpecularRgb",

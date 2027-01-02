@@ -368,6 +368,14 @@ which tails merged. Check `esp_params` and `esp_locals` in `vc6_trace.py
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Copying float bits for an inverse square root can preserve the original
+  x87 value** (SP4 `/O2 /G5`, `AccumulatePointLightSpecularAlpha`,
+  `0x20042840`). Taking `&len2` for the integer seed emits `fstp` and
+  reloads the square for the half product. With `float inv = len2;`
+  and the seed written through `*(uint*)&inv`, VC6 emits `fst [esp+0x2c]`
+  at `+0x67` and reuses that slot for the seed. The squared distance
+  stays on the x87 stack through the Newton step and radius comparison.
+
 - **An in-place float/word union can avoid an extra square-root spill**
   (SP4 `/O2 /G5`, `DeformVerticesFromCenter`, `0x20043a70`). The
   original reuses `[esp+0x24]` for the squared length and the table-based
