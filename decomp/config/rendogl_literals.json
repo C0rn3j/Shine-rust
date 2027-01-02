@@ -139,6 +139,7 @@
     "??_C@_0CP@OHOP@CWaterPhongProcedure?3?3mfApplyWat@": "0x2008f414",
     "??_C@_0BO@GJIG@CWaterPhongProcedure?3?3mfFrame?$AA@": "0x2008f444",
     "??_C@_0BN@NHBC@CSparksProcedure?3?3mfPostLoad?$AA@": "0x2008f4a4",
+    "??_C@_0BK@IKDP@CSparksProcedure?3?3mfFrame?$AA@": "0x2008f4c4",
     "__real@4@4005c800000000000000": "0x2008f654",
     "__real@4@3ff8a3d70a0000000000": "0x2008f658",
     "__real@8@4005fee6666666666800": "0x2008f660",

@@ -41,6 +41,13 @@ void OGLWaterPhongProcedure::StepFixedTimestep(int force) {
     } OGL_CATCH("CWaterPhongProcedure::mfFrame")
 }
 
+static inline void SetSparkFilterInputs(uchar* pixels, uchar* heat, int width, int height) {
+    g_pSparkFilterPixels = pixels;
+    g_pSparkFilterHeat = heat;
+    g_nSparkFilterWidth = width;
+    g_nSparkFilterHeight = height;
+}
+
 void OGLSparksProcedure::StepFixedTimestep(int force) {
     try {
         if (width < 8 || height < 8) return;
@@ -53,12 +60,13 @@ void OGLSparksProcedure::StepFixedTimestep(int force) {
         pixel_data = texture->indexed_pixels;
         if (!force) {
             UpdateSparkRecordsAndPixels();
-            g_pSparkFilterPixels = pixel_data;
-            g_pSparkFilterHeat = heat_lookup;
-            g_nSparkFilterWidth = width;
-            g_nSparkFilterHeight = height;
-            if (nFilter_variant & 1) SparksRunPatchedFilterVariantB();
-            else SparksRunPatchedFilterVariantA();
+            if (nFilter_variant & 1) {
+                SetSparkFilterInputs(pixel_data, heat_lookup, width, height);
+                SparksRunPatchedFilterVariantB();
+            } else {
+                SetSparkFilterInputs(pixel_data, heat_lookup, width, height);
+                SparksRunPatchedFilterVariantA();
+            }
             UpdateSparkType22PixelOverrides();
         }
     } OGL_CATCH("CSparksProcedure::mfFrame")

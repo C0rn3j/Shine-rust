@@ -382,6 +382,14 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **Common stores in both arms of a branch can move between the test
+  and jump** (SP4 `/O2 /G5 /GX /Ob2 /EHsc-`, `SparksProcedureUpdateFrame`,
+  `0x2000ae30`). Calling the same inline four-argument setup helper in
+  each arm emits one set of stores. VC6 loads the variant byte at `+0xb8`,
+  tests AL at `+0xc7`, stores pixels, width, heat and height, then branches
+  at `+0xe9`. Writing the four assignments before the `if` instead changes
+  32 bytes, including register choices in the catch handler.
+
 - **Returning a constructed matrix can eliminate a stack copy** (SP4
   `/O2 /G5 /GX /Ob2`, `QuaternionToMatrix4x4Procedural`, `0x20021950`).
   Filling a named 64-byte matrix and returning it produces a `0x4c` frame
