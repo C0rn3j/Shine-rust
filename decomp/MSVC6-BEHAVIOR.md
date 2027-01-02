@@ -383,6 +383,15 @@ at `+0x353` jumps to the shared epilogue at `+0x36d`.
 
 - **Scale-one indexed loads** (`/O2 /G5`): Reusing an earlier loop counter versus declaring a fresh `int` in the loop initializer can exchange the base and index fields of the x86 SIB byte while preserving both register assignments. For `[base + index + displacement]` mismatches, test the counter lifetime as well as operand order.
 
+- **An explicit byte offset can recover a spilled loop variable** (SP4
+  `/O2 /G5 /GX /Ob2`, `src/RendOGL/program_lifetime.cpp`, `0x200817f0`).
+  Two consecutive indexed `Clear()` loops with `Count()` compile to
+  473 bytes. In the first loop, initializing a byte offset inside the
+  positive-count guard and advancing it by `sizeof(OGLProgramParameter)`
+  after `++i` gives the original 475 bytes. The first loop loads the
+  array base then reloads the offset from `[esp+0x10]`; the second
+  loop keeps its implicit offset in EBX. A guarded `do` loop with
+  ordinary indexing alone still produces 473 bytes.
 - **Staging a virtual call argument can eliminate a receiver copy**
   (SP4 `/O2 /G5 /GX /Ob2`, `src/RendOGL/viewport.cpp`, `0x20049c30`).
   With the rectangle declared before the color array, staging the border

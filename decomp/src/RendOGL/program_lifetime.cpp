@@ -23,10 +23,23 @@ OGLVertexProgramBase::~OGLVertexProgramBase() {
 
 OGLVertexProgram::~OGLVertexProgram() {
     DeleteArray(script);
-    int i;
-    for (i = 0; i < static_params.count; ++i) static_params[i].Clear();
+    {
+        int i = 0;
+        if (i < static_params.Count()) {
+            // VC6 keeps a separate byte offset and reloads the array base
+            // after each parameter's component deletions.
+            int offset = 0;
+            do {
+                OGLProgramParameter* param =
+                    (OGLProgramParameter*)((char*)static_params.data + offset);
+                param->Clear();
+                ++i;
+                offset += sizeof(OGLProgramParameter);
+            } while (i < static_params.Count());
+        }
+    }
     static_params.Free();
-    for (i = 0; i < dynamic_params.count; ++i) dynamic_params[i].Clear();
+    for (int i = 0; i < dynamic_params.Count(); ++i) dynamic_params[i].Clear();
     dynamic_params.Free();
     matrix_tracks.Free();
 }

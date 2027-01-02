@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "e6fca928028b9657e8ac0a6a8b5bfea60586d602",
+  "revision": "3df09a4c79b48f670b3f77f11e16d9319912e0d9",
   "targets": [
     {
       "name": "RendOGL",
@@ -14898,12 +14898,12 @@
               "va": "0x200817f0",
               "end_va": "0x200819cb",
               "orig_bytes": 475,
-              "comp_bytes": 478,
-              "raw_matched_bytes": 76,
-              "masked_matched_bytes": 135,
+              "comp_bytes": 475,
+              "raw_matched_bytes": 419,
+              "masked_matched_bytes": 475,
               "reloc_bytes": 68,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "DestructVertexProgramBase",
