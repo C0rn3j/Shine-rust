@@ -397,7 +397,7 @@ static inline void OfferFightingMode(Goal* goal, Operation* group, char* sentenc
         }                                                                                                    \
     }
 
-void AICallback_R_Mario_BaseOrgCtrl(CIdealRule* rule) {
+static __forceinline void ScoreBaseItem(CIdealRule* rule, bool requireDirectTarget) {
     if (!rule) return;
     Operation* op = (Operation*)rule->field74;
     if (!op) return;
@@ -423,6 +423,8 @@ void AICallback_R_Mario_BaseOrgCtrl(CIdealRule* rule) {
     if (!target && !source) return;
     if (source && source->entityType == 55) target = source;
     if (target->entityType != 55) return;
+    // Mario continues with op->target even when the item came from the event.
+    if (requireDirectTarget && !op->target) return;
     State* item = (State*)rule->GetCircumstance("C_ItemState", op->target);
     float delta[3];
     SUB(bot->origin, op->target->origin, delta);
@@ -437,45 +439,8 @@ void AICallback_R_Mario_BaseOrgCtrl(CIdealRule* rule) {
     }
 }
 
-void AICallback_R_Lr300_BaseOrgCtrl(CIdealRule* rule) {
-    if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
-    if (!op) return;
-    CIdealWorld* world = rule->world;
-    CEntity* bot = world->owner;
-    if (!bot) return;
-    CEntity *target = 0, *source = 0;
-    if (op->target)
-        target = op->target;
-    else {
-        IdealEventRecord* event = (IdealEventRecord*)op->event;
-        if (event && event->target) {
-            target = event->target;
-            source = event->source;
-        }
-    }
-    bool busy = false;
-    if ((world->motionFlags & BotMovement::Airborne) && world->mainObjective &&
-        (world->mainObjective->getTargets || world->mainObjective->moveTo))
-        busy = true;
-    if (op->prototype->objectType != 6) return;
-    if (busy) op->score -= 20000;
-    if (!target && !source) return;
-    if (source && source->entityType == 55) target = source;
-    if (target->entityType != 55 || !op->target) return;
-    State* item = (State*)rule->GetCircumstance("C_ItemState", op->target);
-    float delta[3];
-    SUB(bot->origin, op->target->origin, delta);
-    op->score += 100.0 - Root(DOT(delta, delta)) * 0.03;
-    if (item) {
-        for (int i = 0; i < item->pointCount; ++i) {
-            if (WithinRadiusXYZ(item->points[i], rule->world->owner->origin, 64)) {
-                op->score -= 400;
-                return;
-            }
-        }
-    }
-}
+void AICallback_R_Mario_BaseOrgCtrl(CIdealRule* rule) { ScoreBaseItem(rule, false); }
+void AICallback_R_Lr300_BaseOrgCtrl(CIdealRule* rule) { ScoreBaseItem(rule, true); }
 
 enum FightingProfile { FightingLr300, FightingRon, FightingGregor };
 
@@ -890,6 +855,38 @@ static __forceinline void ScoreDuelItem(CIdealRule* rule) {
 void AICallback_R_Lr300_FightingDuel(CIdealRule* rule) { ScoreDuelItem(rule); }
 void AICallback_R_Ron_FightingDuel(CIdealRule* rule) { ScoreDuelItem(rule); }
 
+static inline void AddEvasionPickupBonus(Operation* op, CEntity* bot, CPlayerState* ps) {
+    if (!op->target || op->target->entityType != 55) return;
+    switch (op->target->spawnParam) {
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 20:
+    case 22:
+    case 25:
+        if (!ps->stats[7]) op->score += 250;
+        break;
+    case 0:
+        if (!ps->autoHealActive) {
+            op->score += 100;
+            if (bot->health < 50) op->score += 50;
+            if (bot->health < 25) op->score += 200;
+        }
+        break;
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+        if (bot->health < 25)
+            op->score += 200;
+        else if (bot->health < 50)
+            op->score += (bot->health - 50) * 4 + 100;
+        break;
+    }
+}
+
 void AICallback_R_Mario_FightingEvas(CIdealRule* rule) {
     if (!rule) return;
     Operation* op = (Operation*)rule->field74;
@@ -924,39 +921,11 @@ void AICallback_R_Mario_FightingEvas(CIdealRule* rule) {
                 }
             }
         }
-        if (!op->target || op->target->entityType != 55) return;
-        switch (op->target->spawnParam) {
-        case 14:
-        case 15:
-        case 16:
-        case 17:
-        case 18:
-        case 20:
-        case 22:
-        case 25:
-            if (!ps->stats[7]) op->score += 250;
-            break;
-        case 0:
-            if (!ps->autoHealActive) {
-                op->score += 100;
-                if (bot->health < 50) op->score += 50;
-                if (bot->health < 25) op->score += 200;
-            }
-            break;
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-            if (bot->health < 25)
-                op->score += 200;
-            else if (bot->health < 50)
-                op->score += (bot->health - 50) * 4 + 100;
-            break;
-        }
+        AddEvasionPickupBonus(op, bot, ps);
     }
 }
 
-void AICallback_R_Lr300_FightingEvas(CIdealRule* rule) {
+static __forceinline void ScoreEvasionItem(CIdealRule* rule, bool checkKeyFirst) {
     if (!rule) return;
     Operation* op = (Operation*)rule->field74;
     if (!op) return;
@@ -977,7 +946,9 @@ void AICallback_R_Lr300_FightingEvas(CIdealRule* rule) {
         op->score -= 100;
         if (bot->enemy) {
             State* state = EnemyState(rule, bot->enemy);
-            if (!state || !state->key || !op->target) return;
+            if (checkKeyFirst) {
+                if (!state || !state->key || !op->target) return;
+            } else if (!state || !op->target || !state->key) return;
             int visible = (int)state->lastValue;
             float time = state->ReadFloat(11);
             if (visible == 1 || g_flServer_game_time - time > 3) {
@@ -993,109 +964,13 @@ void AICallback_R_Lr300_FightingEvas(CIdealRule* rule) {
                     op->score += (*(float*)&op->args[0] + 1) * (300 - distance * (1.0f / 300)) * 0.5;
             }
         }
-        if (!op->target || op->target->entityType != 55) return;
-        switch (op->target->spawnParam) {
-        case 14:
-        case 15:
-        case 16:
-        case 17:
-        case 18:
-        case 20:
-        case 22:
-        case 25:
-            if (!ps->stats[7]) op->score += 250;
-            break;
-        case 0:
-            if (!ps->autoHealActive) {
-                op->score += 100;
-                if (bot->health < 50) op->score += 50;
-                if (bot->health < 25) op->score += 200;
-            }
-            break;
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-            if (bot->health < 25)
-                op->score += 200;
-            else if (bot->health < 50)
-                op->score += (bot->health - 50) * 4 + 100;
-            break;
-        }
+        AddEvasionPickupBonus(op, bot, ps);
     }
 }
 
-static __forceinline void ScoreEvasionItem(CIdealRule* rule) {
-    if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
-    if (!op) return;
-    CEntity* bot = rule->world->owner;
-    if (!bot) return;
-    CPlayerState* ps = bot->playerState;
-    switch (op->prototype->objectType) {
-    // Separate case bodies preserve VC6 register allocation before it folds the common return.
-    case 1:
-        op->score -= 1000;
-        return;
-    case 2:
-    case 5:
-        op->score -= 1000;
-        return;
-    case 6:
-        if (op->prototype->subtype) return;
-        op->score -= 100;
-        if (bot->enemy) {
-            State* state = EnemyState(rule, bot->enemy);
-            if (!state || !op->target || !state->key) return;
-            int visible = (int)state->lastValue;
-            float time = state->ReadFloat(11);
-            if (visible == 1 || g_flServer_game_time - time > 3) {
-                float item[3], enemy[3];
-                SUB(op->target->origin, bot->origin, item);
-                SUB(bot->enemy->origin, bot->origin, enemy);
-                float itemDir[3], enemyDir[3];
-                float range = Normalize(enemy, enemyDir);
-                float distance = Normalize(item, itemDir);
-                if (range > distance * 0.7) return;
-                op->score -= DOT(enemyDir, itemDir) * 100;
-                if (distance < 90000)
-                    op->score += (*(float*)&op->args[0] + 1) * (300 - distance * (1.0f / 300)) * 0.5;
-            }
-        }
-        if (!op->target || op->target->entityType != 55) return;
-        switch (op->target->spawnParam) {
-        case 14:
-        case 15:
-        case 16:
-        case 17:
-        case 18:
-        case 20:
-        case 22:
-        case 25:
-            if (!ps->stats[7]) op->score += 250;
-            break;
-        case 0:
-            if (!ps->autoHealActive) {
-                op->score += 100;
-                if (bot->health < 50) op->score += 50;
-                if (bot->health < 25) op->score += 200;
-            }
-            break;
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-            if (bot->health < 25)
-                op->score += 200;
-            else if (bot->health < 50)
-                op->score += (bot->health - 50) * 4 + 100;
-            break;
-        }
-    }
-}
-
-void AICallback_R_Baster_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule); }
-void AICallback_R_Ron_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule); }
+void AICallback_R_Lr300_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule, true); }
+void AICallback_R_Baster_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule, false); }
+void AICallback_R_Ron_FightingEvas(CIdealRule* rule) { ScoreEvasionItem(rule, false); }
 
 static __forceinline void HandleFightingEvent(CIdealObject* obj, IdealEventRecord* event, FightingProfile profile) {
     CEntity* bot = obj->world->owner;
@@ -1180,7 +1055,7 @@ void AICallback_R_Mario_FightingPros(CIdealRule* rule) {
     }
 }
 
-void AICallback_R_Lr300_FightingPros(CIdealRule* rule) {
+static __forceinline void ScorePursuitItem(CIdealRule* rule, FightingProfile profile) {
     if (!rule) return;
     Operation* op = (Operation*)rule->field74;
     if (!op) return;
@@ -1196,7 +1071,9 @@ void AICallback_R_Lr300_FightingPros(CIdealRule* rule) {
         if (op->prototype->subtype) return;
         op->score -= 1000;
         if (!op->target) return;
-        float value = EvaluateBotItemPickupScore(op->target->spawnParam, bot, rule, op->target);
+        float value = profile == FightingLr300
+            ? EvaluateBotItemPickupScore(op->target->spawnParam, bot, rule, op->target)
+            : ScoreBotItemGoalVariantC(op->target->spawnParam, bot, rule, op->target);
         if (!bot->enemy) return;
         State* state = EnemyState(rule, bot->enemy);
         if (!state || !state->key || !op->target) return;
@@ -1221,46 +1098,8 @@ void AICallback_R_Lr300_FightingPros(CIdealRule* rule) {
     }
 }
 
-void AICallback_R_Ron_FightingPros(CIdealRule* rule) {
-    if (!rule) return;
-    Operation* op = (Operation*)rule->field74;
-    if (!op) return;
-    CEntity* bot = rule->world->owner;
-    if (!bot) return;
-    switch (op->prototype->objectType) {
-    case 1:
-    case 2:
-    case 5:
-        op->score -= 1000;
-        return;
-    case 6:
-        if (op->prototype->subtype) return;
-        op->score -= 1000;
-        if (!op->target) return;
-        float value = ScoreBotItemGoalVariantC(op->target->spawnParam, bot, rule, op->target);
-        if (!bot->enemy) return;
-        State* state = EnemyState(rule, bot->enemy);
-        if (!state || !state->key || !op->target) return;
-        int visible = (int)state->lastValue;
-        float time = state->ReadFloat(11);
-        float distance;
-        if (visible == 1 && g_flServer_game_time - time <= 3) {
-            op->score -= 300;
-        } else {
-            float item[3], enemy[3];
-            SUB(op->target->origin, bot->origin, item);
-            SUB(bot->enemy->origin, bot->origin, enemy);
-            float itemDir[3], enemyDir[3];
-            float range = Normalize(enemy, enemyDir);
-            distance = Normalize(item, itemDir);
-            if (range > distance * 1.7) return;
-            op->score += DOT(enemyDir, itemDir) * value;
-        }
-        // The recent-sighting path reaches this test without assigning distance in the DLL.
-        if (distance < 40000) op->score += (*(float*)&op->args[0] + 1) * (200 - distance * 0.005f) * 0.5;
-        break;
-    }
-}
+void AICallback_R_Lr300_FightingPros(CIdealRule* rule) { ScorePursuitItem(rule, FightingLr300); }
+void AICallback_R_Ron_FightingPros(CIdealRule* rule) { ScorePursuitItem(rule, FightingRon); }
 
 float EvaluateBotItemPickupScore(int kind, CEntity* bot, CIdealObject* obj, CEntity* item) {
     if (!bot) return 0;
