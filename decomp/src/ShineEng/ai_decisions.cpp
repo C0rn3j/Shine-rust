@@ -13,6 +13,7 @@
 #include "item_spawn_flags.h"
 #include "item_types.h"
 #include "bot_pickup_values.h"
+#include "bot_combat_ammo.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
@@ -1115,26 +1116,6 @@ void AICallback_Mario_Fighting_Check(CIdealObjective* obj, void*, CIdealProcedur
     }
 done:
     proc->result = 0;
-}
-
-static inline void AddLowAmmoBonus(CIdealOperationEntry* op, const CPlayerState* ps) {
-    unsigned weapons = ps->stats[Stat::WeaponMask];
-    float ammo = (float)(
-        (int)((weapons >> WEAPON_GRENADE_LAUNCHER) & 1) * ps->ammo[Ammo::Grenades] * 7 +
-        (int)((weapons >> WEAPON_RIFLE) & 1) * ps->ammo[Ammo::Slugs] * 8 +
-        (int)((weapons >> WEAPON_ROCKET_LAUNCHER) & 1) * ps->ammo[Ammo::Rockets] * 10 +
-        (int)((weapons >> WEAPON_HYPERBLASTER) & 1) * ps->ammo[Ammo::Cells] +
-        (int)((weapons >> WEAPON_MACHINEGUN) & 1) * ps->ammo[Ammo::Bullets] +
-        (int)((weapons >> WEAPON_SHOTGUN) & 1) * ps->ammo[Ammo::Shells]);
-    if (ammo < 120) op->score += 120 - ammo;
-}
-
-static inline void ScoreActiveAmmo(CIdealOperationEntry* op, const CPlayerState* ps, unsigned usable,
-                                   EWeaponId weapon, Ammo::Slot slot, int target, int weight, int unarmedBonus) {
-    if (ps->stats[Stat::Weapon] == weapon) {
-        if (ps->ammo[slot] < target) op->score += (target - ps->ammo[slot]) * weight;
-        if (!usable) op->score += unarmedBonus;
-    }
 }
 
 void AICallback_R_Baster_Fighting(CIdealRule* rule) {

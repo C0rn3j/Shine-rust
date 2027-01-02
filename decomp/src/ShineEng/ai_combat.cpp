@@ -1,4 +1,5 @@
 #include "bot_pickup_values.h"
+#include "bot_combat_ammo.h"
 #include "item_types.h"
 #include "item_spawn_flags.h"
 #include "ideal_classes.h"
@@ -3601,45 +3602,28 @@ void AICallback_R_Lr300_Fighting(CIdealRule* rule) {
         case Item::Railgun:
             if (!weapons)
                 op->score += 1250;
-            else {
-                unsigned flags = ps->stats[Stat::WeaponMask];
-                float ammo =
-                    (float)((int)((flags >> WEAPON_GRENADE_LAUNCHER) & 1) * ps->ammo[Ammo::Grenades] * 7 +
-                            (int)((flags >> WEAPON_RIFLE) & 1) * ps->ammo[Ammo::Slugs] * 8 +
-                            (int)((flags >> WEAPON_ROCKET_LAUNCHER) & 1) * ps->ammo[Ammo::Rockets] * 10 +
-                            (int)((flags >> WEAPON_HYPERBLASTER) & 1) * ps->ammo[Ammo::Cells] +
-                            (int)((flags >> WEAPON_MACHINEGUN) & 1) * ps->ammo[Ammo::Bullets] +
-                            (int)((flags >> WEAPON_SHOTGUN) & 1) * ps->ammo[Ammo::Shells]);
-                if (ammo < 120) op->score += 120 - ammo;
-            }
+            else AddLowAmmoBonus(op, ps);
             break;
         case Item::Bullets:
-            if (ps->stats[Stat::Weapon] == WEAPON_MACHINEGUN && ps->ammo[Ammo::Bullets] < 80)
-                op->score += 80 - ps->ammo[Ammo::Bullets];
+            ScoreActiveAmmo(op, ps, weapons, WEAPON_MACHINEGUN, Ammo::Bullets, 80, 1);
             break;
         case Item::Shells:
-            if (ps->stats[Stat::Weapon] == WEAPON_SHOTGUN && ps->ammo[Ammo::Shells] < 10)
-                op->score += (10 - ps->ammo[Ammo::Shells]) * 4;
+            ScoreActiveAmmo(op, ps, weapons, WEAPON_SHOTGUN, Ammo::Shells, 10, 4);
             break;
         case Item::Rockets:
-            if (ps->stats[Stat::Weapon] == WEAPON_ROCKET_LAUNCHER && ps->ammo[Ammo::Rockets] < 17)
-                op->score += (17 - ps->ammo[Ammo::Rockets]) * 10;
+            ScoreActiveAmmo(op, ps, weapons, WEAPON_ROCKET_LAUNCHER, Ammo::Rockets, 17, 10);
             break;
         case Item::Grenades:
-            if (ps->stats[Stat::Weapon] == WEAPON_GRENADE_LAUNCHER && ps->ammo[Ammo::Grenades] < 7)
-                op->score += (7 - ps->ammo[Ammo::Grenades]) * 10;
+            ScoreActiveAmmo(op, ps, weapons, WEAPON_GRENADE_LAUNCHER, Ammo::Grenades, 7, 10);
             break;
         case Item::Cells:
-            if (ps->stats[Stat::Weapon] == WEAPON_HYPERBLASTER && ps->ammo[Ammo::Cells] < 120)
-                op->score += (120 - ps->ammo[Ammo::Cells]) * 2;
+            ScoreActiveAmmo(op, ps, weapons, WEAPON_HYPERBLASTER, Ammo::Cells, 120, 2);
             break;
         case Item::Slugs:
-            if (ps->stats[Stat::Weapon] == WEAPON_RIFLE && ps->ammo[Ammo::Slugs] < 5)
-                op->score += (5 - ps->ammo[Ammo::Slugs]) * 10;
+            ScoreActiveAmmo(op, ps, weapons, WEAPON_RIFLE, Ammo::Slugs, 5, 10);
             break;
         case Item::ElektraAmmo:
-            if (ps->stats[Stat::Weapon] == WEAPON_ELEKTRA && ps->ammo[Ammo::Elektra] < 50)
-                op->score += (50 - ps->ammo[Ammo::Elektra]) * 10;
+            ScoreActiveAmmo(op, ps, weapons, WEAPON_ELEKTRA, Ammo::Elektra, 50, 10);
             break;
         }
         break;

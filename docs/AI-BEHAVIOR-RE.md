@@ -744,6 +744,18 @@ below 75 health. With automatic healing active, the five profiles score
 `700 + (80 - health) * 15` with a cutoff of 75. The generic scorer uses
 the latter formula but applies a −300 penalty at 75 health or more.
 
+Baster, Mario and Lr300 share [combat ammo scoring](../decomp/src/ShineEng/bot_combat_ammo.h).
+When the bot has a usable weapon, weapon pickups gain the shortfall below
+120 weighted rounds. Only owned weapons count: grenades weigh 7, slugs 8,
+rockets 10, and HyperBlaster cells, bullets and shells 1 each. Supersonic
+ownership alone does not count cells. Baster excludes the Elektra weapon
+pickup from this calculation but still scores Elektra ammo.
+
+Ammo pickups earn a bonus only for the active weapon. If no weapon is
+usable, Mario adds 100 and Baster adds 100–480 depending on ammo type.
+Lr300 only scores the shortfall. The extra bonus is independent of whether
+the ammo count is below the target.
+
 The [shared scorer](../decomp/src/ShineEng/ai_item_scoring.cpp) sits alongside
 the usable-weapon mask and combat power estimates. The [Baster and Mario
 callbacks](../decomp/src/ShineEng/ai_decisions.cpp) also use profile-specific
