@@ -425,8 +425,12 @@ have no case in this callback.
 (`100c4c40`) tracks health, ammo and position from events. For pickups
 (event 29) it looks up the enemy by the event source and the item by the
 target. The weapon pickup path ORs the weapon bit into the float bits of
-the latest health or event-time sample. Unknown ammo types reuse a stack
-slot without assigning an index. The initial event filter excludes case
+the latest health or event-time sample. It uses the linked ammo definition
+to select a storage word, then reads the amount and cap from the weapon.
+Both fields are zero in the [weapon definitions](../decomp/src/ShineEng/item_defs.cpp),
+so this can reset a positive ammo estimate to zero. A direct ammo pickup
+uses the ammo definition for all three values. Unknown ammo types reuse
+a stack slot without assigning an index. The initial event filter excludes case
 32, so the final switch cannot reach its deletion arm.
 
 The [path descriptor flags](../decomp/src/ShineEng/waypoint_targets.h)

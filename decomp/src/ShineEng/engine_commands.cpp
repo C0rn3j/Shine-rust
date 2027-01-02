@@ -1,4 +1,5 @@
 #include "engine_commands.h"
+#include "ammo_slots.h"
 #include "player_stats.h"
 #include "item_kinds.h"
 #include "config.h"
@@ -983,6 +984,11 @@ void HandleBeginClientGameCommand() {
     g_serverAwaitingBegin = 0;
 }
 
+static inline void FillAmmo(CPlayerState* ps, char* name, Ammo::Slot slot) {
+    CItemDef* item = FindItemDefinitionByClassName(name);
+    if (item) ps->ammo[slot] = item->maxQuantity;
+}
+
 void CmdGiveItem() {
     if (g_commandBuffer.CommandArgumentsGetCount() < 2)
         return;
@@ -1014,20 +1020,13 @@ void CmdGiveItem() {
     }
     if (all) {
         ps->stats[Stat::WeaponMask] = -1;
-        item = FindItemDefinitionByClassName("ammo_bullets");
-        if (item) ps->ammo[3] = item->maxQuantity;
-        item = FindItemDefinitionByClassName("ammo_shells");
-        if (item) ps->ammo[0] = item->maxQuantity;
-        item = FindItemDefinitionByClassName("ammo_grenades");
-        if (item) ps->ammo[4] = item->maxQuantity;
-        item = FindItemDefinitionByClassName("ammo_rockets");
-        if (item) ps->ammo[1] = item->maxQuantity;
-        item = FindItemDefinitionByClassName("ammo_cells");
-        if (item) ps->ammo[2] = item->maxQuantity;
-        item = FindItemDefinitionByClassName("ammo_slugs");
-        if (item) ps->ammo[5] = item->maxQuantity;
-        item = FindItemDefinitionByClassName("ammo_elektra");
-        if (item) ps->ammo[6] = item->maxQuantity;
+        FillAmmo(ps, "ammo_bullets", Ammo::Bullets);
+        FillAmmo(ps, "ammo_shells", Ammo::Shells);
+        FillAmmo(ps, "ammo_grenades", Ammo::Grenades);
+        FillAmmo(ps, "ammo_rockets", Ammo::Rockets);
+        FillAmmo(ps, "ammo_cells", Ammo::Cells);
+        FillAmmo(ps, "ammo_slugs", Ammo::Slugs);
+        FillAmmo(ps, "ammo_elektra", Ammo::Elektra);
         if (ent->health < 100.0f) {
             ent->health = 100.0f;
             ps->stats[Stat::Health] = 100;

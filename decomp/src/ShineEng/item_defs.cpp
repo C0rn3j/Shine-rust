@@ -1,4 +1,5 @@
 #include "item_defs.h"
+#include "ammo_slots.h"
 #include "item_kinds.h"
 #include "player_powerups.h"
 
@@ -44,23 +45,23 @@ typedef void (__cdecl* ItemAction)(CEntity*, CItemDef*);
 // The order determines both weapon ownership bits and pickup event numbers.
 // The six runtime resource handles at the end of each record start at zero.
 CItemDef g_items[256] = {
-    WEAPON("weapon_pistol", WeaponUse_Pistol, "pistol", "si_pistol", "pistol", 0, 3),
-    WEAPON("weapon_machinegun", ThinkWeaponMachineGun, "machinegun", "si_machinegun", "MG", "ammo_bullets", 3),
-    WEAPON("weapon_shotgun", ThinkWeaponShotgun, "shotgun", "si_shotgun", "SH", "ammo_shells", 0),
-    WEAPON("weapon_grenadelauncher", WeaponUse_GrenadeLauncher, "glauncher", "si_glauncher", "GL", "ammo_grenades", 4),
-    WEAPON("weapon_railgun", WeaponUse_Railgun, "rifle", "si_rifle", "SN", "ammo_slugs", 5),
-    WEAPON("weapon_rocketlauncher", ThinkWeaponRocketLauncher, "rlauncher", "si_rlauncher", "RL", "ammo_rockets", 1),
-    WEAPON("weapon_hyperblaster", WeaponUse_Hyperblaster, "hyperblaster", "si_hyperblaster", "HB", "ammo_cells", 2),
-    WEAPON("weapon_elektra", ThinkWeaponElektra, "elektra", "si_elektra", "PLS", "ammo_elektra", 6),
-    WEAPON("weapon_supersonic", ThinkWeaponSupersonic, "supersonic", "si_sonic", "SS", "ammo_cells", 2),
+    WEAPON("weapon_pistol", WeaponUse_Pistol, "pistol", "si_pistol", "pistol", 0, Ammo::Bullets),
+    WEAPON("weapon_machinegun", ThinkWeaponMachineGun, "machinegun", "si_machinegun", "MG", "ammo_bullets", Ammo::Bullets),
+    WEAPON("weapon_shotgun", ThinkWeaponShotgun, "shotgun", "si_shotgun", "SH", "ammo_shells", Ammo::Shells),
+    WEAPON("weapon_grenadelauncher", WeaponUse_GrenadeLauncher, "glauncher", "si_glauncher", "GL", "ammo_grenades", Ammo::Grenades),
+    WEAPON("weapon_railgun", WeaponUse_Railgun, "rifle", "si_rifle", "SN", "ammo_slugs", Ammo::Slugs),
+    WEAPON("weapon_rocketlauncher", ThinkWeaponRocketLauncher, "rlauncher", "si_rlauncher", "RL", "ammo_rockets", Ammo::Rockets),
+    WEAPON("weapon_hyperblaster", WeaponUse_Hyperblaster, "hyperblaster", "si_hyperblaster", "HB", "ammo_cells", Ammo::Cells),
+    WEAPON("weapon_elektra", ThinkWeaponElektra, "elektra", "si_elektra", "PLS", "ammo_elektra", Ammo::Elektra),
+    WEAPON("weapon_supersonic", ThinkWeaponSupersonic, "supersonic", "si_sonic", "SS", "ammo_cells", Ammo::Cells),
 
-    AMMO("ammo_bullets", "ammob1", "si_ammo_mg", "MGB", 3, 200, 50),
-    AMMO("ammo_shells", "ammob2", "si_ammo_sg", "SHS", 0, 50, 10),
-    AMMO("ammo_grenades", "gbox", "si_ammo_gl", "GLG", 4, 54, 6),
-    AMMO("ammo_rockets", "rbox", "si_ammo_rl", "RLR", 1, 50, 5),
-    AMMO("ammo_cells", "cells", "si_ammo_hb", "HBC", 2, 200, 50),
-    AMMO("ammo_slugs", "ammob3", "si_ammo_sr", "SNB", 5, 30, 5),
-    AMMO("ammo_elektra", "ete_pack", "si_ammo_el", "LKTR", 6, 200, 50),
+    AMMO("ammo_bullets", "ammob1", "si_ammo_mg", "MGB", Ammo::Bullets, 200, 50),
+    AMMO("ammo_shells", "ammob2", "si_ammo_sg", "SHS", Ammo::Shells, 50, 10),
+    AMMO("ammo_grenades", "gbox", "si_ammo_gl", "GLG", Ammo::Grenades, 54, 6),
+    AMMO("ammo_rockets", "rbox", "si_ammo_rl", "RLR", Ammo::Rockets, 50, 5),
+    AMMO("ammo_cells", "cells", "si_ammo_hb", "HBC", Ammo::Cells, 200, 50),
+    AMMO("ammo_slugs", "ammob3", "si_ammo_sr", "SNB", Ammo::Slugs, 30, 5),
+    AMMO("ammo_elektra", "ete_pack", "si_ammo_el", "LKTR", Ammo::Elektra, 200, 50),
 
     {"item_health_small", PickupHealthItem, 0, 0, 0, "items/mh_pickup.wav", "level/health10.smd",
      0, 0, 0, "si_health_t", "HS", 0, ITEM_HEALTH, 0, 0, 100, 10},

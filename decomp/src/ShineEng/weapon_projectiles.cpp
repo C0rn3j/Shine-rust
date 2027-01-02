@@ -1,4 +1,5 @@
 #include "weapon_projectiles.h"
+#include "ammo_slots.h"
 #include "player_stats.h"
 #include "ideal_event_types.h"
 #include "item_reporting.h"
@@ -108,17 +109,17 @@ int GetPlayerWeaponAmmoCount(CEntity* player, CItemDef* weapon) {
     CItemDef* ammo = FindItemDefinitionByClassName(weapon->ammoName);
     if (ammo && ammo->type == ITEM_AMMO) {
         switch (ammo->ammoType) {
-        case 3: return ps->ammo[3];
-        case 0: return ps->ammo[0];
-        case 4: return ps->ammo[4];
-        case 1: return ps->ammo[1];
-        case 2:
+        case Ammo::Bullets: return ps->ammo[Ammo::Bullets];
+        case Ammo::Shells: return ps->ammo[Ammo::Shells];
+        case Ammo::Grenades: return ps->ammo[Ammo::Grenades];
+        case Ammo::Rockets: return ps->ammo[Ammo::Rockets];
+        case Ammo::Cells:
             if (!_stricmp(weapon->className, "weapon_supersonic") &&
-                ps->ammo[2] < g_cvar_w_sonic_shot_size.integerValue)
+                ps->ammo[Ammo::Cells] < g_cvar_w_sonic_shot_size.integerValue)
                 return 0;
-            return ps->ammo[2];
-        case 5: return ps->ammo[5];
-        case 6: return ps->ammo[6];
+            return ps->ammo[Ammo::Cells];
+        case Ammo::Slugs: return ps->ammo[Ammo::Slugs];
+        case Ammo::Elektra: return ps->ammo[Ammo::Elektra];
         }
     }
     return 0;

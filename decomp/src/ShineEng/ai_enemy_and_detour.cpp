@@ -1,4 +1,5 @@
 #include "ideal_actor_callbacks.h"
+#include "ammo_slots.h"
 #include "item_kinds.h"
 #include "ideal_event_types.h"
 #include "item_types.h"
@@ -68,6 +69,29 @@ void AICallback_SlimPolish_Check(CIdealObject* obj, void*, CIdealObject* result)
         }
     skip:;
     }
+}
+
+// Unknown ammo types reuse the sample stack slot in the release.
+static inline void TrackEnemyAmmo(CIdealObject* state, CSBaseItemObject* item, int type) {
+    int slot;
+    int low = 0;
+    switch (type) {
+    case Ammo::Shells: slot = 2; low = 1; break;
+    case Ammo::Rockets: low = 0; slot = 5; break;
+    case Ammo::Cells: slot = 3; low = 1; break;
+    case Ammo::Bullets: low = 0; slot = 2; break;
+    case Ammo::Grenades: slot = 4; low = 1; break;
+    case Ammo::Slugs: low = 0; slot = 4; break;
+    case Ammo::Elektra: slot = 5; low = 1; break;
+    }
+    int ammo;
+    if (low) ammo = (short)state->GetStorageWord0(slot);
+    else ammo = (short)state->GetStorageWord1(slot);
+    ammo += item->itemDef->pickupAmount;
+    int cap = item->itemDef->maxQuantity;
+    if (ammo > cap) ammo = cap;
+    if (low) state->SetStorageWord0(slot, ammo);
+    else state->SetStorageWord1(slot, ammo);
 }
 
 void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
@@ -220,58 +244,18 @@ void AICallback_S_UpdateEnemy(CIdealObject* obj, void* data) {
         CSBaseItemObject* item = (CSBaseItemObject*)event->target;
         if (!item || (event->targetType != Item::Pickup && event->targetType != Item::GenericFlag)) return;
         int type = item->itemDef->ammoType;
-        // The two ammo switches have no default. For unknown ammo types
-        // this VC6 build reads the same sample slot as the original.
         switch (item->itemDef->type) {
         case ITEM_WEAPON: {
             mask = sample.bits | (1 << (item->itemDef - g_items));
             state->SetStorageWord0(1, mask);
-            CItemDef* def = FindItemDefinitionByClassName(item->itemDef->ammoName);
-            if (def) {
-                int slot;
-                int low = 0;
-                switch (def->ammoType) {
-                case 0: slot = 2; low = 1; break;
-                case 1: low = 0; slot = 5; break;
-                case 2: slot = 3; low = 1; break;
-                case 3: low = 0; slot = 2; break;
-                case 4: slot = 4; low = 1; break;
-                case 5: low = 0; slot = 4; break;
-                case 6: slot = 5; low = 1; break;
-                }
-                int ammo;
-                if (low) ammo = (short)state->GetStorageWord0(slot);
-                else ammo = (short)state->GetStorageWord1(slot);
-                ammo += item->itemDef->pickupAmount;
-                int cap = item->itemDef->maxQuantity;
-                if (ammo > cap) ammo = cap;
-                if (low) state->SetStorageWord0(slot, ammo);
-                else state->SetStorageWord1(slot, ammo);
-            }
+            // Only the slot comes from the ammo definition. The weapon supplies the amount and cap.
+            CItemDef* ammoDef = FindItemDefinitionByClassName(item->itemDef->ammoName);
+            if (ammoDef) TrackEnemyAmmo(state, item, ammoDef->ammoType);
             break;
         }
-        case ITEM_AMMO: {
-            int slot;
-            int low = 0;
-            switch (type) {
-            case 0: slot = 2; low = 1; break;
-            case 1: low = 0; slot = 5; break;
-            case 2: slot = 3; low = 1; break;
-            case 3: low = 0; slot = 2; break;
-            case 4: slot = 4; low = 1; break;
-            case 5: low = 0; slot = 4; break;
-            case 6: slot = 5; low = 1; break;
-            }
-            int ammo;
-            if (low) ammo = (short)state->GetStorageWord0(slot);
-            else ammo = (short)state->GetStorageWord1(slot);
-            ammo += item->itemDef->pickupAmount;
-            int cap = item->itemDef->maxQuantity;
-            if (ammo > cap) ammo = cap;
-            if (low) state->SetStorageWord0(slot, ammo);
-            else state->SetStorageWord1(slot, ammo);
+        case ITEM_AMMO:
+            TrackEnemyAmmo(state, item, type);
             break;
-        }
         case ITEM_HEALTH: {
             float value = state->ReadFloat(6);
             value += item->itemDef->pickupAmount;
