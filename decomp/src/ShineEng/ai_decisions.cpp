@@ -226,10 +226,10 @@ void AICallback_Mario_FindItem_Think(CIdealObjective* obj, void* event, CIdealPr
             CIdealOperationEntry* group = self->world->CreateIdealOperationEntry(event, 0, 0, 2, 0, 0, 0, 0, 0);
             if (group) {
                 group->world.InsertAfter(&self->world->pendingOps);
-                float strength = owner->health - 50 + (owner->playerState->stats[4] - 50) * 0.4;
+                float strength = owner->health - 50 + (owner->playerState->stats[Stat::Armor] - 50) * 0.4;
                 unsigned usable = GetEntityUsableWeaponsMask(owner);
                 if (!usable) strength -= 50;
-                if ((usable & 32) && owner->health > 40) strength += 50;
+                if ((usable & WeaponBit::RocketLauncher) && owner->health > 40) strength += 50;
                 int enemyCount = 0;
                 CEntity* enemies[24];
                 CIdealCircumstance* states[24];
@@ -584,11 +584,12 @@ void AICallback_R_Baster_TakeItem(CIdealRule* rule) {
             op->score -= priority;
             if (item) {
                 if (!GetEntityUsableWeaponsMask(owner)) {
-                    if (item->spawnParam >= 13 && item->spawnParam <= 28)
+                    if (item->spawnParam >= Item::PlasmaGun && item->spawnParam <= 28)
                         op->score -= priority * 4;
-                    if (item->spawnParam == 20) op->score -= 500;
+                    if (item->spawnParam == Item::GrenadeLauncher) op->score -= 500;
                 }
-                if (item->spawnParam >= 0 && item->spawnParam <= 4 && owner->health < 75)
+                if (item->spawnParam >= Item::MedicalPack && item->spawnParam <= Item::MegaHealth &&
+                    owner->health < 75)
                     op->score -= (75 - owner->health) * priority * 0.04;
             }
             break;
@@ -602,7 +603,7 @@ void AICallback_R_Baster_TakeItem(CIdealRule* rule) {
     case 6:
         switch (op->prototype->subtype) {
         case 0:
-            if (op->target && op->target->entityType == 55) {
+            if (op->target && op->target->entityType == Item::Pickup) {
                 float delta[3];
                 SUB3(delta, owner->origin, op->target->origin);
                 float other = QuickLength(delta);
@@ -692,11 +693,12 @@ void AICallback_R_Mario_TakeItem(CIdealRule* rule) {
             op->score -= priority;
             if (item) {
                 if (!GetEntityUsableWeaponsMask(owner)) {
-                    if (item->spawnParam >= 13 && item->spawnParam <= 28)
+                    if (item->spawnParam >= Item::PlasmaGun && item->spawnParam <= 28)
                         op->score -= priority;
-                    if (item->spawnParam == 22) op->score -= 200;
+                    if (item->spawnParam == Item::RocketLauncher) op->score -= 200;
                 }
-                if (item->spawnParam >= 0 && item->spawnParam <= 4 && owner->health < 40)
+                if (item->spawnParam >= Item::MedicalPack && item->spawnParam <= Item::MegaHealth &&
+                    owner->health < 40)
                     op->score -= (75 - owner->health) * priority * 0.02;
             }
             break;
@@ -710,7 +712,7 @@ void AICallback_R_Mario_TakeItem(CIdealRule* rule) {
     case 6:
         switch (op->prototype->subtype) {
         case 0:
-            if (op->target && op->target->entityType == 55) {
+            if (op->target && op->target->entityType == Item::Pickup) {
                 float delta[3];
                 SUB3(delta, owner->origin, op->target->origin);
                 float other = QuickLength(delta);
@@ -1115,6 +1117,26 @@ done:
     proc->result = 0;
 }
 
+static inline void AddLowAmmoBonus(CIdealOperationEntry* op, const CPlayerState* ps) {
+    unsigned weapons = ps->stats[Stat::WeaponMask];
+    float ammo = (float)(
+        (int)((weapons >> WEAPON_GRENADE_LAUNCHER) & 1) * ps->ammo[Ammo::Grenades] * 7 +
+        (int)((weapons >> WEAPON_RIFLE) & 1) * ps->ammo[Ammo::Slugs] * 8 +
+        (int)((weapons >> WEAPON_ROCKET_LAUNCHER) & 1) * ps->ammo[Ammo::Rockets] * 10 +
+        (int)((weapons >> WEAPON_HYPERBLASTER) & 1) * ps->ammo[Ammo::Cells] +
+        (int)((weapons >> WEAPON_MACHINEGUN) & 1) * ps->ammo[Ammo::Bullets] +
+        (int)((weapons >> WEAPON_SHOTGUN) & 1) * ps->ammo[Ammo::Shells]);
+    if (ammo < 120) op->score += 120 - ammo;
+}
+
+static inline void ScoreActiveAmmo(CIdealOperationEntry* op, const CPlayerState* ps, unsigned usable,
+                                   EWeaponId weapon, Ammo::Slot slot, int target, int weight, int unarmedBonus) {
+    if (ps->stats[Stat::Weapon] == weapon) {
+        if (ps->ammo[slot] < target) op->score += (target - ps->ammo[slot]) * weight;
+        if (!usable) op->score += unarmedBonus;
+    }
+}
+
 void AICallback_R_Baster_Fighting(CIdealRule* rule) {
     RULE_CONTEXT;
     CEntity* enemy = owner->enemy;
@@ -1126,64 +1148,36 @@ void AICallback_R_Baster_Fighting(CIdealRule* rule) {
     switch (op->prototype->objectType) {
     case 6: {
         if (op->prototype->subtype != 0) return;
-        if (!op->target || op->target->entityType != 55) return;
+        if (!op->target || op->target->entityType != Item::Pickup) return;
         unsigned usable = GetEntityUsableWeaponsMask(owner);
         op->score -= (80 - health) * 8;
         switch (op->target->spawnParam) {
-        case 14: case 15: case 17: case 18: case 20: case 22: case 25:
+        case Item::HyperBlaster: case Item::Supersonic:
+        case Item::MachineGun: case Item::Shotgun:
+        case Item::GrenadeLauncher: case Item::RocketLauncher: case Item::Railgun:
             if (!usable) op->score += 850;
-            else {
-                unsigned weapons = ps->stats[7];
-                float ammo = (int)((int)((weapons >> 3) & 1) * ps->ammo[4] * 7 +
-                             (int)((weapons >> 4) & 1) * ps->ammo[5] * 8 +
-                             (int)((weapons >> 5) & 1) * ps->ammo[1] * 10 +
-                             (int)((weapons >> 6) & 1) * ps->ammo[2] +
-                             (int)((weapons >> 1) & 1) * ps->ammo[3] +
-                             (int)((weapons >> 2) & 1) * ps->ammo[0]);
-                if (ammo < 120) op->score += 120 - ammo;
-            }
+            else AddLowAmmoBonus(op, ps);
             break;
-        case 5:
-            if (ps->stats[2] == 1) {
-                if (ps->ammo[3] < 80) op->score += (80 - ps->ammo[3]) * 1;
-                if (!usable) op->score += 180;
-            }
+        case Item::Bullets:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_MACHINEGUN, Ammo::Bullets, 80, 1, 180);
             break;
-        case 6:
-            if (ps->stats[2] == 2) {
-                if (ps->ammo[0] < 10) op->score += (10 - ps->ammo[0]) * 4;
-                if (!usable) op->score += 100;
-            }
+        case Item::Shells:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_SHOTGUN, Ammo::Shells, 10, 4, 100);
             break;
-        case 7:
-            if (ps->stats[2] == 5) {
-                if (ps->ammo[1] < 17) op->score += (17 - ps->ammo[1]) * 10;
-                if (!usable) op->score += 380;
-            }
+        case Item::Rockets:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_ROCKET_LAUNCHER, Ammo::Rockets, 17, 10, 380);
             break;
-        case 8:
-            if (ps->stats[2] == 3) {
-                if (ps->ammo[4] < 7) op->score += (7 - ps->ammo[4]) * 10;
-                if (!usable) op->score += 480;
-            }
+        case Item::Grenades:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_GRENADE_LAUNCHER, Ammo::Grenades, 7, 10, 480);
             break;
-        case 9:
-            if (ps->stats[2] == 6) {
-                if (ps->ammo[2] < 120) op->score += (120 - ps->ammo[2]) * 2;
-                if (!usable) op->score += 180;
-            }
+        case Item::Cells:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_HYPERBLASTER, Ammo::Cells, 120, 2, 180);
             break;
-        case 10:
-            if (ps->stats[2] == 4) {
-                if (ps->ammo[5] < 5) op->score += (5 - ps->ammo[5]) * 10;
-                if (!usable) op->score += 180;
-            }
+        case Item::Slugs:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_RIFLE, Ammo::Slugs, 5, 10, 180);
             break;
-        case 11:
-            if (ps->stats[2] == 7) {
-                if (ps->ammo[6] < 50) op->score += (50 - ps->ammo[6]) * 10;
-                if (!usable) op->score += 480;
-            }
+        case Item::ElektraAmmo:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_ELEKTRA, Ammo::Elektra, 50, 10, 480);
             break;
         }
         break;
@@ -1277,67 +1271,39 @@ void AICallback_R_Mario_Fighting(CIdealRule* rule) {
     case 6: {
         if (op->prototype->subtype != 0) return;
         CEntity* item = op->target;
-        if (!item || item->entityType != 55) return;
+        if (!item || item->entityType != Item::Pickup) return;
         op->score -= (80 - health) * 8;
-        if (health > 70 && item->spawnParam == 22) {
+        if (health > 70 && item->spawnParam == Item::RocketLauncher) {
             if (!usable) op->score += 200;
-            if (!(usable & 32)) op->score += 350;
+            if (!(usable & WeaponBit::RocketLauncher)) op->score += 350;
         }
         switch (item->spawnParam) {
-        case 14: case 15: case 16: case 17: case 18: case 20: case 22: case 25:
+        case Item::HyperBlaster: case Item::Supersonic:
+        case Item::Elektra: case Item::MachineGun: case Item::Shotgun:
+        case Item::GrenadeLauncher: case Item::RocketLauncher: case Item::Railgun:
             if (!usable) op->score += 1250;
-            else {
-                unsigned weapons = ps->stats[7];
-                float ammo = (int)((int)((weapons >> 3) & 1) * ps->ammo[4] * 7 +
-                             (int)((weapons >> 4) & 1) * ps->ammo[5] * 8 +
-                             (int)((weapons >> 5) & 1) * ps->ammo[1] * 10 +
-                             (int)((weapons >> 6) & 1) * ps->ammo[2] +
-                             (int)((weapons >> 1) & 1) * ps->ammo[3] +
-                             (int)((weapons >> 2) & 1) * ps->ammo[0]);
-                if (ammo < 120) op->score += 120 - ammo;
-            }
+            else AddLowAmmoBonus(op, ps);
             break;
-        case 5:
-            if (ps->stats[2] == 1) {
-                if (ps->ammo[3] < 80) op->score += (80 - ps->ammo[3]) * 1;
-                if (!usable) op->score += 100;
-            }
+        case Item::Bullets:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_MACHINEGUN, Ammo::Bullets, 80, 1, 100);
             break;
-        case 6:
-            if (ps->stats[2] == 2) {
-                if (ps->ammo[0] < 10) op->score += (10 - ps->ammo[0]) * 4;
-                if (!usable) op->score += 100;
-            }
+        case Item::Shells:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_SHOTGUN, Ammo::Shells, 10, 4, 100);
             break;
-        case 7:
-            if (ps->stats[2] == 5) {
-                if (ps->ammo[1] < 17) op->score += (17 - ps->ammo[1]) * 10;
-                if (!usable) op->score += 100;
-            }
+        case Item::Rockets:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_ROCKET_LAUNCHER, Ammo::Rockets, 17, 10, 100);
             break;
-        case 8:
-            if (ps->stats[2] == 3) {
-                if (ps->ammo[4] < 7) op->score += (7 - ps->ammo[4]) * 10;
-                if (!usable) op->score += 100;
-            }
+        case Item::Grenades:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_GRENADE_LAUNCHER, Ammo::Grenades, 7, 10, 100);
             break;
-        case 9:
-            if (ps->stats[2] == 6) {
-                if (ps->ammo[2] < 120) op->score += (120 - ps->ammo[2]) * 2;
-                if (!usable) op->score += 100;
-            }
+        case Item::Cells:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_HYPERBLASTER, Ammo::Cells, 120, 2, 100);
             break;
-        case 10:
-            if (ps->stats[2] == 4) {
-                if (ps->ammo[5] < 5) op->score += (5 - ps->ammo[5]) * 10;
-                if (!usable) op->score += 100;
-            }
+        case Item::Slugs:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_RIFLE, Ammo::Slugs, 5, 10, 100);
             break;
-        case 11:
-            if (ps->stats[2] == 7) {
-                if (ps->ammo[6] < 50) op->score += (50 - ps->ammo[6]) * 10;
-                if (!usable) op->score += 100;
-            }
+        case Item::ElektraAmmo:
+            ScoreActiveAmmo(op, ps, usable, WEAPON_ELEKTRA, Ammo::Elektra, 50, 10, 100);
             break;
         }
         break;
@@ -1574,8 +1540,8 @@ void AICallback_R_Baster_BaseOrgCtrl(CIdealRule* rule) {
     case 6:
         if (moving) op->score -= 20000;
         if (!target && !source) return;
-        if (source && source->entityType == 55) target = source;
-        if (target->entityType != 55 || !op->target) return;
+        if (source && source->entityType == Item::Pickup) target = source;
+        if (target->entityType != Item::Pickup || !op->target) return;
         CIdealCircumstance* state = GET_STATE(rule, "C_ItemState", op->target);
         float delta[3];
         SUB3(delta, owner->origin, op->target->origin);
@@ -1827,7 +1793,7 @@ void BotSelectCombatWeapons_10075d60(CIdealObjective* obj, int* duelWeapon, int*
     int duel = 0, pros = 0, evas = 0;
     CEntity* owner = obj->world->owner;
     int active = GetEntityActiveWeaponIndex(owner);
-    int weapons = owner->playerState->stats[7];
+    int weapons = owner->playerState->stats[Stat::WeaponMask];
     bool loaded = HasEntityActiveWeaponAmmo(owner);
     CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", enemy);
     CIdealCircumstance* predict = GET_STATE(obj, "C_EnemyPredict", enemy);
@@ -1861,7 +1827,7 @@ void BotSelectCombatWeapons_10075d60(CIdealObjective* obj, int* duelWeapon, int*
         if (owner->health < 20) evas = 45;
         else duel = 20;
     }
-    int wPros = 0, wDuel = 0, wEvas = 0;
+    int wPros = WEAPON_PISTOL, wDuel = WEAPON_PISTOL, wEvas = WEAPON_PISTOL;
     float pistol;
     if (g_cvar_w_max_lead_dist.numericValue < range) pistol = -10000;
     else {
@@ -1877,21 +1843,21 @@ void BotSelectCombatWeapons_10075d60(CIdealObjective* obj, int* duelWeapon, int*
     if (dir[2] > 0) duel += 10;
     if (dir[2] > 0.5) duel += 10;
     if (dir[2] > 0.7) duel += 10;
-    if ((weapons & 16) && owner->playerState->ammo[5] > 0) {
+    if ((weapons & WeaponBit::Rifle) && owner->playerState->ammo[Ammo::Slugs] > 0) {
         d = 20; p = 15; e = 10;
-        if (owner->playerState->ammo[5] > 5) { d = 30; p = 20; e = 20; }
+        if (owner->playerState->ammo[Ammo::Slugs] > 5) { d = 30; p = 20; e = 20; }
         if (range > 512) { d += 10; p += 5; e += 10; }
         if (range > 1024) d += 20;
         if (range > 2048) d += 40;
         if (visible) {
-            if (active == 4) { d += 100; p += 100; e += 100; }
-            else if (loaded && active != 0) { d -= 100; p -= 100; e -= 100; }
+            if (active == WEAPON_RIFLE) { d += 100; p += 100; e += 100; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 100; p -= 100; e -= 100; }
         }
-        if (d + duel > bestDuel) { wDuel = 4; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = 4; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = 4; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_RIFLE; bestDuel = d + duel; }
+        if (p + pros > bestPros) { wPros = WEAPON_RIFLE; bestPros = p + pros; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_RIFLE; bestEvas = e + evas; }
     }
-    if ((weapons & 4) && owner->playerState->ammo[0] > 0) {
+    if ((weapons & WeaponBit::Shotgun) && owner->playerState->ammo[Ammo::Shells] > 0) {
         float shotgun;
         if (g_cvar_w_max_lead_dist.numericValue < range) shotgun = -10000;
         else {
@@ -1903,49 +1869,50 @@ void BotSelectCombatWeapons_10075d60(CIdealObjective* obj, int* duelWeapon, int*
             shotgun = 75 - (1 - falloff * falloff * chance) * 180;
         }
         e = shotgun + 2; d = shotgun + 5;
-        if (owner->playerState->ammo[0] > 10) p = shotgun * 0.5 + 10.0;
+        if (owner->playerState->ammo[Ammo::Shells] > 10) p = shotgun * 0.5 + 10.0;
         else p = shotgun + 10;
         if (range < 512) p += 10;
-        if (owner->playerState->ammo[0] > 10) p += 10;
+        if (owner->playerState->ammo[Ammo::Shells] > 10) p += 10;
         if (range < 256) { p += 30; e += 20; d += 15; }
         if (range < 160) p += 30;
         if (visible) {
-            if (active == 2 && shotgun > 0) { d += 100; p += 100; e += 100; }
-            else if (loaded && active != 0) { d -= 100; p -= 100; e -= 100; }
+            if (active == WEAPON_SHOTGUN && shotgun > 0) { d += 100; p += 100; e += 100; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 100; p -= 100; e -= 100; }
         }
-        if (p + pros > bestPros) { wPros = 2; bestPros = p + pros; }
-        if (d + duel > bestDuel) { wDuel = 2; bestDuel = d + duel; }
-        if (e + evas > bestEvas) { wEvas = 2; bestEvas = e + evas; }
+        if (p + pros > bestPros) { wPros = WEAPON_SHOTGUN; bestPros = p + pros; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_SHOTGUN; bestDuel = d + duel; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_SHOTGUN; bestEvas = e + evas; }
     }
-    if ((weapons & 256) && g_cvar_w_sonic_shot_size.numericValue < (float)owner->playerState->ammo[2]) {
+    if ((weapons & WeaponBit::Supersonic) &&
+        g_cvar_w_sonic_shot_size.numericValue < (float)owner->playerState->ammo[Ammo::Cells]) {
         d = 20;
-        if (owner->playerState->ammo[2] > g_cvar_w_sonic_shot_size.numericValue * 3) d = 30;
+        if (owner->playerState->ammo[Ammo::Cells] > g_cvar_w_sonic_shot_size.numericValue * 3) d = 30;
         if (range < 512) d -= 30;
         if (range > 512) d += 40;
         if (range > 1024) d += 50;
         if (range > 2048) d += 20;
         e = 25;
-        if (g_cvar_w_sonic_shot_size.numericValue * 2 < (float)owner->playerState->ammo[2]) e = 35;
-        if (owner->playerState->ammo[2] > g_cvar_w_sonic_shot_size.numericValue * 3) e += 15;
+        if (g_cvar_w_sonic_shot_size.numericValue * 2 < (float)owner->playerState->ammo[Ammo::Cells]) e = 35;
+        if (owner->playerState->ammo[Ammo::Cells] > g_cvar_w_sonic_shot_size.numericValue * 3) e += 15;
         if (range < 256) e -= 20;
         if (range > 256) e += 40;
         if (range > 512) e += 50;
         if (range > 1024) e += 30;
         if (visible) {
-            if (active == 8) { d += 100; e += 100; }
-            else if (loaded && active != 0) { d -= 100; e -= 100; }
+            if (active == WEAPON_SUPERSONIC) { d += 100; e += 100; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 100; e -= 100; }
         }
-        if (d + duel > bestDuel) { wDuel = 8; bestDuel = d + duel; }
-        if (e + evas > bestEvas) { wEvas = 8; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_SUPERSONIC; bestDuel = d + duel; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_SUPERSONIC; bestEvas = e + evas; }
     }
-    if ((weapons & 32) && owner->playerState->ammo[1] > 0) {
+    if ((weapons & WeaponBit::RocketLauncher) && owner->playerState->ammo[Ammo::Rockets] > 0) {
         d = 15; p = 20; e = 25;
         if (!visible) { d = 30; e = 50; p = 40; }
         float angle = 0;
         if (dir[2] > 0) angle = dir[2] * 50;
         else if (dir[2] < -0.4) angle = -150;
         d += angle; p += angle; e += angle;
-        if (owner->playerState->ammo[1] > 5) { d += 15; p = 10; e += 10; }
+        if (owner->playerState->ammo[Ammo::Rockets] > 5) { d += 15; p = 10; e += 10; }
         if (range < 150) { d -= 30; p -= 30; e += 5; }
         else {
             float time = range * 0.0025f;
@@ -1962,14 +1929,14 @@ void BotSelectCombatWeapons_10075d60(CIdealObjective* obj, int* duelWeapon, int*
             } else { d -= 100; p -= 100; e -= 100; }
         }
         if (visible) {
-            if (active == 5) { d += 300; p += 300; e += 300; }
-            else if (loaded && active != 0) { d -= 30; p -= 30; e -= 30; }
+            if (active == WEAPON_ROCKET_LAUNCHER) { d += 300; p += 300; e += 300; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 30; p -= 30; e -= 30; }
         }
-        if (d + duel > bestDuel) { wDuel = 5; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = 5; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = 5; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_ROCKET_LAUNCHER; bestDuel = d + duel; }
+        if (p + pros > bestPros) { wPros = WEAPON_ROCKET_LAUNCHER; bestPros = p + pros; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_ROCKET_LAUNCHER; bestEvas = e + evas; }
     }
-    if ((weapons & 8) && owner->playerState->ammo[4] > 0 && range < 1024) {
+    if ((weapons & WeaponBit::GrenadeLauncher) && owner->playerState->ammo[Ammo::Grenades] > 0 && range < 1024) {
         d = 35; p = 10; e = 95;
         if (!visible) { d = 75; e = 185; p = 20; }
         float angle = 0;
@@ -1981,60 +1948,60 @@ void BotSelectCombatWeapons_10075d60(CIdealObjective* obj, int* duelWeapon, int*
         if (dir[2] > 0.5) angle += 45;
         if (dir[2] > 0.7) angle += 40;
         d += angle; p += angle; e += angle;
-        if (owner->playerState->ammo[4] > 5) { d += 10; e += 20; }
+        if (owner->playerState->ammo[Ammo::Grenades] > 5) { d += 10; e += 20; }
         if (range < 256) { d += 10; e += 75; }
         else if (range < 512) e += 15;
         else d -= 10;
         if (visible) {
-            if (active == 3) { d += 300; p += 300; e += 300; }
-            else if (loaded && active != 0) { d -= 100; p -= 100; e -= 100; }
+            if (active == WEAPON_GRENADE_LAUNCHER) { d += 300; p += 300; e += 300; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 100; p -= 100; e -= 100; }
         }
-        if (d + duel > bestDuel) { wDuel = 3; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = 3; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = 3; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_GRENADE_LAUNCHER; bestDuel = d + duel; }
+        if (p + pros > bestPros) { wPros = WEAPON_GRENADE_LAUNCHER; bestPros = p + pros; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_GRENADE_LAUNCHER; bestEvas = e + evas; }
     }
-    if ((weapons & 2) && owner->playerState->ammo[3] > 0) {
+    if ((weapons & WeaponBit::MachineGun) && owner->playerState->ammo[Ammo::Bullets] > 0) {
         d = 15; p = 40; e = 5;
-        if (owner->playerState->ammo[3] > 15) { d = 20; p = 50; }
-        if (owner->playerState->ammo[3] > 50) { d += 15; p += 20; }
+        if (owner->playerState->ammo[Ammo::Bullets] > 15) { d = 20; p = 50; }
+        if (owner->playerState->ammo[Ammo::Bullets] > 50) { d += 15; p += 20; }
         if (range < 256) { d += 20; p += 20; }
         else if (range < 512) { d += 10; p += 10; }
         if (visible) {
-            if (active == 1) { d += 200; p += 200; e += 200; }
-            else if (loaded && active != 0) { d -= 80; p -= 80; e -= 80; }
+            if (active == WEAPON_MACHINEGUN) { d += 200; p += 200; e += 200; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 80; p -= 80; e -= 80; }
         }
-        if (d + duel > bestDuel) { wDuel = 1; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = 1; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = 1; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_MACHINEGUN; bestDuel = d + duel; }
+        if (p + pros > bestPros) { wPros = WEAPON_MACHINEGUN; bestPros = p + pros; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_MACHINEGUN; bestEvas = e + evas; }
     }
-    if ((weapons & 64) && owner->playerState->ammo[2] > 0) {
+    if ((weapons & WeaponBit::HyperBlaster) && owner->playerState->ammo[Ammo::Cells] > 0) {
         d = 15; p = 10; e = 5;
-        if (owner->playerState->ammo[2] > 5) { d = 30; p = 20; e = 10; }
-        if (owner->playerState->ammo[2] > 50) { d += 10; p += 5; e += 25; }
-        if (owner->playerState->ammo[2] > 100) { d += 10; p += 5; }
+        if (owner->playerState->ammo[Ammo::Cells] > 5) { d = 30; p = 20; e = 10; }
+        if (owner->playerState->ammo[Ammo::Cells] > 50) { d += 10; p += 5; e += 25; }
+        if (owner->playerState->ammo[Ammo::Cells] > 100) { d += 10; p += 5; }
         if (range < 256) { d += 20; p += 10; e += 15; }
         else if (range < 512) { d -= 10; p += 10; e += 25; }
         if (visible) {
-            if (active == 6) { d += 200; p += 200; e += 200; }
-            else if (loaded && active != 0) { d -= 200; p -= 200; e -= 200; }
+            if (active == WEAPON_HYPERBLASTER) { d += 200; p += 200; e += 200; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 200; p -= 200; e -= 200; }
         }
-        if (d + duel > bestDuel) { wDuel = 6; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = 6; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = 6; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_HYPERBLASTER; bestDuel = d + duel; }
+        if (p + pros > bestPros) { wPros = WEAPON_HYPERBLASTER; bestPros = p + pros; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_HYPERBLASTER; bestEvas = e + evas; }
     }
-    if ((weapons & 128) && owner->playerState->ammo[6] > 0) {
+    if ((weapons & WeaponBit::Elektra) && owner->playerState->ammo[Ammo::Elektra] > 0) {
         d = 25; p = 60; e = 15;
-        if (owner->playerState->ammo[6] > 15) { d = 40; p = 80; }
-        if (owner->playerState->ammo[6] > 50) { d += 15; p += 30; }
+        if (owner->playerState->ammo[Ammo::Elektra] > 15) { d = 40; p = 80; }
+        if (owner->playerState->ammo[Ammo::Elektra] > 50) { d += 15; p += 30; }
         if (range < 256) { d += 20; p += 20; }
         else if (range < 512) { d += 10; p += 10; }
         if (visible) {
-            if (active == 7) { d += 200; p += 200; e += 200; }
-            else if (loaded && active != 0) { d -= 50; p -= 50; e -= 50; }
+            if (active == WEAPON_ELEKTRA) { d += 200; p += 200; e += 200; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 50; p -= 50; e -= 50; }
         }
-        if (d + duel > bestDuel) { wDuel = 7; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = 7; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = 7; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_ELEKTRA; bestDuel = d + duel; }
+        if (p + pros > bestPros) { wPros = WEAPON_ELEKTRA; bestPros = p + pros; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_ELEKTRA; bestEvas = e + evas; }
     }
     if (duelWeapon) *duelWeapon = wDuel;
     if (duelScore) *duelScore = duel;
@@ -2051,7 +2018,7 @@ void BotSelectCombatWeapons_1007c870(CIdealObjective* obj, int* duelWeapon, int*
     if (!enemy) return;
     int duel = 0, pros = 0, evas = 0;
     CEntity* owner = obj->world->owner;
-    int weapons = owner->playerState->stats[7];
+    int weapons = owner->playerState->stats[Stat::WeaponMask];
     int active = GetEntityActiveWeaponIndex(owner);
     bool loaded = HasEntityActiveWeaponAmmo(owner);
     CIdealCircumstance* state = GET_STATE(obj, "C_EnemyState", enemy);
@@ -2088,7 +2055,7 @@ void BotSelectCombatWeapons_1007c870(CIdealObjective* obj, int* duelWeapon, int*
         if (owner->health < 20) evas = 45;
         else duel = 20;
     }
-    int wPros = 0, wDuel = 0, wEvas = 0;
+    int wPros = WEAPON_PISTOL, wDuel = WEAPON_PISTOL, wEvas = WEAPON_PISTOL;
     float pistol;
     if (g_cvar_w_max_lead_dist.numericValue < range) pistol = -10000;
     else {
@@ -2104,21 +2071,21 @@ void BotSelectCombatWeapons_1007c870(CIdealObjective* obj, int* duelWeapon, int*
     if (dir[2] > 0) { duel += 10; pros += 40; }
     if (dir[2] > 0.5) { duel += 10; pros += 35; }
     if (dir[2] > 0.7) { duel += 10; pros += 25; }
-    if ((weapons & 16) && owner->playerState->ammo[5] > 0) {
+    if ((weapons & WeaponBit::Rifle) && owner->playerState->ammo[Ammo::Slugs] > 0) {
         d = 20; p = 15; e = 10;
-        if (owner->playerState->ammo[5] > 5) { d = 30; p = 20; e = 20; }
+        if (owner->playerState->ammo[Ammo::Slugs] > 5) { d = 30; p = 20; e = 20; }
         if (range > 512) { d += 10; p += 5; e += 10; }
         if (range > 1024) d += 20;
         if (range > 2048) d += 40;
         if (visible) {
-            if (active == 4) { d += 100; p += 100; e += 100; }
-            else if (loaded && active != 0) { d -= 100; p -= 100; e -= 100; }
+            if (active == WEAPON_RIFLE) { d += 100; p += 100; e += 100; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 100; p -= 100; e -= 100; }
         }
-        if (d + duel > bestDuel) { wDuel = 4; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = 4; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = 4; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_RIFLE; bestDuel = d + duel; }
+        if (p + pros > bestPros) { wPros = WEAPON_RIFLE; bestPros = p + pros; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_RIFLE; bestEvas = e + evas; }
     }
-    if ((weapons & 4) && owner->playerState->ammo[0] > 0) {
+    if ((weapons & WeaponBit::Shotgun) && owner->playerState->ammo[Ammo::Shells] > 0) {
         float shotgun;
         if (g_cvar_w_max_lead_dist.numericValue < range) shotgun = -10000;
         else {
@@ -2130,49 +2097,50 @@ void BotSelectCombatWeapons_1007c870(CIdealObjective* obj, int* duelWeapon, int*
             shotgun = 80 - (1 - falloff * falloff * chance) * 100;
         }
         e = shotgun + 12; d = shotgun + 15;
-        if (owner->playerState->ammo[0] > 8) p = shotgun * 0.5 + 25.0;
+        if (owner->playerState->ammo[Ammo::Shells] > 8) p = shotgun * 0.5 + 25.0;
         else p = shotgun + 25;
         if (range < 512) p += 25;
-        if (owner->playerState->ammo[0] > 10) p += 10;
+        if (owner->playerState->ammo[Ammo::Shells] > 10) p += 10;
         if (range < 256) { p += 90; e += 20; d += 15; }
         if (range < 160) p += 130;
         if (range < 100) p += 50;
         if (visible) {
-            if (active == 2 && shotgun > 0) { d += 180; p += 180; e += 180; }
-            else if (loaded && active != 0) { d -= 100; p -= 100; e -= 100; }
+            if (active == WEAPON_SHOTGUN && shotgun > 0) { d += 180; p += 180; e += 180; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 100; p -= 100; e -= 100; }
         }
-        if (p + pros > bestPros) { wPros = 2; bestPros = p + pros; }
-        if (d + duel > bestDuel) { wDuel = 2; bestDuel = d + duel; }
-        if (e + evas > bestEvas) { wEvas = 2; bestEvas = e + evas; }
+        if (p + pros > bestPros) { wPros = WEAPON_SHOTGUN; bestPros = p + pros; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_SHOTGUN; bestDuel = d + duel; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_SHOTGUN; bestEvas = e + evas; }
     }
-    if ((weapons & 256) && g_cvar_w_sonic_shot_size.numericValue < (float)owner->playerState->ammo[2]) {
+    if ((weapons & WeaponBit::Supersonic) &&
+        g_cvar_w_sonic_shot_size.numericValue < (float)owner->playerState->ammo[Ammo::Cells]) {
         d = 20;
-        if (owner->playerState->ammo[2] > g_cvar_w_sonic_shot_size.numericValue * 3) d = 30;
+        if (owner->playerState->ammo[Ammo::Cells] > g_cvar_w_sonic_shot_size.numericValue * 3) d = 30;
         if (range < 512) d -= 30;
         if (range > 512) d += 40;
         if (range > 1024) d += 50;
         if (range > 2048) d += 20;
         e = 25;
-        if (g_cvar_w_sonic_shot_size.numericValue * 2 < (float)owner->playerState->ammo[2]) e = 35;
-        if (owner->playerState->ammo[2] > g_cvar_w_sonic_shot_size.numericValue * 3) e += 15;
+        if (g_cvar_w_sonic_shot_size.numericValue * 2 < (float)owner->playerState->ammo[Ammo::Cells]) e = 35;
+        if (owner->playerState->ammo[Ammo::Cells] > g_cvar_w_sonic_shot_size.numericValue * 3) e += 15;
         if (range < 256) e -= 20;
         if (range > 256) e += 40;
         if (range > 512) e += 50;
         if (range > 1024) e += 30;
         if (visible) {
-            if (active == 8) { d += 100; e += 100; }
-            else if (loaded && active != 0) { d -= 100; e -= 100; }
+            if (active == WEAPON_SUPERSONIC) { d += 100; e += 100; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 100; e -= 100; }
         }
-        if (d + duel > bestDuel) { wDuel = 8; bestDuel = d + duel; }
-        if (e + evas > bestEvas) { wEvas = 8; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_SUPERSONIC; bestDuel = d + duel; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_SUPERSONIC; bestEvas = e + evas; }
     }
-    if ((weapons & 32) && owner->playerState->ammo[1] > 0) {
+    if ((weapons & WeaponBit::RocketLauncher) && owner->playerState->ammo[Ammo::Rockets] > 0) {
         d = 15; p = 70; e = 15;
         float angle = 0;
         if (dir[2] > 0) angle = dir[2] * 70;
         else if (dir[2] < -0.4) angle = -100;
         d += angle; p += angle; e += angle;
-        if (owner->playerState->ammo[1] > 5) { d += 15; p += 45; e += 10; }
+        if (owner->playerState->ammo[Ammo::Rockets] > 5) { d += 15; p += 45; e += 10; }
         if (range < 150) { d -= 30; p -= 40; e += 5; }
         else {
             float time = range * 0.0025f;
@@ -2189,14 +2157,14 @@ void BotSelectCombatWeapons_1007c870(CIdealObjective* obj, int* duelWeapon, int*
             } else { d -= 100; p -= 60; e -= 100; }
         }
         if (visible) {
-            if (active == 5) { d += 300; p += 300; e += 300; }
-            else if (loaded && active != 0) { d -= 70; p -= 70; e -= 70; }
+            if (active == WEAPON_ROCKET_LAUNCHER) { d += 300; p += 300; e += 300; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 70; p -= 70; e -= 70; }
         }
-        if (d + duel > bestDuel) { wDuel = 5; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = 5; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = 5; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_ROCKET_LAUNCHER; bestDuel = d + duel; }
+        if (p + pros > bestPros) { wPros = WEAPON_ROCKET_LAUNCHER; bestPros = p + pros; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_ROCKET_LAUNCHER; bestEvas = e + evas; }
     }
-    if ((weapons & 8) && owner->playerState->ammo[4] > 0) {
+    if ((weapons & WeaponBit::GrenadeLauncher) && owner->playerState->ammo[Ammo::Grenades] > 0) {
         d = 15; p = 0; e = 45;
         float angle = 0;
         if (dir[2] < 0) {
@@ -2207,61 +2175,61 @@ void BotSelectCombatWeapons_1007c870(CIdealObjective* obj, int* duelWeapon, int*
         if (dir[2] > 0.5) angle += 45;
         if (dir[2] > 0.7) angle += 40;
         d += angle; p += angle; e += angle;
-        if (owner->playerState->ammo[4] > 5) { d += 10; e += 20; }
+        if (owner->playerState->ammo[Ammo::Grenades] > 5) { d += 10; e += 20; }
         if (range < 256) { d += 10; e += 75; }
         else if (range < 512) e += 15;
         else if (range < 1024) d -= 10;
         else { d -= 20; e -= 15; }
         if (visible) {
-            if (active == 3) { d += 100; p += 100; e += 100; }
-            else if (loaded && active != 0) { d -= 200; p -= 200; e -= 200; }
+            if (active == WEAPON_GRENADE_LAUNCHER) { d += 100; p += 100; e += 100; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 200; p -= 200; e -= 200; }
         }
-        if (d + duel > bestDuel) { wDuel = 3; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = 3; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = 3; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_GRENADE_LAUNCHER; bestDuel = d + duel; }
+        if (p + pros > bestPros) { wPros = WEAPON_GRENADE_LAUNCHER; bestPros = p + pros; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_GRENADE_LAUNCHER; bestEvas = e + evas; }
     }
-    if ((weapons & 2) && owner->playerState->ammo[3] > 0) {
+    if ((weapons & WeaponBit::MachineGun) && owner->playerState->ammo[Ammo::Bullets] > 0) {
         d = 15; p = 90; e = 5;
-        if (owner->playerState->ammo[3] > 15) { d = 20; p = 110; }
-        if (owner->playerState->ammo[3] > 50) { d += 15; p += 40; }
+        if (owner->playerState->ammo[Ammo::Bullets] > 15) { d = 20; p = 110; }
+        if (owner->playerState->ammo[Ammo::Bullets] > 50) { d += 15; p += 40; }
         if (range < 256) { d += 20; p += 70; }
         else if (range < 512) { d += 10; p += 40; }
         if (visible) {
-            if (active == 1) { d += 200; p += 200; e += 200; }
-            else if (loaded && active != 0) { d -= 200; p -= 200; e -= 200; }
+            if (active == WEAPON_MACHINEGUN) { d += 200; p += 200; e += 200; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 200; p -= 200; e -= 200; }
         }
-        if (d + duel > bestDuel) { wDuel = 1; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = 1; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = 1; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_MACHINEGUN; bestDuel = d + duel; }
+        if (p + pros > bestPros) { wPros = WEAPON_MACHINEGUN; bestPros = p + pros; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_MACHINEGUN; bestEvas = e + evas; }
     }
-    if ((weapons & 64) && owner->playerState->ammo[2] > 0) {
+    if ((weapons & WeaponBit::HyperBlaster) && owner->playerState->ammo[Ammo::Cells] > 0) {
         d = 15; p = 80; e = 5;
-        if (owner->playerState->ammo[2] > 15) { d = 30; p = 110; e = 10; }
-        if (owner->playerState->ammo[2] > 50) { d += 10; p += 50; e += 25; }
-        if (owner->playerState->ammo[2] > 100) { d += 10; p += 25; }
+        if (owner->playerState->ammo[Ammo::Cells] > 15) { d = 30; p = 110; e = 10; }
+        if (owner->playerState->ammo[Ammo::Cells] > 50) { d += 10; p += 50; e += 25; }
+        if (owner->playerState->ammo[Ammo::Cells] > 100) { d += 10; p += 25; }
         if (range < 256) { d += 20; p += 100; e += 15; }
         else if (range < 512) { d -= 10; p += 70; e += 25; }
         if (visible) {
-            if (active == 6) { d += 200; p += 200; e += 200; }
-            else if (loaded && active != 0) { d -= 100; p -= 100; e -= 100; }
+            if (active == WEAPON_HYPERBLASTER) { d += 200; p += 200; e += 200; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 100; p -= 100; e -= 100; }
         }
-        if (d + duel > bestDuel) { wDuel = 6; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = 6; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = 6; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_HYPERBLASTER; bestDuel = d + duel; }
+        if (p + pros > bestPros) { wPros = WEAPON_HYPERBLASTER; bestPros = p + pros; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_HYPERBLASTER; bestEvas = e + evas; }
     }
-    if ((weapons & 128) && owner->playerState->ammo[6] > 0) {
+    if ((weapons & WeaponBit::Elektra) && owner->playerState->ammo[Ammo::Elektra] > 0) {
         d = 25; p = 90; e = 15;
-        if (owner->playerState->ammo[6] > 15) { d = 50; p = 120; }
-        if (owner->playerState->ammo[6] > 50) { d += 75; p += 50; }
+        if (owner->playerState->ammo[Ammo::Elektra] > 15) { d = 50; p = 120; }
+        if (owner->playerState->ammo[Ammo::Elektra] > 50) { d += 75; p += 50; }
         if (range < 256) { d += 80; p += 120; }
         else if (range < 512) { d += 40; p += 40; }
         if (visible) {
-            if (active == 7) { d += 350; p += 350; e += 350; }
-            else if (loaded && active != 0) { d -= 40; p -= 40; e -= 40; }
+            if (active == WEAPON_ELEKTRA) { d += 350; p += 350; e += 350; }
+            else if (loaded && active != WEAPON_PISTOL) { d -= 40; p -= 40; e -= 40; }
         }
-        if (d + duel > bestDuel) { wDuel = 7; bestDuel = d + duel; }
-        if (p + pros > bestPros) { wPros = 7; bestPros = p + pros; }
-        if (e + evas > bestEvas) { wEvas = 7; bestEvas = e + evas; }
+        if (d + duel > bestDuel) { wDuel = WEAPON_ELEKTRA; bestDuel = d + duel; }
+        if (p + pros > bestPros) { wPros = WEAPON_ELEKTRA; bestPros = p + pros; }
+        if (e + evas > bestEvas) { wEvas = WEAPON_ELEKTRA; bestEvas = e + evas; }
     }
     if (duelWeapon) *duelWeapon = wDuel;
     if (duelScore) *duelScore = duel;
