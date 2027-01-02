@@ -1,4 +1,5 @@
 #include "player_move.h"
+#include "player_stats.h"
 #include "entity_delta.h"
 #include "server_trace.h"
 
@@ -90,7 +91,7 @@ void CPlayerMoveLocals::PlayerStateToClientEntityState(CPlayerState* ps, void* d
     if (snap)
         SnapVector(state->rotation.base);
     state->angles2[1] = (float)ps->moveDirection;
-    if (ps->stats[0] <= 0)
+    if (ps->stats[Stat::Health] <= 0)
         state->renderFx |= 0x20000;
     else
         state->renderFx &= ~0x20000;
@@ -102,7 +103,7 @@ void CPlayerMoveLocals::PlayerStateToClientEntityState(CPlayerState* ps, void* d
         state->event = ps->events[index] | ((ps->eventSequence & 3) << 8);
         state->eventParm = ps->eventParams[index];
     }
-    state->weapon = (unsigned char)ps->stats[2];
+    state->weapon = (unsigned char)ps->stats[Stat::Weapon];
     state->weaponSwitch = (unsigned char)ps->pendingWeapon;
     state->groundObject = ps->groundObject;
     state->powerupBits = 0;

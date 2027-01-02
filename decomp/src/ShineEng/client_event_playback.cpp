@@ -1,4 +1,5 @@
 #include "client_event_playback.h"
+#include "player_stats.h"
 #include "item_kinds.h"
 #include "client_snapshot.h"
 
@@ -429,12 +430,12 @@ void PickupGame::ClientSelectWeaponAndNotify(int index) {
     notifyAt = time;
     if (g_items[index].displayName)
         g_pEngineHost->PrintFormatted(5, "%s\n", PickupLabel(NameHandle(g_items[index].displayName, 0)));
-    if (g_items[index].type == ITEM_WEAPON && player.autoSwitch && player.stats[2] != index) {
+    if (g_items[index].type == ITEM_WEAPON && player.autoSwitch && player.stats[Stat::Weapon] != index) {
         CCObject* obj = g_ClientGame.ClientGetOrCreateObjectByNumber(player.clientEntityIndex);
         obj->pendingWeapon = (short)index;
         ClientStartWeaponSwitchAnimation(obj);
-        g_Temp_weapon_predict_ps.stats[1] = player.stats[1];
-        g_Temp_weapon_predict_ps.pendingWeapon = player.stats[1];
+        g_Temp_weapon_predict_ps.stats[Stat::RequestedWeapon] = player.stats[Stat::RequestedWeapon];
+        g_Temp_weapon_predict_ps.pendingWeapon = player.stats[Stat::RequestedWeapon];
         if (obj->objectId == g_nClient_player_entity_num) g_lastFire = 0;
     }
 }

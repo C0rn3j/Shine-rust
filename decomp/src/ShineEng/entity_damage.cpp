@@ -1,4 +1,5 @@
 #include "entity_client.h"
+#include "player_stats.h"
 #include "server_services.h"
 
 extern "C" {
@@ -54,8 +55,8 @@ int __cdecl ApplyArmorDamageAbsorption(CEntity* e, float*, float*, int damage, i
     CPlayerState* ps = e->playerState;
     if (!ps) return 0;
     if (flags & 2) return 0;
-    if (!ps->stats[4]) return 0;
-    float armor = ps->stats[4];
+    if (!ps->stats[Stat::Armor]) return 0;
+    float armor = ps->stats[Stat::Armor];
     float loss = 0;
     int absorbed;
     if (!g_pServer_game_rules->settings->tactical) {
@@ -81,7 +82,7 @@ int __cdecl ApplyArmorDamageAbsorption(CEntity* e, float*, float*, int damage, i
 apply:
     armor -= loss;
     if (armor < 0) armor = 0;
-    ps->stats[4] = (short)armor;
+    ps->stats[Stat::Armor] = (short)armor;
     return absorbed;
 }
 }

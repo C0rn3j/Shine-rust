@@ -1,4 +1,5 @@
 #include "engine_commands.h"
+#include "player_stats.h"
 #include "item_kinds.h"
 #include "config.h"
 #include "entity_client.h"
@@ -238,7 +239,7 @@ void HandleGodCommand() {
         CommandForwardToServer();
         return;
     }
-    if (g_pServerCurrentClientEntity->playerState->stats[0] <= 0)
+    if (g_pServerCurrentClientEntity->playerState->stats[Stat::Health] <= 0)
         return;
     if (g_restrictCheats && !g_currentClient->spawnCount)
         return;
@@ -996,7 +997,7 @@ void CmdGiveItem() {
     CPlayerState* ps = g_currentClient->playerState;
     CEntity* ent = ClientEntity(ps->clientEntityIndex);
     int amount = 0;
-    if (ps && ps->stats[0] <= 0)
+    if (ps && ps->stats[Stat::Health] <= 0)
         return;
     if (g_commandBuffer.CommandArgumentsGetCount() >= 3)
         amount = abs(atoi(g_commandBuffer.CommandArgumentsGetByIndex(2)));
@@ -1012,7 +1013,7 @@ void CmdGiveItem() {
         all = 1;
     }
     if (all) {
-        ps->stats[7] = -1;
+        ps->stats[Stat::WeaponMask] = -1;
         item = FindItemDefinitionByClassName("ammo_bullets");
         if (item) ps->ammo[3] = item->maxQuantity;
         item = FindItemDefinitionByClassName("ammo_shells");
@@ -1029,11 +1030,12 @@ void CmdGiveItem() {
         if (item) ps->ammo[6] = item->maxQuantity;
         if (ent->health < 100.0f) {
             ent->health = 100.0f;
-            ps->stats[0] = 100;
+            ps->stats[Stat::Health] = 100;
         }
     } else {
         if (item->type == ITEM_WEAPON) {
-            ps->stats[7] |= 1 << item->ammoType;
+            // The single-weapon give path selects the ownership bit by ammo type.
+            ps->stats[Stat::WeaponMask] |= 1 << item->ammoType;
             if (!item->ammoName)
                 return;
             item = FindItemDefinitionByClassName(item->ammoName);
@@ -1291,7 +1293,7 @@ void HandleSelectWeaponByIndexCommand() {
     }
     CPlayerState* ps = g_currentClient->playerState;
     int weapon = atoi(g_commandBuffer.CommandArgumentsGetByIndex(1));
-    if (ps->stats[7] & (1 << weapon))
+    if (ps->stats[Stat::WeaponMask] & (1 << weapon))
         SelectEntityNextWeapon(ClientEntity(ps->clientEntityIndex), weapon);
 }
 
@@ -1301,14 +1303,14 @@ void HandleSelectPreviousWeaponCommand() {
         return;
     }
     CPlayerState* ps = g_currentClient->playerState;
-    if (ps->stats[2] <= 0)
-        ps->stats[2] = 0;
-    int current = ps->stats[2];
+    if (ps->stats[Stat::Weapon] <= 0)
+        ps->stats[Stat::Weapon] = 0;
+    int current = ps->stats[Stat::Weapon];
     int weapon;
     CItemDef* item = 0;
     for (int i = 1; i < 256; ++i) {
         weapon = (current + 256 - i) % 256;
-        if (g_items[weapon].type == ITEM_WEAPON && (ps->stats[7] & (1 << weapon)) &&
+        if (g_items[weapon].type == ITEM_WEAPON && (ps->stats[Stat::WeaponMask] & (1 << weapon)) &&
             GetPlayerWeaponAmmoCount(ClientEntity(ps->clientEntityIndex), &g_items[weapon])) {
             item = &g_items[weapon];
             break;
@@ -1324,12 +1326,12 @@ void HandleSelectNextWeaponCommand() {
         return;
     }
     CPlayerState* ps = g_currentClient->playerState;
-    int current = ps->stats[2];
+    int current = ps->stats[Stat::Weapon];
     int weapon;
     CItemDef* item = 0;
     for (int i = 1; i < 256; ++i) {
         weapon = (current + i) % 256;
-        if (g_items[weapon].type == ITEM_WEAPON && (ps->stats[7] & (1 << weapon)) &&
+        if (g_items[weapon].type == ITEM_WEAPON && (ps->stats[Stat::WeaponMask] & (1 << weapon)) &&
             GetPlayerWeaponAmmoCount(ClientEntity(ps->clientEntityIndex), &g_items[weapon])) {
             item = &g_items[weapon];
             break;

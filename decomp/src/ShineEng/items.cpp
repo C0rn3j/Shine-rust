@@ -1,4 +1,5 @@
 #include "startup.h"
+#include "player_stats.h"
 #include "item_events.h"
 #include "item_reporting.h"
 #include "item_defs.h"
@@ -168,15 +169,15 @@ int __cdecl PickupArmorItem(CSBaseItemObject* item, CEntity* player) {
     CItemDef* def = item->itemDef;
     if (def->type != ITEM_ARMOR) return 0;
     if (!PlayerLimits::NewGameTestActive()) {
-        if (player->playerState->stats[4] >= PlayerLimits::Armor) return 0;
-    } else if (player->playerState->stats[4] >= PlayerLimits::TestHealthAndArmor) return 0;
+        if (player->playerState->stats[Stat::Armor] >= PlayerLimits::Armor) return 0;
+    } else if (player->playerState->stats[Stat::Armor] >= PlayerLimits::TestHealthAndArmor) return 0;
     ReportItemPickup(player, def);
-    player->playerState->stats[4] += def->pickupAmount;
+    player->playerState->stats[Stat::Armor] += def->pickupAmount;
     if (!PlayerLimits::NewGameTestActive()) {
-        if (player->playerState->stats[4] > PlayerLimits::Armor)
-            player->playerState->stats[4] = PlayerLimits::Armor;
-    } else if (player->playerState->stats[4] > PlayerLimits::TestHealthAndArmor)
-        player->playerState->stats[4] = PlayerLimits::TestHealthAndArmor;
+        if (player->playerState->stats[Stat::Armor] > PlayerLimits::Armor)
+            player->playerState->stats[Stat::Armor] = PlayerLimits::Armor;
+    } else if (player->playerState->stats[Stat::Armor] > PlayerLimits::TestHealthAndArmor)
+        player->playerState->stats[Stat::Armor] = PlayerLimits::TestHealthAndArmor;
     return 1;
 }
 
@@ -240,13 +241,13 @@ void __cdecl UseItemProtector(CEntity* player, CItemDef*) {
 void __cdecl DropPlayerWeaponItem(CEntity* player, CItemDef* def) {
     CPlayerState* ps = player->playerState;
     int index = def - g_items;
-    if (index == ps->stats[2] && (ps->stats[7] & (1 << index))) {
+    if (index == ps->stats[Stat::Weapon] && (ps->stats[Stat::WeaponMask] & (1 << index))) {
         g_pEngineHost->PrintFormatted(5, "Can't drop - Weapon is in use\n");
         return;
     }
     CEntity* item = SpawnDroppedItemEntity(player, def);
     item->thinkFunctionId = 2;
     item->nextThinkTime = g_flServer_game_time + 45;
-    ps->stats[7] &= ~(1 << index);
+    ps->stats[Stat::WeaponMask] &= ~(1 << index);
 }
 }

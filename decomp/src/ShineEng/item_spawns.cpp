@@ -1,4 +1,5 @@
 #include "game_flags.h"
+#include "player_stats.h"
 #include "server_services.h"
 #include "server_waypoints.h"
 #include "rules_profile.h"
@@ -343,7 +344,7 @@ bool CSWeaponItemObject::Pickup(CEntity* picker) {
         return false;
     int index = itemDef - g_items;
     if (picker->playerState && g_cvar_sv_weaponstay.integerValue) {
-        if (picker->playerState->stats[7] & (1 << index))
+        if (picker->playerState->stats[Stat::WeaponMask] & (1 << index))
             return false;
         return (bool)g_items[index].pickup(this, picker);
     }

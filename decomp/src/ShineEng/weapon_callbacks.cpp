@@ -1,4 +1,5 @@
 #include "entity_client.h"
+#include "player_stats.h"
 #include "startup.h"
 #include "server_services.h"
 #include "item_defs.h"
@@ -102,7 +103,7 @@ void StartMachineGunFireLoopAnim(CEntity* player) {
 void PlayGrenadePostFireReloadAnim(CEntity* player) {
     CPlayerState* ps = player->playerState;
     CSmdModelAnimState* anim = &ps->viewModel;
-    if (ps->ammo[g_items[ps->stats[2]].ammoType])
+    if (ps->ammo[g_items[ps->stats[Stat::Weapon]].ammoType])
         player->ServerObjectAddSoundEvent(-1, "weapon/gl/reload.wav", 0);
     PLAY(GLauncher_Reload);
 }
@@ -110,7 +111,7 @@ void PlayGrenadePostFireReloadAnim(CEntity* player) {
 void OnShotgunFireComplete(CEntity* player) {
     CPlayerState* ps = player->playerState;
     CSmdModelAnimState* anim = &ps->viewModel;
-    if (!ps->ammo[g_items[ps->stats[2]].ammoType]) {
+    if (!ps->ammo[g_items[ps->stats[Stat::Weapon]].ammoType]) {
         PLAY(Shotgun_Idle);
         ps->weaponState = READY;
         g_nShotgun_shots_pending_reload = 0;
@@ -193,21 +194,20 @@ void StopElektraFireAnimationAndSound(CEntity* player) {
     PLAY(Elektra_FireStop);
 }
 
-// stats[2] selects the current item; stats[1] requests a switch.
 #define DRAW_WEAPON(weaponName, scale) \
-    int model = GetOrLoadWeaponViewModel(ps->stats[2]); \
+    int model = GetOrLoadWeaponViewModel(ps->stats[Stat::Weapon]); \
     if (ps->weaponModelIndex != model) { \
         ps->weaponModelIndex = model; \
         ps->weaponState = READY; \
-        player->weapon = ps->stats[2]; \
-        ps->stats[1] = -1; \
+        player->weapon = ps->stats[Stat::Weapon]; \
+        ps->stats[Stat::RequestedWeapon] = -1; \
         ps->pendingWeapon = -1; \
         PLAY(weaponName##_Draw); \
         if (scale != 1) anim->slots[0].frameTime *= scale; \
     }
 
 #define HOLSTER_WEAPON(weaponName, stopSound) \
-    if (ps->stats[1] >= 0 && ps->weaponState != BUSY) { \
+    if (ps->stats[Stat::RequestedWeapon] >= 0 && ps->weaponState != BUSY) { \
         if (stopSound) player->loopSound = 0; \
         PLAY(weaponName##_Holster); \
         ps->weaponState = BUSY; \
@@ -224,7 +224,7 @@ void StopElektraFireAnimationAndSound(CEntity* player) {
             if (!(anim->slots[0].flags & VIEWMODEL_BASE)) { \
                 PLAY(weaponName##_Idle); \
             } else if (ps->weaponButtons & ATTACK) { \
-                if (ps->ammo[g_items[ps->stats[2]].ammoType] <= 0) { \
+                if (ps->ammo[g_items[ps->stats[Stat::Weapon]].ammoType] <= 0) { \
                     SwitchToBestAvailableWeaponOnEmpty(player); \
                     break; \
                 } \
@@ -270,7 +270,7 @@ void ThinkWeaponMachineGun(CEntity* player) {
         if (!(anim->slots[0].flags & VIEWMODEL_BASE)) {
             PLAY(MachineGun_Idle);
         } else if (ps->weaponButtons & ATTACK) {
-            if (ps->ammo[g_items[ps->stats[2]].ammoType] <= 0) {
+            if (ps->ammo[g_items[ps->stats[Stat::Weapon]].ammoType] <= 0) {
                 SwitchToBestAvailableWeaponOnEmpty(player);
                 break;
             }
@@ -296,7 +296,7 @@ void WeaponUse_Hyperblaster(CEntity* player) {
         if (!(anim->slots[0].flags & VIEWMODEL_BASE)) {
             PLAY(Hyperblaster_Idle);
         } else if (ps->weaponButtons & ATTACK) {
-            if (ps->ammo[g_items[ps->stats[2]].ammoType] <= 0) {
+            if (ps->ammo[g_items[ps->stats[Stat::Weapon]].ammoType] <= 0) {
                 SwitchToBestAvailableWeaponOnEmpty(player);
                 break;
             }
@@ -323,7 +323,7 @@ void ThinkWeaponSupersonic(CEntity* player) {
         if (!(anim->slots[0].flags & VIEWMODEL_BASE)) {
             PLAY(Supersonic_Idle);
         } else if (ps->weaponButtons & ATTACK) {
-            if (ps->ammo[g_items[ps->stats[2]].ammoType] < g_cvar_w_sonic_shot_size.integerValue) {
+            if (ps->ammo[g_items[ps->stats[Stat::Weapon]].ammoType] < g_cvar_w_sonic_shot_size.integerValue) {
                 SwitchToBestAvailableWeaponOnEmpty(player);
                 break;
             }
@@ -348,7 +348,7 @@ void ThinkWeaponElektra(CEntity* player) {
         if (!(anim->slots[0].flags & VIEWMODEL_BASE)) {
             PLAY(Elektra_Idle);
         } else if (ps->weaponButtons & ATTACK) {
-            CItemDef* item = &g_items[ps->stats[2]];
+            CItemDef* item = &g_items[ps->stats[Stat::Weapon]];
             if (ps->ammo[item->ammoType] < item->weaponFlag) {
                 SwitchToBestAvailableWeaponOnEmpty(player);
                 break;

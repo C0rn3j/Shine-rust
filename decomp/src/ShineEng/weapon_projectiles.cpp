@@ -1,4 +1,5 @@
 #include "weapon_projectiles.h"
+#include "player_stats.h"
 #include "ideal_event_types.h"
 #include "item_reporting.h"
 #include "player_powerups.h"
@@ -25,12 +26,12 @@ int PickupWeaponItem(CSBaseItemObject* item, CEntity* player) {
     CItemDef* weapon = item->itemDef;
     int id = weapon - g_items;
     int newWeapon = 0;
-    if (!(ps->stats[7] & (1 << id)))
+    if (!(ps->stats[Stat::WeaponMask] & (1 << id)))
         newWeapon = 1;
     CItemDef* ammo = FindItemDefinitionByClassName(weapon->ammoName);
     if ((ammo && ps->ammo[weapon->ammoType] < ammo->maxQuantity) || newWeapon) {
         ReportItemPickup(player, weapon);
-        ps->stats[7] |= 1 << id;
+        ps->stats[Stat::WeaponMask] |= 1 << id;
         if (!ammo)
             return 1;
         int grant = ammo->pickupAmount;
@@ -41,7 +42,7 @@ int PickupWeaponItem(CSBaseItemObject* item, CEntity* player) {
             if (ps->ammo[weapon->ammoType] > ammo->maxQuantity)
                 ps->ammo[weapon->ammoType] = ammo->maxQuantity;
         }
-        if (ps->autoSwitch && ps->stats[2] != id)
+        if (ps->autoSwitch && ps->stats[Stat::Weapon] != id)
             SelectEntityNextWeapon(player, id);
         return 1;
     }
@@ -50,11 +51,11 @@ int PickupWeaponItem(CSBaseItemObject* item, CEntity* player) {
 
 void PlayWeaponChangeSoundAndClearPending(CEntity* player) {
     CPlayerState* ps = player->playerState;
-    if (ps->stats[1] >= 0) {
-        ps->stats[2] = ps->stats[1];
-        ps->stats[1] = -1;
+    if (ps->stats[Stat::RequestedWeapon] >= 0) {
+        ps->stats[Stat::Weapon] = ps->stats[Stat::RequestedWeapon];
+        ps->stats[Stat::RequestedWeapon] = -1;
     }
-    if (ps->stats[2] >= 0)
+    if (ps->stats[Stat::Weapon] >= 0)
         player->ServerObjectAddSoundEvent(-1, "weapon/change.wav", 0);
     else
         g_pEngineHost->PrintFormatted(3, "NULL weapon\n");
@@ -66,22 +67,22 @@ int SelectEntityNextWeapon(CEntity* player, int id) {
     if (id < 0 || id > 10)
         return 0;
     CPlayerState* ps = player->playerState;
-    if (g_items[id].type != ITEM_WEAPON || ps->stats[2] == id)
+    if (g_items[id].type != ITEM_WEAPON || ps->stats[Stat::Weapon] == id)
         return 0;
-    if (ps->stats[1] == id && ps->pendingWeapon == id)
+    if (ps->stats[Stat::RequestedWeapon] == id && ps->pendingWeapon == id)
         return 1;
     ps->pendingWeapon = id;
     player->weaponSwitch = id;
-    ps->stats[1] = id;
+    ps->stats[Stat::RequestedWeapon] = id;
     StartPlayerWeaponSwitchHolsterAnim(player);
     return 1;
 }
 
 void DispatchPlayerWeaponAction(CEntity* player) {
     CPlayerState* ps = player->playerState;
-    if (ps->stats[2] < 0)
+    if (ps->stats[Stat::Weapon] < 0)
         return;
-    CItemDef* weapon = &g_items[ps->stats[2]];
+    CItemDef* weapon = &g_items[ps->stats[Stat::Weapon]];
     if (weapon->weaponThink)
         weapon->weaponThink(player);
 }
@@ -133,10 +134,10 @@ void SwitchToBestAvailableWeaponOnEmpty(CEntity* player) {
     for (int i = 0; i < 256; ++i) {
         id = 255 - i;
         CItemDef* weapon = &g_items[id];
-        if (weapon->type == ITEM_WEAPON && (ps->stats[7] & (1 << id)) &&
+        if (weapon->type == ITEM_WEAPON && (ps->stats[Stat::WeaponMask] & (1 << id)) &&
             GetPlayerWeaponAmmoCount(player, weapon)) {
             best = weapon;
-            if (ps->stats[2] != id)
+            if (ps->stats[Stat::Weapon] != id)
                 break;
         }
     }
@@ -200,7 +201,7 @@ static inline void ScaleKick(float* forward, float* kick) {
 
 void FireWeaponGrenadeLauncher(CEntity* player) {
     CPlayerState* ps = player->playerState;
-    CItemDef* weapon = &g_items[ps->stats[2]];
+    CItemDef* weapon = &g_items[ps->stats[Stat::Weapon]];
     if (ps->ammo[weapon->ammoType] <= 0) {
         PlayGrenadeLauncherIdleAndReady(player);
         return;
@@ -227,7 +228,7 @@ void FireWeaponRocketLauncher(CEntity* player) {
     if (g_nRLauncher_last_fire_frame == g_nEngine_frame_counter)
         return;
     CPlayerState* ps = player->playerState;
-    CItemDef* weapon = &g_items[ps->stats[2]];
+    CItemDef* weapon = &g_items[ps->stats[Stat::Weapon]];
     ps->muzzleEvent = 5;
     if (g_pClient_weapon_predict_ps)
         return;
@@ -269,7 +270,7 @@ void FireWeaponRifle(CEntity* player) {
     int damage = g_cvar_w_rifle_damage.integerValue;
     int kick = g_cvar_w_rifle_kick.integerValue;
     CPlayerState* ps = player->playerState;
-    CItemDef* weapon = &g_items[ps->stats[2]];
+    CItemDef* weapon = &g_items[ps->stats[Stat::Weapon]];
     if (g_pClient_weapon_predict_ps)
         return;
     float forward[3], offset[3], right[3], muzzle[3], up[3];
@@ -288,7 +289,7 @@ void FireWeaponRifle(CEntity* player) {
 
 void FireWeaponMachineGun(CEntity* player) {
     CPlayerState* ps = player->playerState;
-    CItemDef* weapon = &g_items[ps->stats[2]];
+    CItemDef* weapon = &g_items[ps->stats[Stat::Weapon]];
     if (!ps->ammo[weapon->ammoType]) {
         StopMachineGunFireAnim(player);
         return;
@@ -320,7 +321,7 @@ void FireWeaponShotgun(CEntity* player) {
     int damage = g_cvar_w_shotgun_damage.integerValue;
     int kick = g_cvar_w_shotgun_kick.integerValue;
     CPlayerState* ps = player->playerState;
-    CItemDef* weapon = &g_items[ps->stats[2]];
+    CItemDef* weapon = &g_items[ps->stats[Stat::Weapon]];
     ps->muzzleEvent = 3;
     if (!g_pClient_weapon_predict_ps) {
         RECOIL(player->playerState->viewAngles);
@@ -349,7 +350,7 @@ void HandleHyperblasterFireFrameEvent(CEntity* player) {
     int damage = g_cvar_w_hyperblaster_damage.integerValue;
     int kick = g_cvar_w_hyperblaster_kick.integerValue;
     CPlayerState* ps = player->playerState;
-    CItemDef* weapon = &g_items[ps->stats[2]];
+    CItemDef* weapon = &g_items[ps->stats[Stat::Weapon]];
     if (ps->ammo[weapon->ammoType] <= 0) {
         StopHyperblasterFireAnimationAndSound(player);
         return;
@@ -373,7 +374,7 @@ void HandleHyperblasterFireFrameEvent(CEntity* player) {
 
 void FireWeaponSupersonic(CEntity* player) {
     CPlayerState* ps = player->playerState;
-    CItemDef* weapon = &g_items[ps->stats[2]];
+    CItemDef* weapon = &g_items[ps->stats[Stat::Weapon]];
     if (g_pClient_weapon_predict_ps)
         return;
     float muzzle[3], forward[3], right[3], offset[3], up[3];
@@ -393,7 +394,7 @@ void FireWeaponSupersonic(CEntity* player) {
 
 void FireWeaponElektraTick(CEntity* player) {
     CPlayerState* ps = player->playerState;
-    CItemDef* weapon = &g_items[ps->stats[2]];
+    CItemDef* weapon = &g_items[ps->stats[Stat::Weapon]];
     if (ps->ammo[weapon->ammoType] <= 0) {
         StopElektraFireAnimationAndSound(player);
         return;

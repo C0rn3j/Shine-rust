@@ -1,4 +1,5 @@
 #include "player_move.h"
+#include "player_stats.h"
 #include "ideal_event_types.h"
 #include "item_defs.h"
 #include "server_trace.h"
@@ -421,7 +422,7 @@ void ApplyRadiusDamageToEntities(CEntity* inflictor, CEntity* attacker, float da
 }
 
 static inline void ClampArmorAndHeal(CEntity* ent, CPlayerState* ps, int armorLimit, int healthLimit) {
-    if (ps->stats[4] > armorLimit) ps->stats[4] = armorLimit;
+    if (ps->stats[Stat::Armor] > armorLimit) ps->stats[Stat::Armor] = armorLimit;
     ent->health += Powerup::RegenAmount;
     if (ent->health > healthLimit) ent->health = healthLimit;
 }
@@ -438,7 +439,7 @@ void UpdatePlayerTimersAndPowerups(CEntity* ent) {
         if (i == Powerup::Protector) {
             if (ps->powerups[Powerup::Protector] >= g_flServer_game_time &&
                 g_flServer_game_time - ps->protectorRegenTime >= Powerup::RegenInterval && ent->health > 1) {
-                ps->stats[4] += Powerup::RegenAmount;
+                ps->stats[Stat::Armor] += Powerup::RegenAmount;
                 if (!PlayerLimits::NewGameTestActive())
                     ClampArmorAndHeal(ent, ps, PlayerLimits::Armor, PlayerLimits::ProtectorHealth);
                 else
@@ -453,8 +454,8 @@ void UpdatePlayerTimersAndPowerups(CEntity* ent) {
     }
     if (expired == 16) ps->weapon = 0;
     ps->persistent[4] = ent->playerState->frags;
-    if (ent->health < 0) ps->stats[0] = 0;
-    else ps->stats[0] = (short)ent->health;
+    if (ent->health < 0) ps->stats[Stat::Health] = 0;
+    else ps->stats[Stat::Health] = (short)ent->health;
     UpdatePlayerWaterAndHazardDamage(ent);
     UpdatePlayerDamageFeedback(ent);
     g_playerMoveLocals.PlayerStateToClientEntityState(ps, &ent->number, 1);

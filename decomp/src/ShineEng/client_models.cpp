@@ -1,4 +1,5 @@
 #include "client_models.h"
+#include "player_stats.h"
 #include "item_kinds.h"
 #include "startup.h"
 
@@ -47,7 +48,7 @@ void ClientStartObjectDeathAnimation(CCObject* obj, int deathType) {
 void __fastcall ClientUpdatePlayerModelAnimation(CCObject* obj) {
     int local = obj->objectId == g_nClient_player_entity_num;
     if (local) {
-        obj->weapon = (unsigned char)g_sClient_predicted_ps.stats[2];
+        obj->weapon = (unsigned char)g_sClient_predicted_ps.stats[Stat::Weapon];
         g_clientEffects.ClientUpdateLocalPlayerWeaponModel((EffectObject*)obj);
     }
     if (!obj->modelIndex || (obj->animFlags & 0x800)) {
@@ -110,7 +111,7 @@ void ClientEffects::ClientSpawnVectorSpriteEffect(float* origin, float* normal, 
 void ClientModels::ClientComputeDirectionalViewResponse(int yaw, int pitch, int damage) {
     Vector3 angles, dir;
     damageClientTime = time;
-    int health = player.stats[0];
+    int health = player.stats[Stat::Health];
     float scale;
     if (health < 40) scale = 1;
     else scale = 40.0 / health;
@@ -385,12 +386,12 @@ void ClientModels::ClientPredictItemPickup(CCObject* obj) {
     if (item->type == ITEM_AMMO) {
         if (player.ammo[item->ammoType] >= item->maxQuantity) return;
     } else if (item->type == ITEM_HEALTH) {
-        if (player.stats[0] >= item->maxQuantity) return;
+        if (player.stats[Stat::Health] >= item->maxQuantity) return;
     } else if (item->type == ITEM_ARMOR) {
-        if (player.stats[4] >= item->maxQuantity) return;
+        if (player.stats[Stat::Armor] >= item->maxQuantity) return;
     } else if (item->type == ITEM_WEAPON) {
         int take = 0;
-        if (!(player.stats[7] & (1 << (item - g_items)))) take = 1;
+        if (!(player.stats[Stat::WeaponMask] & (1 << (item - g_items)))) take = 1;
         CItemDef* ammo = FindItemDefinitionByClassName(item->ammoName);
         if (ammo && player.ammo[item->ammoType] < ammo->maxQuantity) take = 1;
         if (!take) return;
@@ -402,7 +403,7 @@ void ClientModels::ClientPredictItemPickup(CCObject* obj) {
     obj->renderFlags |= 0x80000;
     obj->pickupTime = time;
     if (item->type == ITEM_WEAPON) {
-        player.stats[7] |= 1 << index;
+        player.stats[Stat::WeaponMask] |= 1 << index;
         if (!player.ammo[item->ammoType]) player.ammo[item->ammoType] = 1;
     }
 }
@@ -421,7 +422,7 @@ static inline float NormalizeDirection(float* in, float* out) {
 }
 
 void ClientModels::ClientCheckPredictedPlayerOverlaps() {
-    if (player.stats[0] <= 0) return;
+    if (player.stats[Stat::Health] <= 0) return;
     int spectator = player.movementType == 2;
     if (player.movementType && !spectator) return;
     for (int i = 0; i < g_nNumSnapshotTriggerObjects; ++i) {
@@ -452,8 +453,8 @@ void ClientModels::ClientCheckPredictedPlayerOverlaps() {
 }
 
 void ClientModels::ClientPlayPainOnStateDecrease(CPlayerState* ps, CPlayerState* old) {
-    if (ps->stats[0] < old->stats[0] - 1 && ps->stats[0] > 0)
-        ClientPlayThresholdedPainSound(predicted, ps->stats[0]);
+    if (ps->stats[Stat::Health] < old->stats[Stat::Health] - 1 && ps->stats[Stat::Health] > 0)
+        ClientPlayThresholdedPainSound(predicted, ps->stats[Stat::Health]);
 }
 
 void ClientModels::ClientDispatchPlayerStateSnapshotEvents(CPlayerState* ps, CPlayerState* old) {
@@ -493,15 +494,17 @@ void ClientModels::ClientHandlePlayerStateTransition(CPlayerState* ps, CPlayerSt
         landChange = ps->viewHeight - old->viewHeight;
         landTime = time;
     }
-    if (ps->stats[1] != old->stats[1] && ps->stats[1] >= 0) {
+    if (ps->stats[Stat::RequestedWeapon] != old->stats[Stat::RequestedWeapon] &&
+        ps->stats[Stat::RequestedWeapon] >= 0) {
         CCObject* obj = g_ClientGame.ClientGetOrCreateObjectByNumber(ps->clientEntityIndex);
-        obj->pendingWeapon = ps->stats[1];
-        g_Temp_weapon_predict_ps.stats[1] = ps->stats[1];
-        g_Temp_weapon_predict_ps.pendingWeapon = ps->stats[1];
+        obj->pendingWeapon = ps->stats[Stat::RequestedWeapon];
+        g_Temp_weapon_predict_ps.stats[Stat::RequestedWeapon] = ps->stats[Stat::RequestedWeapon];
+        g_Temp_weapon_predict_ps.pendingWeapon = ps->stats[Stat::RequestedWeapon];
         ClientStartWeaponSwitchAnimation(obj);
         g_lastFire = 0;
     }
-    if (ps->stats[2] != old->stats[2]) g_Temp_weapon_predict_ps.stats[2] = ps->stats[2];
+    if (ps->stats[Stat::Weapon] != old->stats[Stat::Weapon])
+        g_Temp_weapon_predict_ps.stats[Stat::Weapon] = ps->stats[Stat::Weapon];
 }
 
 void ClientModels::ClientInterpolatePlayerSnapshotState(int grabAngles) {

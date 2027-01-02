@@ -1,4 +1,5 @@
 #include "player_move.h"
+#include "player_stats.h"
 #include "guard.h"
 #include "input_buttons.h"
 
@@ -665,7 +666,7 @@ void CPlayerMoveLocals::UpdatePlayerMoveTimerFlags() {
 void CPlayerMoveLocals::ApplyPlayerDeltaViewAngles(CPlayerState* ps, CUserCmd* cmd) {
     if (ps->movementType == PM_INTERMISSION)
         return;
-    if (ps->movementType != PM_SPECTATOR && ps->stats[0] <= 0)
+    if (ps->movementType != PM_SPECTATOR && ps->stats[Stat::Health] <= 0)
         return;
     for (int i = 0; i < 3; ++i) {
         short angle = cmd->angles[i] + ps->deltaAngles[i];
@@ -696,12 +697,13 @@ void CPlayerMoveLocals::ExecutePlayerMoveStep(CPlayerMove* move) {
         pm->ps->renderFlags |= 4;
     else
         pm->ps->renderFlags &= ~4;
+    // This render flag uses the weapon index directly as the ammo slot.
     if (!(pm->ps->movementFlags & PMF_RESPAWNED) && pm->ps->movementType != PM_INTERMISSION &&
-        (pm->cmd.buttons & BUTTON_ATTACK) && pm->ps->ammo[pm->ps->stats[2]])
+        (pm->cmd.buttons & BUTTON_ATTACK) && pm->ps->ammo[pm->ps->stats[Stat::Weapon]])
         pm->ps->renderFlags |= 0x8000;
     else
         pm->ps->renderFlags &= ~0x8000;
-    if (pm->ps->stats[0] > 0 && !(pm->cmd.buttons & (BUTTON_ATTACK | BUTTON_JUMP)))
+    if (pm->ps->stats[Stat::Health] > 0 && !(pm->cmd.buttons & (BUTTON_ATTACK | BUTTON_JUMP)))
         pm->ps->movementFlags &= ~PMF_RESPAWNED;
     if (move->cmd.buttons & BUTTON_TALK) {
         move->cmd.buttons = 0;
@@ -797,7 +799,7 @@ void CPlayerMoveLocals::StepPlayerMovementSimulation(CPlayerMove* move) {
 // The flag at +0x3c, also used by air movement, is copied to ps->onLadder.
 void CPlayerMoveLocals::UpdatePlayerWishMovementVectors() {
     pm->ps->onLadder = 0;
-    if (pm->ps->stats[0] <= 0)
+    if (pm->ps->stats[Stat::Health] <= 0)
         return;
     float side = (float)g_cvar_sv_laddercontrol.integerValue;
     if (side < 0) side = 0;

@@ -1,4 +1,5 @@
 #include "player_move.h"
+#include "player_stats.h"
 #include "ideal_event_types.h"
 #include "item_defs.h"
 #include "startup.h"
@@ -181,7 +182,7 @@ int CheckSpawnPointOccupied(CEntity* spot) {
     int count = g_sServerCollisionWorld.ServerWorldQueryAreaObjects(mins, maxs, objects, 1024, 1);
     for (int i = 0; i < count; ++i) {
         CEntity* ent = objects[i];
-        if (ent->playerState && ent->playerState->stats[0] > 0)
+        if (ent->playerState && ent->playerState->stats[Stat::Health] > 0)
             return 1;
     }
     return 0;
@@ -302,17 +303,17 @@ void ResetPlayerStateOnRespawn(CPlayerState* ps) {
     memset(ps->ammo, 0, sizeof(ps->ammo));
     memset(ps->modelGroupEffects, 0, sizeof(ps->modelGroupEffects));
     memset(&ps->viewModel, 0, sizeof(ps->viewModel) + sizeof(ps->viewModelBoneOverrides));
-    ps->stats[2] = 0;
-    ps->stats[1] = -1;
-    ps->stats[7] = 1;
+    ps->stats[Stat::Weapon] = 0;
+    ps->stats[Stat::RequestedWeapon] = -1;
+    ps->stats[Stat::WeaponMask] = 1;
     ps->organState = -1;
     if (!PlayerLimits::NewGameTestActive()) {
-        ps->stats[0] = PlayerLimits::SpawnHealth;
-        ps->stats[5] = PlayerLimits::SpawnHealth;
+        ps->stats[Stat::Health] = PlayerLimits::SpawnHealth;
+        ps->stats[Stat::MaxHealth] = PlayerLimits::SpawnHealth;
     } else {
-        ps->stats[0] = PlayerLimits::TestHealthAndArmor;
-        ps->stats[5] = PlayerLimits::TestHealthAndArmor;
-        ps->stats[4] = PlayerLimits::TestHealthAndArmor;
+        ps->stats[Stat::Health] = PlayerLimits::TestHealthAndArmor;
+        ps->stats[Stat::MaxHealth] = PlayerLimits::TestHealthAndArmor;
+        ps->stats[Stat::Armor] = PlayerLimits::TestHealthAndArmor;
     }
     ps->ammo[g_items[0].ammoType] = 50;
     ps->weaponModelIndex = -1;
@@ -339,8 +340,8 @@ void ResetPlayerStateOnRespawn(CPlayerState* ps) {
 
 void SyncEntityHealthFromPlayerStats(CEntity* ent) {
     if (ent->playerState) {
-        ent->health = ent->playerState->stats[0];
-        ent->maxHealth = ent->playerState->stats[5];
+        ent->health = ent->playerState->stats[Stat::Health];
+        ent->maxHealth = ent->playerState->stats[Stat::MaxHealth];
     }
 }
 
@@ -406,7 +407,7 @@ void ResetPlayerTorsoAndWaistAim(CEntity* ent) {
 }
 
 int GetEntityActiveWeaponIndex(CEntity* ent) {
-    return ent->playerState->stats[2];
+    return ent->playerState->stats[Stat::Weapon];
 }
 
 int GetEntityPendingWeaponIdClamped(CEntity* ent) {
@@ -438,7 +439,7 @@ void OnPlayerWeaponHolsterAnimComplete(CEntity* ent) {
 void OnPlayerWeaponSwitchAnimComplete(CEntity* ent) {
     CPlayerState* ps = ent->playerState;
     if (ps->pendingWeapon >= 0) {
-        ps->stats[2] = ps->pendingWeapon;
+        ps->stats[Stat::Weapon] = ps->pendingWeapon;
         ps->pendingWeapon = -1;
     }
     UpdatePlayerUpperBodyWeaponAnim(ent, ent->actions[0].flags & 0x200);
@@ -722,7 +723,7 @@ void PlayThirdPersonWeaponFiringAnimation(CEntity* ent) {
 
 void HandleServerFiringFrameEvent(CEntity* ent) {
     CPlayerState* ps = ent->playerState;
-    if (!ps || !(ps->weaponButtons & 1) || !ps->ammo[g_items[ps->stats[2]].ammoType])
+    if (!ps || !(ps->weaponButtons & 1) || !ps->ammo[g_items[ps->stats[Stat::Weapon]].ammoType])
         UpdatePlayerUpperBodyWeaponAnim(ent, ent->actions[0].flags & 0x200);
 }
 
@@ -740,7 +741,7 @@ void UpdatePlayerUpperBodyWeaponAnim(CEntity* ent, int moving) {
     CPlayerState* ps = ent->playerState;
     if (!ps || ps->pendingWeapon) return;
     CLEAR(2);
-    if ((ps->weaponButtons & 1) && ps->ammo[g_items[ps->stats[2]].ammoType]) {
+    if ((ps->weaponButtons & 1) && ps->ammo[g_items[ps->stats[Stat::Weapon]].ammoType]) {
         if (moving)
             SetFiringWaist(ent);
         else
@@ -877,7 +878,7 @@ void PlayerDie(CEntity* ent, CEntity* inflictor, CEntity* attacker) {
         ent->solidType = 2;
         ent->die = (DieCallback)CommitPlayerEntityRespawnState;
         CPlayerState* ps = ent->playerState;
-        ps->stats[0] = (short)ent->health;
+        ps->stats[Stat::Health] = (short)ent->health;
         CLEAR(-1);
         ResetPlayerHipBoneTransforms(ent);
         ResetPlayerTorsoAndWaistAim(ent);
@@ -1083,7 +1084,7 @@ void DisconnectAndCleanupClientEntity(CEntity* ent) {
     ent->movementType = 6;
     ent->solidType = 0;
     ent->health = 0;
-    ent->playerState->stats[0] = 0;
+    ent->playerState->stats[Stat::Health] = 0;
     CLEAR(-1);
     ResetPlayerHipBoneTransforms(ent);
     ResetPlayerTorsoAndWaistAim(ent);
@@ -1153,7 +1154,7 @@ int RespawnClientEntity(CEntity* ent, int clientData) {
         ent->boneEffectCount = ent->playerState->persistent[2] * 3;
     ps->viewHeight = 55;
     ent->mass = 100;
-    ent->health = ps->stats[0] = ps->stats[5];
+    ent->health = ps->stats[Stat::Health] = ps->stats[Stat::MaxHealth];
     ++ent->spawnCount;
     ++ps->persistent[5];
     ent->deadFlag = 0;

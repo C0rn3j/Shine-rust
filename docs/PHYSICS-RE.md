@@ -135,6 +135,10 @@ The original executable has not been run as an oracle for these findings.
   to one second and divides the interval into steps of at most 66 ms.
   `ExecutePlayerMoveStep` then clamps the integration delta to 1–200 ms
   and advances `commandTime` to the step timestamp.
+  Its attack render flag (`0x8000`) checks `ammo[stats[Stat::Weapon]]`
+  directly. For example, the shotgun has [weapon index 2](../decomp/src/ShineEng/item_defs.cpp),
+  so the flag checks cells (slot 2), while the [weapon callback](../decomp/src/ShineEng/weapon_callbacks.cpp)
+  checks shells (slot 0) through the weapon's `ammoType`.
 * `ServerSpawnMap` (`10055f00`) resets `sv_gravity` to 800 before loading
   entities. The playable maps' `SObjects` worldspawn specifies 170 for
   `leonova.slv` and 800 for `enter.SLV`.
