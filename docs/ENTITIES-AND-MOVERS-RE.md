@@ -8,7 +8,7 @@ See [SLV format](file-formats/SLV.md) for `SObjects` lump storage and
 - Entity spawn dispatch and `SObjects` key/value parsing (`target`, `targetname`, `spawnflags`, `angle`, `delay`, `wait`, `speed`, `dmg`, `lip`, `height`)
 - **Brush movers:** `func_door`, `func_plat`, `func_rotating` (`InitializeRotatingBrushOnSpawn` `0x10071620`, `ToggleRotatingBrushMotion` `0x100717f0`), `func_button`, `func_breakable` (`CSMGMBreakableObjectDie` `0x1006c990`)
 - **Mover physics & rider attachment:** `EntityMoveAttachedChildren` (`0x1004bee0`), swept pushing/crushing, and mover-before-actors / triggers-after-actors tick ordering
-- **Triggers & volumes:** `trigger_multiple`, `trigger_once`, `trigger_hurt`, `trigger_teleport`, `trigger_push` (jumppads), ladders (`CONTENTS_LADDER`)
+- **Triggers & volumes:** `trigger_multiple`, `trigger_once`, `trigger_hurt`, `teleport`, `trigger_push`, `trigger_jumppad`, `trigger_gravity`, ladders (`CONTENTS_LADDER`)
 - **Spawns & pickups:** `info_player_*` spawn selection (`CheckSpawnPointOccupied` `0x10114600`, `RespawnClientEntity` `0x10117a80`), weapon/ammo/health/armor/powerup respawn timers
 - **Ambient & visual entities:** `target_speaker` (`CSSoundEmitter`, see [SOUND-RE.md](SOUND-RE.md)), `client_effect`
 
@@ -167,6 +167,26 @@ vector from each trace endpoint back to the volume origin. The point
 evaluator (`10060f70`) combines direct and reflected contributions. The
 optional diagnostic writer (`100616d0`) draws three projections into a
 600×600 image. Damage application at `10061ee0` remains unmatched.
+
+### Movement triggers
+
+The [teleporter factory](../decomp/src/ShineEng/registration/CS_Teleport_Trigger_Object.cpp)
+registers `teleport`, `misc_teleporter` and `teleporter` as the same type.
+
+[Teleporters, jump pads and push triggers](../decomp/src/ShineEng/mover_extra.cpp)
+(`1006b420`, `1006ad80`, `1006c150`) and [gravity triggers](../decomp/src/ShineEng/map_effects.cpp)
+(`1014bb70`) share a [movement-type filter](../decomp/src/ShineEng/movement_triggers.h).
+All four set `FL_EXTERIOR_GAIN` (`0x2000000` in `CEntity::flags`).
+[Trajectory physics](../decomp/src/ShineEng/server_movement.cpp) (`1004bb30`)
+consumes that bit by copying velocity to `positionDelta`, origin to
+`netOrigin` and `lastTeleportTime` to `positionTime`, then clearing the bit.
+Only teleporters and jump pads update `lastTeleportTime` here.
+
+Jump pads replace velocity and clear `FL_ONGROUND`. Push triggers adjust
+the component along the push direction over time. Gravity triggers add
+the difference between server and local gravity, scaled by frame time,
+to vertical velocity. Teleporters redirect the incoming speed horizontally,
+capped by destination speed, or stop the entity if the cap is nonpositive.
 
 ### Movers
 

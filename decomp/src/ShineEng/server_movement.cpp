@@ -6,6 +6,7 @@
 #include "server_services.h"
 #include "player_move.h"
 #include "physics_mover.h"
+#include "entity_motion_flags.h"
 
 typedef char CheckMovementTrace[sizeof(ServerTraceResult) == 60 ? 1 : -1];
 
@@ -753,7 +754,7 @@ static inline void MultiplyAdd(const float* a, float scale, const float* b, floa
 void __cdecl EntityMoveTrajectoryWithCollision(CEntity* ent) {
     Vector3 end, velocity, otherVelocity;
     ServerTraceResult trace;
-    if (ent->flags & 0x2000000) {
+    if (ent->flags & EntityMotion::ExteriorGain) {
         Copy3(ent->velocity, ent->positionDelta);
         Copy3(ent->origin, ent->netOrigin);
         ent->positionTime = ent->lastTeleportTime;
@@ -761,7 +762,7 @@ void __cdecl EntityMoveTrajectoryWithCollision(CEntity* ent) {
         Copy3(ent->positionDelta, ent->velocity);
         ent->velocity[2] += (g_flServer_game_time - ent->positionTime) * ent->positionGravity;
     }
-    ent->flags &= ~0x2000000;
+    ent->flags &= ~EntityMotion::ExteriorGain;
     g_trajectoryEvaluator.Evaluate(&ent->physicsMode, g_flServer_game_time, end);
     Advance3(ent->angles, g_dEngine_frame_delta_sec, ent->angularVelocity);
     for (int i = 0; i < 3; ++i)
@@ -808,13 +809,13 @@ void ServerMovement::EntityMoveWithGravityAndCollision(CEntity* ent) {
             TriggerEntityAreaTouches(ent);
         return;
     }
-    if (!EntityRunScheduledThinkIfDue(ent) || (ent->flags & 0x200))
+    if (!EntityRunScheduledThinkIfDue(ent) || (ent->flags & EntityMotion::Grounded))
         return;
     EntitySanitizeOriginAndClampVelocity(ent);
     Vector3 oldVelocity, average, move;
     Copy3(ent->velocity, oldVelocity);
     if (ent->movementType != 5 && ent->movementType != 9 && ent->movementType != 11 &&
-        ent->movementType != 25 && !(ent->flags & 0x200))
+        ent->movementType != 25 && !(ent->flags & EntityMotion::Grounded))
         ApplyEntityVerticalGravityStep(ent, 1);
     Advance3(ent->angles, g_dEngine_frame_delta_sec, ent->angularVelocity);
     for (int i = 0; i < 3; ++i)
@@ -851,12 +852,12 @@ void ServerMovement::EntityMoveWithGravityAndCollision(CEntity* ent) {
             if (((ent->velocity[0] * normal[0] + ent->velocity[1] * normal[1]) +
                     ent->velocity[2] * normal[2]) / normal[2] < 60) {
                 ent->groundEntity = (CEntity*)trace.hitObject;
-                ent->flags |= 0x200;
+                ent->flags |= EntityMotion::Grounded;
                 Copy3(g_vectorOrigin, ent->velocity);
                 Copy3(g_vectorOrigin, ent->angularVelocity);
             }
         } else {
-            ent->flags |= 0x200;
+            ent->flags |= EntityMotion::Grounded;
             ent->groundEntity = (CEntity*)trace.hitObject;
             Copy3(g_vectorOrigin, ent->velocity);
             Copy3(g_vectorOrigin, ent->angularVelocity);

@@ -7,6 +7,7 @@
 #include "crane.h"
 #include "box_stack.h"
 #include "path_corner.h"
+#include "movement_triggers.h"
 #include "console_variables.h"
 #include "eng_types.h"
 #include "startup.h"
@@ -173,7 +174,7 @@ CSJumpPadTriggerObject::CSJumpPadTriggerObject() {
 }
 CSTeleportTriggerObject::CSTeleportTriggerObject() {}
 CSTriggerPushObject::CSTriggerPushObject() {
-    pushVelocity[0] = pushVelocity[1] = pushVelocity[2] = -1313;
+    pushVelocity[0] = pushVelocity[1] = pushVelocity[2] = MovementTrigger::UnsetAngle;
     gamma = 0;
 }
 CSMGMBreakableObject::CSMGMBreakableObject() {

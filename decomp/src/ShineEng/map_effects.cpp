@@ -1,6 +1,8 @@
 #include "entity_client.h"
 #include "class_metadata.h"
 #include "server_services.h"
+#include "movement_triggers.h"
+#include "entity_motion_flags.h"
 
 struct CServer;
 extern CServer g_server;
@@ -264,11 +266,9 @@ void CSTriggerGravityObject::OnSpawn() {
 
 void CSTriggerGravityObject::OnTouch(CEntity* other, ShineCollisionPlane*, ShineCollisionSurface*) {
     if (!enabled) return;
-    unsigned char m = other->movementType;
-    if (m == 0 || m == 1 || m == 2 || m == 7 || m == 9 ||
-        m == 11 || m == 12 || m == 13 || m == 14) return;
+    if (MovementTrigger::IgnoresTrigger(other->movementType)) return;
     other->velocity[2] += (g_cvar_sv_gravity.numericValue - gravity) * g_dEngine_frame_delta_sec;
-    other->flags |= 0x2000000;
+    other->flags |= EntityMotion::ExteriorGain;
 }
 
 void CSTriggerGravityObject::OnUse(CEntity*, CEntity*) {

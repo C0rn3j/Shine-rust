@@ -7,6 +7,7 @@ struct __declspec(novtable) CSPowerupItemObject;
 #include "world_events.h"
 #include "server_services.h"
 #include "entity_geometry.h"
+#include "entity_motion_flags.h"
 
 extern CServer g_server;
 extern float g_vectorOrigin[3];
@@ -534,7 +535,7 @@ static inline bool AffectedByVolume(unsigned char movement) {
 void CSVolumeBuhhObject::VolumeBuhhApplyNearbyImpulse() {
     for (int i = 1; i < g_nNum_server_entities; ++i) {
         CEntity* e = g_ppServer_entities[i];
-        if (!e || e->removedOrInvalid || !(e->flags & 0x200) || !AffectedByVolume(e->movementType))
+        if (!e || e->removedOrInvalid || !(e->flags & EntityMotion::Grounded) || !AffectedByVolume(e->movementType))
             continue;
         float delta[3];
         Sub3(origin, e->origin, delta);
@@ -552,7 +553,7 @@ void CSVolumeBuhhObject::VolumeBuhhApplyNearbyImpulse() {
             Scale3(delta, lateral, delta);
             Add3(delta, e->velocity, e->velocity);
             if (e->movementType == 6 || e->movementType == 10) {
-                e->flags &= ~0x200;
+                e->flags &= ~EntityMotion::Grounded;
                 e->ServerObjectRandomizeAngularVelocity(impulse);
             } else if ((e->movementType == 3 || e->movementType == 17) &&
                        g_pServer_game_rules->settings->tactical && (e->client || e->entityType == 41))
@@ -856,19 +857,19 @@ void CSVolumeBuhhObject::VolumeBuhhUpdateObjectForces() {
             float response = 1 - 1 / (1 + (dt + cube));
             if (response > 1) response = 1;
             Scale3(adjustment, response, adjustment);
-            if (e->flags & 0x200) {
+            if (e->flags & EntityMotion::Grounded) {
                 if (e->movementType == 17 || e->movementType == 3)
                     Scale3(adjustment, 0.5f, adjustment);
                 Add3(adjustment, e->velocity, e->velocity);
                 if (adjustment[2] > g_cvar_sv_gravity.GetInteger() * g_dEngine_frame_delta_sec * 0.8 &&
                     (e->movementType == 6 || e->movementType == 10)) {
-                    e->flags &= ~0x200;
+                    e->flags &= ~EntityMotion::Grounded;
                     e->ServerObjectRandomizeAngularVelocity(speed * 0.3);
                 }
             } else
                 Add3(adjustment, e->velocity, e->velocity);
             g_serverMovement.EntitySanitizeOriginAndClampVelocity(e);
-            e->flags |= 0x2000000;
+            e->flags |= EntityMotion::ExteriorGain;
         }
         g_serverMovement.ApplyEntityVerticalBuoyancyStep(e, buoyancy);
         g_serverMovement.EntitySanitizeOriginAndClampVelocity(e);

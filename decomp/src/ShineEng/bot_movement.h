@@ -3,6 +3,7 @@
 
 #include "bot_commands.h"
 #include "bot_destinations.h"
+#include "entity_motion_flags.h"
 
 // Include explicitly in consumers. Even unused declarations in bot_path.h
 // or ideal_classes.h can change VC6 instruction order in other callers.
@@ -19,9 +20,10 @@ enum ChangeType {
 
 namespace BotMovement {
     // The same bit can mean different things on the entity and its AI world.
-    enum EntityFlags {
-        Grounded = 0x200, PartialGround = 0x400, NoKnockback = 0x40000, OnLadder = 0x100000
-    };
+    using EntityMotion::Grounded;
+    using EntityMotion::PartialGround;
+    using EntityMotion::NoKnockback;
+    using EntityMotion::OnLadder;
     enum MotionFlags { Airborne = 8, AirLatch = 16 };
 
     enum ControlFlags {

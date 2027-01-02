@@ -7,6 +7,8 @@
 #include "crane.h"
 #include "path_corner.h"
 #include "mover_spawn_flags.h"
+#include "movement_triggers.h"
+#include "entity_motion_flags.h"
 
 extern CReferenceMap g_sBotWaypointGraph;
 extern "C" {
@@ -795,11 +797,6 @@ void CSTriggerObject::OnTouch(CEntity* other, ShineCollisionPlane*, ShineCollisi
         ServerCreateGlobalSoundEvent(-1, "teamplay/flagcapture.wav", 0.8f);
 }
 
-static inline bool IgnorePush(unsigned char type) {
-    return type == 0 || type == 1 || type == 2 || type == 7 || type == 9 || type == 11 || type == 12 ||
-           type == 13 || type == 14;
-}
-
 static inline float NormalizePush(float* v) {
     float length = (float)sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     if (length) {
@@ -818,7 +815,7 @@ static inline void ScalePush(float* v, float scale) {
 }
 
 void CSTeleportTriggerObject::OnTouch(CEntity* other, ShineCollisionPlane*, ShineCollisionSurface*) {
-    if (IgnorePush(other->movementType) || !targetName || !targetObject)
+    if (MovementTrigger::IgnoresTrigger(other->movementType) || !targetName || !targetObject)
         return;
     ServerCreatePositionalSoundEvent(-1, "misc/tele_out.wav", targetObject->origin, 0);
     ServerCreatePositionalSoundEvent(-1, "misc/tele_in.wav", other->origin, 0);
@@ -851,7 +848,7 @@ void CSTeleportTriggerObject::OnTouch(CEntity* other, ShineCollisionPlane*, Shin
         other->velocity[2] = forward[2];
     } else
         other->velocity[0] = other->velocity[1] = other->velocity[2] = 0;
-    other->flags |= 0x2000000;
+    other->flags |= EntityMotion::ExteriorGain;
     other->lastTeleportTime = g_flServer_game_time;
     other->renderEffects ^= 0x40000;
     if (other->playerState)
@@ -864,7 +861,7 @@ void CSJumpPadTriggerObject::OnSpawn() {
     solidType = 1;
     ServerObjectSetModelByName(model);
     if (!speed)
-        speed = 1000;
+        speed = MovementTrigger::DefaultSpeed;
     if (!jumpVelocity[0] && !jumpVelocity[1] && !jumpVelocity[2]) {
         jumpAngles[0] = 90;
         jumpVelocity[0] = jumpVelocity[1] = 0;
@@ -885,7 +882,7 @@ void CSJumpPadTriggerObject::OnSpawn() {
 }
 
 void CSJumpPadTriggerObject::OnTouch(CEntity* other, ShineCollisionPlane*, ShineCollisionSurface*) {
-    if (IgnorePush(other->movementType))
+    if (MovementTrigger::IgnoresTrigger(other->movementType))
         return;
     float dir[3];
     dir[0] = jumpAngles[0] + angles[0];
@@ -903,15 +900,15 @@ void CSJumpPadTriggerObject::OnTouch(CEntity* other, ShineCollisionPlane*, Shine
     other->velocity[0] = jumpVelocity[0];
     other->velocity[1] = jumpVelocity[1];
     other->velocity[2] = jumpVelocity[2];
-    other->flags &= ~0x200;
-    other->flags |= 0x2000000;
+    other->flags &= ~EntityMotion::Grounded;
+    other->flags |= EntityMotion::ExteriorGain;
     other->lastTeleportTime = g_flServer_game_time;
     g_idealFallbackPool.ServerBroadcastSoundMessage("misc/jumppad_1.wav", 0, 1, other, other->origin, 0, 0, 0,
                                                     0);
 }
 
 void CSTriggerPushObject::OnTouch(CEntity* other, ShineCollisionPlane*, ShineCollisionSurface*) {
-    if (IgnorePush(other->movementType))
+    if (MovementTrigger::IgnoresTrigger(other->movementType))
         return;
     float dot = DotMover(pushDirection, other->velocity);
     float change[3];
@@ -929,7 +926,7 @@ void CSTriggerPushObject::OnTouch(CEntity* other, ShineCollisionPlane*, ShineCol
     change[0] *= scale;
     change[1] *= scale;
     change[2] *= scale;
-    other->flags |= 0x2000000;
+    other->flags |= EntityMotion::ExteriorGain;
     other->velocity[0] += change[0];
     other->velocity[1] += change[1];
     other->velocity[2] += change[2];
@@ -954,8 +951,9 @@ void CSTriggerPushObject::OnSpawn() {
     serverFlags |= 1;
     ServerObjectSetModelByName(model);
     if (!speed)
-        speed = 1000;
-    if (pushVelocity[0] != -1313 && pushVelocity[1] != -1313 && pushVelocity[2] != -1313) {
+        speed = MovementTrigger::DefaultSpeed;
+    if (pushVelocity[0] != MovementTrigger::UnsetAngle && pushVelocity[1] != MovementTrigger::UnsetAngle &&
+        pushVelocity[2] != MovementTrigger::UnsetAngle) {
         AnglesToForwardRightUpVectors(pushVelocity, forward, right, up);
         forward[2] = -forward[2];
         pushVelocity[0] = forward[0];

@@ -87,17 +87,17 @@ void CIdealWorld::DumpIdealWorldStateToLogFile(char* path, int flags) {
     if (entityFlags & 0x40) fprintf(g_pIdealDumpFile, "FL_GODMODE | ");
     if (entityFlags & 0x80) fprintf(g_pIdealDumpFile, "FL_NOTARGET | ");
     if (entityFlags & 0x100) fprintf(g_pIdealDumpFile, "FL_ITEM | ");
-    if (entityFlags & 0x200) fprintf(g_pIdealDumpFile, "FL_ONGROUND | ");
-    if (entityFlags & 0x400) fprintf(g_pIdealDumpFile, "FL_PARTIALGROUND | ");
+    if (entityFlags & EntityMotion::Grounded) fprintf(g_pIdealDumpFile, "FL_ONGROUND | ");
+    if (entityFlags & EntityMotion::PartialGround) fprintf(g_pIdealDumpFile, "FL_PARTIALGROUND | ");
     if (entityFlags & 0x800) fprintf(g_pIdealDumpFile, "FL_WATERJUMP | ");
     // The DLL tests the same bit for FL_JUMPRELEASED and FL_ONLADDER.
-    if (entityFlags & 0x100000) fprintf(g_pIdealDumpFile, "FL_JUMPRELEASED | ");
+    if (entityFlags & EntityMotion::OnLadder) fprintf(g_pIdealDumpFile, "FL_JUMPRELEASED | ");
     if (entityFlags & 0x1000) fprintf(g_pIdealDumpFile, "FL_TEAMSLAVE | ");
     if (entityFlags & 0x2000) fprintf(g_pIdealDumpFile, "FL_RESPAWN | ");
     if (entityFlags & 0x4000) fprintf(g_pIdealDumpFile, "FL_BONE | ");
-    if (entityFlags & 0x100000) fprintf(g_pIdealDumpFile, "FL_ONLADDER | ");
+    if (entityFlags & EntityMotion::OnLadder) fprintf(g_pIdealDumpFile, "FL_ONLADDER | ");
     if (entityFlags & 0x400000) fprintf(g_pIdealDumpFile, "FL_OBSERVER | ");
-    if (entityFlags & 0x2000000) fprintf(g_pIdealDumpFile, "FL_EXTERIOR_GAIN");
+    if (entityFlags & EntityMotion::ExteriorGain) fprintf(g_pIdealDumpFile, "FL_EXTERIOR_GAIN");
 
     fprintf(g_pIdealDumpFile, "\n");
     fprintf(g_pIdealDumpFile, "   team / \352\356\354\340\355\344\340: %i  ", owner->playerState->persistent[1]);
